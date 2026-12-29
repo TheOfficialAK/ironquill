@@ -4,7 +4,7 @@
 const Z = ['town'], D = ['dun'], S = ['sight'], W = ['town', 'sight', 'field'];
 export const SOUND_MORE = {
   /* the landings and the salt halls: never in a town */
-  px_tidepile: {g: 'decor', foot: [1, 1], turns: 0, cm: [110, 280], front: [0, 'free'], zones: D, exempt: 'old piles lashed together, green to the tide mark'},
+  px_tidepile: {g: 'decor', afloat: true, foot: [1, 1], turns: 0, cm: [110, 280], front: [0, 'free'], zones: D, exempt: 'old piles lashed together, green to the tide mark'},
   px_sunkbarge: {g: 'decor', foot: [4, 2], turns: 4, cm: [90, 190], front: [0, 'wall'], solo: true, zones: D, exempt: 'a barge that went down where she lay'},
   px_creelhoist: {g: 'decor', foot: [2, 1], turns: 4, cm: [190, 295], front: [0, 'wall'], solo: true, zones: D, exempt: 'a landing\'s hoist, its load never swung in'},
   px_saltloaves: {g: 'decor', foot: [1, 1], turns: 4, cm: [80, 165], front: [0, 'wall'], zones: D, exempt: 'loaves of salt as they left their moulds'},
@@ -37,7 +37,7 @@ export const SOUND_MORE = {
   px_sandmap: {g: 'set', foot: [2, 1], turns: 4, cm: [205, 295], front: [0, 'wall'], solo: true, zones: Z, exempt: 'the sands as they lie this week'},
   /* Bittern Lode */
   px_reedspire: {g: 'decor', foot: [2, 2], turns: 0, cm: [310, 455], front: [0, 'free'], zones: W, exempt: 'a spire of cut reed, tied and drying'},
-  px_reedpunt: {g: 'decor', foot: [4, 1], turns: 4, cm: [75, 130], front: [0, 'free'], zones: Z, exempt: 'a punt laden with reed'},
+  px_reedpunt: {g: 'decor', afloat: true, foot: [4, 1], turns: 4, cm: [75, 130], front: [0, 'free'], zones: Z, exempt: 'a punt laden with reed'},
   px_stiltrail: {g: 'set', foot: [3, 1], turns: 0, cm: [250, 360], front: [0, 'free'], solo: true, zones: Z, exempt: 'every household\'s stilts, each pair in its own place'},
   px_bitterncase: {g: 'set', foot: [2, 1], turns: 4, cm: [195, 270], front: [0, 'wall'], solo: true, zones: Z, exempt: 'the old bittern in its case, greeted on the way in'},
   /* the living shore */
@@ -50,9 +50,9 @@ export const SOUND_MORE = {
   px_drownedbell: {g: 'decor', foot: [3, 3], turns: 0, cm: [210, 315], front: [0, 'free'], solo: true, zones: S, exempt: 'a church\'s bell in what is left of its frame'},
   px_jawarch: {g: 'decor', foot: [4, 1], turns: 0, cm: [340, 470], front: [0, 'free'], solo: true, light: {k: 'lamp', z: 43, sched: 'dusk'}, zones: S, exempt: 'a whale\'s jaw stood over the path'},
   px_stiltchapel: {g: 'decor', foot: [6, 5], turns: 0, cm: [560, 770], front: [0, 'free'], solo: true, light: {k: 'lamp', z: 38, sched: 'dusk', dy: 1}, zones: S, exempt: 'a chapel on legs over the mud, its door for the tide to knock at'},
-  px_saltfigure: {g: 'decor', foot: [1, 1], turns: 0, cm: [80, 270], front: [0, 'free'], zones: S, exempt: 'one of a court cut from rock salt'},
+  px_saltfigure: {g: 'decor', foot: [1, 1], turns: 0, cm: [80, 320], front: [0, 'free'], zones: S, exempt: 'one of a court cut from rock salt'},
   px_figurehead: {g: 'decor', foot: [1, 1], turns: 0, cm: [150, 240], front: [0, 'free'], zones: S, exempt: 'a ship\'s figurehead, all that came ashore of her'},
-  px_marketboat: {g: 'decor', foot: [4, 2], turns: 0, cm: [150, 280], front: [0, 'free'], light: {k: 'lamp', z: 30, sched: 'dusk', dx: -1.6}, zones: S, exempt: 'a boat with a trade in it, bought from over the side'},
+  px_marketboat: {g: 'decor', afloat: true, foot: [4, 2], turns: 0, cm: [150, 280], front: [0, 'free'], light: {k: 'lamp', z: 30, sched: 'dusk', dx: -1.6}, zones: S, exempt: 'a boat with a trade in it, bought from over the side'},
   px_seabeacon: {g: 'decor', foot: [2, 2], turns: 0, cm: [320, 480], front: [0, 'free'], solo: true, light: {k: 'fire', z: 58}, zones: S, exempt: 'a drum of stones with a fire on it'},
-  px_lightship: {g: 'decor', foot: [8, 3], turns: 0, cm: [480, 685], front: [0, 'free'], solo: true, light: {k: 'lamp', z: 68}, zones: S, exempt: 'the light vessel at her chain'},
+  px_lightship: {g: 'decor', afloat: true, foot: [8, 3], turns: 0, cm: [480, 685], front: [0, 'free'], solo: true, light: {k: 'lamp', z: 68}, zones: S, exempt: 'the light vessel at her chain'},
 };

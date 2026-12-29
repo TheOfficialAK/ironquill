@@ -8145,6 +8145,18 @@ The user, 28 Dec: "btw for Alastair that now can be downed, he should have a hea
 - **Saves:** nothing new is kept.
 - **Check:** `tools/police/newlands.mjs` and two canaries (a land open early or a waypoint on an older road; a border ruled straight); `tools/police/seat.mjs`.
 
+## The Grey Sound, the second of the six new lands (29 Dec)
+
+- **Where and when (`sim/sound.js`):** the drowned mouth of the Grey, south of Greywater, at rank D, about seven hours by road from today's hall. A port (Hawsermouth, the size of a city's lesser half), a salt town (Marram Staithe) and three villages (Cocklewick, Curlew's End, Bitternlode); 29 dungeons, each on its own spur with its own master, floors, dressing and map picture; two monster families and three great shapes of its own (`tools/art/sound462.py`). It pays four fifths of the renown and experience of older ground (`DOWNS.xp`, `DOWNS.rn`, shared by every new land) and drops exactly as much gear.
+- **The tide:** twice a day, by the clock (`soundsigs.js tideOf`): the sands' race, the lifeboat, the candle auction and the lamps on the sands go by it, and people say when low water is.
+- **To do (`sim/soundsigs.js`):** thirteen things, some by day and some by night, one monthly feast (Lugger Day, a race settled by hull, crew and helm); three old quarrels that end for good once the Company has helped enough.
+- **Seen (`view/soundstage.js`, `view/soundsightview.js`):** thirteen street events with crowds inside the phone's caps; twelve sights, each its own map, way in, movement and ending (`soundsights.js`, `soundsightmaps.js`, `soundsightscenes.js`), each asked for by somebody near by with something found nowhere else.
+- **Drawn (`view/more/sound.js`, `world/more/sound.js`):** pieces for its quays, saltings, sands and rooms.
+- **Talk:** `sim/soundtalk.js`, `sim/talklines/sound1.js` to `sound3.js`, `soundplaces1.js`, `deepSound.js`; a dungeon's talk may now belong to that dungeon alone (`deeptalk.js`, condition `in.<site>`). Lines private.
+- **Its guild (`sim/landrivals.js`):** the Lantern Tide, founded once the day the land opens, no stronger than the least of the others.
+- **The Steward:** by himself he takes contracts there like any other and stops at its sights when they lie on the way or a town has asked; he never takes the Company there for Lugger Day alone.
+- **Checks:** `tools/police/downs458.mjs` asks both lands the same questions (`LAND`); the next land is one more row there.
+
 ## The White Downs, the first of the six new lands (28 Dec, the sim, the map and the towns)
 
 - **Where and when (`sim/downs.js`):** open chalk hills west of Vellmarch, at rank E, about seven hours from today's hall and fourteen from the middle of the realm. One town (Chalkminster) and three hamlets, eleven dungeons of Grades II and III with a few harder ones to come back for, each on a spur of its own, so no older road or journey changes.

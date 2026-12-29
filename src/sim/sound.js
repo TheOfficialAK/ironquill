@@ -84,7 +84,7 @@ export const SOUND_SET = {
   patience: S('wreck', 'undead', ['undead', 'gloom', 'drowned'], 'the Turnkey', {given: 'Cratchard', near: 'bitternlode'}),
   ninesluices: S('sewer', 'drowned', ['drowned', 'troll', 'construct'], 'the Gatekeeper', {given: 'Wetherby', near: 'hawsermouth'}),
   longwalk: S('mine', 'brood', ['brood', 'cultist', 'construct'], 'the Master Spinner', {given: 'Hempel', near: 'hawsermouth'}),
-  oystercrypt: S('crypt', 'lurker', ['lurker', 'undead', 'heronkin'], 'the Pearl of the Family', {kind: 'crypt', pave: 'abbey', given: 'Perline', near: 'cocklewick'}),
+  oystercrypt: S('crypt', 'lurker', ['lurker', 'undead', 'heronkin'], 'the Pearl of the Family', {kind: 'crypt', pave: 'reliquary', given: 'Perline', near: 'cocklewick'}),
   undertown: S('seacave', 'cultist', ['cultist', 'undead', 'beast'], 'the Lord Mayor Below', {art: 'cellarquay', given: 'Jossamy', near: 'hawsermouth'}),
   sunkcauseway: S('staithe', 'wraith', ['wraith', 'drowned', 'heronkin'], 'the Toll at the Halfway Stone', {given: 'Mabbet', near: 'curlewsend'}),
   falselight: S('fort', 'gloom', ['gloom', 'cultist', 'wraith'], 'the Lamp Nobody Lit', {given: 'Corbin', near: 'curlewsend'}),
