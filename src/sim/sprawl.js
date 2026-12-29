@@ -123,7 +123,7 @@ function sprawl(d, seed, floor, opts, attempt, k){
 
   /* ---------------- a chasm across a big room, with its bridge */
   let chasm = null;
-  if (grade >= 2 && (wantBridge || (LG && where.kind !== 'tower') || r() < (SPRAWL.chasmKinds[where.kind] || SPRAWL.chasmP))){
+  if (grade >= 2 && opts.film !== 'water' && (wantBridge || (LG && where.kind !== 'tower') || r() < (SPRAWL.chasmKinds[where.kind] || SPRAWL.chasmP))){
     // (a grand place's chasm is wider, and its bridge longer: BW cells across, iq-m5-126)
     const BW = 2 + (d.grand || 0) + (LG ? 1 : 0), bs = [...Array(BW).keys()];
     const pool = r.shuffle(R.filter(q => !special(q) && q.type !== 'shrine' && q.wing == null && q.shape !== 'cell' && (!q.set || q.court) && !q.round && ((q.w >= 6 + BW && q.h >= 5) || (q.h >= 6 + BW && q.w >= 5))));

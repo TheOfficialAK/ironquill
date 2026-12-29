@@ -21,6 +21,7 @@ import { planLadder, ladderRecent } from './ladder.js';
 import { heatFor, applyHeat } from './heat.js';      // the Heat dial (iq-m5-203)
 import { isRift, riftHeat, stewardRift } from './rifts.js';
 import { misfitFor } from './misfit.js';
+import { filmFor, filmMark } from './films.js';      /* a dungeon with a story of its own, now and then (29 Dec) */
 import { RED, redFor, redOpts } from './redrift.js';      // Red Rifts inside the Company's dungeons (15 Dec)      // Hollow Rifts (M6.5)
 import { graidOpts } from './guildraid.js';
 import { climbWaiting } from './waitroom.js';      // a climb of several guilds (R10 U6)      // guild raids of three parties (M6.5)
@@ -129,6 +130,7 @@ export function contractOpts(g, site, entK, noHeat){
   else if (!quest && ashCursed(g, site)) ros2 = directorRoster(g, Object.assign({}, site, {family: 'undead'}), seed);      // cursed by the Cult: the ashen dead walk its floors under its own master (sim/ashcult.js, iq-m5-346)
   else if (!quest){ ten = tenantsOf(g, site); if (ten) ros2 = directorRoster(g, Object.assign({}, site, {family: ten}), seed); }      // new tenants walk its floors under its own master (sim/refill.js, iq-m5-188; a quest's own dungeon keeps its roster)
   const HT = isRift(site) && !quest ? riftHeat(site) : !noHeat && !quest && T && T.site === site.id && T.kind === 'contract' && T.heat && T.heat.n ? {n: T.heat.n, mods: T.heat.mods.slice()} : null;      // (a Hollow Rift carries its own conditions as its Heat, whoever goes in, and never the dial's on top: sim/rifts.js)      // the Company's Heat (sim/heat.js): never a squad's, never a quest's
+  const FM = !noHeat && !GRO && !RED0 && !AL && !quest && !HT && !site.deep && !isRift(site) && T && T.site === site.id && T.kind === 'contract' && !T.quest && (entK == null || entK === T.ent) && !learnerIn(g, site.id) && filmFor(g, site, seed, placeWhere(site), {out: weatherAt(g), wx: (visitWeather(g, site, seed) || {}).k, floors: NF}) || undefined;
   return redOpts({gen: DUNGEON_GEN, counsel: !!(T0 && T0.site === site.id && T0.counsel) || undefined, level: Math.max(1, siteLevel(g, site) + E.off), grade: site.grade, floors: NF, big: big || 0, grand: grandOf(site), finalBoss: bosses.final ? bosses.final.kind : G.final, quest, deathmark: G.deathmark, lts, name: site.name, site: site.id, ent: E.k, entName: E.name,
     monsters: {list: emberRoster(g, site, ros2.list), champ: championSpec(g, ros2)},      /* (Emberlings while a phoenix's nest is warm, sim/phoenix.js, iq-m5-337e) */ weather: visitWeather(g, site, seed), bosses, daylight: (h => h >= 6 && h < 20)(hourOfClock(g.clock)), clock0: g.clock || 0,      /* (the realm's clock as it begins: its nights inside by the realm's, sim/dungeoncamp.js, iq-m5-324b) */      /* (the forest spirits mend only in the sun, iq-m5-081) */
     temperament: (g.charter || {}).temperament || 'Steady', remember: Math.min(3, ((g.realm.sites || {})[site.id] || {}).remember || 0), metMaster: !!((g.realm.sites || {})[site.id] || {}).cleared,
@@ -137,6 +139,7 @@ export function contractOpts(g, site, entK, noHeat){
     learner: T && T.site === site.id && (entK == null || entK === T.ent) ? learnerIn(g, site.id) || undefined : undefined,      /* a green hero along to learn (sim/learner.js) */
     cow: !noHeat && !GRO && !RED0 && !isRift(site) && T && T.site === site.id && T.kind === 'contract' && (entK == null || entK === T.ent) && easyRun(g, site.id) || undefined,      /* (its weak monsters know the Company when they see it: sim/cowed.js) */
     misfit: !noHeat && !GRO && !RED0 && !quest && !isRift(site) && T && T.site === site.id && T.kind === 'contract' && !T.quest && (entK == null || entK === T.ent) && easyRun(g, site.id) && misfitFor(g, site, Math.max(1, siteLevel(g, site) + E.off), seed) || undefined,      /* (something that does not belong, moved in at the bottom: sim/misfit.js) */
+    film: FM, filmMark: FM ? undefined : filmMark(g, site),      /* (a story of its own, now and then, and what is left of the last one: sim/films.js) */
     allies: AL ? AL.map(A => said(g, A)) : null, crowd: AL ? crowdOf(headsOf(n0, AL)) : 0,      /* the parties beside the Company, real heroes of the run, and the floors laid for the head count (sim/parties.js, iq-m5-330b) */
     where: placeWhere(site), lightsUp: site.unique === 'lightwell' ? lightsShow(g) || undefined : undefined, pzAvoid: recentPuzzles(g).slice(-PZ.span),
     heat: HT, ladder: applyHeat(planLadder({grade: site.grade, floors: NF, seed, site: site.id, recent: ladderRecent(g), deep: !!site.deep}), HT, NF, seed),

@@ -29,6 +29,8 @@ const OPEN = {
     try: ['Hold on. I will cut you out.', 'They are tough as rope.', 'Do not move.'], win: '{who} hacks the last of the roots away.', lose: 'The roots whip back and catch {who}.'}};
 const FORCE = {cage: '{who} wrenches the cage door off its hinges.', cell: '{who} smashes the cell\'s bolt with a hammer.', rockfall: '{who} drags the rock aside by main force.', roots: '{who} tears the roots apart by main force.'};
 const THANKS = ['Thank you. Oh, thank you.', 'I thought nobody would come.', 'Get me out of here.', 'They come back at night. Please.', 'I can walk. Just about.'];
+/* (somebody caught by the water, sim/films.js: glad to be out, as they come, while it rises) */
+const WET = ['I heard you coming. I did not dare believe it.', 'My legs have gone. Give me your arm.', 'Get me out of here.', 'It was round my ankles an hour ago!', 'It is cold. It is so cold.', 'It is past my knees!', 'Quick, it is still coming in!', 'Do not leave me in this!'];
 const PLEAD = ['Hurry!', 'They will come back!', 'Please...', 'Is it open?', 'I can hear them.'];
 const DOES = {read: {verb: 'browse', ok: 'READ IT', no: 'THE WORDS SLIP', try: ['The old tongue, cut deep.', 'Hold the light still.', 'This line, then this...'], win: '{who} reads the inscription aloud to the end. The words are kept.', lose: '{who} loses the line, and starts again.'},
   bless: {verb: 'browse', ok: 'BLESSED', no: 'NOT YET', try: ['Peace on you. Peace.', 'Stand back, please.', 'Be still, old one.'], win: '{who} speaks the blessing over the tomb. The air goes warm and still.', lose: 'The cold pushes back against {who}\'s blessing; they try again.'},
@@ -61,7 +63,7 @@ export function questFloor(run, A){
   const o = run.qo = {x: spot[0], y: spot[1], front, room, kind: Q.kind, state: 'shut', cell: Q.npc ? Q.npc.cell : null, does: Q.npc ? Q.npc.does : null, blocked: false};
   // it stands solid (the party walks round it), unless that would cut the way to the lair
   const i = Math.floor(o.y)*d.W + Math.floor(o.x); if (d.block && !d.block[i]){ d.block[i] = 1; if (!A.reach(d.start, bossAt(d))) d.block[i] = 0; else o.blocked = true; }
-  if (Q.kind === 'rescue'){ run.qnpc = npc(run, Q.npc, Q.npc.hp || .6, 'caged'); const C = run.qnpc; C.x = C.px = o.x; C.y = C.py = o.y; A.log(`Somewhere on this level, ${Q.npc.name} is calling for help.`, 'warn'); }
+  if (Q.kind === 'rescue'){ run.qnpc = npc(run, Q.npc, Q.npc.hp || .6, 'caged'); const C = run.qnpc; C.x = C.px = o.x; C.y = C.py = o.y; A.log(Q.film ? 'Under the noise of the water, somebody down here is calling out.' : `Somewhere on this level, ${Q.npc.name} is calling for help.`, 'warn'); }
   else if (Q.kind === 'escort'){ const C = run.qnpc; if (C && !C.downed) A.say(C, ['It is on this level. I can feel it.', 'Close now. Very close.', 'Down here. I am sure of it.'][run.qr.int(0, 2)]); A.log(`${Q.npc.name} knows the place is on this level, and leads them to it.`); }
   else if (Q.kind === 'relic'){ const n = run.grade >= 4 ? 3 : 2; for (let k = 0; k < n; k++){ const a = k*2.1 + .4, p = spotNear(run, A, o.x + Math.cos(a)*1.6, o.y + Math.sin(a)*1.6); if (p){ const f = A.spawn(p[0], p[1], room); if (f && f.thiefName !== false){ f.thief = true; f.name = /grave/i.test(Q.thieves || '') ? 'Grave-robber' : 'Cult thief'; } } }
     A.log(`Lantern-light somewhere on this level: ${(Q.thieves || 'the thieves').toLowerCase()} and their cache.`, 'warn'); }
@@ -113,13 +115,13 @@ export function questBusy(run, heroes, A){
   const b = run.busy, o = run.qo, Q = run.quest; if (!o){ run.busy = null; return; } b.t += A.DT;
   if (Q.kind === 'escort') return escortStep(run, heroes, A, b, o, Q);
   const who = () => heroes.find(h => h.id === b.cur);
-  if (b.ph === 'gather'){ ring(run, A, heroes, o); if (b.t > QR.gather){ if (Q.kind === 'rescue' && run.qnpc && !b.told){ b.told = true; A.say(run.qnpc, run.qr.pick(THANKS.slice(2))); } next(run, heroes, A, b, o, Q); } return; }
+  if (b.ph === 'gather'){ ring(run, A, heroes, o); if (b.t > QR.gather){ if (Q.kind === 'rescue' && run.qnpc && !b.told){ b.told = true; A.say(run.qnpc, run.qr.pick(Q.film ? WET.slice(2, 5) : THANKS.slice(2))); } next(run, heroes, A, b, o, Q); } return; }
   const h = who(); if (!h){ next(run, heroes, A, b, o, Q); return; }
   if (b.ph === 'walk'){ ring(run, A, heroes, o, h); if (A.move(h, o.front[0], o.front[1], .3, 1.05) || b.t > 7){ b.ph = 'work'; b.t = 0; b.dur = Q.kind === 'relic' ? A.r.range(QR.search[0], QR.search[1]) : b.force ? A.r.range(QR.force[0], QR.force[1]) : A.r.range(QR.work[0], QR.work[1]);
       const O = OPEN[o.cell] || OPEN.cage; A.say(h, Q.kind === 'relic' ? run.qr.pick(['Let us see what they took.', 'Locked. Not for long.', 'Sacks, a box... here.']) : b.force ? run.qr.pick(['Stand back.', 'Enough of this.', 'Then by force.']) : run.qr.pick(O.try)); }
     return; }
   if (b.ph === 'work'){ ring(run, A, heroes, o, h); h.facing = ((o.x - h.x) - (o.y - h.y)) > 0 ? 1 : -1; const O = OPEN[o.cell] || OPEN.cage; h.anim.work = Q.kind === 'relic' ? 'rummage' : b.force ? 'pry' : O.verb;
-    if (Q.kind === 'rescue' && !b.plea && b.t > b.dur*.5 && run.qnpc){ b.plea = true; A.say(run.qnpc, run.qr.pick(PLEAD)); }
+    if (Q.kind === 'rescue' && !b.plea && b.t > b.dur*.5 && run.qnpc){ b.plea = true; A.say(run.qnpc, run.qr.pick(Q.film ? WET.slice(5) : PLEAD)); }
     if (b.t < b.dur) return; h.anim.work = 0;
     if (Q.kind === 'relic'){ o.state = 'open'; run.qd.done = true; const gg = Math.round((60 + 30*run.floorIdx)*A.gs); A.gold(gg, o.x, o.y);
       A.log(`${h.name} prises open the thieves' strongbox: ${Q.relic.name}, wrapped in sacking, and a purse of their takings.`, 'gold'); A.earn(3); A.mood('cache', h); A.say(h, run.qr.pick(['Got it.', 'Here. Safe now.', 'Still all there.'])); b.ph = 'after'; b.t = 0; run.events.push({type: 'quest', ph: 'open', kind: 'relic'}); return; }
@@ -141,7 +143,7 @@ function next(run, heroes, A, b, o, Q){
 }
 function freed(run, heroes, A, b, o, Q, h){
   o.state = 'open'; run.qd.freed = true; const C = run.qnpc; if (o.blocked){ run.d.block[Math.floor(o.y)*run.d.W + Math.floor(o.x)] = 0; o.blocked = false; }
-  if (C){ C.st = 'follow'; A.say(C, run.qr.pick(THANKS)); const RE = ['You are safe now. Stay close.', 'Easy. We have you.', 'Up you get. Behind us.']; (run.tqq || (run.tqq = [])).push({t: run.t + 2.4, id: h.id, line: RE[Math.floor(run.t*7) % RE.length]}); }      /* the rescuer answers (iq-m5-362, cosmetic) */
+  if (C){ C.st = 'follow'; A.say(C, run.qr.pick(run.quest && run.quest.film ? WET.slice(0, 3) : THANKS)); const RE = ['You are safe now. Stay close.', 'Easy. We have you.', 'Up you get. Behind us.']; (run.tqq || (run.tqq = [])).push({t: run.t + 2.4, id: h.id, line: RE[Math.floor(run.t*7) % RE.length]}); }      /* the rescuer answers (iq-m5-362, cosmetic) */
   A.log(`${Q.npc.name} is free, and stays close behind the party.`, 'gold'); A.earn(3); A.mood('cache', h); run.events.push({type: 'quest', ph: 'open', kind: 'rescue'});
   b.ph = 'after'; b.t = 0;
 }

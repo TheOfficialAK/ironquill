@@ -4,6 +4,7 @@ import { phoenixFx } from './phoenixfx.js';      // the Phoenix Ember (iq-m5-353
 import { USE_POSE } from '../sim/itemuse.js';      // the pose of a thing used (iq-m5-333)
 import { sideOf } from '../sim/meter.js';      /* (whose side a unit stands on: the own-guild ring and names, 417) */
 import { drawMarks, shakeNow, kickShake } from './stature.js';
+import { filmFrame, drawFilmGround, drawFilmGlow, filmPieces, inWater, pieceIn, drownedLights, drawFilmMark, markPieces } from './films.js';      // a dungeon that changes while they are in it: the water (460)
 import { drawRedRift } from './redrift.js';      // a Red Rift's look (sim/redrift.js)
 import { grandFrame, drawGrandFloor, drawGrandGlow } from './grandfx.js';      // the great casts' room, marks and their glow (view/grandfx.js)      // grander casts: the floor's dimming and scars, the small shake (GR, iq-m5-308)
 import { squiresFor } from './squireview.js';
@@ -1415,6 +1416,7 @@ export class WorldView {
         while (A.todo.length && performance.now() < deadline){ const [, c0, r0, u0, v0, cw, chh, sig] = A.todo[A.todo.length - 1]; if (!groundChunk(d, c0, r0, CH, u0, v0, cw, chh, sig, deadline)) break; A.todo.pop(); } }
     } else paintFloor(g, cells, S, decalsOf(d, run).filter(dc => { if (!exp[dc.r*d.W + dc.c]) return false; const [x, y] = S(dc.c, dc.r); return !(x < -40 || x > W + 40 || y < -30 || y > H + 30); }));
     drawGroundWeather(g, run, cells, now, isFloor, S);      // standing water, puddles under drips, rime (view/weather.js)
+    const FILM = run.flm ? filmFrame(run, now) : null; if (FILM) drawFilmGround(g, FILM, cells, isFloor); if (run.filmMark) drawFilmMark(g, run, cells, isFloor);      /* (the water rising, or what it left: view/films.js) */
     // under the open sky: what is outside (the sky mask, or out of doors by the floor's kind; a ruin under the open sky is all
     // outside) and what is a building's inside open to view; the wet ground's puddles on the floor under everyone, lit with
     // it (iq-m5-094: they were drawn over the people's feet, after the light)
@@ -1542,7 +1544,7 @@ export class WorldView {
       if (!bk && (!front || behind)) continue;
       dc.cut = !bk && !!((d.cut && d.cut[r*d.W + c]) || (OPEN && LK.cut[r*d.W + c]));
       if (dc.k === 'wd'){ dc.shown = true; const [x, y] = S(c, r); if (!this.offScr(x, y, 96)) add(c + r + (dc.span || 1) + .01 + (dc.dk || 0), () => drawWallPiece(g, dc, x, y, now)); continue; }      // (a piece two cells long is drawn after its second cell's wall, iq-m5-191: the wall had hidden its far half)      // the hall's own wall pieces drawn by hand (view/walldeco.js, iq-m5-073)
-      if (dc.cut){ if (dc.type !== 'itorch') continue; dc.shown = true; const [x, y] = S(c, r), [fx] = torchCup(dc, x, y); add(c + r + 1.01, () => cresset(g, fx, y + 8)); continue; }      // walls down: a torch's flame in a cresset on the capstone, the banners and shelves down with the wall
+      if (dc.cut){ if (dc.type !== 'itorch') continue; dc.shown = true; const [x, y] = S(c, r), [fx] = torchCup(dc, x, y); if (!dc.off) add(c + r + 1.01, () => cresset(g, fx, y + 8)); continue; }      // walls down: a torch's flame in a cresset on the capstone, the banners and shelves down with the wall
       dc.shown = true;
       const [x, y] = S(c, r); if (this.offScr(x, y, 96)) continue; const tall = META[dc.type] && META[dc.type][3] > 30;
       if (dc.face === 'L') add(c + r + 1.01, () => blit(g, dc.type, x - 14, y - WALL + 18 + (dc.type === 'itorch' ? 6 : 0) - (tall ? 10 : 0)));
@@ -1561,8 +1563,9 @@ export class WorldView {
       else add(c + r + .9, () => drawCache(g, x, y, o.state === 'open', now, o.front[0] < o.x), bb); } }
     if (d.elev) for (const [c, r, x, y] of cells){ const i = r*d.W + c; if (!d.elev[i] || !isFloor(c, r)) continue;
       add(c + r - .45, () => { spr(g, `${fp(c, r)}_${c % 4}_${r % 4}`, x, y - EL); drawDaisFaces(g, x, y, !d.elev[i + d.W], !d.elev[i + 1]); }); }
-    const liftAt = (px, py) => d.elev && d.elev[Math.floor(py)*d.W + Math.floor(px)] ? EL : 0, flames = [];
-    for (const p of propsOf(d, run)){ const ci = Math.floor(p.y)*d.W + Math.floor(p.x); if (!exp[ci] || hid && hid[ci] || p.r3 || p === run.chestTook || RING && offGap(RING, p.type, p.x, p.y)) continue;      // (with the dungeon's view-only dressing, iq-m5-195: view/dundress.js)
+    if (FILM){ filmPieces(FILM, cells, isFloor, S, add, g, (c, r) => exp[r*d.W + c]); drownedLights(FILM, S, add, (x, y, ph, age) => this.wisp(g, x, y, ph, now, age)); } if (run.filmMark) markPieces(run, cells, isFloor, add, g);
+    const liftAt = (px, py) => d.elev && d.elev[Math.floor(py)*d.W + Math.floor(px)] ? EL : 0, flames = [], add0 = add;
+    for (const p of propsOf(d, run)){ const add = FILM ? pieceIn(FILM, p, S, add0, g) : add0; const ci = Math.floor(p.y)*d.W + Math.floor(p.x); if (!exp[ci] || hid && hid[ci] || p.r3 || p === run.chestTook || RING && offGap(RING, p.type, p.x, p.y)) continue;      // (with the dungeon's view-only dressing, iq-m5-195: view/dundress.js)
       { const u = (p.x - p.y)*TW + ox, v = (p.x + p.y)*TH + oy; if (u < -PROP_CULL || u > W + PROP_CULL || v < -PROP_CULL/2 || v > H + PROP_CULL*2) continue; }      /* (a piece off the screen is not drawn, nor its shadow: the Guild Quarter's grounds drew some 1,300 a frame, iq-m5-287) */
       if (p.type.startsWith('pz_')){ const [x, y0] = S(p.x, p.y), y = y0 - liftAt(p.x, p.y);
         add(p.x + p.y, () => p.type === 'pz_lever' ? drawLever(g, x, y, p.pulled || 0, now) : p.type === 'pz_sluice' ? drawSluice(g, x, y, (p.pulled || 0)*7) : p.type === 'pz_lamp' ? drawFloorLamp(g, x, y, p.pulled || 0, now) : p.type === 'pz_weight' ? drawWeight(g, x, y, p.pulled || 0) : drawStash(g, x, y, p.type === 'pz_stash_open'), [x - 10, y - 28, x + 10, y + 2]); continue; }      // (the epics' lamps and counterweights, E4)      // r3: drawn as its 3D model (src/world/catalogue.js as3d)
@@ -1731,7 +1734,8 @@ export class WorldView {
       const key0 = kx + ky + (inBed ? (inBed.after != null ? inBed.after : BED_LAY.after) : e.dk || 0), key = inBed || onSeat ? key0 + ((e.id != null ? String(e.id).length : 0) % 7)*1e-4 : HM && !e.art ? useKey(e, kx, ky, depthOf(e, key0)) : e.art ? key0 : depthOf(e, key0);      /* (in a bed or on a seat: exactly its order against the bed or the seat, never the walker's slack: the bed's base, the sleeper, then the blanket drawn with them; the seat, then whoever sits on it, iq-m5-285) */      /* (a dungeon's people kept steady in the order too, as a town's: the anti-flicker probe, iq-m5-215) */      // (at a piece of furniture: never behind what they stand in front of, view/steady.js useKey, iq-m5-161)      // (a figure's depth followed with a little slack, a tie by who it is: view/steady.js)
       const su = (e.bspec ? e.big : e.kind === 'boss' ? 2 : e.rank === 'champion' ? 1.5 : e.big || 1)*(e.bspec && !e.mythArt && e.layers && GREAT_LOOK[e.layers.join('|')] ? GREAT_K : 1), up = (e.lift || 0) + (e.leapZ ? e.leapZ*22 : 0) + 6;
       const um = {u: e, laid: !!(inBed || onSeat), x, y, box: [x - 30*su - 6, y - 60*su - up, x + 30*su + 6, y + 10*su]};      // where they stand on the screen, their weapon's reach and their bar above (view/unitlight.js)
-      add(key, () => {      // (dk: a sitter drawn just in front of their seat, or behind a back turned to the eye, view/seating.js)
+      const addU = FILM ? (k, fn, b, m) => add(k, () => inWater(FILM, g, kx, ky, x, y, su, dead || e.downed || !!e.asleep, Math.hypot(e.x - e.px, e.y - e.py) > .002, fn), b, m) : add;      /* (stood in the water: view/films.js) */
+      addU(key, () => {      // (dk: a sitter drawn just in front of their seat, or behind a back turned to the eye, view/seating.js)
              // (a sleeper in a bed: drawn over the bed, under its blanket)
         let sc = (e.bspec ? e.big : e.kind === 'boss' ? 2 : e.rank === 'champion' ? 1.5 : e.big || 1)*(e.phK || 1);      /* (a little larger each phase it turns, R10c) */      // (a built boss is drawn at its own size, sim/monsters.js)
         const gl = e.bspec && !e.mythArt && e.layers && GREAT_LOOK[e.layers.join('|')]; if (gl) sc *= GREAT_K;      // (an older family's master in its great form, iq-m5-080)
@@ -1836,7 +1840,7 @@ export class WorldView {
       if (soft) light(ex, ey, x, y, 150*f, 150, '255,190,120', .85*f, null, .22, e.id); else plainLight(x, y, 90*f, '255,190,120', .8*f); this.heldLights.push({id: e.id, kind: 'torch', light: [x, y], src: H && H.src || null}); }      // another party's torch lights the hall it works (iq-m5-110)
     for (const p of d.props) if (p.light && !p.off && exp[Math.floor(p.y)*d.W + Math.floor(p.x)] && !(hid && hid[Math.floor(p.y)*d.W + Math.floor(p.x)])) shine(p, 'p' + p.id);
     (d.olights || []).forEach((q, n) => { const ci = Math.floor(q.y)*d.W + Math.floor(q.x); if (!q.off && exp[ci] && !(hid && hid[ci])) shine(q, 'o' + n); });
-    for (const dc of d.deco) if (dc.type === 'itorch' && dc.shown){ const [x, y] = S(dc.c, dc.r), [fx, fy] = torchCup(dc, x, y), f = fire(dc.c*2.3 + dc.r*5.1), [ox, oy] = dc.face === 'L' ? [dc.c + .5, dc.r + 1.08] : [dc.c + 1.08, dc.r + .5]; light(ox, oy, fx, fy - 3, 78*f, 78, '255,150,70', .8*f, 't' + dc.c + ',' + dc.r, .2); }      // a wall torch lights from just in front of its wall
+    for (const dc of d.deco) if (dc.type === 'itorch' && dc.shown && !dc.off){ const [x, y] = S(dc.c, dc.r), [fx, fy] = torchCup(dc, x, y), f = fire(dc.c*2.3 + dc.r*5.1), [ox, oy] = dc.face === 'L' ? [dc.c + .5, dc.r + 1.08] : [dc.c + 1.08, dc.r + .5]; light(ox, oy, fx, fy - 3, 78*f, 78, '255,150,70', .8*f, 't' + dc.c + ',' + dc.r, .2); }      // a wall torch lights from just in front of its wall
     for (const dc of d.deco) if (dc.type === 'wd_sconce' && dc.shown){ const [x, y] = S(dc.c, dc.r), F = pieceFlame(dc, x, y), f = fire(dc.c*1.9 + dc.r*4.3, .6), [ox, oy] = dc.face === 'L' ? [dc.c + .5, dc.r + 1.08] : [dc.c + 1.08, dc.r + .5]; light(ox, oy, F[0], F[1] - 2, 48*f, 48, '255,180,100', .6*f, 's' + dc.c + ',' + dc.r, .2); }      // a candle sconce (view/walldeco.js, iq-m5-073)
     if (camp){ const [x, y] = S(camp.x, camp.y), f = fire(camp.x + camp.y, 1.3); light(camp.x, camp.y, x, y - 6, 120*f, 120, '255,160,80', Math.min(1, f), 'camp' + camp.x + ',' + camp.y, .4); }
     { const CL = campLight(run, now); if (CL){ const [x, y] = S(CL.x, CL.y); if (soft) light(CL.x, CL.y, x, y - CL.z, CL.r, CL.rBase, CL.c, CL.a, null, CL.rad); else plainLight(x, y - CL.z, CL.r*.7, CL.c, CL.a); } }      // the night camp's fire or lantern (iq-m5-130)
@@ -2061,7 +2065,9 @@ export class WorldView {
       candleFlame(g, sx, sy, ww, now, sx + F.seed); glow(g, tx, sy - 2, 5, '255,190,90', .55); }
     if (camp){ const [x, y] = S(camp.x, camp.y), f = fire(camp.x + camp.y, 1.3); glow(g, x, y - 6, 18*f, '255,150,60', .4*f); this.ember(x, y - 8, 2); }
     drawCampGlow(run, S, g, now, (x, y, n) => this.ember(x, y, n));
-    for (const dc of d.deco) if (dc.type === 'itorch' && dc.shown){ const [x, y] = S(dc.c, dc.r), [fx, fy] = torchCup(dc, x, y);
+    if (FILM && FILM.on){ const L = []; let i = 0; for (const dc of d.deco){ i++; if (dc.type !== 'itorch' || !dc.shown || dc.off) continue; const X = dc.c + (dc.face === 'L' ? .5 : 1.2), Y = dc.r + (dc.face === 'L' ? 1.2 : .5), [x, y] = S(X, Y); L.push([X, Y, x, y, fire(dc.c*2.3 + dc.r*5.1)*.9, i]); }
+      for (const p of d.props) if (p.light && p.light !== 'day' && !p.off && exp[Math.floor(p.y)*d.W + Math.floor(p.x)]){ const [x, y] = S(p.x, p.y); L.push([p.x, p.y, x, y + 5, fire(p.x*1.7 + p.y*3.3)*(p.light === 'candle' ? .5 : 1), 100 + i++]); } drawFilmGlow(g, FILM, S, L, coveredAfter); }      /* (what still burns, broken up in the water: view/films.js) */
+    for (const dc of d.deco) if (dc.type === 'itorch' && dc.shown && !dc.off){ const [x, y] = S(dc.c, dc.r), [fx, fy] = torchCup(dc, x, y);
       if (personAfter(dc.c + dc.r + 1.02, fx, fy - 4)) continue;      /* (a wall torch's flame behind someone standing in front of it stays hidden, 13 Nov) */
       const f = fire(dc.c*2.3 + dc.r*5.1), lean = run.weather && /^(draft|wind)$/.test(run.weather.k) ? -1 - (Math.sin(now*2.6 + dc.c) > .3 ? 1 : 0) : 0;      // a draft bends the flame
       spr(g, 'flame' + (Math.floor(now*(6 + (dc.c % 4)) + dc.c) & 1), fx + lean + (f > 1.08 ? 1 : f < .93 ? -1 : 0), fy - (f > 1.04 ? 1 : 0)); glow(g, fx, fy - 3, 9*f, '255,170,80', .5*f); this.ember(fx, fy - 5, .5); }

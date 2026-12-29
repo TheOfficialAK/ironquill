@@ -1,0 +1,171 @@
+/* Dungeons with a story of their own (the user, 29 Dec: "for 2, the dungeons itself will visually change based on the
+   scenario right", and "these are some only right, NOT ALL, otherwise its gonna feel repetitive and rehearsed").
+   Now and then a dungeon the Company has gone into turns into something else while it is inside: what it has come to do,
+   how it moves, what those who live there do and how the place looks all change from the first room to the last. This is
+   the sim's side: which visit has one, what happens in it, how it ends, what the place keeps of it. view/films.js draws it.
+   - Which visit: only the Company's own ordinary contract (never a quest's dungeon, a Red or Hollow Rift, Heat, a guild
+     raid, or with a green hero or other parties along), decided as the contract is made (filmFor, sim/trip.js
+     contractOpts) and kept in its options, so a replay and a save made before this play as they did. The place, what lies
+     round it, the weather and the month say whether it can happen at all; then the guild's own wait (FILM.wait), drawn
+     anew after each from a few contracts to a great many, so there is no gap to learn. Most dungeons stay ordinary.
+   - Nothing says so beforehand: not the site's page, not the card. What is noticed first is the thing itself.
+   - Never the same twice: the turns of a kind (where it starts, when, who is caught in it, how it ends) are drawn for the
+     visit, away from the turns it had last time; a kind just met waits longest, a place that had one waits longer still.
+   - The same rules as every fight: gear, skills, levels and tactics. Deep water slows a foe as it slows a hero. No dice.
+     Nothing extra is paid and nothing that drops is touched. It can end badly without anybody falling.
+   - Told by the summary (time away) nothing of it happens: what cannot be seen does not happen.
+   - The place keeps the mark and mends with the days (MARK), and nothing wears away for good.
+
+   THE WATER RISES (kind 'water'). It has broken in somewhere low, and climbs. Every floor slopes a little: a cell has a
+   height by how far it lies from the breach by the ways between (heights: rooms level, passages sloping), and the water
+   one level that climbs with the run's clock, so its shore creeps up the passages and the rooms fill one after another:
+   seeping, ankle, knee, waist, chest (WATER.deep is a chest). Whoever stands in it goes slower the deeper it is. Those who
+   live there leave a drowned room for a dry one. Often somebody is down there, on the way to the lair (sim/questrun.js
+   does the freeing, as for a rescue): the Company goes to them first, and the water may be there before it. With the
+   master down the way back is the same rooms, under water, unless the level falls again. */
+import { hashSeed, rng } from './rng.js';
+import { seasonAt } from './calendar.js';
+import { heroName } from './names.js';
+import { addRegard } from './places.js';
+import { nearestPlace } from './beasts.js';
+
+export const FILM = {wait: [3, 26], bend: 1.7, first: [4, 14], place: 60, again: 24, keep: 24, p: .62, minGrade: 2};
+export const WATER = {dais: .5, deep: 1, slope: .72, start: .02, top: 1.3, still: .62, pace: .56, floor: .46, swim: .74, hurry: .34, brisk: 1.18, flee: .5, sweep: .86, hold: 16, surge: .12, surgeT: 5, drain: 46, base: 95, walk: 2.6, each: 3.4, out: .3};
+/* what the place keeps afterwards, in days: pools standing, the wet line and silt, then nothing */
+export const MARK = {pools: 5, silt: 24, gone: 48};
+const dayOf = g => Math.floor((g.clock || 0)/1800) + 1;
+const u01 = (...k) => (hashSeed('film', ...k) % 9973)/9973;
+
+/* ---------------------------------------------------------------- which visit has one */
+export function fixFilms(g){ const R = g && g.realm; if (!R) return null; const F = R.films || (R.films = {}); if (F.n == null) F.n = 0; if (F.since == null) F.since = 0; if (!F.log) F.log = []; if (!F.sites) F.sites = {}; return F; }
+/* how many ordinary contracts before the next may come: drawn from the realm's seed and how many there have been, many
+   short waits and a few very long ones */
+export function filmWait(g){ const F = (g.realm && g.realm.films) || {}, n = F.n || 0, s = g.realm ? g.realm.seed : 0, [a, b] = n ? FILM.wait : FILM.first; return Math.round(a + (b - a)*Math.pow(u01('wait', s, n), FILM.bend)); }
+const wetOut = o => o.out && (o.out.k === 'rain' || o.out.k === 'storm');
+/* why the water would come in there, or null: the place, the country round it, the sky and the month */
+export function waterWhy(where, o){
+  const k = where.kind, t = where.terrain; if (where.special || where.unique || where.wits || where.rift || where.north) return null;
+  if (!['crypt', 'sewer', 'mine', 'temple', 'wreck', 'abbey', 'barrow', 'seacave', 'vault'].includes(k) || t === 'ash' || t === 'peaks') return null;
+  if (k === 'seacave' || k === 'wreck') return wetOut(o) || o.wx === 'flood' ? 'sea' : null;
+  if (o.wx === 'flood' || (wetOut(o) && o.out.sev >= 3)) return 'rain';
+  if (t === 'marsh' && (wetOut(o) || o.wx === 'drip')) return 'fen';
+  if (o.month === 'Thawmoot' && t !== 'marsh') return 'thaw';
+  if (k === 'mine') return o.wx === 'drip' ? 'works' : null;
+  return wetOut(o) && o.out.sev >= 2 && k === 'sewer' ? 'rain' : null;
+}
+/* the kinds: whether this place can have it now, and its turns for the visit */
+export const FILMS = {
+  water: {why: waterWhy, turns(where, why, last, r){
+    const pick = (list, was) => { const L = list.filter(x => x !== was); return L[Math.floor(r()*L.length)]; };
+    const from = pick(['deep', 'side', 'deep', 'behind'], last && last.from), end = pick(['climb', 'drain', 'climb', 'still'], last && last.end), who = end === 'still' ? r() < .5 : r() < .78;
+    return {from, end, who: who && from !== 'behind' || (who && r() < .5), at: pick([0, 0, 25, 60, 110], last && last.at), rate: Math.round((.86 + r()*.32)*100)/100, surge: r() < .55 ? Math.round((.3 + r()*.35)*100)/100 : 0}; }}};
+/* who is down there, by what the place is: their work, the look they are drawn in, what holds them */
+const FOLK = {
+  mine: [['a miner', 'tf_miner', 'rockfall'], ['a timberman', 'tf_man_b', 'rockfall'], ['a surveyor', 'tf_scholar', 'rockfall']],
+  sewer: [['a drain warden', 'tf_man_c', 'cell'], ['a mudlark', 'tf_woman_b', 'cage'], ['a mason', 'tf_smith', 'rockfall']],
+  wreck: [['a salvager', 'tf_sailor', 'cage'], ['a ship\'s cook', 'tf_docker', 'cell']],
+  seacave: [['a cockle gatherer', 'tf_fishwife', 'rockfall'], ['a fisher', 'tf_n_fisher', 'cage']],
+  any: [['a sexton', 'tf_man_a', 'cell'], ['a pilgrim', 'tf_nun', 'cage'], ['a stonecutter', 'tf_smith', 'rockfall'], ['a copyist', 'tf_scholar', 'cell'], ['a shepherd', 'tf_farmer', 'rockfall']]};
+/* the visit's own story, or undefined (sim/trip.js contractOpts). o: {out: the weather above, wx: the weather below, floors} */
+export function filmFor(g, site, seed, where, o){
+  if (!g.realm || !site || site.dyn || (site.grade || 0) < FILM.minGrade || (o.floors || 1) < 2) return undefined;
+  const F = g.realm.films || {}, day = dayOf(g), log = F.log || [], n = (F.seen || 0); if ((F.since || 0) < filmWait(g)) return undefined;
+  if (F.sites && F.sites[site.id] && day - F.sites[site.id].day < FILM.place) return undefined;
+  if (u01('visit', site.id, seed) > FILM.p) return undefined;
+  const q = Object.assign({month: seasonAt(day).month}, o), can = [];
+  for (const k of Object.keys(FILMS)){ const why = FILMS[k].why(where, q); if (!why) continue; const was = log.filter(e => e.k === k).pop(); if (was && Object.keys(FILMS).length > 1 && n - was.at < FILM.again) continue; can.push([k, why, was]); }
+  if (!can.length) return undefined;
+  const r = rng(hashSeed(seed >>> 0, 'film')), [k, why, was] = can[Math.floor(r()*can.length)], T = FILMS[k].turns(where, why, was && was.turns, r), film = Object.assign({k, why}, T);
+  if (film.who){ const L = FOLK[where.kind] || FOLK.any, e = L[Math.floor(r()*L.length)]; film.who = {name: heroName(r, 'knight', new Set(Object.keys(g.heroes || {}))), role: e[0], look: e[1], cell: e[2], hp: Math.round((.55 + r()*.25)*100)/100}; } else delete film.who;
+  return film;
+}
+
+/* ---------------------------------------------------------------- inside: the story's own floor */
+const isWalk = t => t === 1 || t === 2 || t === 3 || t === 4 || t === 5;
+/* each cell's height over the breach, 0 to WATER.slope: rooms level, the ways between them sloping evenly from one to the
+   other, by the walk from where the water comes in */
+export function heights(d, sx, sy){
+  const W = d.W, H = d.H, N = W*H, D = new Float32Array(N).fill(-1), Z = new Float32Array(N).fill(-1); let q = [Math.floor(sy)*W + Math.floor(sx)]; D[q[0]] = 0; let far = 1;
+  while (q.length){ const nq = []; for (const i of q) for (const j of [i + 1, i - 1, i + W, i - W]){ if (j < 0 || j >= N || !d.tiles[j] || !isWalkCell(d, j) || D[j] >= 0) continue; D[j] = D[i] + 1; if (D[j] > far) far = D[j]; nq.push(j); } q = nq; }
+  const lv = {}; for (const rm of d.rooms){ let s = 0, n = 0; for (let y = rm.y; y < rm.y + rm.h; y++) for (let x = rm.x; x < rm.x + rm.w; x++){ const i = y*W + x; if (D[i] >= 0 && d.roomOf[i] === rm.id){ s += D[i]; n++; } } lv[rm.id] = n ? s/n/far : 1; }
+  const free = []; for (let i = 0; i < N; i++){ if (D[i] < 0) continue; const rm = d.roomOf[i]; if (rm >= 0 && lv[rm] != null) Z[i] = lv[rm]; else { Z[i] = D[i]/far; free.push(i); } }
+  for (let k = 0; k < 60; k++) for (const i of free){ let s = 0, n = 0; for (const j of [i + 1, i - 1, i + W, i - W]) if (Z[j] >= 0){ s += Z[j]; n++; } if (n) Z[i] = s/n; }
+  for (let i = 0; i < N; i++) if (Z[i] >= 0) Z[i] = Z[i]*WATER.slope + (d.elev && d.elev[i] ? WATER.dais : 0);      /* (a dais or a gallery stands clear of it longer) */
+  return {z: Z, rooms: Object.fromEntries(Object.entries(lv).map(([k, v]) => [k, v*WATER.slope])), far}; }
+const isWalkCell = (d, i) => isWalk(d.tiles[i]);
+/* the level now, over the breach's own floor: 0 dry, WATER.deep a chest deep there */
+export function waterLevel(run){ const F = run.flm; if (!F || F.k !== 'water' || F.floor !== run.floorIdx || F.t0 == null || run.t < F.t0) return 0;
+  const top = F.end === 'still' ? WATER.still : WATER.top, u = Math.min(1, (run.t - F.t0)/F.rise); let L = WATER.start + (top - WATER.start)*(u*(1.25 - .25*u));
+  if (F.surge && u > F.surge) L = Math.min(top, L + WATER.surge*Math.min(1, (u - F.surge)*F.rise/WATER.surgeT));
+  if (F.fall != null){ const k = Math.min(1, (run.t - F.fall)/WATER.drain); L = F.fallL*(1 - k*k*(3 - 2*k)); }
+  return L; }
+/* how deep it is where someone stands, 0 dry to 1 (a chest) */
+export function depthAt(run, x, y){ const F = run.flm; if (!F || !F.Z || F.floor !== run.floorIdx) return 0; const z = F.Z[Math.floor(y)*run.d.W + Math.floor(x)]; if (!(z >= 0)) return 0;
+  if (F.lt !== run.t){ F.lt = run.t; F.lv = waterLevel(run); } return Math.max(0, Math.min(WATER.deep, F.lv - z)); }
+/* a body's pace in it, ours or theirs: 1 dry, WATER.floor at its deepest; on the way out it bears them up and they half swim */
+export function filmPace(run, e){ const d = depthAt(run, e.x, e.y); const lo = run.flm && run.flm.ph === 'out' ? WATER.swim : WATER.floor; return d < .06 ? 1 : Math.max(lo, 1 - WATER.pace*Math.min(1, d*1.05)); }
+/* the last floor begins (sim/run.js enterFloor, before the quest's floor): where it breaks in, how long it takes */
+export function filmFloor(run, A){
+  const f = run.film, d = run.d; run.flm = null; if (!f || f.k !== 'water') return;
+  const E = d.rooms[d.exit], S = d.rooms[d.entrance];
+  if (!d.lastFloor){ if (run.floorIdx === run.floors - 2) A.log(f.why === 'sea' ? 'The stones are wet, and somewhere under them the sea is moving.' : 'Water is running down the steps ahead of them, and it has not stopped.', 'warn'); return; }
+  const ok = d.rooms.filter(rm => rm.type !== 'vault' && rm.type !== 'secret' && rm !== S), H0 = heights(d, d.start[0], d.start[1]).rooms;
+  const by = ok.slice().sort((a, b) => H0[a.id] - H0[b.id] || a.id - b.id), src = f.from === 'deep' ? E : f.from === 'behind' ? by[Math.min(1, by.length - 1)] : by.filter(rm => rm !== E)[Math.floor(by.length*.55)] || E;
+  let sx = src.cx, sy = src.cy; if (!isWalkCell(d, Math.floor(sy)*d.W + Math.floor(sx))){ let b = 1e9; for (let y = src.y; y < src.y + src.h; y++) for (let x = src.x; x < src.x + src.w; x++) if (isWalkCell(d, y*d.W + x)){ const k = Math.hypot(x - src.cx, y - src.cy); if (k < b){ b = k; sx = x + .5; sy = y + .5; } } }
+  const G = heights(d, sx, sy), walk = heights(d, d.start[0], d.start[1]).far;
+  run.flm = {k: 'water', floor: run.floorIdx, Z: G.z, rooms: G.rooms, src: [sx, sy], room: src.id, t0: null, at: run.t + (f.at || 0), rise: Math.round((WATER.base + walk*WATER.walk + ok.length*WATER.each)/(f.rate || 1)), end: f.end, surge: f.surge || 0, ph: 'wait'};
+  if (f.who && !run.quest) A.rescue({kind: 'rescue', film: true, npc: Object.assign({}, f.who)});
+}
+const SEEP = {sea: 'With a crack like a mast going, the sea comes in.', rain: 'A wall gives somewhere below, and the river comes in after it.', fen: 'The floor heaves, and the fen comes up through it, black and cold.', thaw: 'Meltwater bursts in through the low wall, and keeps coming.', works: 'Old workings let go behind the rock, and all their water with them.'};
+function breakIn(run, A){ const F = run.flm, f = run.film; F.t0 = run.t; F.ph = 'rise'; A.log(SEEP[f.why] || SEEP.rain, 'bad'); run.events.push({type: 'film', k: 'water', ph: 'in', x: F.src[0], y: F.src[1]}); A.told('in'); }
+/* does the party hurry now: somebody down there still, or it is past their knees */
+export const filmHurry = run => { const F = run.flm; return !!(F && F.t0 != null && F.floor === run.floorIdx && F.ph !== 'done' && (F.ph === 'out' || (run.qo && run.qo.state === 'shut') || waterLevel(run) > WATER.hurry)); };
+/* on the way back out, the way in is where they are going */
+export function filmGoal(run){ const F = run.flm; return F && F.ph === 'out' ? {x: run.d.start[0], y: run.d.start[1], why: 'film', near: 1.6} : null; }
+/* the master is down (sim/run.js hurt): true when it is not over yet, and they have to get out */
+export function filmMaster(run, A){ const F = run.flm; if (!F || F.floor !== run.floorIdx || F.ph !== 'rise') return false; const L = waterLevel(run); if (F.end === 'still' || L < WATER.out) return false;
+  F.ph = 'out'; F.outT = run.t; run.arena = false; run.engaging = false; run.stallT = 0; run.goal = null;      /* (the arena lets them go) */ if (F.end === 'drain'){ F.fall = run.t; F.fallL = L; A.log('Something gives way under the floor with a boom, and the water turns and begins to go down.', 'gold'); A.told('drain'); }
+  else { A.log('It is done, and the water is still coming. The way out is the way they came, under it.', 'bad'); A.told('out'); }
+  run.events.push({type: 'film', k: 'water', ph: 'out'}); return true; }
+/* every tick (sim/run.js stepCore) */
+export function filmTick(run, heroes, fighting, A){
+  const F = run.flm; if (!F || F.floor !== run.floorIdx) return; if (F.t0 == null){ if (run.t >= F.at && !fighting) breakIn(run, A); return; }
+  if (run.tick % 10) return; const L = waterLevel(run);
+  if (run.tick % 20 === 0) douse(run, F);
+  if (F.surge && !F.surged && (run.t - F.t0)/F.rise > F.surge){ F.surged = true; A.log('A roar down in the dark: another stretch of wall has gone, and it comes faster.', 'bad'); run.events.push({type: 'film', k: 'water', ph: 'surge', x: F.src[0], y: F.src[1]}); A.told('surge'); }
+  const m = L > .92 ? 3 : L > .55 ? 2 : L > .25 ? 1 : 0; if (m > (F.mark || 0)){ F.mark = m; if (F.fall == null){ A.log(['', 'The low rooms are awash. It is over their boots.', 'The low rooms stand waist deep, and the lamps there are going out.', 'The low rooms are drowned to the chest.'][m], 'warn'); A.told(m > 1 ? 'deep' : 'wade'); } }
+  // those who live there leave a drowned room for the driest beside it (never the master, the lieutenants or one that has seen the party)
+  if (run.tick % 40 === 0) for (const f of run.foes){ if (!f.alive || f.aware || f.boss || f.lt || f.kit || f.kind === 'cage' || f.back || f.dormant || f.dried || depthAt(run, f.x, f.y) < WATER.flee) continue;
+    const rm = run.d.rooms[run.d.roomOf[Math.floor(f.y)*run.d.W + Math.floor(f.x)]]; if (!rm) continue; let best = null; for (const n of rm.links || []){ const R = run.d.rooms[n]; if (!R || R.type === 'vault' || R.type === 'secret' || R.type === 'boss') continue; if (F.rooms[n] > F.rooms[rm.id] + .1 && (!best || F.rooms[n] > F.rooms[best.id])) best = R; }
+    if (best && f.post){ const a = hashSeed(f.id, best.id, 'flee') % 628/100, x = best.cx + Math.cos(a)*Math.min(2, best.w/4), y = best.cy + Math.sin(a)*Math.min(2, best.h/4), p = A.free(x, y) ? [x, y] : A.free(best.cx, best.cy) ? [best.cx, best.cy] : null; if (p){ f.post = p; f.back = true; f.backT = 0; f.dried = true; F.fled = (F.fled || 0) + 1; } } }
+  // the one who is trapped: over their chest for too long and the water has them
+  const C = run.qnpc, o = run.qo; if (run.quest && run.quest.film && C && C.st === 'caged' && o && o.state === 'shut'){ const at = depthAt(run, o.x, o.y); F.who = at;
+    if (at > WATER.sweep && !(run.busy && run.busy.kind === 'quest' && run.busy.ph !== 'gather')){ F.under = (F.under || 0) + 10*A.DT; if (F.under > WATER.hold){ o.state = 'missed'; run.qd.missed = true; F.swept = true; if (o.blocked){ run.d.block[Math.floor(o.y)*run.d.W + Math.floor(o.x)] = 0; o.blocked = false; } run.qnpc = null; run.goal = null;
+      A.log(`The water lifts what held ${C.name}, and takes them away down the old drain before anyone can get there.`, 'bad'); run.events.push({type: 'film', k: 'water', ph: 'swept', x: o.x, y: o.y}); A.told('swept'); } } }
+}
+/* the lamps the water reaches, one after another: a brazier at its bowl, candles at their foot, a wall's torch by the spray
+   once the room is waist deep, each at a moment of its own */
+const LAMP = {candle: .2, lamp: .3, torch: .56};
+function douse(run, F){ const d = run.d, out = F.doused || (F.doused = []), hit = (x, y, need, id) => depthAt(run, x, y) > need + (hashSeed(run.seed, id, 'lamp') % 100)/100*.3;
+  const put = (x, y, z) => { out.push({x, y, z, t: run.t}); if (out.length > 24) out.shift(); run.events.push({type: 'film', k: 'water', ph: 'douse', x, y}); };
+  for (const p of d.props) if (p.light && !p.off && p.light !== 'day' && hit(p.x, p.y, LAMP[p.light] || .5, 'p' + p.id)){ p.off = true; put(p.x, p.y, 14); }
+  for (const c of d.deco) if (c.type === 'itorch' && !c.off){ const x = c.c + (c.face === 'L' ? .5 : 1.4), y = c.r + (c.face === 'L' ? 1.4 : .5); if (hit(x, y, LAMP.torch, 'w' + c.c + ',' + c.r)){ c.off = true; put(x, y, 30); } } }
+/* back at the way in, with whoever they have: it is over */
+export function filmOut(run, A){ const F = run.flm; F.ph = 'done'; const C = run.qnpc; A.log(C && C.downed ? `They come up the last steps streaming, with ${C.name} over a shoulder.` : C ? `They come up the last steps streaming, all of them, and ${C.name} with them.` : 'They come up the last steps streaming, all of them.', 'gold'); A.won(); }
+export function filmResult(run){ const f = run.film; if (!f) return undefined; const F = run.flm, C = run.qnpc, Q = run.quest && run.quest.film ? run.quest : null;
+  return {k: f.k, why: f.why, met: !!(F && F.t0 != null), turns: {from: f.from, end: f.end, at: f.at}, who: Q ? {name: Q.npc.name, role: Q.npc.role} : null, saved: !!(Q && run.qd.freed), hurt: !!(C && (C.downed || C.hp < .5)), swept: !!(F && F.swept), top: F && F.t0 != null ? Math.round(Math.max(F.fallL || 0, waterLevel(run))*100)/100 : 0}; }
+
+/* ---------------------------------------------------------------- afterwards */
+/* the Company's contract settled (sim/guild.js): counted; one that had a story kept, the next wait drawn */
+export function filmAfter(g, run, site){
+  if (!run || run.squadName || (run.result && run.result.summary)) return null; const F = fixFilms(g); if (!F) return null; F.since++; F.seen = (F.seen || 0) + 1;
+  const M = run.result && run.result.film; if (!M || !M.met) return null; const day = dayOf(g);
+  F.n++; F.since = 0; F.log.push({k: M.k, site: run.site, day, at: F.seen, turns: M.turns}); if (F.log.length > FILM.keep) F.log.splice(0, F.log.length - FILM.keep);
+  F.sites[run.site] = {k: M.k, day, top: M.top}; for (const id of Object.keys(F.sites)) if (day - F.sites[id].day > FILM.place) delete F.sites[id];
+  if (M.who){ const P = site ? nearestPlace([site.x, site.y]) : null, near = P && {name: P.name, rec: g.life && g.life.places && g.life.places[P.id]}, at = near ? ` at ${near.name}` : '', R = g.realm; R.feed = R.feed || [];
+    R.feed.push({day, text: M.saved ? `${M.who.name}, ${M.who.role}, is home${at}${M.hurt ? ', and mending' : ''}: the Company brought them up out of the water under ${run.name}.` : M.swept ? `${M.who.name}, ${M.who.role}, was found alive downstream of ${run.name}, half drowned, and is mending${at}.` : `${M.who.name}, ${M.who.role}, climbed out of ${run.name} by an old shaft after the Company had gone.`}); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80);
+    if (M.saved && near && near.rec) addRegard(near.rec, 2); }
+  return M; }
+/* what a place still shows of it, for the contract's options and the view: {k, pools, silt} from 1 to 0, or undefined */
+export function filmMark(g, site){ const F = g.realm && g.realm.films, S = F && F.sites && site && F.sites[site.id]; if (!S) return undefined; const age = dayOf(g) - S.day; if (age >= MARK.gone) return undefined;
+  return {k: S.k, top: S.top, pools: Math.round(Math.max(0, 1 - age/MARK.pools)*100)/100, silt: Math.round(Math.min(1, Math.max(0, (MARK.gone - age)/(MARK.gone - MARK.silt)))*100)/100}; }

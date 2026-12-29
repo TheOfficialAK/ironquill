@@ -2,6 +2,7 @@
    Contracts are replayed from their seed, so a contract only ever reads the guild as it stood when it began
    (startOf); the guild takes the contract's results once, when it ends (settle). */
 import { misfitAfter } from './misfit.js';      // something that does not belong (sim/misfit.js)
+import { filmAfter } from './films.js';
 import { redAfter } from './redrift.js';      // Red Rifts (sim/redrift.js)
 import { laidLarge } from './dungeon.js';      /* large dungeons truly large (438) */
 import { bringSettle } from './bring.js';
@@ -254,6 +255,7 @@ export function settle(g, run){
   setSettle(g, run);      // set pieces found, a set's quest run counted (sim/sets.js, iq-m5-217)
   stressSettle(g, run);      // stress carried home, a virtue found, honours and fears from what they did (sim/stress.js, iq-m5-190)
   if (!run.squadName && run.den) misfitAfter(g, run);      // the den at the bottom: slain, or left where it is (sim/misfit.js)
+  if (!run.squadName) filmAfter(g, run, siteById(run.site));      // a dungeon with a story of its own: counted, kept, the next wait drawn (sim/films.js)
   if (!run.squadName && run.red) redAfter(g, run);      // a Red Rift met: noted, its tries counted, closed when spent (sim/redrift.js)
   if (!run.squadName) noteMechs(g, R);      // what each master was seen to do, for its boss sheet (sim/bossmech.js, iq-m5-226)
   if (R.stats) checkObjectives(g, Object.assign({slain: R.slain, warden: !!R.won}, R.stats));
