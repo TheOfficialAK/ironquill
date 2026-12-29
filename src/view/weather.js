@@ -14,7 +14,7 @@ import { waitAlpha, WAIT } from './waitfoes.js';      // a waiting foe the party
 import { floodedRooms } from '../sim/run.js';
 import { tideRooms } from '../sim/northspecial.js';
 import { asMix, easeMix, flashAt, drawFlash } from './wxmix.js';
-import { skyWater, drawEclipse } from './skies.js';
+import { skyWater, drawEclipse } from './skies.js'; import { skeins } from './wildlife.js';
 import { SHED } from './frameguard.js';
 import { LRU_CLOCK } from '../gfx/lru.js';
 import { upCtx } from '../gfx/glbatch.js';
@@ -368,6 +368,7 @@ export function drawSky(g, run, W0, cells, open, S, now, W, H, indoor, wat){
   if (D.length > want + 400) D.length = want + 400;      // (a view shrunk at once: the spare drops let go)
   // a storm: now and then the sky lights up, softly and from above
   if (M.part > .7) drawEclipse(g, M, W, H, x0, y0, now, indoor); if (wat) skyWater(g, M, wat.d, cells, wat.wet, S, W, H, now, true);      // what stops people in the street (view/skies.js)
+  skeins(g, M, x0, y0, W, H, now, light);      // geese over the roofs (view/wildlife.js)
   drawFlash(g, W, H, flashAt(now, M.storm || 0)*(.65 + .35*light));      // (softer still at night, over a dark scene)
 }
 

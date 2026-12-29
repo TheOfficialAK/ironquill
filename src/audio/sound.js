@@ -18,7 +18,7 @@ import { hallStage, hallCondition } from '../sim/hallstage.js';
 import { siteById, DAY } from '../sim/realm.js';
 import { SITE_SET, SETTINGS } from '../sim/settings.js';
 import { siteKindOf } from '../sim/puzzles.js';
-import { flashAt } from '../view/wxmix.js';
+import { flashAt } from '../view/wxmix.js'; import { geeseOver } from '../view/skies.js';
 
 /* each place's country and kind, for its town score */
 export const PLACE_KIND = Object.fromEntries(PLACES.map(P => [P.id, {region: P.region, kind: P.guild ? 'guild' : P.kind === 'mining' || P.kind === 'port' || P.kind === 'capital' || P.kind === 'hold' || P.kind === 'stilt' || P.kind === 'village' || P.kind === 'fair' || P.kind === 'camp' ? P.kind : 'town'}]));
@@ -77,6 +77,7 @@ export function ambienceOf(st, o){ const sky = o.sky || {}, out = !(st.mode === 
   if (st.mode === 'realm'){ R.chirp = day && !(sky.rain > .3) ? .1 : 0; }
   if (st.mode === 'scene'){ R.chirp = day && !st.fight ? .3 : 0; W.water = .08; }
   if (st.mode === 'run'){ const wet = /sewer|cave|mine|wreck|rimeice/.test(st.dungeon); W.water = wet ? .22 : 0; W.fire = st.open ? 0 : .1; R.crackle = st.open ? 0 : .4; if (st.open) R.chirp = day ? .12 : 0; }
+  if (out && geeseOver()) R.honk = .9;      /* (geese going over, view/wildlife.js) */
   if (out && sky.ecl > .3) R.chirp = R.anvil = R.voice = 0;      /* (an eclipse: the birds stop, and so does everybody) */
   if (st.camp){ W.fire = st.camp === 'deep' ? .25 : .5; R.crackle = st.camp === 'deep' ? 1 : 2.4; R.voice = 0; }
   if (st.start){ W.fire = .3; W.wind = .2; R.crackle = 1; }

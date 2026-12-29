@@ -49,6 +49,10 @@ export function skyTint(c, wx){ const e = wx && wx.ecl || 0, n = wx && wx.aur ||
 
 /* ---- drawn ---- */
 export const SEEN = {at: -1e9, big: false, n: 0};      /* the last star that fell on a screen, for the people under it */
+/* geese going over the view this moment (view/wildlife.js skeins), and how likely: how many a second, over 0 south for the
+   winter, under 0 home in spring; a few of the country's own at any other time */
+export const OVER = {at: -1e9, side: 1}, geeseOver = () => typeof performance !== 'undefined' && performance.now()/1000 - OVER.at < .6;
+export const geeseRate = (month, h) => h < 6 || h > 19 ? 0 : month >= 6 && month <= 8 ? .0055 : month <= 1 ? -.0055 : .0007;
 let FALL = [], next = null, was = null;
 const spark = (g, x, y, w, h, a, c) => { g.globalAlpha = clamp(a); g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
 /* the stars falling now, M.stars a second, all from one quarter of the sky. at: a spot of open water in view, if there is any,
@@ -134,19 +138,19 @@ export function gazeOn(w, k, t, side){ w.gaze = {k, t, n: 0, side: Math.random()
 export const gazing = w => !!w.gaze;
 /* what each does with their eyes on it, by turns: a hand up against what light there is, a finger after a star, a look at
    whoever is by them, to see that they see it too */
-const TURN = {eclipse: ['shade', 'gaze', 'shade', 'aloft', 'gaze'], total: ['gaze', 'gaze', 'aloft'], stars: ['aloft', 'gaze', 'aloft', 'gaze'], lights: ['gaze', 'gaze', 'aloft']};
+const TURN = {eclipse: ['shade', 'gaze', 'shade', 'aloft', 'gaze'], total: ['gaze', 'gaze', 'aloft'], stars: ['aloft', 'gaze', 'aloft', 'gaze'], geese: ['gaze', 'aloft', 'gaze', 'shade'], lights: ['gaze', 'gaze', 'aloft']};
 const armed = w => !!(w.carryDraw || w.gear && w.gear.weapon && !w.armsOff);
 /* once a frame for a map's people: M the eased weather, night whether it is late. Whoever begins, begins in their own time */
-export function gazeStep(S, dt, ws, M, g, say){ const o = skyOf(g), k = o.k === 'eclipse' && o.part > .12 ? 'eclipse' : M.aur > .25 ? 'lights' : o.stars > 0 && !(M.cloud > .6) && !(M.rain > .1) ? 'stars' : null, now = SEEN.at, fell = now !== S.skyAt; S.skyAt = now;
-  const lone = k === 'stars' && o.k !== 'stars', pull = !k || S.sg || M.storm > .3 ? 0 : k === 'eclipse' ? (.05 + .5*o.dark + .9*o.total)*(1 - .5*(M.cloud || 0)) : k === 'lights' ? .05 : 0;
-  for (const w of ws){ const z = w.gaze; if (z){ if (!k || !able(w) || !outside(S, w) || (z.t -= dt) <= 0 && !(z.k === 'eclipse' && o.total > .3)){ w.gaze = null; w.anim.felt = null; w.gazeT = rnd(SKIES.again)*(k === 'lights' || lone ? 3 : 1); continue; }
+export function gazeStep(S, dt, ws, M, g, say){ const o = skyOf(g), k = o.k === 'eclipse' && o.part > .12 ? 'eclipse' : M.aur > .25 ? 'lights' : o.stars > 0 && !(M.cloud > .6) && !(M.rain > .1) ? 'stars' : geeseOver() ? 'geese' : null, now = SEEN.at, fell = now !== S.skyAt; S.skyAt = now;
+  const lone = k === 'stars' && o.k !== 'stars', pull = !k || S.sg || M.storm > .3 ? 0 : k === 'eclipse' ? (.05 + .5*o.dark + .9*o.total)*(1 - .5*(M.cloud || 0)) : k === 'lights' ? .05 : k === 'geese' ? .07 : 0;
+  for (const w of ws){ const z = w.gaze; if (z){ if (!k || !able(w) || !outside(S, w) || z.k !== k && z.k === 'geese' || (z.t -= dt) <= 0 && !(z.k === 'eclipse' && o.total > .3)){ w.gaze = null; w.anim.felt = null; w.gazeT = rnd(SKIES.again)*(k === 'lights' || lone || z.k === 'geese' ? 3 : 1); continue; }
       if ((z.n -= dt) <= 0){ z.n = 1.6 + Math.random()*3; let p = TURN[z.k === 'eclipse' && o.total > .5 ? 'total' : z.k]; p = p[/child|urchin/.test(w.role || '') && z.k !== 'eclipse' ? p.indexOf('aloft') : Math.floor(Math.random()*p.length)]; if (p !== 'gaze' && (w.seated || armed(w))) p = 'gaze'; z.p = w.seated ? p + 'sit' : p; } w.anim.felt = z.p; if (!w.seated) w.facing = z.side; continue; }
     if (!pull && !(fell && k === 'stars')) continue; if (w.gazeT > 0 && !(o.total > .3)){ w.gazeT -= dt; continue; } if (!able(w) || !outside(S, w)) continue;
-    if (k === 'stars' ? Math.random() < (SEEN.big ? .8 : lone ? .35 : .5) : Math.random() < pull*dt) gazeOn(w, k, rnd(SKIES.eyes)*(lone ? .4 : 1), o.side); else continue; if (say && Math.random() < .3) say(w, k === 'eclipse' && o.total > .5 ? 'total' : k); }
+    if (k === 'stars' ? Math.random() < (SEEN.big ? .8 : lone ? .35 : .5) : Math.random() < pull*dt) gazeOn(w, k, rnd(SKIES.eyes)*(lone ? .4 : k === 'geese' ? .5 : 1), k === 'geese' ? OVER.side : o.side); else continue; if (say && Math.random() < .3) say(w, k === 'eclipse' && o.total > .5 ? 'total' : k); }
   if (S.roomAt && S.spot && S.route) comeOut(S, k === 'eclipse' ? o.dark > .02 && o.u < 0 && 'eclipse' : k === 'stars' && !lone && 'stars', o); }
 /* at the hall: whoever is at their own time indoors as it begins comes out to the court to see, a few at a time */
 function comeOut(m, k, o){ if (!k){ m.skyOut = 0; return; } if (m.skyOut >= SKIES.out || (m.skyT = (m.skyT || 0) - 1) > 0) return; m.skyT = 30 + Math.random()*90;
   const L = [...m.walkers.values()].filter(w => able(w) && !w.seated && w.job && w.job.phase === 'free' && !w.job.sky && !w.path?.length && !outside(m, w)); if (!L.length) return; const w = L[Math.floor(Math.random()*L.length)], at = m.spot('court'), way = at && m.route(w, at[0], at[1]); if (!way || !way.length) return;
   w.path = way; w.wait = 0; w.t = 0; w.feltN = null; m.skyOut = (m.skyOut || 0) + 1;
   w.job = {act: 'use', pose: 'gaze', dur: k === 'eclipse' ? Math.max(20, (1 - o.u)*SKIES.len*HOUR*.4) : 40 + Math.random()*60, phase: 'free', sky: k, spot: {at}, go: at, words: k === 'eclipse' ? 'Out in the court, watching the eclipse.' : 'Out in the court, watching the stars fall.'}; }
-export const gazeWords = w => w.gaze ? {eclipse: 'Stopped to watch the eclipse.', stars: 'Watching the stars fall.', lights: 'Watching the northern lights.'}[w.gaze.k] : null;
+export const gazeWords = w => w.gaze ? {eclipse: 'Stopped to watch the eclipse.', stars: 'Watching the stars fall.', geese: 'Watching the geese go over.', lights: 'Watching the northern lights.'}[w.gaze.k] : null;

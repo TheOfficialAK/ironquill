@@ -21,7 +21,7 @@ import { placeById as southPlace, PLACES, NORTH_PLACES } from '../sim/world.js';
 const placeById = id => southPlace(id) || NORTH_PLACES.find(q => q.id === id);
 import { seasonAt } from '../sim/calendar.js';
 import { precipFalls } from '../world/rules.js';
-import { skyOf, northK } from './skies.js';
+import { skyOf, northK, geeseRate } from './skies.js';
 
 export const WX_TUNE = {
   flash: .14,      // a lightning flash at its brightest, at the top of the view (fading down it); 0: no flashes (reduce motion)
@@ -35,7 +35,7 @@ const LV = {clear: {cloud: .12, rain: 0, storm: 0, fog: 0, wind: .3, dim: 1}, cl
   fog: {cloud: .5, rain: 0, storm: 0, fog: 1, wind: .06, dim: .93}, storm: {cloud: 1, rain: 1, storm: 1, fog: 0, wind: 1, dim: .74}};
 const RAIN = {1: {cloud: .85, rain: .32, storm: 0, fog: 0, wind: .45, dim: .9}, 2: {cloud: .93, rain: .62, storm: 0, fog: 0, wind: .6, dim: .86}, 3: {cloud: 1, rain: 1, storm: 0, fog: 0, wind: .8, dim: .74}};
 export const WX_KEYS = ['cloud', 'rain', 'storm', 'fog', 'wind', 'dim'];
-const SKY_KEYS = ['ecl', 'part', 'total', 'stars', 'side'];      /* (an eclipse and the stars that fall, view/skies.js) */
+const SKY_KEYS = ['ecl', 'part', 'total', 'stars', 'side', 'geese'];      /* (an eclipse and the stars that fall, view/skies.js) */
 export const levelsOf = W => !W ? LV.clear : W.k === 'rain' ? RAIN[W.sev || 2] || RAIN[2] : LV[W.k] || LV.clear;
 const smooth = x => x <= 0 ? 0 : x >= 1 ? 1 : x*x*(3 - 2*x);
 const hsh = (a, b) => { let h = (a*374761393 + b*668265263) | 0; h = (h ^ (h >>> 13))*1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0)/4294967296; };
@@ -54,7 +54,7 @@ function levelsAt(g, clock){
 export function mixAt(g, clock){
   const m = levelsAt(g, clock); let wet = m.rain;
   for (let j = 1; j <= 14; j++){ const c = clock - j*HOUR; if (c < 0) break; const r = levelsAt(g, c).rain*Math.pow(.5, j/WX_TUNE.dry); if (r > wet) wet = r; }
-  m.wet = Math.min(1, wet*1.15); const W = dayWx(g, Math.floor(clock/DAY) + 1); m.k = W.k; m.sev = W.sev; m.shelter = !!W.shelter; m.name = W.name; m.mix = true; const O = skyOf(g, clock); m.ecl = O.dark; m.part = O.part; m.total = O.total; m.stars = O.stars; m.side = O.side; return m; }
+  m.wet = Math.min(1, wet*1.15); const W = dayWx(g, Math.floor(clock/DAY) + 1); m.k = W.k; m.sev = W.sev; m.shelter = !!W.shelter; m.name = W.name; m.mix = true; const O = skyOf(g, clock); m.ecl = O.dark; m.part = O.part; m.total = O.total; m.stars = O.stars; m.side = O.side; m.geese = geeseRate(seasonAt(Math.floor(clock/DAY) + 1).month, (clock % DAY)/HOUR); return m; }
 /* the weather to name at a moment (the header's word, iq-m5-403, the user: the strip read "Clear" at 00:00 with rain still
    falling): while yesterday's weather gives way to today's after midnight, name what the sky shows: yesterday's while
    its rain is still falling on a dry day (or a wet day's rain has not come in yet), today's once it has */

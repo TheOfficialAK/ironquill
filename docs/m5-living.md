@@ -8188,3 +8188,13 @@ The user, 28 Dec: "remove bonds entirely its a pointless stat to effect anything
 - **Told by** the header's weather word and its tip. No popup, no feed line.
 - **View only:** nothing in the save, no gold, renown, pace, travel or fight changed; cloud hides the stars and dulls the eclipse.
 - **Check:** `tools/police/skies462.mjs` and its canary.
+
+## Wild things (29 Dec 2026, the fourth of moods and sights; the user's pick 23)
+- **Herds** (`view/wildlife.js`, on the realm map): red deer, reindeer, goats, ponies, elk and boar, each in its own country. Up on the high ground in summer, down for the winter; they graze, lie up at night, lift their heads at a traveller and bolt if one comes close. A herd is where the seed and the season put it.
+- **Wolves:** a pack trails a herd from downwind in one line, creeps in, and runs. It takes the one that can least keep up, or goes hungry: decided by how fast each beast is, the snow, the light and how many heads were up. Elk and ponies stand in a ring round their young. Ravens come to a kill. Never a fight, a loss or a delay for any traveller, and none near a great beast.
+- **What flies:** geese south in autumn and home in spring, rooks, gulls inland, a buzzard on the wind, starlings at dusk over the fen. Over the hall, towns, camps and road scenes a skein of geese passes above the roofs with its shadow on the ground (`skeins`); people out of doors look up for a moment (`skies.js gazeStep`, `OVER`). The honk is `audio/voices.js`.
+- **Talk:** `talklines/life14.js` (topics `now.geese`, `weather.*`), `SKY_SAY.geese`.
+- **The Steward** has nothing to do about them: no hunting, no loss, no warning needed.
+- **View only:** nothing in the save, nothing read by the sim. The map's old still deer and birds are replaced, not added to.
+- **With it:** people at one table talk a little more (`chatter.js TALKY.table` .013 to .02), which mends "the hall talks, and says what is so" sitting at its limit; whoever sweeps off a lost bet stops at the end of the patch when the winner is called away (`mishaps.js bet`); a new herd is worked out one place a frame, so nothing stutters as the map is panned.
+- **Check:** `tools/police/wildlife463.mjs` and its canary.

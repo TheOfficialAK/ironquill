@@ -5,6 +5,7 @@ export const SKY_SAY = {
   eclipse: ['Look up. Look up!', 'Something is eating the sun.', 'Don\'t look straight at it.', 'Is it meant to do that?', 'It\'s getting cold.', 'The birds have stopped.', 'Look at the shadows.', 'My gran saw one of these.', 'Hold my sleeve a moment.', 'The light\'s gone all thin.'],
   total: ['Oh.', 'There. There it goes.', 'It\'s night. It\'s the middle of the day.', 'I can see stars.', 'Nobody move.', 'Sunset on every side. Look.', 'It\'s beautiful. I hate it.', 'It will come back, won\'t it?', 'Shh. Just look.'],
   stars: ['There!', 'Did you see that one?', 'Quick, wish.', 'Another!', 'Over the roofs. There.', 'You missed it. You were blinking.', 'That was a big one.', 'I make that six.', 'Where do they land?', 'They\'re all coming from one side.'],
+  geese: ['Hear them?', 'There they go.', 'Always the same way.', 'Look at the one at the back. Come on, you.', 'They know something we don\'t.', 'Count them. Quick.', 'Which one decides?', 'Mind your head.'],
   lights: ['Look at it move.', 'Green. Actually green.', 'You never told me it moved.', 'Like a curtain with somebody behind it.', 'My neck hurts. I don\'t care.', 'I thought that was a story.']};
 export default `
 # now.eclipse sky.eclipse any plain
