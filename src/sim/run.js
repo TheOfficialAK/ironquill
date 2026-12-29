@@ -1250,7 +1250,7 @@ function puzzleGoal(run, L, any){
 
 /* ------------------------------------------------------------------ deciding when this floor is done */
 function decide(run, force){
-  if (run.descending || run.engaging || run.door || run.toDoor || run.walkOut) return;
+  if (run.descending || run.engaging || run.door || run.toDoor || run.walkOut || run.fetch) return;
   const d = run.d, known = d.lastFloor ? run.arenaSeen : run.stairsSeen;
   if (!known && (!run.sprawl || run.pushOn)) return;      // (on a contract's floor the end is left till last: the party may decide before it has seen it, iq-m5-142)
   if (d.lastFloor && run.quest && questHold(run, qApi(run), force)) return;      // the lair waits until the quest's aim is met (or cannot be)
@@ -1442,6 +1442,7 @@ function lootGoal(run, L){ const d = run.d;
 function pickGoal(run){
   const d = run.d, L = leader(run); if (!L) return null;
   if (run.walkOut) return {x: d.start[0], y: d.start[1], why: 'out', near: 1.2};      // turned back on foot by the progress watchdog: out the way they came in (sim/progress.js, iq-m5-227)
+  if (run.fetch){ const fg = fetchGoal(run, L); if (fg) return fg; }      /* back for the fallen before anything else */
   { const lg = lootGoal(run, L); if (lg) return lg; }      /* loot lying where we can see it */
   if (run.quest){ const qg = questGoal(run, L, qApi(run)); if (qg) return qg; }      // the quest's aim on the last floor (sim/questrun.js)
   { const tg = throughGoal(run, L); if (tg) return tg; }      /* through the door it has just opened, and into what lies behind it, before anything else (iq-m5-336h) */
@@ -4424,7 +4425,7 @@ function onArrive(run, g){
   else if (g.why === 'chest'){ const c = d.props.find(p => p.chest && !p.opened); if (c){ c.opened = true; logLine(run, 'The chest is opened.', 'gold'); const cg = chestGold(run, L, c); run.gold += cg;
       run.events.push({type: 'gold', x: c.x, y: c.y, n: cg});
       if (!c.heap) obtain(run, L, newItem(run, lootRarity(run, [['leg', .2], ['exa', .31], ['epi', .65], ['rar', 1]]))); } run.goal = null; }
-  else if (g.why === 'through') run.goal = null;
+  else if (g.why === 'through' || g.why === 'fetch') run.goal = null;
   else if (g.why === 'hand'){ run.goal = null; if (g.cell != null) run.sighted[g.cell] = 1; }      /* (a room at hand: that corner seen, iq-m5-336l) */
   else if (g.why === 'hsearch'){ run.goal = null; const p = g.prop; if (p && !p.searched && !p.claim && !L.act) startSearch(run, L, p); }
   else if (g.why === 'thstash'){ run.goal = null; const p = g.prop; if (p && !p.searched && !p.claim && !L.act) startSearch(run, L, p); if (run.through) run.through.stash = true; }
@@ -4460,14 +4461,25 @@ function openSay(run, h, kind, back){
   const B = OPEN_TALK[kind] || PATROL_TALK[kind] || HARD_TALK[kind], t = freshBark(run, inPlace(run, h, B[voiceOf(h)] || B.stoic, kind)); if (!t) return; bubble(run, h, voiceLine(run, h, t), 1.6);
   const f = friendOf(run, h); if (f && back && run.br() < .45){ const B2 = OPEN_TALK[back] || PATROL_TALK[back] || HARD_TALK[back], t2 = freshBark(run, inPlace(run, f, B2[voiceOf(f)] || B2.stoic, back)); if (t2) (run.mq || (run.mq = [])).push({t: run.t + 1, id: f.id, text: t2}); }
 }
+/* the fallen a long fight has left behind (459's older fault: a healer lifted them from fifty paces off, and they walked the
+   whole way to the rest alone): past FETCH.far paces those on their feet go back for them, and lift them once beside them;
+   with nothing to lift them by, no way there, or after FETCH.most seconds, as before */
+const FETCH = {far: 12, by: 3, most: 90};
+function leftBehind(run){ const up = standing(run); if (!up.length || run.state !== 'run' || run.busy || run.arena || run.scene || run.raid || !(up.some(isHealer) || run.supplies.bandage >= 2) || (run.fetch && run.t - run.fetch > FETCH.most)) return [];
+  const lim = run.fetch ? FETCH.by : FETCH.far;
+  return run.heroes.filter(h => h.downed && !h.dead && !h.grave && !h.borneBy && !h.carried && up.every(q => Math.hypot(q.x - h.x, q.y - h.y) > lim) && up.some(q => gridPath(run, [q.x, q.y], [h.x, h.y], true))); }
+const fetchGoal = (run, L) => { const h = run.heroes.filter(h => h.downed && !h.dead && !h.grave).sort((a, b) => dist(a, L) - dist(b, L))[0]; return h && {x: h.x, y: h.y, why: 'fetch', near: 1.6}; };
 function afterFight(run){
   run.fightEnd = run.t;      // (a fight begun again soon after: still ready, iq-m5-327)
   learn(run, false);
   const cleric = standing(run).find(h => CLASSES[h.cls].role === 'healer') || standing(run).find(isHealer);      // a cleric, else a paladin
-  for (const h of run.heroes) if (h.downed && !h.dead && !h.grave){
+  const far = leftBehind(run);
+  for (const h of run.heroes) if (h.downed && !h.dead && !h.grave && !far.includes(h)){
     if (cleric){ h.downed = false; h.hp = Math.round(h.maxHp*.3); logLine(run, `${cleric.name} lifts ${h.name} back to their feet.`); run.events.push({type: 'heal', x: h.x, y: h.y, n: h.hp, id: h.id}); }
     else if (run.supplies.bandage >= 2 && standing(run).length){ run.supplies.bandage -= 2; h.downed = false; h.hp = Math.round(h.maxHp*.2); const by = standing(run)[0]; noteUse(run, 'bandage', by, {healed: h.hp, raised: 1}); (run.ilog.bandage.n++); logLine(run, `${by.name} binds ${h.name}'s wounds and hauls them up.`); run.events.push({type: 'heal', x: h.x, y: h.y, n: h.hp, id: h.id}); }
   }
+  if (far.length){ if (!run.fetch){ run.fetch = run.t; run.goal = null; logLine(run, `The fight has carried them a long way. They turn back for ${far.map(h => h.name).join(' and ')}.`); } return; }      // (everything else once they are together again)
+  if (run.fetch){ run.fetch = 0; run.goal = null; }
   // too few left on their feet to go on: the Steward's standing order is to come home
   if (standing(run).length <= (run.charter.care === 'Push' ? 1 : 2) && run.heroes.some(h => h.downed && !h.dead) && run.state === 'run'){ run.state = 'lost'; run.endT = 3; logLine(run, 'Too many are down. The party carries the wounded out.', 'bad'); return; }
   for (const h of standing(run)) if (h.hp < h.maxHp*.45 && run.supplies.bandage > 0){ run.supplies.bandage--; const n = Math.round(h.maxHp*.2); h.hp = Math.min(h.maxHp, h.hp + n); run.events.push({type: 'heal', x: h.x, y: h.y, n, id: h.id}); noteUse(run, 'bandage', h, {healed: n}); }
