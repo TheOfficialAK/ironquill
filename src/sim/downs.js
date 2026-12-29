@@ -118,4 +118,4 @@ export const DOWNS_SET = {
 export const DOWNS_OFF = {flintmines: [18, -22], ringditch: [-10, -26], limekilns: [18, 20], longrow: [-20, -20], gallopstones: [-24, 6], bournehead: [-20, 18],
   beaconcamp: [-26, -12], undercliff: [-10, 24], twiceditch: [-26, -10], yewhanger: [8, -28], giantsbed: [-28, 10],
   droveinn: [-20, -14], fullingmill: [-24, 14], swallowholes: [14, 22], deneholes: [-26, 4], ninemills: [22, 14], coldharbour: [-10, -26], wethersfold: [-18, -18],
-  whitehanger: [-24, 12], smugstair: [-22, 14], longman: [16, 20], holloway: [8, -26], whitepriory: [16, 20], blackbowl: [-8, 26], mootkings: [-26, 8], underdown: [-26, 4]};
+  whitehanger: [-24, -12], smugstair: [-22, 14], longman: [16, 20], holloway: [8, -26], whitepriory: [16, 20], blackbowl: [-8, 26], mootkings: [-26, 8], underdown: [-26, 4]};
