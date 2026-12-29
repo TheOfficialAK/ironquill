@@ -8282,3 +8282,8 @@ The user, 28 Dec, of ideas to make this a game to watch: "i like 1, 8, 4, 3". Th
 - The harder dungeons (each had none of its own): 221 conversations on 57 topics, `src/sim/talklines/deep14.js`, by the dungeon itself, its rooms and master, having cleared it before or been driven out last time. The check now asks that somebody could say every one of them.
 - The nine newer towns: 175 conversations on 28 topics, `src/sim/talklines/places2.js`: the people there among themselves, with a hero (a stranger, or one who has come often), and ours about it, some back at the hall by what they did there.
 - The White Downs (only with the Downs' own scenes, or the check says its scenes are not there): 200 conversations on 63 topics inside its eight sights, `place3.js`, and 107 on 24 topics in its five towns and back at the hall, `places3.js`. A scene's fourth local speaks as G.
+
+## Release 461 (29 Dec)
+- 460 with the White Downs and the wider map's groundwork, one still shadow under everything that stands, and talk that belongs to the new places (all four batches).
+- **Requests at the Downs' sights** count days, never name a weekday: this world has none.
+- **The hall's talk, measured truly** (`tools/police/talktruth.mjs`): a hall is full by those who can hold a talk, never by Alastair's family and the yard's hands, who have words of their own; how much is said is the average of eight minutes, with a full supper added to the noons. The limits are as they were.

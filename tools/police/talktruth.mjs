@@ -11,7 +11,10 @@
 //       with the Company in a dungeon and true with it at home.
 // live: the Guild Quarter played at supper with the Company out and with it home, a town and a quiet night: no bubble on the
 //       screen says a false thing, a full hall has several people talking and never half its people, the night is quiet,
-//       nobody has two bubbles, nobody talks while asleep or walking off.
+//       nobody has two bubbles, nobody talks while asleep or walking off. A hall is full by those who can hold a talk: never
+//       by Alastair's family and the yard's hands, who have words of their own (hallmap.js lifeChat); nine at table with the
+//       family's five had been judged as a full hall. How much is said is the average of MINUTES minutes: in one and the same
+//       hall a minute had anything from 1.2 to 2.8 bubbles at once. The limits are as they were (461).
 // live (pointers): the same hall at supper and at noon, a town and a camp, their bubbles laid and drawn as the screen lays
 //       them on the iPhone 16 Pro: every bubble's pointer short, whole and pointing down at its own speaker (the owner, of
 //       one pushed far aside: "the pointy thing is warped"), several up at once, nobody's head under another's bubble, and few lines of a conversation lost for want
@@ -79,16 +82,22 @@ export async function played(label, hour, away, o){ o = o || {}; const M = await
   const S = {n: 0, sum: 0, silent: 0, most: 0, people: 0, wrong: new Map(), twice: 0, asleep: 0, lines: 0}, seen = new Set();
   for (let i = 0; i < (o.secs || 60)*20; i++){ m.tick(g, .05); g.clock += .05; if (o.plant && i === 40){ const w = [...m.walkers.values()].find(q => !q.animal && m.onScreen(q.x, q.y)); if (w) m.bubbles.push({id: w.id, text: o.plant, t: 0, kind: 'feast:harvest', cl: o.gate === false ? false : null}); }
     const L = m.bubbles.filter(b => b.t >= 0), who = new Set(), byId = new Map([...m.walkers.values()].map(w => [w.id, w])); let on = 0;
-    for (const b of L){ const w = byId.get(b.id); if (!w) continue; if (who.has(b.id)) S.twice++; who.add(b.id); if (m.onScreen(w.x, w.y)) on++; if (b.c != null && w.job && w.job.act === 'sleep') S.asleep++; if (!seen.has(b)){ seen.add(b); S.lines++; }
+    for (const b of L){ const w = byId.get(b.id); if (!w) continue; if (who.has(b.id)) S.twice++; who.add(b.id); if (m.onScreen(w.x, w.y) && talks(w)) on++; if (b.c != null && w.job && w.job.act === 'sleep') S.asleep++; if (!seen.has(b)){ seen.add(b); S.lines++; }
       const f = T.falseClaim(b.text, g, {where: 'hall', kind: b.kind, who: b.whoWas}); if (f) S.wrong.set(b.text, {n: (S.wrong.get(b.text) || {n: 0}).n + 1, f}); }
-    S.n++; S.sum += on; if (!on) S.silent++; S.most = Math.max(S.most, on); if (i % 20 === 0) S.people += [...m.walkers.values()].filter(w => !w.animal && m.onScreen(w.x, w.y) && !m.inside(w) && !w.upstairs).length*20; }
+    S.n++; S.sum += on; if (!on) S.silent++; S.most = Math.max(S.most, on); if (i % 20 === 0) S.people += [...m.walkers.values()].filter(w => !w.animal && talks(w) && m.onScreen(w.x, w.y) && !m.inside(w) && !w.upstairs).length*20; }
   S.wrong = [...S.wrong].filter(q => q[1].n > 12);      /* (a line may stand half a second between its tests) */
   S.at = S.sum/S.n; S.people /= S.n; S.silent /= S.n; return S; }
+export const MINUTES = 8;
+const talks = w => !(w.staff && (w.staff.fam || w.staff.bowman));
+/* several plays of the same hour as one: what is wrong in any of them is wrong, how much is said is their average */
+async function plays(n, label, hour, away, o){ const A = []; for (let i = 0; i < n; i++){ const S = await played(label, hour, away, o); if (!S) return null; A.push(S); } const avg = k => A.reduce((a, S) => a + S[k], 0)/n, any = k => A.reduce((a, S) => a + S[k], 0);
+  return {at: avg('at'), silent: avg('silent'), people: avg('people'), lines: avg('lines'), most: Math.max(...A.map(S => S.most)), crowd: A.find(S => S.most > S.people*.5), wrong: A.flatMap(S => S.wrong), twice: any('twice'), asleep: any('asleep')}; }
 export async function live(o){ o = o || {}; const out = [], bad = t => out.push(F('error', AREA, t, HM));
-  for (const [label, hour, away] of [['veteran', 19, true], ['day120', 12.6, true], ['day120', 12.6, false], ['veteran', 1, true]]){ const S = await played(label, hour, away, o), at = `${label}, ${hour > 12 ? 'supper or noon' : 'night'}, the Company ${away ? 'in a dungeon' : 'home'}`; if (!S) return [setupFail(AREA, 'No saved guild to play the hall with.', HM)];
+  for (const [label, hour, away, n] of [['veteran', 19, true, 2], ['day120', 18.6, false, MINUTES], ['day120', 12.6, true, MINUTES], ['day120', 12.6, false, MINUTES], ['veteran', 1, true, 1]]){ const S = await plays(n, label, hour, away, o), at = `${label}, ${hour > 12 ? 'supper or noon' : 'night'}, the Company ${away ? 'in a dungeon' : 'home'}`; if (!S) return [setupFail(AREA, 'No saved guild to play the hall with.', HM)];
     for (const [text, q] of S.wrong.slice(0, 4)) bad(`${at}: a bubble says a false thing (${q.f}): "${text}".`); if (S.twice) bad(`${at}: somebody has two bubbles at once.`); if (S.asleep) bad(`${at}: somebody asleep holds a conversation.`);
     if (hour === 1){ if (S.at > .8) bad(`${at}: ${S.at.toFixed(1)} bubbles at once in the middle of the night.`); }
-    else if (S.people >= 15){ if (S.at < 1.2) bad(`${at}: ${S.people.toFixed(0)} people on the screen and ${S.at.toFixed(1)} bubbles at once: the hall has gone quiet again.`); if (S.silent > .35) bad(`${at}: nobody speaks ${Math.round(100*S.silent)}% of the time.`); if (S.most > S.people*.5) bad(`${at}: ${S.most} of ${S.people.toFixed(0)} people talking at once.`); }
+    else if (S.people >= 15){ if (S.at < 1.2) bad(`${at}: ${S.people.toFixed(0)} people on the screen and ${S.at.toFixed(1)} bubbles at once: the hall has gone quiet again.`); if (S.silent > .35) bad(`${at}: nobody speaks ${Math.round(100*S.silent)}% of the time.`); if (S.crowd) bad(`${at}: ${S.crowd.most} of ${S.crowd.people.toFixed(0)} people talking at once.`); }
+    if (label === 'day120' && S.people < 15) out.push(setupFail(AREA, `${at}: only ${S.people.toFixed(1)} who can talk on the screen, too few to judge a full hall by.`, HM));
     out.push(F('info', AREA, `${at}: ${S.people.toFixed(0)} people on the screen, ${S.at.toFixed(1)} bubbles at once (${S.most} at most), ${Math.round(S.lines)} lines a minute.`, HM)); }
   return out; }
 
