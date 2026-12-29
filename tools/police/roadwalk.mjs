@@ -8,6 +8,8 @@
 //   people    nobody of the Company left behind or jumping on the screen
 //   apart     at a meeting, once stood, each has their own place: nobody of the Company before or behind another, so no name
 //             lies on a face
+//   back      another screen looked at for a good while, then this one again: the whole Company is on the road, where the clock
+//             has it (461: they were gone, the road under them still laid)
 // Its canary (canary()): a view that writes to the trip must be caught.
 import { F, ROOT } from './lib.mjs';
 import { stubCanvas } from './leave200.mjs';
@@ -36,6 +38,20 @@ export async function play(o = {}){ stubCanvas(); if (!globalThis.Image) globalT
   if (N.close > N.stood*.04) bad(`they stand one before another at a meeting for ${Math.round(100*N.close/N.stood)} of a hundred moments (${Object.keys(N.at).join(', ')}).`);
   if (N.through > N.stood*.04) bad(`travellers walk through them at a meeting (${N.through} of ${N.stood} moments).`);
   out.push(F('info', A, `${N.trips} stretches of road watched, ${N.met} meetings; the last of the file never more than ${N.gap.toFixed(1)} paces behind.`, AT)); return {out, N}; }
-export const live = async () => (await play({days: 6})).out;
+/* looked at, left for `dt` seconds with the walk not drawn, and come back to (in a coach they sit in it, wherever their own feet last were) */
+export async function back(o = {}){ stubCanvas(); if (!globalThis.Image) globalThis.Image = class {}; const out = [], bad = m => out.push(F('error', A, m, AT)), N = {looks: 0, far: 0};
+  const { RoadWalk } = await imp('view/roadwalk.js'), TR = await imp('sim/trip.js'), { siteById } = await imp('sim/realm.js'), { startOf, settle } = await imp('sim/guild.js'), { resolveContract } = await imp('sim/away.js');
+  const g = await guild(o.save || 'day30'); if (!g){ bad('no save to walk with.'); return {out, N}; }
+  for (let n = 0, end = g.clock + 1800*(o.days || 6); g.clock < end && out.length < 4; n++){ g.clock += 20;
+    for (let i = 0; i < 4; i++){ const r = TR.tripStep(g); if (!r) break; if (r === 'delve'){ const T = g.realm.trip, site = siteById(T.site), opts = TR.contractOpts(g, site), gs = startOf(g, site, T.party), S = resolveContract(gs, opts, T.seed, {}); S.ropts = opts; settle(g, S); TR.tripBack(g); } }
+    const T = g.realm.trip, c = g.clock; if (!T || T.phase !== 'out' || n % 5) continue;
+    for (const dt of [60, 140, 260, 400]){ if (c + dt > T.end - 5) break; const W = new RoadWalk(); g.clock = c; if (!W.sync(g)) break; W.tick(g, 1/30); const x0 = W.x, key = W.key, names = W.men.map(h => h.name).sort().join();
+      g.clock = c + dt; let err = null; try { if (!W.sync(g) || W.key !== key) continue; W.tick(g, 1/30); W.view(g, {sky: null, vclock: g.clock, real: g.clock, lap: () => null}); } catch (e){ err = e; }
+      N.looks++; if (Math.abs(W.x - x0) > 70) N.far++; const X = W.x - W.shift, M = W.men || [];
+      if (err || M.map(h => h.name).sort().join() !== names) bad(`looked away from for ${dt} seconds and come back to, ${M.length ? 'some' : 'all'} of the Company are gone from the road${err ? ` (${err.message})` : ''}.`);
+      else if (!W.playing && W.G.mode === 'foot' && W.F.tier < 3 && M.some(h => h.borneBy == null && !h.hurt && !(Math.abs(X - h.x) <= 19))) bad(`looked away from for ${dt} seconds and come back to, one of them is ${Math.round(Math.max(...M.map(h => Math.abs(X - h.x))))} paces from the rest.`); }
+    g.clock = c; }
+  if (N.far < 5) bad(`too few long looks away to judge: ${JSON.stringify(N)}.`); out.push(F('info', A, `${N.looks} looks away and back, ${N.far} of them far down the road.`, AT)); return {out, N}; }
+export const live = async () => [...(await play({days: 6})).out, ...(await back({days: 6})).out];
 export const canary = async () => (await play({write: true, days: 2})).out.some(f => /wrote to the save/.test(f.text));
-if (import.meta.url === 'file://' + process.argv[1]){ console.time('t'); const r = await play({save: process.argv[2], days: +process.argv[3] || 0}); for (const f of r.out) console.log(f.sev, f.text); console.log(r.N); console.timeEnd('t'); }
+if (import.meta.url === 'file://' + process.argv[1]){ console.time('t'); const r = await play({save: process.argv[2], days: +process.argv[3] || 0}); for (const f of r.out) console.log(f.sev, f.text); console.log(r.N); const b = await back({save: process.argv[2]}); for (const f of b.out) console.log(f.sev, f.text); console.log(b.N); console.timeEnd('t'); }

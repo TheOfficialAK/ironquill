@@ -59,7 +59,7 @@ export class RoadWalk {
     this.G = G; this.T = T; const met = new Set((T.events || []).filter(e => e.done)); this.target = cellAt(G, moved, met); if (G0 !== G && this.x == null || Math.abs(this.target - (this.x == null ? this.target : this.x)) > 70){ this.x = this.target; this.folk = []; this.men = null; }
     this.lay(g, T, G); return this.run; }
   /* the road under them, laid again from where they are before they come to its end: the same country, so nothing moves */
-  lay(g, T, G){ const n = Math.floor(this.x/SEC), R = this.R, end = R && (R.n0 + R.n)*SEC; if (R && this.x < end - (R.n >= ROADSTRIP.n ? 60 : 0) && this.x >= R.n0*SEC) return;
+  lay(g, T, G){ const n = Math.floor(this.x/SEC), R = this.R, end = R && (R.n0 + R.n)*SEC; if (R && this.men && this.x < end - (R.n >= ROADSTRIP.n ? 60 : 0) && this.x >= R.n0*SEC) return;
     let a = n - 1; { const p = stretchOf(g, T, G, a), c = stretchOf(g, T, G, n); if (STREAMS[p.map] && (STREAMS[c.map] || STREAMS[stretchOf(g, T, G, n + 1).map])) a = n; }
     let N = layRoad(g, T, G, a); if ((N.n0 + N.n)*SEC <= this.x) N = layRoad(g, T, G, n); this.R = N; this.dip = R ? 1 : 0; this.laid = (this.laid || 0) + 1;
     const d = N.d, names = (T.party || []).concat((T.carry || []).filter(x => !(T.party || []).includes(x))); this.scenes = new Map();
