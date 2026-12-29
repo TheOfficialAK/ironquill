@@ -24,11 +24,11 @@ export const boutSkips = B => !B.skipping && B.phase !== 'part';
 export function boutCard(h, g, W, bottom){ const B = h.bout, G = h.guild, p = B.p; if (B.phase !== 'part') return bottom;
   const w = W - 16, i = (G.recruits || []).indexOf(p), wl = stewardWanted(G), tag = recruitTag(G, p, wl), full = Object.keys(G.heroes).length >= guildBeds(G), poor = G.gold < p.fee;
   const L = [...B.seen.lines.flatMap(t => wrap(t, w - 16).map(l => [l, CREAM])), ...wrap(i < 0 ? G.heroes[p.name] ? `The Steward has already taken ${first(p.name)} on.` : `${first(p.name)} is no longer looking for work.` : tag.text, w - 16).map(l => [l, tag.ok ? GREEN : FAINT]), ...(full ? wrap('Every bed is taken. A bigger Barracks gives more.', w - 16).map(l => [l, FAINT]) : poor ? wrap(`Too little gold for a fee of ${whole(p.fee)}.`, w - 16).map(l => [l, FAINT]) : [])];
-  const ch = 20 + L.length*10 + 28, y = bottom - ch; nine(g, 'slate', 8, y, w, ch, 4); h.hits.push({x: 8, y, w, h: ch, fn: () => {}});
+  const ch = 20 + L.length*10 + 28, y = bottom - ch; nine(g, 'slate', 8, y, w, ch, 4);
   T(g, p.name.toUpperCase(), 16, y + 7, GOLD); L.forEach(([l, c], j) => T(g, l, 16, y + 20 + j*10, c));
   const F = foesFor(G, p), k = F.indexOf(B.S.us[0]), nxs = i < 0 ? [] : [...F.slice(k + 1), ...F.slice(0, Math.max(0, k))].filter(n => !B.S.us.includes(n)), nx = nxs.find(n => n !== B.S.mate) || nxs[0] || null, by = y + ch - 24, n = 1 + (nx ? 1 : 0) + (i < 0 ? 0 : 1), bw = Math.floor((w - 16 - (n - 1)*4)/n); let bx = 16;
   const btn = (label, fn, col) => { h.button(g, bx, by, bw, label, null, col); const H = h.hits[h.hits.length - 1]; H.fn = fn; h.tallLast(); bx += bw + 4; };
   if (i >= 0) btn(`HIRE ${whole(p.fee)}G`, () => h.hireAsk(G, i, p, wl, () => { h.boutBack = null; h.onTryoutEnd && h.onTryoutEnd(true); }), full || poor ? FAINT : GOLD);
   if (nx) btn(`MEET ${first(nx).toUpperCase()}`, () => { h.onTryout && h.onTryout(p, nx); }, CREAM);
   btn('BACK', () => { const b = h.boutBack; h.boutBack = null; h.onTryoutEnd && h.onTryoutEnd(false); if (b) h.open(b); }, CREAM);
-  return y - 2; }
+  h.hits.push({x: 8, y, w, h: ch, fn: () => {}}); return y - 2; }      // (the card's catch-all last: the first hit takes the tap)

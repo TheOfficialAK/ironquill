@@ -17,8 +17,8 @@ export function roadWord(h, g, W, foot){ const A = h.modal && h.modal.k !== 'roa
   else if (!fold){ const C = A.opts.map(o => wrap(o.say, cw - 6)), rows = [], S = own ? wrap(`Say nothing, and the Steward decides: ${own.label.toLowerCase()}.`, w - 24) : []; for (let i = 0; i < C.length; i += 2) rows.push(Math.max(26, ...C.slice(i, i + 2).map(l => 4 + l.length*10)));
     ph = head + rows.reduce((a, r) => a + 22 + r, 0) + S.length*10 + 4;
     body = y => { A.opts.forEach((o, i) => { const cx = x + 8 + (i % 2)*(cw + 8), cy = y + rows.slice(0, i >> 1).reduce((a, r) => a + 22 + r, 0);
-        h.button(g, cx, cy, cw, o.label, () => { const no = o.can ? giveWord(h.guild, o.k) : o.say; h.note = {text: no || 'They will do as you say.', t: 0}; if (!no && h.onGuild) h.onGuild(); }, o.can ? CREAM : FAINT); h.hits[h.hits.length - 1].tip = 'roadWord'; C[i].forEach((l, j) => T(g, l, cx + 3, cy + 23 + j*10, o.can ? DIM : FAINT)); });
+        h.button(g, cx, cy, cw, o.label, null, o.can ? CREAM : FAINT); Object.assign(h.hits[h.hits.length - 1], {tip: 'roadWord', fn: () => { const no = o.can ? giveWord(h.guild, o.k) : o.say; h.note = {text: no || 'They will do as you say.', t: 0}; if (!no && h.onGuild) h.onGuild(); }}); C[i].forEach((l, j) => T(g, l, cx + 3, cy + 23 + j*10, o.can ? DIM : FAINT)); });
       S.forEach((l, i) => T(g, l, x + 12, y + ph - head - 4 - (S.length - i)*10, FAINT)); }; }
-  const y0 = foot - ph; nine(g, 'slate', x, y0, w, ph); h.hits.push({x, y: y0, w, h: ph, fn: () => {}});
+  const y0 = foot - ph; nine(g, 'slate', x, y0, w, ph); if (body) body(y0 + head);      // (its buttons before the panel's own catch-all: the first hit takes the tap)
   Q.forEach((l, i) => T(g, l, x + 12, y0 + 6 + i*10, GOLD)); if (!U) { T(g, fold ? '+' : '-', x + w - 14, y0 + 6, FAINT); h.hits.push({x, y: y0 - 10, w, h: head + 12, fn: () => { h.wordFold = fold ? null : A.e; }, tip: 'roadWord'}); }
-  if (body) body(y0 + head); return y0 - 2; }
+  h.hits.push({x, y: y0, w, h: ph, fn: () => {}}); return y0 - 2; }
