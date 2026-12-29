@@ -44,6 +44,7 @@ export const CAMP_LAY = {on: true};
 export const ROAD_LAY = {on: true};
 const RULE_WHY = new Set(['anchor', 'clearance', 'away', 'seat', 'doorway', 'split']);
 export function buildArea(seed, map, land){
+  if (land && land.own) return land.own;      // a bout on the hall's own yard (sim/tryout.js): the ground is there already
   if (OVAL_MAPS.has(map)) return buildArena(seed, map, land);      // the Guild Tourney's oval arena at Highmoor (iq-m5-404, sim/arenamap.js)
   if (FIELD_MAPS.has(map)) return buildField(seed, map, land);      // a great beast's battlefield (iq-m5-277, sim/battlefield.js)
   if (map === 'gullrock') return buildIsle(seed, land);

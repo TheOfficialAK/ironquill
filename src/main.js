@@ -73,6 +73,7 @@ import { soundWar, soundInit, soundFrame, soundHear, soundTap } from './audio/so
 import { feelDown, feelUp, feelCancel, drawFeel } from './view/tapfeel.js';      // pressed, heard, coins and words in place (the owner, 14 Dec)      // sound and music, made in the browser (iq-m5-283)
 import { text as fontText, textWidth as fontWidth, wrap as fontWrap } from './gfx/font.js';
 import { clockText as hallClock } from './sim/hall.js';
+import { YardBout, goerTick } from './view/yardbout.js';
 import { HallMap, daylight, RAID_WARM } from './view/hallmap.js';
 import { lightHour } from './sim/northways.js';      // daylight by latitude in the north (M6.7, iq-m5-352): the look only
 import { skyNow, mixAt, precipFor, mistAt, WX_HERE, asMix } from './view/wxmix.js';      // the sky as it is seen, one eased picture for every view (iq-m5-094)
@@ -520,6 +521,8 @@ function raidNews(){
    it exactly as it was fought (sim/vault.js raidReplays); its own clock runs with the game's speed (paused, it waits). A
    raid under way comes first; leaving the hall ends the replay */
 let raidAgain = null;
+let bout = null;      // a recruit's bout in the training yard (view/yardbout.js)
+const stopBout = hired => { if (!bout) return; const b = bout; bout = hud.bout = null; b.end(hired || !!guild.heroes[b.p.name]); hallView.on(null); };
 /* the raid's camera as the player moves it (view only): free a spot dragged to, follow the id of someone tapped */
 const raidCam = {free: null, follow: null, at: null, glide: false};
 /* the raid's own camera (iq-m5-405; the user's yes, 12 Dec, to "hold until the raiders pass a margin, then glide"): it sat on
@@ -815,7 +818,7 @@ const watchingScene = () => !!forcedScene || !!(sceneRun && (hud.mode === 'scene
    either again; a contract's fight, a scene's (the road, a great beast, a squad's work) and the camp's while it is on.
    onScreen: what the last frame showed, so nothing in the background is slowed */
 const FIGHT = newPace(); let onScreen = null;
-const fightSeen = () => onScreen === 'hall' ? !!((guild.realm.raids || {}).live || raidAgain) : onScreen === 'scene' ? !!(sceneRun && sceneRun.inFight && !sceneRun.result)
+const fightSeen = () => onScreen === 'hall' ? !!((guild.realm.raids || {}).live || raidAgain || bout && bout.phase === 'fight') : onScreen === 'scene' ? !!(sceneRun && sceneRun.inFight && !sceneRun.result)
   : onScreen === 'bivouac' ? !!(bivouac.run && bivouac.run.inFight) : onScreen === 'run' && !!(live() && run.inFight);
 function campPace(){ const k = clockPace(), f = fightK(FIGHT); return f < 1 ? Math.min(k, 1)*f : k; }
 function clockPace(){
@@ -1185,10 +1188,12 @@ function frameBody(now){
   /* whatever goes wrong drawing the place on screen, the interface below is still drawn, so there is always a way out
      (431, the user's iPhone, 25 Dec: a colour the light could not read left the tourney with no people and no buttons) */
   try {
+  if (bout && (mode !== 'hall' || hud.war || (guild.realm.raids || {}).live || raidAgain)) stopBout(false);
   if (hud.war){ warFrame(vdt*speed, hid); hud.tagHits = []; }      // the Ashfall War watched (AW2 to AW4, sim/war.js, view/warview.js)
   else if (mode === 'hall'){                                       // the hall: the heroes at home, in the rooms you have built
     if (host && !(raidAgain && raidAgain.E === host.E)) host = null; hall.zoom = zoomC.hall; hall.vw = world.width; hall.vh = world.height; hall.vnow = vt*1000;
-    if (!host){ hall.seenT = performance.now(); hall.sync(guild, new Set(outNames())); hall.tick(guild, vdt); }      // (while another guild's hall is on the screen ours lives on as behind any other: bgLife)
+    if (!host){ hall.seenT = performance.now(); hall.sync(guild, new Set(bout ? [...outNames()].filter(n => !bout.holds(n)) : outNames())); hall.tick(guild, vdt);
+      if (bout) bout.tick(guild, vdt*Math.max(1, speed), vdt*speed*PACE*fightK(FIGHT), run => { hallView.ingest(run); soundHear(run); }); goerTick(hall, vdt*Math.max(1, speed)); }      // (while another guild's hall is on the screen ours lives on as behind any other: bgLife)
     hud.gateN = settingOut(hall);      /* (those still on the grounds on their way out, iq-m5-410) */ hallView.tick(vdt);      // (hall.zoom: zoomed out past WHOLE_Z the buildings stand whole, view/hallmap.js)
     const rv = raidView(raidAgain && sinceUp() ? 0 : vdt); hud.raidRun = rv; hud.hallBelow = rv ? rv.cam[0] >= rv.d.raid.zoneX : hall.below;
     hall.peekId = hud.modal && hud.modal.k === 'room' ? hud.modal.id : null;      // a room's sheet open: its building stands open
@@ -1201,7 +1206,7 @@ function frameBody(now){
       try { hallView.draw(wg, v, 1, vt); } finally { DEPTH.left = Infinity; v.warming = 0; }
       P.pb = Math.min(PREBAKE.cap, Math.max(0, performance.now() - tb0 - Math.max(PREBAKE.ms, P.pb)));
       if ((!hallView.pending && !DEPTH.skipped) || (performance.now() - P.t0)/1000 > RAID_WARM.max) done({ms: Math.round(performance.now() - P.t0), late: !!hallView.pending}); else { cold = true; hv = null; } };      // (P: when it began and how far one draw ran over)
-    hall.skyMix = theSky(); let hv = rv; if (cold){ hv = null; } else if (inHall){ { const L = guild.realm.raids.live; hall.roadT = null; hall.raidLive = L; hall.raidIn = L && L.inputs; hv = hall.siegeView(vdt); lookAhead(guild, L, rv); } hallView.ingest(hv); hv.sky = skyAt('hall'); } else if (!hv){ hv = hall.view(); { const F = roadOf(hall).before(guild, inPicture(hall.cam, hall.vw, hall.vh)); if (F) hv.foes = F; }      /* (raiders on their way up the road, and those who got away on theirs: view/raidroad.js) */ hallView.ingest(hv); hv.sky = skyAt('hall');
+    hall.skyMix = theSky(); let hv = rv; if (cold){ hv = null; } else if (inHall){ { const L = guild.realm.raids.live; hall.roadT = null; hall.raidLive = L; hall.raidIn = L && L.inputs; hv = hall.siegeView(vdt); lookAhead(guild, L, rv); } hallView.ingest(hv); hv.sky = skyAt('hall'); } else if (!hv){ hv = hall.view(); if (bout) bout.lay(hv); { const F = roadOf(hall).before(guild, inPicture(hall.cam, hall.vw, hall.vh)); if (F) hv.foes = F; }      /* (raiders on their way up the road, and those who got away on theirs: view/raidroad.js) */ hallView.ingest(hv); hv.sky = skyAt('hall');
       /* the Quarter come back to after a raid (422, his iPhone: "after viewing a raid assets load slowly"): the raid's ground had pushed the
          Quarter's own out of what is kept, and it was painted again in plain sight a few milliseconds a frame, less still while frames ran
          late. Now it is painted behind the raid's own dark cover, and nothing covers it when nothing was let go */
@@ -1211,7 +1216,7 @@ function frameBody(now){
       // then its first frames drawn behind the same cover, the hall's and the estate's ground baked and its pieces laid a few
       // a frame (run.warming in view/world.js, as a city's first opening), so the raid opens on a frame that only stamps them
       if (!rv.prebaked) warm(rv, rv._pre || (rv._pre = {}), R => { rv.prebaked = true; RAID_WARM.pre = R; }); }
-    if (!rv) followIn('hall', [...hall.walkers.values()].filter(w => typeof w.id === 'string' && w.id.startsWith('h_')), w => hallDoing(w), w => null, dt, hall);
+    if (!rv && !bout) followIn('hall', [...hall.walkers.values()].filter(w => typeof w.id === 'string' && w.id.startsWith('h_')), w => hallDoing(w), w => null, dt, hall);
     if (!rv) rideCam(hud, guild, 'hall', hall, dt);      // a party riding out watched: the camera after it to the gate (view/ridenote.js)
     if (cold){ wg.fillStyle = '#07060a'; wg.fillRect(0, 0, world.width, world.height); hallView.tagHits = []; }
     else if (!hid){ const own = hv === rv && rv ? rv.foes : null; if (own) rv.foes = againFoes(rv);      /* (a raid on our hall watched again: its raiders on the road, for the drawing only) */
@@ -1644,6 +1649,10 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
   hud.onBelow = () => { if (raidRun){ const d = raidRun.d, r = raidRun.cam && raidRun.cam[0] >= d.raid.zoneX ? (hall.L && (hall.L.rooms.approach || hall.L.rooms.landing)) : hall.L && hall.L.rooms.vault; if (r){ raidCam.follow = null; raidCam.free = [r.x + r.w/2, r.y + r.h/2]; } return; } hall.toggleBelow(); };
   hud.onRaidFollow = id => { raidCam.follow = id; raidCam.free = null; };      // a tap on someone in the raid follows them
   hud.onRaidFree = () => { raidCam.follow = null; raidCam.free = null; };      // back to the camera that follows the raiders
+  /* a recruit's bout in the training yard, watched in the hall as it lives (view/yardbout.js); pick: which of ours they meet */
+  hud.onTryout = (p, pick) => { if (bout) stopBout(false); hall.sync(guild, new Set(outNames())); hall.vw = world.width; hall.vh = world.height; if (hall.below) hall.toggleBelow(); const B = YardBout.start(hall, guild, p, pick); if (!B) return false;
+    bout = hud.bout = B; hud.follow = null; hud.open({k: 'hallmap'}); zoomT.hall = clampZ('hall', B.S.mate ? 1.35 : 1.6); return true; };
+  hud.onTryoutEnd = hired => stopBout(hired);
   hud.onHallHome = () => { if (raidRun) return; if (hall.below) hall.toggleBelow(); hud.follow = null; };      // the HALL tab pressed in the Quarter: up from the vault level, letting go of anyone followed (iq-m5-203)
   // renaming the guild: a text field over the game, closed with Enter, Done or a tap elsewhere
   hud.onRename = () => { if (document.getElementById('iq-name')) return;

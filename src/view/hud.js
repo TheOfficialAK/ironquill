@@ -37,6 +37,7 @@ import { lifeSheet, buildingSheet } from './lifesheet.js';
 import { keeperSheet } from './keepercard.js';
 import { isSettlement, placeById, PLACES, REGIONS, SERVICES } from '../sim/world.js';
 import { spr, blit, nine, glow, big, bigWrap, BIG_LINE, doubled, tinted, META, atlas, pageImg } from '../gfx/draw.js';
+import { boutCard, boutLine, boutRows, boutSkips } from './boutcard.js';      // a recruit tried in the yard before the fee is paid
 import { text as T, textWidth, wrap, fit, DRAWN, splitLines } from '../gfx/font.js';
 import { masterLines, nameLines } from './masterline.js';      // the dungeon card's master read whole (iq-m5-289)
 import { cardLines } from './dungeoncard.js';
@@ -951,7 +952,7 @@ export class Hud {
     const AW = this.raidRun && this.raidRun.raid && this.raidRun.raid.away ? this.raidRun.raid.host || {} : null;      // our warband in another guild's hall (iq-m5-276): its name on the strip, none of our hall's plates
     const y0 = statusStrip(this, g, W, top, {place: AW ? `${poss(AW.name || 'A rival')} hall` : 'The hall', cloud, tip: AW ? 'rivalHall' : 'hall', quest: true}) + 3;
     // what the card says, wrapped to its width; the card grows to hold it
-    const RR = this.raidRun, rows = []; let bar = null;
+    const RR = this.raidRun, YB = !RR && this.bout, rows = []; let bar = null;
     const add = (text, col, wd) => { for (const l of wrap(text, wd || w - 16)) rows.push({l, col}); };
     let lookAt = -1;
     if (RR){ const up = RR.foes.filter(f => f.alive).length, def = RR.heroes.filter(hh => hh.alive && !hh.downed && !hh.res).length, kept = RR.heroes.filter(hh => hh.res).length, held = kept ? `  ·  ${kept} at the shelter's door` : '', last = RR.log[RR.log.length - 1];
@@ -963,15 +964,16 @@ export class Hud {
     // the hall's stage always on top (iq-m5-322, the user: "can i keep having the stage name regardless"), then the room
     // being raised with its bar, else how the great hall stands; a tap on the stage says what the next one waits for
     let stageN = 0, bar0 = 0;
-    if (!RR){ const c = hallCondition(G), st = hallStage(G); add(`${STAGES[st]}  ·  the great hall is ${CONDITION[c].toLowerCase()}`, '#c8a878'); stageN = rows.length;
+    if (YB) boutRows(YB, add);
+    else if (!RR){ const c = hallCondition(G), st = hallStage(G); add(`${STAGES[st]}  ·  the great hall is ${CONDITION[c].toLowerCase()}`, '#c8a878'); stageN = rows.length;
       if (P){ const R = ROOMS[P.room], left = Math.max(0, (P.days - P.done) / buildSpeed(G)); bar0 = rows.length; add(`Building ${R.name}${P.tier > 1 ? ', tier ' + P.tier : ''}`, CREAM, w - 90); bar = {left, f: Math.min(1, P.done / P.days)}; }
       else if (c < 5) add(CONDITION_HINT[c], FAINT); }
     // a room that can be started now, the gold and materials in hand (iq-m5-172, the HALL tab's card: the queue's first,
     // else the first in the hall's order); its line opens the room
-    const HW = !RR && !P ? firstOn(this.waits(), 'hall') : null, hwH = this.waitLine(g, 0, 0, w - 8, HW, true);      // (what waits on the HALL tab, view/waits.js: a room to raise now, iq-m5-184)
+    const HW = !RR && !P && !YB ? firstOn(this.waits(), 'hall') : null, hwH = this.waitLine(g, 0, 0, w - 8, HW, true);      // (what waits on the HALL tab, view/waits.js: a room to raise now, iq-m5-184)
     const below = !RR && this.hallBelow, bl = below ? wrap('Below the treasure house: the vault level.', w - 24) : [];      /* the line across the card, its button under it (it wrapped a word a line beside the button) */
     const twoRows = ['BUILD', 'FORGE', 'TREASURE ROOM', 'TROPHIES'].reduce((a, nm) => a + textWidth(nm) + 10, 0) > w - 16 - 12;      // (the plates in two rows on a narrow phone)
-    const ph = 8 + rows.length*10 + (bar ? 8 : 0) + hwH + (bl.length ? bl.length*10 + 22 : 0) + (AW ? 0 : 22 + (twoRows ? 20 : 0)) + (lookAt >= 0 ? 18 : 0); panel(g, 4, y0, w, ph); speedBox(this, g, 8 + w, y0, W - 12 - w);      // the game's speed and pause wherever game time runs (iq-m5-290)
+    const ph = 8 + rows.length*10 + (bar ? 8 : 0) + hwH + (bl.length ? bl.length*10 + 22 : 0) + (AW ? 0 : YB ? boutSkips(YB) ? 22 : 0 : 22 + (twoRows ? 20 : 0)) + (lookAt >= 0 ? 18 : 0); panel(g, 4, y0, w, ph); speedBox(this, g, 8 + w, y0, W - 12 - w);      // the game's speed and pause wherever game time runs (iq-m5-290)
     let ly = y0 + 6;
     rows.forEach((r, i) => { T(g, r.l, 12, ly, r.col); if (bar && i === bar0) T(g, `${bar.left.toFixed(1)} DAYS LEFT`, 4 + w - 8, ly, DIM, 'right'); ly += 10; });
     if (lookAt >= 0){ chip(this, g, 4 + w - 8 - textWidth('FOLLOW THE RAID') - 12, ly, 'FOLLOW THE RAID', () => { this.onRaidFree && this.onRaidFree(); }); ly += 18; }
@@ -983,18 +985,19 @@ export class Hud {
     // Guild screen, the Charter and the ledger are on the GUILD tab, the heroes on HEROES
     const PLATES = [['BUILD', () => this.open({k: 'build', back: 'hallmap'}), 'building'], ['FORGE', () => this.open((G.rooms.forge || 0) ? {k: 'forge', back: 'hallmap'} : {k: 'room', id: 'forge', back: 'hallmap'}), 'room:forge'],
       ['TREASURE ROOM', () => this.open({k: 'vault', back: 'hallmap'}), 'treasureRoom'], ['TROPHIES', () => this.open({k: 'room', id: 'trophy', back: 'hallmap'}), 'room:trophy']];
-    if (!AW){ const need = PLATES.map(([nm]) => textWidth(nm) + 10), avail = w - 16 - (PLATES.length - 1)*4, sum = need.reduce((a, b) => a + b, 0), one = sum <= avail, extra = one ? (avail - sum)/PLATES.length : 0;      // (plates as wide as their words, never shortened; two to a row where four do not fit)
+    if (YB){ if (boutSkips(YB)){ const x1 = 4 + w - 8 - textWidth('SKIP TO THE END') - 12; chip(this, g, x1, ly, 'SKIP TO THE END', () => YB.skip()); this.tallLast(); chip(this, g, x1 - textWidth('STOP') - 20, ly, 'STOP', () => { const b = this.boutBack; this.boutBack = null; this.onTryoutEnd && this.onTryoutEnd(false); if (b) this.open(b); }); this.tallLast(); } }
+    else if (!AW){ const need = PLATES.map(([nm]) => textWidth(nm) + 10), avail = w - 16 - (PLATES.length - 1)*4, sum = need.reduce((a, b) => a + b, 0), one = sum <= avail, extra = one ? (avail - sum)/PLATES.length : 0;      // (plates as wide as their words, never shortened; two to a row where four do not fit)
       let bx = 12, by = ly; PLATES.forEach(([nm, fn, tip], i) => { const pr = i < 2 ? [0, 1] : [2, 3], room = (w - 20) - need[pr[0]] - need[pr[1]], bw = one ? Math.floor(need[i] + extra) : Math.floor(need[i] + Math.max(0, room)/2);      /* (two rows: each pair shares its row by its words, TREASURE ROOM never spilling out of a half: iq-m5-290) */ if (!one && i === 2){ bx = 12; by += 20; }
         nine(g, 'plate', bx, by, bw, 16, 4); T(g, nm, bx + bw/2, by + 5, CREAM, 'center'); this.hits.push({x: bx, y: by, w: bw, h: 16, fn, tip}); this.tallLast(); this.dotIf(g, 'hall', nm, bx + bw, by); bx += bw + 4; }); }
-    if (!RR){ const st = hallStage(G), T0 = tipOf('stage:' + st) || {title: STAGES[st], what: STAGES[st]};
+    if (!RR && !YB){ const st = hallStage(G), T0 = tipOf('stage:' + st) || {title: STAGES[st], what: STAGES[st]};
       this.tipHit(8, y0 + 4, w - 8, (P ? stageN : rows.length)*10 + 2, Object.assign({}, T0, {how: nextStageWords(G)}));
       if (P) this.tipHit(8, y0 + 4 + stageN*10, w - 8, (rows.length - stageN)*10 + 2, 'building'); }
     this.headerB = y0 + Math.max(ph, 18);
     const out = awayNames(G).filter(n => G.heroes[n]).length, home = Object.keys(G.heroes).length - out;
     if (RR) this.peek = null;
-    const fTop = this.trophyCard(g, W, this.npcCard(g, W, this.followCard(g, W, navY - 4))); this.footerT = Math.min(fTop, navY - 14);
+    const fTop = YB ? boutCard(this, g, W, navY - 4) : this.trophyCard(g, W, this.npcCard(g, W, this.followCard(g, W, navY - 4))); this.footerT = Math.min(fTop, navY - 14);
     if (RR && RR.tal && !RR.result){ const my = this.headerB + 4; this.meterBox = drawMeter(this, g, RR, W - FM.w - 4, my, this.footerT - 60 - my); }      // a raid's meter, the whole raid (view/fightmeter.js)
-    if (!this.follow && !this.peek && !this.npc && !this.trophy && !AW){ const gn = Math.min(out, this.gateN || 0), msg = `${home} at home${gn ? `  ·  ${gn} setting out` : ''}${out - gn ? `  ·  ${out - gn} out` : ''}`, ls = wrap(msg, W - 28), tw = Math.max(...ls.map(l => textWidth(l))) + 14, bh = ls.length*10 + 4, by = navY - 17 - (ls.length - 1)*10;      // on a plate like the rest of the HUD, never bare on the grass (iq-m5-062)
+    if (!this.follow && !this.peek && !this.npc && !this.trophy && !AW && !YB){ const gn = Math.min(out, this.gateN || 0), msg = `${home} at home${gn ? `  ·  ${gn} setting out` : ''}${out - gn ? `  ·  ${out - gn} out` : ''}`, ls = wrap(msg, W - 28), tw = Math.max(...ls.map(l => textWidth(l))) + 14, bh = ls.length*10 + 4, by = navY - 17 - (ls.length - 1)*10;      // on a plate like the rest of the HUD, never bare on the grass (iq-m5-062)
       nine(g, 'slate', Math.round(W/2 - tw/2), by, tw, bh, 4); ls.forEach((l, i) => T(g, l, W/2, by + 3 + i*10, DIM, 'center')); }
     const PP = this.thumb(0), cy = Math.round(Math.min(navY - 20, fTop) - PP/2) - 7;      /* (above the at-home plate) */      // (a thumb apart, iq-m5-215)
     const thr = this.alarm() && !(RR && !AW && !this.raidAgain); if (thr) this.threatChip(g, W, cy, 'hallmap'); const ey = cy - (thr ? PP : 0), eh = this.eventChip(g, W, ey) || 0;
@@ -1871,7 +1874,8 @@ export class Hud {
       T(g, p.name, x + 50, ly + 6, CREAM); il.forEach((l, j) => T(g, l, x + 50, ly + 16 + j*9, DIM)); const ty = this.traitWords(g, p.traits, x + 50, ly + 27 + ex, w - 150);
       tg.forEach((l, j) => this.tipT(g, l, x + 50, ty + j*9, tag.ok ? GREEN : FAINT, 'left', 'wanted'));
       const poor = G.gold < p.fee; this.button(g, x + w - 84, ly + 8, 70, `HIRE ${whole(p.fee)}G`, null, full || poor ? FAINT : GOLD); this.withTip('recruits'); this.hits[this.hits.length - 1].fn = () => this.hireAsk(G, i, p, W, () => { m.sel = null; });
-      ly += bh + 6; if (poor && !full) ly = para(`Too little gold for ${p.name}'s fee of ${whole(p.fee)}.`, x + 10, ly, w - 20, FAINT) + 6; }
+      ly += bh + 6; ly = boutLine(this, g, p, x + 10, ly, w - 20) + 6;      /* (see them fight before you pay: 29 Dec) */
+      if (poor && !full) ly = para(`Too little gold for ${p.name}'s fee of ${whole(p.fee)}.`, x + 10, ly, w - 20, FAINT) + 6; }
     para('Recruits start in plain gear and know nothing of the bosses. Acumen is how well they read a fight; it grows with training and experience.', x + 10, ly, w - 20, FAINT); }
   /* HIRE at the tavern: at once for a calling a squad asked for; a plain line first for one nobody needs (the owner, 14 Dec:
      "so i don't end up hiring 20 bards by accident"; never a block, he chooses) */
@@ -1902,7 +1906,7 @@ export class Hud {
       { let tx = x + 44; p.traits.forEach((t, j) => { const nm = TRAITS[t][0] + (j < p.traits.length - 1 ? ' · ' : ''); this.tipT(g, nm, tx, ly + 27, GOLD, 'left', 'trait:' + t); tx += textWidth(nm + ' '); }); }
       tg.forEach((l, j) => this.tipT(g, l, x + 44, ly + 38 + j*9, tag.ok ? GREEN : FAINT, 'left', 'wanted'));      // what it answers, or that no squad needs it (sim/wanted.js)
       this.button(g, x + w - 84, ly + 26, 70, `${p.fee} GOLD`, null, full || G.gold < p.fee ? FAINT : GOLD); this.hits[this.hits.length - 1].fn = () => this.hireAsk(G, i, p, W);
-      ly += ch + 4; });
+      ly = boutLine(this, g, p, x + 14, ly + ch + 3, w - 28) + 8; });
     ly = para('Recruits start in plain gear and know nothing of the bosses. Acumen is how well they read a fight; it grows with training and experience.', x + 10, ly + 2, w - 20, FAINT);
     this.hits.push({x, y, w, h, fn: () => {}});
   }
