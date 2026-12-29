@@ -4579,6 +4579,21 @@ const RAID_HALLS = new Map();
 function raidHall(g, look){ const k = JSON.stringify([g, look]); let L = RAID_HALLS.get(k);
   if (!L){ L = buildHall(g, {raid: true, look}); RAID_HALLS.set(k, L); if (RAID_HALLS.size > 3) RAID_HALLS.delete(RAID_HALLS.keys().next().value); }
   return structuredClone(L); }
+/* their skills, hero against hero or against monsters */
+function raidSkills(run, h){ h.buffs = h.buffs || []; h.dots = h.dots || []; h.k = h.k || {speed: CLASSES[h.cls].speed, range: CLASSES[h.cls].range};
+    if (!h.skills && !h.warden){ h.skills = fightSkills(Object.assign({}, h)).map((q, j) => Object.assign(skillOf(q.id), {rank: q.rank, rm: rankMul(q.rank), cdT: 2 + j*1.5})); refresh(run, h); h.hp = h.maxHp; } }
+/* one of those who stand for the hall, whole: at home as the raid begins, or riding in later (dawnTick) */
+function defenderOf(run, o, p){ const seed = run.seed;
+    const c = CLASSES[p.cls], gr = rng(hashSeed(seed, 'kit', p.name)), W = o.ours || p.whole ? raiderHero({name: p.name, cls: p.cls, lv: p.lv || run.level, rank: p.rank || o.rank || 'F'}, gr).hero : null;      /* a rival hall's defenders as whole heroes of their guild's rank: path, form, skills, passives, kit (job 4) */
+    const h = {id: run.nextId++, team: 0, name: p.name, cls: p.cls, sub: W ? W.sub : p.sub || null, lv: p.lv || run.level, xp: p.xp || 0, perks: (p.perks || []).slice(), marks: (p.marks || []).slice(), ascR: p.ascR || 0, sprite: c.sprite, x: 0, y: 0, px: 0, py: 0,
+      hp: c.hp, maxHp: c.hp, mult: 1, cd: 0, cd2: 0, cd3: 0, alive: true, downed: false, dead: false, facing: 1, path: null, pathT: 0,
+      anim: {atk: 0, hit: 0, cast: 0, walk: 0, work: 0}, target: null, kills: 0, act: null, traits: p.traits || [],
+      gear: W ? W.gear : kitFor({guild: {heroes: {[p.name]: {gear: p.gear}}}}, p, gr, p.lv || run.level), acumen: p.acumen || .6, baseAcumen: p.acumen || .6,
+      bashCD: 0, pinCD: 0, burstCD: 0, cleanseCD: 0, wardCD: 0, ward: 0, wardT: 0, rot: null, caged: 0, dodge: null, post: p.post, room: p.room, ambush: true, loadout: p.loadout, books: p.books, lessons: p.lessons, rare: p.rare, fol: {phase: 0, rate: .5, side: 1, spd: 1, look: 0, gap: 0}};
+    if (o.look && o.look.house) houseKit(h, o.look.house);      // another guild's people in its house kit and cloak (iq-m5-276; look only)
+    h.buffs = h.buffs || []; h.dots = h.dots || []; if (p.emeritus) emDress(run, h, p);      // Alastair, holding the great hall (sim/emeritus.js)
+    h.mood = p.mood != null ? p.mood : restingMood(h); refresh(run, h); h.hp = h.maxHp;
+    return h; }
 export function newRaid(o){
   // (the Quarter as it stood: its new wings and the founders' memorial, sim/vault.js hallTre; none in a raid that began before them)
   const H0 = o.hall || {}, tre = {wings: Object.fromEntries(Object.entries(H0.wings || {}).map(([id, st]) => [id, {start: 0, done: st === 'built' ? 0 : null}])), ...(H0.memorial ? {memorial: {start: 0, done: H0.memorial === 'built' ? 0 : null}} : {})};
@@ -4601,16 +4616,7 @@ export function newRaid(o){
     return [R.x + 1.5, R.y + 1.5]; };
   // the defenders, each where their duty had them when the raiders came; guards wait in the alcoves of the approach
   let post = 0;
-  (o.defenders || []).forEach((p, i) => {
-    const c = CLASSES[p.cls], gr = rng(hashSeed(seed, 'kit', p.name)), W = o.ours ? raiderHero({name: p.name, cls: p.cls, lv: p.lv || run.level, rank: o.rank || 'F'}, gr).hero : null;      /* a rival hall's defenders as whole heroes of their guild's rank: path, form, skills, passives, kit (job 4) */
-    const h = {id: run.nextId++, team: 0, name: p.name, cls: p.cls, sub: W ? W.sub : p.sub || null, lv: p.lv || run.level, xp: p.xp || 0, perks: (p.perks || []).slice(), marks: (p.marks || []).slice(), ascR: p.ascR || 0, sprite: c.sprite, x: 0, y: 0, px: 0, py: 0,
-      hp: c.hp, maxHp: c.hp, mult: 1, cd: 0, cd2: 0, cd3: 0, alive: true, downed: false, dead: false, facing: 1, path: null, pathT: 0,
-      anim: {atk: 0, hit: 0, cast: 0, walk: 0, work: 0}, target: null, kills: 0, act: null, traits: p.traits || [],
-      gear: W ? W.gear : kitFor({guild: {heroes: {[p.name]: {gear: p.gear}}}}, p, gr, p.lv || run.level), acumen: p.acumen || .6, baseAcumen: p.acumen || .6,
-      bashCD: 0, pinCD: 0, burstCD: 0, cleanseCD: 0, wardCD: 0, ward: 0, wardT: 0, rot: null, caged: 0, dodge: null, post: p.post, room: p.room, ambush: true, loadout: p.loadout, books: p.books, lessons: p.lessons, rare: p.rare, fol: {phase: 0, rate: .5, side: 1, spd: 1, look: 0, gap: 0}};
-    if (o.look && o.look.house) houseKit(h, o.look.house);      // another guild's people in its house kit and cloak (iq-m5-276; look only)
-    h.buffs = h.buffs || []; h.dots = h.dots || []; if (p.emeritus) emDress(run, h, p);      // Alastair, holding the great hall (sim/emeritus.js)
-    h.mood = p.mood != null ? p.mood : restingMood(h); refresh(run, h); h.hp = h.maxHp;
+  (o.defenders || []).forEach((p, i) => { const h = defenderOf(run, o, p);
     const [x, y] = p.post === 'guard' ? (P.posts.length ? P.posts[post++ % P.posts.length].map(v => v + .5) : spotIn('chamber', i)) : spotIn(p.room || 'great', i);
     h.x = h.px = x; h.y = h.py = y; h.home = [x, y]; h.resp = null; if (p.res){ h.res = p.res; h.safe = true; }
     run.heroes.push(h);
@@ -4642,13 +4648,13 @@ export function newRaid(o){
     f.px = f.x; f.py = f.y; run.foes.push(f); if (hk) heroRaider(run, f, sc);
   });
   if (o.mon) monSetup(run, o, L);      // monsters at the gate, not a guild (MONRAID)
-  if (run.raid.hh || o.mon){ run.raid.sup1 = {pot_hp: 0, pot_mp: 0, bandage: 0, bread: 0, torch: 0, scroll: 0, key: 0, bomb: 0}; for (const h of run.heroes){ h.buffs = h.buffs || []; h.dots = h.dots || []; h.k = h.k || {speed: CLASSES[h.cls].speed, range: CLASSES[h.cls].range};
-    if (!h.skills && !h.warden){ h.skills = fightSkills(Object.assign({}, h)).map((q, j) => Object.assign(skillOf(q.id), {rank: q.rank, rm: rankMul(q.rank), cdT: 2 + j*1.5})); refresh(run, h); h.hp = h.maxHp; } } }      /* (ours with their skills too, hero against hero) */      /* (hero against hero: ours read as the other side's foes) */
+  if (run.raid.hh || o.mon){ run.raid.sup1 = {pot_hp: 0, pot_mp: 0, bandage: 0, bread: 0, torch: 0, scroll: 0, key: 0, bomb: 0}; for (const h of run.heroes) raidSkills(run, h); }      /* (ours with their skills too, hero against hero) */      /* (hero against hero: ours read as the other side's foes) */
   if (run.raid.door){ const tot = run.foes.reduce((a, f) => a + (f.doorHp || f.maxHp), 0); run.raid.door.hp = run.raid.door.max = Math.round(tot * .45); }      // (by the raiders' numbers, never our warband's own gear: iq-m5-276)
   if (o.mon) monStands(run);
   else if (o.scouted && P.gate) turnOut(run);      // scouted the day before: the guild is out at the gate before they come (14 Nov)
   else if (vt >= 3){ run.raid.alarm = 0; logLine(run, 'The ward on the treasure room flares: raiders at the gate!', 'warn'); }
   else logLine(run, o.ours ? `The warband slips in at the gate of ${(o.host && o.host.name) || 'the rival hall'}.` : `Raiders under ${(o.rival && o.rival.name) || 'a rival banner'} slip in at the gate.`, 'warn');
+  if (o.riders) run.raid.dawn = {o, t: 0, on: 0, parties: o.riders.map(p => ({p, at: 0, in: 0}))};      // who would ride for this hall (sim/riders.js), and whether the fire was lit
   if (o.relics) relicSetup(run, o, L);      // the trophy hall, its door, its guards and its relics (iq-m5-403)
   return run;
 }
@@ -4665,7 +4671,35 @@ export function newRaid(o){
    that door, do they come out, one party at a time, the best fitted first (raidDefenders), so a hall is never lost with
    half the guild behind a door, and never crowded round one small wave */
 export const RESERVE = {thin: .5, party: 5, near: 7, run: 1.7};      // the share of the line's health that sends the next party out; how many go; how near a foe comes to the door; their pace on the way
-const lineOf = run => run.heroes.filter(h => !h.res);
+/* riders at dawn (29 Dec, sim/riders.js): when the line is failing the Steward lights the fire on the gate tower. It is read
+   from the fight as anyone on the wall would read it: nobody left at the shelter's door, the line's health down to about a third,
+   and those still standing clearly outweighed, health times harm, both sides alike; or everyone down. Whoever is waiting at
+   the last inn sees it, sounds a horn and rides, and is at the end of the road when the road has been ridden (p.ride), each
+   party at its own time. They are never part of the line (lineOf), so nothing is ever made stronger because they came, and
+   until they are here they are nowhere in the fight. Nobody owes the hall anything: the fire burns, and the road stays empty */
+export const DAWN = {thin: .35, weight: .7, from: 20, horn: 2.5, empty: 24, dead: 45, lost: 4};
+function dawnTick(run, heroes, raiders){ const R = run.raid, W = R.dawn, sum = L => L.reduce((a, h) => a + Math.max(0, h.hp), 0);
+  if (!W.t){ if (run.t < DAWN.from || R.retreat || R.goneT || R.masterDown || !raiders.length || run.heroes.some(h => h.res)) return;
+    const own = heroes.filter(h => !h.warden), line = lineOf(run).reduce((a, h) => a + h.maxHp, 0);
+    if (own.length && (sum(heroes) > DAWN.thin*line || sideWeight(heroes) > DAWN.weight*sideWeight(raiders))) return;
+    W.t = run.t; run.events.push({type: 'beacon', x: run.d.raid.gate ? run.d.raid.gate.x : run.d.raid.entry[0], y: run.d.raid.gate ? run.d.raid.gate.y : run.d.raid.entry[1]}); logLine(run, 'The hall is failing. The Steward lights the fire on the gate tower and looks down the road.', 'bad');
+    for (const q of W.parties) q.at = W.t + q.p.ride; return; }
+  if (!W.parties.length){ if (!W.said && run.t > W.t + DAWN.empty){ W.said = true; logLine(run, 'The fire burns on the tower. Nobody is coming up the road.', 'bad'); } return; }
+  if (!W.on && run.t > W.t + DAWN.horn){ W.on = run.t; run.events.push({type: 'horn', x: run.d.raid.entry[0], y: run.d.raid.entry[1]}); logLine(run, 'A horn, far down the road.', 'gold'); }
+  for (const q of W.parties) if (!q.in && run.t >= q.at && !R.goneT) dawnIn(run, q);
+  for (const h of run.heroes) if (h.rider){ if (h.downed){ h.downT = h.downT || run.t; } else h.downT = 0; } }
+/* a party is at the end of the road: from here they are in the fight like anybody */
+function dawnIn(run, q){ const R = run.raid, d = run.d, [ex, ey] = d.raid.entry, free = (x, y) => { const c = Math.floor(x), r = Math.floor(y); return c >= 0 && r >= 0 && c < d.W && r < d.H && d.tiles[r*d.W + c] === T.FLOOR && !d.block[r*d.W + c]; }; q.in = run.t;
+  q.p.heroes.forEach((p, i) => { const h = defenderOf(run, R.dawn.o, p); let x = ex + .5 + (i % 2 ? .9 : -.4), y = ey + .5 - Math.floor(i/2)*1.3; if (!free(x, y)){ x = ex + .5 + (i % 2)*.5; y = ey + .5; } if (!free(x, y)) y = ey - .5;
+    h.x = h.px = x; h.y = h.py = y; h.home = [x, y]; h.post = 'home'; h.resp = run.t; h.ambush = true; h.fresh = true; h.rider = q.p.key; h.riding = !!q.p.mounted; h.inT = run.t; if (R.hh || R.mon) raidSkills(run, h); if (h.fk) run.formOn = true; run.heroes.push(h); });
+  if (R.alarm == null) R.alarm = run.t; const n = q.p.heroes.length, who = q.p.kind === 'guild' ? `${The(q.p.name)}, ${n} strong` : q.p.kind === 'town' ? `${n} from ${q.p.name}` : q.p.name;
+  run.events.push({type: 'ridein', key: q.p.key, x: ex, y: ey}); logLine(run, `${who} ${n > 1 ? 'come' : 'comes'} up the road ${q.p.mounted ? 'at a gallop' : 'at a run'}: ${DAWN_WHY[q.p.why] || DAWN_WHY.held}`, 'gold'); }
+const DAWN_WHY = {brought: 'the guild brought theirs home once.', held: 'the guild stood with them against the Cult.', lent: 'the guild lent them its own when they asked.', caravan: 'the guild rode their road with them.', fire: 'the guild stood on their firebreak.', boss: 'the guild stood beside them when it was worst.', hunt: 'the guild hunted beside them.', joint: 'the guild went down into the dark with them.', rebuilt: 'the guild raised their homes again.', quest: 'the guild mended what troubled them.', rescued: 'the guild came down into the dark for them.'};
+/* who rode, when, and who did not get up again. Of a guild's own, whoever lay longest with nobody able to reach them, DAWN.dead
+   seconds or more, one of theirs in DAWN.lost at the most; a town's people and the one brought out of the dark are carried home hurt */
+const dawnOut = run => { const W = run.raid.dawn; return {lit: Math.round(W.t), came: W.parties.filter(q => q.in).map(q => { const L = run.heroes.filter(h => h.rider === q.p.key && h.downed), dead = q.p.kind !== 'guild' ? [] : L.filter(h => h.downT && run.t - h.downT >= DAWN.dead).sort((a, b) => a.downT - b.downT).slice(0, Math.ceil(q.p.heroes.length/DAWN.lost)); return {key: q.p.key, at: Math.round(q.in), down: L.map(h => h.name), dead: dead.map(h => h.name)}; })}; };
+const dawnComing = run => { const W = run.raid.dawn; return !!W && W.t > 0 && W.parties.some(q => !q.in); };
+const lineOf = run => run.heroes.filter(h => !h.res && !h.rider);
 function keepDoor(run, L){ const d = run.d, R0 = L.rooms.chapel && L.rooms.chapel.tier > 0 ? L.rooms.chapel : L.rooms.lodge && L.rooms.lodge.tier > 0 ? L.rooms.lodge : L.rooms.great, dx = R0.x + R0.w/2, dy = R0.y + R0.h + 2, at = [];
   for (let y = R0.y + R0.h + 1; y < dy + 9; y++) for (let x = Math.floor(dx) - 9; x <= dx + 9; x++){ const i = y*d.W + x; if (x > 0 && y > 0 && x < d.W && y < d.H && (x + y) % 2 === 0 && d.tiles[i] === T.FLOOR && !d.block[i] && los(d, x + .5, y + .5, dx, dy)) at.push([x + .5, y + .5]); }
   at.sort((a, b) => hyp(a[0] - dx, a[1] - dy) - hyp(b[0] - dx, b[1] - dy)); const S = run.heroes.filter(h => h.res).sort((a, b) => a.res - b.res); run.raid.resN = S.length;
@@ -4803,7 +4837,7 @@ function monTick(run){
   const R = run.raid, up = run.foes.filter(f => f.alive).length;
   if (R.waves.length && (!R.waveNo || run.t - R.waveAt > MONRAID.gap || up <= R.waveN*MONRAID.thin)) monWave(run);
   if (!R.masterDown && R.masterId && run.foes.some(f => f.id === R.masterId && !f.alive)){ R.masterDown = true; monSay(run, 'win'); const left = run.foes.filter(f => f.alive); if (left.length) logLine(run, `With ${R.mon.master} down, the rest break and run.`, 'gold'); for (const f of left){ if (f.kind === 'cage') f.alive = false; f.phase = 'out'; } }
-  if (!R.wiped && !standing(run).length && !run.heroes.some(h => h.safe && !h.emOut && h.alive)){ R.wiped = true; R.wipeT = run.t; logLine(run, 'Everyone is down. The hall is theirs.', 'bad'); }
+  if (!R.wiped && !dawnComing(run) && !standing(run).length && !run.heroes.some(h => h.safe && !h.emOut && h.alive)){ R.wiped = true; R.wipeT = run.t; logLine(run, 'Everyone is down. The hall is theirs.', 'bad'); }
   if (!R.goneT && (R.wiped && run.t - R.wipeT > MONRAID.stay || run.t > monClock(run))){ R.goneT = run.t; R.waves = []; for (const f of run.foes) f.phase = 'out'; }
   if (run.br && !run.noTalk && run.t > (R.sayT || 6)){ R.sayT = run.t + 9 + run.br()*8; monSay(run, 'fight'); } }
 /* the defence against monsters: the blades at the gate and across the square, the ranged behind them, the healers behind
@@ -5140,6 +5174,7 @@ function raidCore(run){
   if (R.mon) monTick(run);
   const heroes = standing(run), raiders = run.foes.filter(f => f.alive && !f.safe);      /* (not Alastair, once he has left the fight) */
   if (R.mon && !run.bt && run.tick % 20 === 0) monHunters(run, heroes);
+  if (R.dawn && run.tick % 5 === 0 && !R.done) dawnTick(run, heroes, raiders);
   R.stepT = run.t;
   if (R.ours && !R.saidIn && raiders.length){ R.saidIn = true; warSay(run, raiders[0], 'in'); }
   if (R.ours && !R.saidLook && run.t > 8 && raiders.length > 1 && run.d.look){ R.saidLook = true; warSay(run, raiders[1], 'look_' + run.d.look.ways); }      // (their hall's own kind, iq-m5-276)
@@ -5229,7 +5264,7 @@ function finishRaid(run){
   if (R.mon) logLine(run, R.monBeast ? (won ? `${R.mon.master.replace(/^./, c => c.toUpperCase())} is dead before the gate. The hall stands.` : R.wiped ? 'Nobody is left standing. It has its fill of the place, and goes home.' : 'It has had enough, and goes home the way it came.') : won ? `${R.mon.master} is dead and the rest are gone. The hall stands.` : R.wiped ? 'Nobody is left standing. The monsters have had their fill of the place and go.' : 'The monsters drift back the way they came, and leave a ruin behind them.', won ? 'gold' : 'bad'); else
   if (!won && !carried) logLine(run, R.ours ? `The warband gets away with ${relic ? 'the relic' : 'a trophy'} and nothing more.` : `The raiders get away with ${relic ? 'a relic' : 'a trophy'} from the hall.`, R.ours ? 'gold' : 'bad'); else
   logLine(run, R.ours ? (won ? 'The warband is beaten off.' : `The warband gets away with ${carried > 1 ? carried + ' sacks' : 'a sack'} of their things.`) : won ? 'The raid is beaten off.' : `The raiders get away with ${carried > 1 ? carried + ' sacks' : 'a sack'} of the guild's things.`, (won !== !!R.ours) ? 'gold' : 'bad');
-  run.result = {meter: meterOut(run), won, ...(run.emOut ? {emOut: true} : {}), raiders, carried, share: raiders ? carried / raiders : 0, fallen: fell.map(f => ({cls: f.cls, lv: f.lv, name: f.name})), sealed: R.sealed.map(f => ({cls: f.cls, lv: f.lv, name: f.name})), time: run.t,
+  run.result = {meter: meterOut(run), won, ...(run.emOut ? {emOut: true} : {}), ...(R.dawn && R.dawn.t ? {riders: dawnOut(run)} : {}), raiders, carried, share: raiders ? carried / raiders : 0, fallen: fell.map(f => ({cls: f.cls, lv: f.lv, name: f.name})), sealed: R.sealed.map(f => ({cls: f.cls, lv: f.lv, name: f.name})), time: run.t,
     downed: run.heroes.filter(h => h.downed).map(h => h.name), alarm: R.alarm, door: R.door ? R.door.hp <= 0 : null,
     grow: Object.fromEntries(run.heroes.map(h => [h.name, {lv: h.lv, xp: Math.round(h.xp), perks: h.perks.slice()}])), moods: Object.fromEntries(run.heroes.map(h => [h.name, Math.round(h.mood*100)/100])),
     ...(R.mon ? {wrecked: Object.keys(R.wreck).filter(id => R.wreck[id].done), wiped: !!R.wiped, slain: run.mon.slain.slice(), ...(run.bt ? {bt: beastOut(run)} : {})} : {}),
