@@ -268,7 +268,7 @@ function eyreforce(seed){
   const beck = u => bw(u)*Math.min(1, Math.max(0, (u - 39)/5)), side = (u, k) => u < 41 ? k*(5.2 - Math.max(0, u - 38)*.35) + (k > 0 ? .3 : -.2)*Math.sin(u) : beck(u) + k*(3.4 + .5*w(u));
   const ph = r()*6;
   each(G, (x, y, u, v, i) => { const R = Math.hypot((u - FORCE.pool[0])/3, v/3.9) + .07*Math.sin(3*Math.atan2(v, u - FORCE.pool[0]) + ph) + .04*Math.sin(7*Math.atan2(v, u - FORCE.pool[0]));
-    if (u < FORCE.foot(v)){ used[i] = 1; block[i] = 1; fk[i] = SFK.stone; return; }
+    if (u < FORCE.foot(v)){ used[i] = 1; block[i] = 1; fk[i] = u < FORCE.foot(v) - 3 ? SFK.grass : SFK.stone; return; }
     if (R < 1 || u > 38.6 && Math.abs(v - beck(u)) < 1.02 + .24*Math.sin(u*1.3 + ph)){ tiles[i] = T.WATER; used[i] = 1; return; }
     if (u < 32.7 - .06*v*v + .3*Math.sin(v*2.3 + ph)) fk[i] = SFK.stone; else if (u < 34.4 && Math.abs(v) < 5.8 || R < 1.17 + .1*Math.sin(5*Math.atan2(v, u - FORCE.pool[0]) + ph) || u > 33 && Math.min(Math.abs(v - side(u, -1)), Math.abs(v - side(u, 1))) < .62) fk[i] = SFK.sand; });
   spot('start', 47, side(47, 1)); spot('end', 47, side(47, -1)); spot('south', 46.5, side(46.5, 1)); spot('up', 47, side(47, -1));
@@ -292,7 +292,7 @@ function whitepools(seed){
   spot('trail', 35.2, 7.9); spot('trailW', 35, -8); spot('look', 41.2, -6); spot('fire', 46.4, 1.9, 0); spot('lie', 46.6, 3.4); s.start = s.camp.slice(); s.end = s.trailW.slice(); spot('south', 49, -.6); s.north = s.trail.slice(); s.west = s.look.slice(); s.east = s.trail.slice(); s.mid = s.s.slice(); s.set = s.n.slice();
   for (let a = 0; a < 6.3; a += .2) for (const k of [1.24, 1.42]) keepAt(uv(39.6 + 2.1*k*Math.cos(a), 2.6*k*Math.sin(a)), 0);
   for (let u = 42; u < 50; u += .5) for (const v of [0, .8, 1.6]) keepAt(uv(u, v), 0); for (let q = 0; q <= 1; q += .08) for (const k of [-1, 1]) keepAt(uv(35.2 + 3.6*q, k*(7.9 - 4.2*q)), 0);
-  for (const [t, u, v, f] of [['firepit', 46.4, 1.9], ['lavvu', 48, 5.6], ['sledge', 49.4, 3.4, 1], ['furbale', 46.2, 5.4], ['f_bucket', 45.8, .6], ['hiderack', 49.8, -2.4, 1], ['fx_waycairn', 33.2, 8.9], ['fx_snowrock', 40.6, 8.6], ['fx_outcrop', 34.4, -10], ['fx_snowrock', 47, -7], ['f_rock_snow', 42.4, 7.4], ['f_birch_snow', 38.6, 9.4], ['f_birch_snow', 45.6, -8.2], ['f_birch_snow', 31.6, -9.4]]) set(t, u, v, f || 0, {}, 18);
+  for (const [t, u, v, f] of [['firepit', 46.4, 1.9], ['lavvu', 48, 5.6], ['sledge', 49.4, 3.4, 1], ['furbale', 46.2, 5.4], ['hiderack', 49.8, -2.4, 1], ['fx_waycairn', 33.2, 8.9], ['fx_snowrock', 40.6, 8.6], ['fx_outcrop', 34.4, -10], ['fx_snowrock', 47, -7], ['f_rock_snow', 42.4, 7.4], ['f_birch_snow', 38.6, 9.4], ['f_birch_snow', 45.6, -8.2], ['f_birch_snow', 31.6, -9.4]]) set(t, u, v, f || 0, {}, 18);
   each(G, (x, y, u, v, i) => { const q = r(), R = Math.hypot((u - 39.5)/1.2, v); if (R > 14 || !G.clear(i) || Math.hypot((u - 39.5)/7.8, v/8.9) < 1 || u < 30 && Math.abs(v) < 8) return; if (q < .05) PL.put(r.pick(['f_birch_snow', 'f_rock_snow', 'fx_snowrock']), x, y, 0); else if (q < .12) PL.put('f_tallgrass', x, y, 0); });
   s.cover = [s.w.slice(), s.e.slice(), s.sw.slice(), s.se.slice()];
   return G.done({spots: s, terrain: 'peaks', region: 'rimefields', crossing: null, bg: null, sight: {k: 'whitepools', cam: uv(39, 0)}}); }
@@ -307,10 +307,12 @@ function whalestrand(seed){
   s.line = []; for (const v of [-3.4, -1.8, -.2, 1.5, 3.2, 4.9]) s.line.push(uv(STRAND.sea(v) - 1.1, v)); ['l1', 'l2', 'l3', 'l4', 'l5', 'l6'].forEach((k, n) => { s[k] = s.line[n]; keepAt(s[k]); }); delete s.line;
   spot('dune', 33.6, -1); s.start = s.crest.slice(); s.end = s.crestE.slice(); s.south = uv(41, 8.4); keepAt(s.south); s.north = s.crest.slice(); s.west = s.crestW.slice(); s.east = s.crestE.slice(); s.mid = s.high.slice(); s.set = s.back.slice();
   for (let q = 0; q <= 1; q += .06) for (const [a, b] of [[[30.8, 1.4], [38.4, -.4]], [[30.6, -4.4], [38.5, -2.2]], [[30.4, 6], [38.1, 3.2]]]) keepAt(uv(a[0] + (b[0] - a[0])*q, a[1] + (b[1] - a[1])*q), 0);
-  for (const [t, u, v, f] of [['upboat', 34.4, 8.6, 1], ['fx_whalebones', 35, -8.4], ['whaleribs', 32.6, 10.6], ['fx_driftwood', 37.6, -8.2, 1], ['fx_wrack', 39.4, 7.8], ['fx_kelpheap', 38.6, -7.2], ['fx_wrack', 36.8, 8], ['creelheap', 33.8, 6.8], ['netrack', 30.6, 9.4, 1], ['fx_outcrop', 33, -11], ['fx_boulders', 38.4, 11], ['f_bucket', 37.4, -1.6], ['f_bucket', 37.6, 1.1], ['f_tub', 36.8, -2.4], ['fx_rockpool', 40.4, -8.8], ['fx_driftwood', 34.2, -5.4]]) set(t, u, v, f || 0, {}, 18);
+  for (const [t, u, v, f] of [['upboat', 34.4, 8.6, 1], ['fx_whalebones', 35, -8.4], ['whaleribs', 32.6, 10.6], ['fx_driftwood', 37.6, -8.2, 1], ['fx_wrack', 39.4, 7.8], ['fx_kelpheap', 38.6, -7.2], ['fx_wrack', 36.8, 8], ['creelheap', 33.8, 6.8], ['netrack', 30.6, 9.4, 1], ['fx_outcrop', 33, -11], ['fx_boulders', 38.4, 11], ['f_tub', 36.8, -2.4], ['fx_rockpool', 40.4, -8.8], ['fx_driftwood', 34.2, -5.4]]) set(t, u, v, f || 0, {}, 18);
   each(G, (x, y, u, v, i) => { const q = r(), R = Math.hypot((u - 37)/1.3, v); if (R > 15 || !G.clear(i)) return; const c = crest(v); if (u < c + 1.4 && q < .07 + .3*Math.max(0, Math.sin(v*.9 + u*.7)*Math.sin(u*1.3 - v*.35))) PL.put(q < .02 ? r.pick(['f_bush', 'f_rocks']) : 'f_tallgrass', x, y, 0); else if (u > 37 && u < 41.4 && q > .985) PL.put('fx_wrack', x, y, 0); });
   s.cover = [s.high.slice(), s.highW.slice(), s.trench.slice(), s.head.slice()];
   return G.done({spots: s, terrain: 'coast', region: 'skerry', crossing: null, bg: null, sight: {k: 'whalestrand', cam: uv(38.6, 0)}}); }
 
 export const SIGHT_MAPS = {st_gullhole: gullhole, st_ninemaids: ninemaids, st_blacksands: blacksands, st_wykehall: wykehall, st_ashlow: ashlow, st_whitehorse: whitehorse, st_beaconhill: beaconhill, st_drownedtower: drownedtower, st_gulllighthouse: gulllighthouse, st_stbrede: stbrede, st_kellwood: kellwood, st_slaggiant: slaggiant, st_eyreforce: eyreforce, st_whitepools: whitepools, st_whalestrand: whalestrand};
-export const sightMap = (seed, map) => SIGHT_MAPS[map](seed);
+/* what grows wild there is kept apart from the props: each is drawn on its own (view/wildplants.js), and nothing stands in anybody's way */
+const WILD_PROP = /^f_(tallgrass|weeds2?|fern|bracken|bush|reeds|flowers|rocks|rock_moss|rock_snow)$/;
+export const sightMap = (seed, map) => { const d = SIGHT_MAPS[map](seed); d.wild = d.props.filter(p => WILD_PROP.test(p.type)); d.props = d.props.filter(p => !WILD_PROP.test(p.type)); return d; };

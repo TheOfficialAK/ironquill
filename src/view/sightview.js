@@ -1,6 +1,7 @@
 /* What the sights' own places look like while they are watched (457+; sim/sightmap.js lays them, sim/sightscenes.js plays
    them): one painter a kind of place (d.sight.k), given the scene's frame to dress. View only: nothing here is read by the
    sim, and what moves is drawn by the clock, so it stands still when the game does. A new sight's place adds a row to PLACE. */
+import { wildStage } from './wildplants.js';
 import { force, whitepools, whalestrand } from './sightnorth.js';
 import { withSceneLap } from './waterlap.js';
 import { overGround, proudPile } from './overwater.js';
@@ -447,4 +448,4 @@ export { hh, TAU, mix, speck, since, did, puff, KEPT, WETTING, gull, sheep, art,
 /* day: the light of the hour, for a place with no roof on it (d.sight.where is only a roofed place's) */
 export function sightFrame(sr, d, foes, cam, buildings, h, sky, now, day){
   const roofed = !!d.sight.where, F = Object.assign(Object.create(sr), {heroes: [...sr.heroes, ...sr.npcs.filter(w => !w.hid || did(sr.scene, w.hid))], foes, home: !roofed, bars: true, cam, buildings, sky: roofed ? {k: 'clear', sev: 0} : sky, ambient: roofed ? undefined : day});
-  return PLACE[d.sight.k](F, sr, d, h, sky || {k: 'clear'}, now); }
+  const V = PLACE[d.sight.k](F, sr, d, h, sky || {k: 'clear'}, now); if (typeof document !== 'undefined' && d.wild && d.wild.length) V.stage = (V.stage || []).concat(wildStage(d, now, !roofed && groundSnowKey(d))); return V; }

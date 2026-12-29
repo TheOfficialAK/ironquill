@@ -1,6 +1,6 @@
 /* The north's roadside places drawn (sim/sightmap.js lays them): the painters view/sightview.js hands a place to by its
    d.sight.k. Everything solid here is painted once and kept; only water, steam and living things move. View only. */
-import { hh, TAU, speck, since, did, puff, KEPT, WETTING, gull, art, faced, dayK, groundSnowKey } from './sightview.js';
+import { hh, TAU, speck, since, did, puff, KEPT, WETTING, gull, sheep, art, faced, dayK, groundSnowKey } from './sightview.js';
 import { FORCE, WHITE, STRAND } from '../sim/sightmap.js';
 import { withSceneLap } from './waterlap.js';
 
@@ -15,24 +15,38 @@ const SLATE = [[30, 35, 44], [42, 49, 59], [57, 66, 77], [75, 86, 97], [97, 108,
 
 /* EYRE FORCE. The cliff: beds of slate a hand thick, split into blocks, standing out in buttresses, black and mossy by the
    water, the turf hanging over its lip and the beck coming to it; worn back into a hollow at the foot, with the cut door */
-const CW = 448, CH = 420, CY = 300, ARCH = 106;
+const CW = 640, CH = 560, CY = 440, ARCH = 106;
 const archTop = x => 66*Math.pow(Math.max(0, 1 - (x/ARCH)*(x/ARCH)), .42) + 4*sm(x/9 + 40, 3);
+const HEATH = [[58, 42, 58], [84, 56, 80], [116, 76, 104], [150, 104, 132], [182, 138, 158]], PEAT = [[30, 24, 26], [48, 36, 33], [70, 52, 43], [96, 74, 56]], MOORMIST = [176, 188, 196], LIPSTONES = [[-9, 8, 9], [16, 5, 7], [-39, 9, 8], [38, 7, 9]];
+/* the beck up on the fell, up px back from the lip: wandering, narrower the farther off, and fanning out over the rock at the edge */
+const beckAt = up => 21*Math.sin(up*.031) + 9*Math.sin(up*.083 + 1) - 5*Math.sin(up*.2)*Math.min(1, up/40), beckHalf = up => 4 + 7*Math.max(0, 1 - up/230) + 27*Math.pow(Math.max(0, 1 - up/26), 1.6) + 3*sm(up/9, 6), beckMid = up => beckAt(up)*Math.min(1, up/34);
+/* the fell above the fall: fold behind fold of moor, heather on the crests, peat broken open in the hollows, stones, the beck
+   coming down it by small steps, and all of it paler and bluer until the mist has it */
+function moorArt(x, up, px, y, n, snow){
+  const far = Math.min(1, up/250), S = 1/(1 - .5*far), fold = up*.9 + 13*sm(x/70 + 9, 401) + 9*sm(x/27, 402) + 26*Math.sin(x/120 + up*.004), F = 46 - 16*far, fi = Math.floor(fold/F), q = fold/F - fi, haze = Math.pow(far, 1.5);
+  const veil = c => { const m = Math.min(.94, haze*(.82 + .3*sm2(x/60, y/20, 403)) + (.12*q)*haze), o = mixc(c, MOORMIST, m), out = Math.max(0, (up - 262 + 26*sm(x/22, 404))/18); return out >= 1 ? null : hh(px, y) < out ? null : o; };
+  const bx = x - beckMid(up), bw = beckHalf(up), bd = Math.abs(bx) - bw;
+  if (bd < 0){ const step = Math.floor((up + 5*sm(x/5, 405))/19), at = (up + 5*sm(x/5, 405)) - step*19, dropB = hh(step, 406) > .3 && up > 14, w = sm2(x/3.4, y/8, 40) + .25*n; if (dropB && at > 12) return veil(at > 17 ? [98, 128, 142] : n > .3 ? [236, 244, 246] : [198, 220, 228]); if (dropB && at > 9 && n > .35) return veil([224, 238, 241]); if (sm2(x/4, y/3, 407) > .8 && up > 8) return veil(n > .5 ? SLATE[4] : SLATE[2]); return veil(w > .86 ? [210, 228, 233] : w > .6 ? [132, 168, 182] : w > .34 ? [86, 122, 140] : [58, 88, 108]); }
+  if (bd < 3 + 4*sm(up/6, bx < 0 ? 408 : 409)) return veil(snow && bd > 2 ? SNOWY[1] : bx < 0 ? PEAT[bd < 1.4 ? 0 : 1] : bd > 3.5 ? PEAT[3] : PEAT[2]);
+  /* stones: one to a cell here and there, each its own shape */
+  for (const [cw, ch, i0, odds, big] of [[34, 22, 420, .4, 7], [15, 10, 430, .3, 3]]){ const cx = Math.floor(x*S/cw), cy = Math.floor(up*S/ch); if (hh(cx + cy*57, i0) > odds) continue; const ox = (cx + .3 + .4*hh(cx + cy*57, i0 + 1))*cw - x*S, oy = (cy + .3 + .4*hh(cx + cy*57, i0 + 2))*ch - up*S, R = big*(.55 + .6*hh(cx + cy*57, i0 + 3)), a = Math.atan2(oy, ox), dd = Math.hypot(ox, oy*1.7)/(R*(1 + .2*Math.sin(3*a + cx) + .14*Math.sin(5*a + cy))); if (dd < 1){ if (oy < -R*.12 - ox*.1 && snow) return veil(SNOWY[3]); const m = sm2(x/3, y/3, 411) > .7; return veil(oy + ox*.45 < 0 ? (m ? WETMOSS[5] : SLATE[5]) : ox > 0 ? SLATE[3] : SLATE[1]); } if (dd < 1.35 && oy > 0) return veil(snow ? SNOWY[0] : PEAT[1]); }
+  const t = sm2(x*S/9, y*S/4, 50)*.5 + sm2(x*S/3, y*S/2.2, 60)*.34 + n*.18, lit = .28*(q - .5);
+  if (snow) return veil(q < .1 && sm(x/8, 412 + fi) > .5 ? PEAT[2] : ramp(SNOWY, t*.6 + .32 + lit));
+  if (q < .2 && sm(x/19 + fi*3, 413) > .5 + .9*q) return veil(q < .05 ? FELL[0] : ramp(PEAT, 1 - q*4.4 + .2*(n - .5)));      /* a hag: the peat face under its crust of turf */
+  const he = sm2(x*S/27, up*S/11, 414 + fi) + .3*(sm2(x/5, y/3, 415) - .5) + .2*q; if (he > .62) return veil(ramp(HEATH, t*.95 + lit + .04)); if (sm2(x*S/20, up/8, 416) > .72) return veil(ramp([[104, 92, 56], [134, 120, 70], [164, 148, 90], [190, 174, 112]], t + lit)); return veil(ramp(FELL, t + lit)); }
 function cliffArt(snow){ /* (drawlint: made once, kept in CLIFF) */
-  const lipY = x => CY - FORCE.lip + .07*(x/32)*(x/32)*16 + 9*sm(x/23 + 30, 1) + 3*sm(x/5 + 90, 2) - 6, footY = x => CY + (FORCE.foot(x/32) - 30)*16 + 5*sm(x/11 + 70, 4) + 3*sm(x/3 + 20, 7) - 5;
+  const lipY = x => { const ax = Math.abs(x), blk = 9*hh(Math.floor(x/19 + .5*sm(x/40, 5)), 24) - 5*hh(Math.floor(x/7), 26); return CY - FORCE.lip + .07*(x/32)*(x/32)*16 + 9*sm(x/23 + 30, 1) + (ax < 34 ? 3*hh(Math.floor(x/6), 27) : blk) - 6; }, footY = x => CY + (FORCE.foot(x/32) - 30)*16 + 5*sm(x/11 + 70, 4) + 3*sm(x/3 + 20, 7) - 5, edgeN = x => CY - FORCE.lip + .07*(x/32)*(x/32)*16 + 9*sm(x/23 + 30, 1) - 4;
   return painted(CW, CH, (px, y) => { const x = px - CW/2, L = lipY(x), wall = footY(x), n = hh(px, y + 7);
-    const beck = Math.abs(x - 10*Math.sin((L - y)*.035)) - 10 - 7*sm(y/13, 6);
-    if (y < L){      /* the fell above: turf in tussocks, the beck white over its stones */
-      if (beck < 0){ const w = sm2(x/4, y/11, 40) + .25*n; return w > .74 ? [228, 239, 241] : w > .52 ? [160, 194, 206] : w > .3 ? [104, 144, 162] : [74, 108, 128]; }
-      if (beck < 2.5) return n > .5 ? SLATE[3] : SLATE[2];
-      const t = sm2(x/13, y/6, 50)*.55 + sm2(x/3.5, y/2.5, 60)*.35 + n*.15, edge = L - y < 4;
-      if (snow) return ramp(SNOWY, t*.7 + .35 - (edge ? .2 : 0)); return sm2(x/19, y/9, 70) > .82 && n > .3 ? SLATE[4] : ramp(FELL, t - (edge ? .25 : 0)); }
+    /* stones standing in the lip, that the water has to go round */
+    for (const [sx, sw, sh] of LIPSTONES){ const q = (x - sx)/sw, top = edgeN(sx) - sh*(1 - .5*q*q) + 2*hh(Math.floor(x/3), sx + 90), low = edgeN(sx) + 11 + 6*sm(x/3, 91); if (Math.abs(q) < 1 && y > top && y < low) return y - top < 2 ? (snow ? SNOWY[3] : n > .6 ? WETMOSS[4] : SLATE[5]) : ramp(SLATE, .42 - .22*q - (y - top)*.013 + .12*(n - .5)); }
+    if (y < L) return moorArt(x, L - y, px, y, n, snow);
     if (y > wall) return null;
     /* the beds dip to the right and are no two the same; a bed breaks where it likes, and here and there a slab has gone and left a shelf */
     const under = Math.abs(x) < ARCH ? y - (CY - 8 - archTop(x)) : -99, slip = 17*Math.floor(x/71 + .6*sm(y/60, 25)), tilt = y - .24*x + 11*sm(x/52 + 20, 8) + 5*sm(x/13, 18) + 15*sm2(x/90, y/38, 90) + slip, bed = Math.floor(tilt/5), in5 = tilt - bed*5, line = hh(bed, 9) > .45, thick = hh(Math.floor(bed/3), 12);
     const sx = x + 600 + 90*hh(Math.floor(bed/2), 11) + 3*sm(y/4, 19), bw = 19 + 34*hh(Math.floor(bed/2), 10), col = Math.floor(sx/bw), inb = sx - col*bw, out = .6*hh(Math.floor(bed/2), col + 13) + .4*thick;
     const big = sm(x/46 + 50 + y/240, 15) - sm(x/46 + 50.25 + y/240, 15), fall = Math.max(0, 1 - Math.abs(Math.abs(x) - 40 - 8*sm(y/21, 22))/46), high = (y - L)/(wall - L);
     let k = .42 + 1.2*big + .3*(out - .5) + .13*(n - .5) + .16*(sm2(x/9, y/9, 95) - .5) - .16*high; if (line && in5 < 1) k -= .2; else if (line && in5 < 2.2 && thick > .55) k += .2; if (inb < 1 && out > .42) k -= .22; else if (inb < 2 && out > .6) k += .1; if (sm(x/5, 17) > .78) k -= .1*Math.min(1, (y - L)/30);
-    if (y - L < 5) k -= .24;
+    if (y - L < 5) k -= .24; const soak = Math.max(0, 1 - Math.abs(x + 3)/(52 + 22*high + 9*sm(y/13, 28))); k -= .3*Math.min(1, soak*2.2); if (soak > .02 && sm2(x/2.2, y/7, 29) > .8 && n > .4) k += .42;      /* black and shining where the spray keeps it wet */
     if (under > 0){      /* the hollow: its own roof line catches a little light, then the dark, and the back wall wet */
       const door = Math.abs(x + 1) < 10 + (hh(y, 21) > .7 ? 1 : 0) && y > CY - 38, jamb = Math.abs(x + 1) < 13 && y > CY - 43;
       if (door){ const st = CY - 4 - y; return Math.abs(x + 1) < 8 && st < 13 && st % 4 === 0 ? [46, 48, 54] : [12, 13, 19]; }
@@ -41,13 +55,16 @@ function cliffArt(snow){ /* (drawlint: made once, kept in CLIFF) */
     const green = fall*.62 + .62*sm2(x/8, y/13, 80) + .14*(n - .5) - .12*high; if (snow && line && in5 < 2.4 && thick > .5 && n > .15) return SNOWY[out > .7 ? 4 : 3];
     if (y - L < 7 && sm(x/3, 23)*9 > y - L) return snow ? SNOWY[2] : FELL[sm(x/3, 23) > .6 ? 1 : 0];
     return ramp(green > .8 ? WETMOSS : SLATE, k - fall*.12); }); }
-/* the water: strands that hold together and come apart, falling; eight pictures that run round */
-const FW = 116, FH = 214, FN = 8, FP = 56;
+/* the water: it comes over in three between the stones, breaks on two ledges, wanders, frays and joins; and out on the wings two
+   thin falls find their own way down the beds. Pictures that run round */
+const FW = 236, FH = 216, FN = 7, FP = 56, SPOUTS = [[-24, 9, -.05, 17], [3, 8, .02, 21], [28, 5, .09, 13]], RILLS = [[-88, 2.1, 300, 34], [79, 1.7, 310, 22], [101, 1.3, 320, 46]];
 function curtainArt(){ /* (drawlint: made once, kept in FALL) */
-  const out = []; for (let f = 0; f < FN; f++) out.push(painted(FW, FH, (px, y) => { const half = 17 + 34*Math.pow(y/FH, .62) + 3*sm(y/17, 31), x = px - FW/2, e = 1 - Math.abs(x)/half; if (e <= 0) return null;
-    const sx = x/half, yy = y - f*FP/FN, strand = sm(sx*13 + 60, 33), fine = hh(Math.round(sx*46), 35), q = ((yy + 40*hh(Math.floor(sx*17), 37)) % FP + FP) % FP, lump = Math.max(0, 1 - q/FP*1.7), thread = ((yy*1 + 56*fine) % FP + FP) % FP < 20 + 14*fine;
-    let a = .3 + .5*strand + .34*lump*strand + (thread ? .14 : -.12) - .16*(y/FH); a *= Math.min(1, e*3.2) ; if (y < 7) a = Math.max(a, .85*Math.min(1, e*4))*Math.min(1, (y + 2)/5); if (a < .12) return null;
-    const w = strand*.6 + lump*.35 + fine*.25; const c = w > .78 ? [246, 251, 252] : w > .55 ? [216, 232, 238] : w > .36 ? [172, 200, 212] : [128, 164, 182]; return [c[0], c[1], c[2], Math.round(Math.min(.94, a)*255)]; })); return out; }
+  const out = []; for (let f = 0; f < FN; f++) out.push(painted(FW, FH, (px, y) => { const x = px - FW/2, n = hh(px + f*7, y + f*3), yy = y - f*FP/FN, W = v => ((v % FP) + FP) % FP;
+    for (const [rx, rw, i, top] of RILLS){ if (y < top) continue; let c = rx; for (let k = 0; k < 6; k++) if (y > top + 26*k + 14*hh(k, i)) c += (hh(k, i + 1) - .5)*17; const d = Math.abs(x - c - 1.4*Math.sin(y/9 + i)); if (d < rw + .5*sm(y/5, i + 2)){ const l = W(yy + 9*i) < 22; return [214, 230, 236, Math.round((l ? 196 : 118)*(d > rw*.6 ? .6 : 1))]; } if (d < rw + 4 && Math.abs(y - top - 26*Math.round((y - top)/26)) < 2 && n > .55) return [226, 238, 242, 120]; }
+    let D = 0, w = 0; SPOUTS.forEach(([c0, h0, lean, grow], i) => { const l1 = 44 + 31*hh(i, 360), l2 = 104 + 44*hh(i, 361), led = (y > l1 ? 7*hh(i, 330) : 0) + (y > l2 ? 9*hh(i, 331) : 0), c = c0 + lean*y + 5*sm(y/31, 332 + i) + (y > l1 ? (hh(i, 333) - .5)*12 : 0), h = h0 + grow*Math.pow(y/FH, .8) + led + 3*sm(y/8, 334 + i) + 2*sm(yy/14, 335 + i), e = 1 - Math.abs(x - c)/h; if (e <= 0) return;
+      const sx = (x - c)/h*6 + 2.6*sm(y/24 + x/30, 340 + i) + i*9, str = sm2(sx, (y - f*FP/FN*.4)/52, 341), fine = sm2(x/1.7 + 2*sm(y/16, 342), W(yy)/19, 343), lump = Math.max(0, 1 - W(yy + 50*hh(Math.floor(sx), 344))/FP*1.6); let a = Math.min(1, e*2.6)*(.16 + .78*str + .34*lump*fine) - .2*(y/FH)*(1 - str); if (e < .3 && n > .35 + e) a *= .35; if (a > D){ D = a; w = str*.62 + lump*.3 + fine*.28 - .06; }
+      for (const [ly, k] of [[l1, 350], [l2, 351]]){ const q = y - ly - (x - c)*(hh(i, k) - .5)*.9 - 9*sm(x/7 + i*5, k); if (q > -2 && q < 7 && e > .12 && sm(x/5 + i*3, k + 4) > .34 && n > .34 + q*.08){ D = Math.max(D, .8 - q*.06); w = .84; } } });      /* where a strand strikes a ledge it bursts */
+    if (D < .13) return null; const c = w > .8 ? [247, 251, 252] : w > .58 ? [218, 233, 239] : w > .38 ? [170, 198, 210] : [118, 152, 170]; return [c[0], c[1], c[2], Math.round(Math.min(.95, D)*255)]; })); return out; }
 let CLIFF = null, CLIFFSNOW = null, FALL = null;
 
 export function force(F, sr, d, h, sky, now){ const C = KEPT.get(d) || (KEPT.set(d, {}), KEPT.get(d)), k = dayK(h), S0 = sr.scene, st = [], snow = !!groundSnowKey(d), wet = WETTING.has(sky.k), [ax, ay] = uv(30, 0), [fx, fy] = uv(33.7, 0);
@@ -55,7 +72,7 @@ export function force(F, sr, d, h, sky, now){ const C = KEPT.get(d) || (KEPT.set
   /* the beck runs thin while the water goes down through the old workings, and comes back */
   const gone = did(S0, 'thin') ? since(sr, 'thin') : -1, thin = gone < 0 ? 0 : gone < 1.6 ? gone/1.6 : gone < 8 ? 1 : gone < 10 ? 1 - (gone - 8)/2 : 0, full = (wet ? 1 : .9)*(1 - .9*thin), fr = Math.floor(now*17) % FN;
   F.stageLights = k < .75 ? [{x: ax + .5, y: ay + .5, z: 18, r: 74, c: '188,214,232', a: .3*(1 - k), flick: 0}] : [];
-  st.push({x: fx, y: fy, dk: -.1, draw: (g, X, Y) => { const a0 = g.globalAlpha; g.globalAlpha = a0*full; g.drawImage(FALL[fr], Math.round(X) - FW/2, Math.round(Y) - FH + 6); if (thin > .1){ g.globalAlpha = a0*thin*.8; g.drawImage(FALL[fr], 46, 0, 9, FH, Math.round(X) - 30, Math.round(Y) - FH + 6, 5, FH); g.drawImage(FALL[fr], 70, 0, 6, FH, Math.round(X) + 22, Math.round(Y) - FH + 6, 3, FH); } g.globalAlpha = a0; }});
+  st.push({x: fx, y: fy, dk: -.1, draw: (g, X, Y) => { const a0 = g.globalAlpha; g.globalAlpha = a0*full; g.drawImage(FALL[fr], Math.round(X) - FW/2, Math.round(Y) - FH + 6); if (thin > .1){ g.globalAlpha = a0*thin*.8; for (const [sx, w] of [[88, 6], [119, 5], [147, 3]]) g.drawImage(FALL[fr], sx, 0, w, FH, Math.round(X) - FW/2 + sx, Math.round(Y) - FH + 6, w, FH); } g.globalAlpha = a0; }});
   /* the hand-rope: an iron ring either side of the ledge, two ends waiting, then one rope right along the wall */
   const [rx, ry] = uv(31.2, 0), tied = did(S0, 'tied') || S0.branch !== 'rope', ends = did(S0, 'ends');
   st.push({x: rx, y: ry, dk: -.6, draw: (g, X, Y) => { const line = (a, b, sag) => { for (let i = 0; i <= 60; i++){ const t = i/60, x = a[0] + (b[0] - a[0])*t, y = a[1] + (b[1] - a[1])*t + sag*4*t*(1 - t); g.fillStyle = i % 3 ? '#b8986a' : '#7e6440'; g.fillRect(Math.round(X + x), Math.round(Y + y), 3, 2); } };
@@ -71,11 +88,16 @@ export function force(F, sr, d, h, sky, now){ const C = KEPT.get(d) || (KEPT.set
   F.stageGround = withSceneLap(d, [water]);
   F.overlay = (g, S) => { const [X0, Y0] = S(fx, fy), X = Math.round(X0), Y = Math.round(Y0), P = puff(), day = .35 + .65*k, a0 = g.globalAlpha;
     if (P) for (let i = 0; i < 16; i++){ const p = (now*(.13 + .05*hh(i, 51)) + hh(i, 52)) % 1, w = 44 + 74*p, s = hh(i, 53) - .5; g.globalAlpha = a0*.3*Math.sin(p*Math.PI)*day*(1 - .7*thin); g.drawImage(P, Math.round(X + s*96 + s*60*p - w/2), Math.round(Y + 8 - 46*p - w*.22), Math.round(w), Math.round(w*.5)); }
+    /* and the spray it throws off, hanging down the fall and carried away on the draught */
+    if (P) for (let i = 0; i < 14; i++){ const p = (now*(.05 + .03*hh(i, 151)) + hh(i, 152)) % 1, w = 60 + 90*p, s = hh(i, 153), q = 22 + 58*s; g.globalAlpha = a0*.2*Math.sin(p*Math.PI)*day*(1 - .8*thin); g.drawImage(P, Math.round(X + (i % 2 ? 1 : -1)*(20 + 40*s) + 58*p - w/2), Math.round(Y - q - 120*s*(1 - p) - w*.3), Math.round(w), Math.round(w*.8)); }
     g.fillStyle = '#dcecf2'; for (let i = 0; i < 46; i++){ const p = (now*(.5 + .4*hh(i, 54)) + hh(i, 55)) % 1, s = hh(i, 56) - .5; g.globalAlpha = a0*.6*(1 - p)*day*(1 - .8*thin); speck(g, X + s*150*(.6 + .6*p), Y - 4 - (26*hh(i, 57))*4*p*(1 - p)); }
     /* drips off the roof of the hollow, either side of the water */
     g.fillStyle = '#cfe2ea'; const by = Y - 60; for (let i = 0; i < 12; i++){ const x = (i < 6 ? -1 : 1)*(48 + 9*(i % 6)), p = (now*(.55 + .2*hh(i, 58)) + hh(i, 59)) % 1; if (p > .6) continue; g.globalAlpha = a0*.7*day; g.fillRect(X + x, Math.round(by - archTop(x) + p*p*160), 1, 3); }
     /* the bow the sun makes in it */
     if (k > .45 && !wet){ const B = ['#e87a6a', '#eab06a', '#e8dc82', '#8cc888', '#78b0dc', '#a08ad0']; for (let n = 0; n < 6; n++){ g.strokeStyle = B[n]; g.globalAlpha = a0*(k - .4)*.42*(.8 + .2*Math.sin(now*.7))*(1 - thin); g.lineWidth = 2; g.beginPath(); g.arc(X + 26, Y + 48, 92 - n*2, -2.75, -1.1); g.stroke(); } }
+    /* up on the moor: a few sheep, and the mist that lies across the far end of it */
+    if (!wet) for (const [sx, up, o] of [[-104, 27, 1], [-76, 41, 2], [92, 33, 3], [121, 62, 4]]){ g.globalAlpha = a0*day; sheep(g, X + sx + 5*Math.sin(now*.03 + o*2), Y - FH - up, now, {f: o % 2 ? 1 : -1, s: o, mv: false}); }
+    if (P) for (let i = 0; i < 9; i++){ const w = 190 + 90*hh(i, 161), x = ((hh(i, 162)*620 + now*(2 + 3*hh(i, 163))) % 620) - 310; g.globalAlpha = a0*(.16 + .1*hh(i, 164))*day; g.drawImage(P, Math.round(X + x - w/2), Math.round(Y - FH - 78 - 70*hh(i, 165)), Math.round(w), Math.round(w*.34)); }
     if (snow){ g.fillStyle = '#dff0fa'; for (let i = 0; i < 24; i++){ const x = -98 + i*8.4 + 3*hh(i, 60), l = 6 + 15*hh(i, 61); if (Math.abs(x) < 40) continue; g.globalAlpha = a0*.85*day; const y = by - archTop(x) + 1; g.fillRect(Math.round(X + x), Math.round(y), 2, Math.round(l*.6)); g.fillRect(Math.round(X + x), Math.round(y), 1, Math.round(l)); } }
     if (C.g0 === undefined) C.g0 = hh(ax, 3)*9; if (k > .5 && !wet) for (let i = 0; i < 2; i++){ const t = now*.05 + i*.5 + C.g0, p = t % 1; g.globalAlpha = a0; gull(g, X - 190 + 380*p, Y - 176 + 22*Math.sin(t*9) - i*20, now + i, true); }
     g.globalAlpha = a0; };
@@ -132,16 +154,25 @@ export function reindeer(g, x, y, t, o){ x = Math.round(x); y = Math.round(y); c
   const hy = -22 + hd, hx = 12 + (hd > 4 ? 2 : 0); R(hx, hy, 5, 5, H[1]); R(hx, hy, 5, 1, H[2]); R(hx + 4, hy + 2, 4, 3, H[1]); R(hx + 7, hy + 2, 2, 3, '#d9d1c4'); R(hx + 3, hy + 2, 1, 1, '#14100e'); R(hx - 2, hy, 2, 1, H[2]);
   const an = '#b9a58a', ad = '#8a7760'; R(hx, hy - 3, 1, 3, ad); R(hx - 2, hy - 5, 2, 3, an); R(hx - 4, hy - 8, 2, 4, an); R(hx - 5, hy - 12, 1, 5, an); R(hx - 3, hy - 13, 1, 3, ad); R(hx - 7, hy - 10, 1, 3, ad); R(hx + 1, hy - 4, 4, 1, an); R(hx + 4, hy - 6, 1, 2, ad); R(hx - 1, hy - 9, 1, 4, ad); R(hx, hy - 11, 1, 3, an); }
 
+/* where the camp fire really stands on this map */
+const fireAt = d => { const f = (d.objs || []).find(o => o.type === 'firepit'); return f ? [f.x + .5, f.y + .5] : uv(46.4, 1.9); };
+let EMBER = null;
+function emberPuff(P){ /* (drawlint: made once, kept in EMBER) */ const c = canvas(P.width, P.height), g = c.getContext('2d'); g.drawImage(P, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#ffb070'; g.fillRect(0, 0, c.width, c.height); return c; }
+/* a kettle on its three poles over the camp fire, swinging a little, black with use and boiling */
+function kettle(g, X, Y, now){ X = Math.round(X); Y = Math.round(Y); const L = (x0, y0, x1, y1, c, w) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(X + x0, Y + y0); g.lineTo(X + x1, Y + y1); g.stroke(); }, sw = Math.round(1.1*Math.sin(now*.8)), R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(X + sw + x, Y + y, w, h); };
+  L(1, -36, -3, -4, '#4a3426', 2); L(-1, -36, -15, 3, '#3a281e', 3); L(-1.5, -36, -15.5, 3, '#8a6748', 1); L(1, -36, 14, 4, '#33231b', 3); L(.5, -36, 13.5, 4, '#74553c', 1); R(-3 - sw, -35, 6, 2, '#a88e62'); R(0, -33, 1, 11, '#1c1e24');
+  R(-4, -23, 1, 4, '#30343c'); R(4, -23, 1, 4, '#30343c'); R(-3, -24, 7, 1, '#30343c'); R(-5, -19, 11, 2, '#4b525c'); R(-6, -17, 13, 5, '#2a2e36'); R(-5, -12, 11, 2, '#1c1f26'); R(-3, -10, 7, 1, '#7a3c22'); R(-4, -17, 2, 4, '#66707c'); R(0, -21, 1, 2, '#8c96a0'); R(7, -18, 2, 2, '#3a404a'); R(8, -20, 2, 2, '#4b525c'); }
 export function whitepools(F, sr, d, h, sky, now){ if (typeof document === 'undefined') return F; const k = dayK(h), S0 = sr.scene, st = [], wet = WETTING.has(sky.k), q0 = WHITE.pools[0], b = S0.branch;
   if (!WHITES) WHITES = whiteArt(); if (b === 'bathers' && !DRAINED) DRAINED = drainArt(); if (b === 'soak' && !ICED) ICED = iceArt();
   const down = did(S0, 'drain') ? Math.min(1, since(sr, 'drain')/3.4) : 0, warm = b !== 'soak' ? 1 : did(S0, 'free') ? Math.min(1, since(sr, 'free')/4) : 0, slab = did(S0, 'slab') ? Math.min(1, since(sr, 'slab')/1.1) : 0;
-  F.stageLights = k < .8 ? [{x: uv(46.4, 1.9)[0], y: uv(46.4, 1.9)[1], z: 8, r: 92, c: '255,176,96', a: .7*(1 - k*.8), flick: 1}, {x: uv(q0[0], 0)[0], y: uv(q0[0], 0)[1], z: 4, r: 96, c: '120,206,214', a: .26*(1 - k)*warm, flick: 0}, {x: uv(33, 0)[0], y: uv(33, 0)[1], z: 60, r: 130, c: '206,222,238', a: .22*(1 - k), flick: 0}] : [];
+  F.stageLights = k < .8 ? [{x: fireAt(d)[0], y: fireAt(d)[1], z: 8, r: 92, c: '255,176,96', a: .7*(1 - k*.8), flick: 1}, {x: uv(q0[0], 0)[0], y: uv(q0[0], 0)[1], z: 4, r: 96, c: '120,206,214', a: .26*(1 - k)*warm, flick: 0}, {x: uv(33, 0)[0], y: uv(33, 0)[1], z: 60, r: 130, c: '206,222,238', a: .22*(1 - k), flick: 0}] : [];
   /* the slab over the sluice, then on its back beside it */
   if (b === 'soak'){ const [x, y] = uv(35.9 + .3*slab, 1.1 + 1.1*slab); st.push({x, y, dk: -.1, draw: (g, X, Y) => { X = Math.round(X); Y = Math.round(Y); const t = 1 - slab, w = 15, hgt = Math.round(5 + 13*t); for (let i = 0; i < hgt; i++){ const s = Math.round((hgt - i)*.28*t); g.fillStyle = i < 2 ? '#e8ece8' : i < hgt - 4 ? '#b6bcc0' : '#7e8890'; g.fillRect(X - w + s, Y - hgt + i, 2*w - (i % 5 ? 2 : 4), 1); } g.fillStyle = '#6a747e'; g.fillRect(X - 6, Y - hgt + 3, 1, hgt - 6); g.fillRect(X + 5, Y - hgt + 5, 1, hgt - 7); }}); }
   /* the herd: on the far side of the snow until it is quiet, then down among the pools */
   const come = did(S0, 'herd') ? since(sr, 'herd') : -1, D = [[44.6, 7.4, 46.5, 13, 1], [41.4, 6.6, 42.6, 13.6, 0], [46, 6.6, 49, 12.2, 2], [38.6, 7.6, 38.4, 13.4, 1], [41.6, -6.8, 43.4, -13, 0], [45.8, -6.6, 48, -12.4, 1]];
   D.forEach(([u1, v1, u0, v0, c], i) => { const t = come < 0 ? 0 : Math.max(0, Math.min(1, (come - i*.5)/8.5)), e = t*t*(3 - 2*t), u = u0 + (u1 - u0)*e, v = v0 + (v1 - v0)*e + .2*Math.sin(now*.13 + i*2), [x, y] = uv(u, v), mv = t > 0 && t < 1; if (come < 0 && b === 'bathers' && i > 3) return;
     st.push({x, y, draw: (g, X, Y) => { g.fillStyle = 'rgba(20,24,40,.26)'; g.beginPath(); g.ellipse(X, Y, 14, 4, 0, 0, TAU); g.fill(); reindeer(g, X, Y, now, {f: v1 > 0 ? -1 : 1, c, mv, s: i*1.7, graze: !mv && Math.sin(now*.21 + i*2.4) > -.1}); }}); });
+  { const [x, y] = fireAt(d); st.push({x, y, dk: .35, draw: (g, X, Y) => kettle(g, X, Y, now)}); }
   F.stage = st;
   F.stageGround = [(g, t, H) => { const [X0, Y0] = H.S(...uv(PU, 0)), X = Math.round(X0), Y = Math.round(Y0), a0 = g.globalAlpha; g.drawImage(WHITES, X - PX, Y - PY);
     const [cx, cy] = H.S(...uv(q0[0], q0[1])).map(Math.round);
@@ -153,9 +184,14 @@ export function whitepools(F, sr, d, h, sky, now){ if (typeof document === 'unde
     if (down > 0 && down < 1){ for (let i = 0; i < 26; i++){ const an = i*.5 + now*5, R = 40*(1 - down)*(i/26); g.globalAlpha = a0*.8; g.fillRect(Math.round(cx + Math.cos(an)*R*1.5), Math.round(cy + Math.sin(an)*R*.6), 3, 1); } }
     g.globalAlpha = a0; }];
   /* steam: off every pool and every basin, thick before the drain is found, leaning with the wind */
-  F.overlay = (g, S) => { const P = puff(), a0 = g.globalAlpha, day = .4 + .6*k, wind = 16 + 8*Math.sin(now*.17); if (!P) return; const veil = b === 'bathers' ? 1.7 - 1.05*down : .75;
-    for (let i = 0; i < 40; i++){ const hill = i % 5 === 4, Q = WHITE.pools[i % 5 < 2 ? 0 : 1 + i % 4], p = (now*(.05 + .035*hh(i, 280)) + hh(i, 281)) % 1, heat = Q === q0 || hill ? Q === q0 && down > .5 && !hill ? .3 : .15 + .85*warm : .8, [x, y] = hill ? S(...uv(34 - 7*hh(i, 282), 10*(hh(i, 283) - .5))) : S(...uv(Q[0] + Q[2]*1.3*(hh(i, 284) - .5), Q[1] + Q[3]*1.6*(hh(i, 285) - .5))), w = 40 + 88*p;
-      g.globalAlpha = a0*Math.min(.55, .36*veil)*Math.sin(p*Math.PI)*day*heat*(wet ? 1.2 : 1); g.drawImage(P, Math.round(x + wind*p*1.4 + 5*Math.sin(now*.6 + i) - w/2), Math.round(y - 66*p - w*.3), Math.round(w), Math.round(w*.62)); }
+  F.overlay = (g, S) => { const P = puff(), a0 = g.globalAlpha, day = .62 + .38*k, wind = 16 + 8*Math.sin(now*.17); if (!P) return; const veil = b === 'bathers' ? 1.7 - 1.05*down : .75;
+    /* rolling off each pool: low banks that hug the water, then taller wisps that lean away, stretch and come apart */
+    for (let i = 0; i < 64; i++){ const hill = i % 5 === 4, low = i % 3 === 0, Q = WHITE.pools[i % 5 < 2 ? 0 : 1 + i % 4], p = (now*(low ? .03 + .02*hh(i, 280) : .05 + .04*hh(i, 280)) + hh(i, 281)) % 1, heat = Q === q0 || hill ? Q === q0 && down > .5 && !hill ? .3 : .15 + .85*warm : .8, [x, y] = hill ? S(...uv(34 - 7*hh(i, 282), 10*(hh(i, 283) - .5))) : S(...uv(Q[0] + Q[2]*1.3*(hh(i, 284) - .5), Q[1] + Q[3]*1.6*(hh(i, 285) - .5))), w = (low ? 70 : 34)*(.8 + .5*hh(i, 286)) + (low ? 60 : 84)*p, tall = low ? .34 : .62 + .5*p;
+      g.globalAlpha = a0*Math.min(.6, (low ? .34 : .4)*veil)*Math.sin(p*Math.PI)*day*heat*(hill ? .6 : 1)*(wet ? 1.2 : 1); g.drawImage(P, Math.round(x + (low ? 2.4 : 1.7)*wind*p + 7*Math.sin(now*.5 + i + p*4) - w/2), Math.round(y - (low ? 14 : 84)*p - w*tall*.5), Math.round(w), Math.round(w*tall)); }
+    /* the fire catches what blows past it, and the kettle has its own */
+    const [hx, hy] = S(...fireAt(d)).map(Math.round), lick = .75 + .25*Math.sin(now*7.3)*Math.sin(now*4.1); if (EMBER === null) EMBER = emberPuff(P);
+    for (let i = 0; i < 9; i++){ const p = (now*(.1 + .05*hh(i, 290)) + hh(i, 291)) % 1, w = 34 + 70*p; g.globalAlpha = a0*(.1 + .24*(1 - k))*Math.sin(p*Math.PI)*lick; g.drawImage(EMBER, Math.round(hx - 34 + 68*hh(i, 292) + wind*p - w/2), Math.round(hy - 12 - 62*p - w*.25), Math.round(w), Math.round(w*.55)); }
+    for (let i = 0; i < 4; i++){ const p = (now*.45 + i/4) % 1, w = 7 + 16*p; g.globalAlpha = a0*.6*(1 - p)*day; g.drawImage(P, Math.round(hx + 9 + 7*p - w/2), Math.round(hy - 21 - 24*p), Math.round(w), Math.round(w*.8)); }
     g.globalAlpha = a0; };
   return F; }
 
@@ -192,6 +228,16 @@ const slipArt = () => painted(120, 100, (x, y) => { /* (drawlint: made once, kep
 const duneArt = () => painted(480, 70, (x, y) => { /* (drawlint: made once, kept in DUNE) */ const v = (x - 240)/32, lip = 22 + 16*(1.1*Math.sin(v*.5 + 2) + .5*Math.sin(v*1.3)) + 3*sm(x/7, 360), q = (y - lip)/(24 + 8*sm(x/22, 361)); if (q < 0 || q > 1) return null; const e = 1 - q, rip = Math.sin(y*1.4 + 3*Math.sin(x/17) + x*.08) > .5; return hh(x, y) < .25 + e ? (q < .12 ? [96, 74, 54, 150] : rip ? [196, 166, 118, Math.round(110*e)] : [112, 86, 60, Math.round(150*e)]) : null; });
 let DUNE = null, WHALE = null, FLUKES = null, CLOTHS = null, LONGBOAT = null, SLIP = null;
 
+/* the wet sand they have made round it: dark and shining where the buckets go over, a hollow of standing water along its
+   side with the sky in it, and a gutter dug down to the sea; ragged, since it was dug by hand */
+const SW = 372, SH = 150, SX = 186, SY = 52; let WETS = null, SHOAL = null, FIRST = null;
+function wetArt(water){ /* (drawlint: made once, kept in WETS and SHOAL) */ return painted(SW, SH, (px, y) => { const x = px - SX, dy = y - SY, n = hh(px, y + 3), out0 = STRAND.whale[0] + .55 + dy/16 - STRAND.sea(x/32) + .5*sm(x/6, 369) + (water ? .1 : .35*n), wob = .2*(sm2(x/24, y/12, 360) - .5) + .12*(sm2(x/7, y/5, 361) - .5), gut = dy > 0 ? Math.abs(x - 34 - 9*Math.sin(dy/13) - 5*sm(dy/6, 362))/(9 + 5*sm(dy/9, 363) + dy*.13) : 9, R = Math.min(Math.hypot(x/138, dy/(dy > 0 ? 34 : 23)) + wob, .5 + .5*gut + wob*.6); if (out0 > .25) return null;
+  if (water){ if (R > .8 + .05*n) return null; if (R > .75) return [214, 228, 226, n > .4 ? 170 : 70]; const g = sm2(x/13, y/2.2, 364); return g > .74 ? [178, 208, 214, 190] : g > .42 ? [104, 146, 158, 200] : [70, 108, 122, 205]; }
+  if (R > 1.3) return null; const out = (R - 1)/.3; if (out > 0 && n < out) return null; const s = sm2(x/9, y/4, 365); return R > 1.12 ? [150, 126, 92, 110] : R > .92 ? (s > .7 ? [122, 104, 80, 200] : [106, 88, 66, 190]) : s > .72 ? [128, 124, 114, 215] : s > .3 ? [86, 74, 60, 215] : [68, 58, 50, 220]; }); }
+/* the pails: no two coopered alike, some down on their sides where they were dropped */
+function pail(g, X, Y, i, now){ X = Math.round(X); Y = Math.round(Y); const w = 7 + i % 3, h = 7 + (i*5) % 4, W = [['#6e4e34', '#96704a', '#b88e62'], ['#5c4a3c', '#86705a', '#a89274'], ['#74563a', '#a27c4c', '#c49c68']][i % 3], R = (x, y, a, b, c) => { g.fillStyle = c; g.fillRect(X + x, Y + y, a, b); }; g.fillStyle = 'rgba(24,22,30,.32)'; g.beginPath(); g.ellipse(X + w/2 + 2, Y, w*.8, 2.4, 0, 0, TAU); g.fill();
+  if (i % 4 === 3){ R(0, -w + 1, h, w, W[0]); R(0, -w + 1, h, 2, W[2]); R(2, -w + 1, 1, w, '#2c3038'); R(h, -w + 2, 2, w - 2, '#30241e'); R(h + 1, -2, 8 + i, 1, '#a8c4c8'); return; }
+  R(1, -h, w, h, W[1]); R(1, -h, 2, h, W[2]); R(w - 1, -h, 2, h, W[0]); R(1, -h + 2, w, 1, '#3a4048'); R(1, -3, w, 1, '#3a4048'); R(0, -h - 1, w + 2, 2, W[2]); R(1, -h - 1, w, 1, i % 2 ? (Math.sin(now*1.7 + i) > .4 ? '#dcecee' : '#8cb4bc') : '#241c1a'); if (i % 2){ g.strokeStyle = '#4a4038'; g.lineWidth = 1; g.beginPath(); g.arc(X + w/2 + 1, Y - h, w*.55, Math.PI, 0); g.stroke(); } }
 export function whalestrand(F, sr, d, h, sky, now){ if (typeof document === 'undefined') return F; const k = dayK(h), S0 = sr.scene, b = S0.branch, sp = d.spots, st = [], P = puff();
   WHALE = WHALE || whaleArt(); FLUKES = FLUKES || [flukeArt(false), flukeArt(true)]; CLOTHS = CLOTHS || clothArt(); LONGBOAT = LONGBOAT || longboat(); SLIP = SLIP || slipArt();
   const tide = did(S0, 'tide') ? Math.min(1, since(sr, 'tide')/7) : 0, off = did(S0, 'float') ? since(sr, 'float') : -1, go = off < 0 ? 0 : Math.min(1, off/8), ge = go*go*(3 - 2*go), lamps = did(S0, 'lights'), away = did(S0, 'turn') ? Math.min(1, since(sr, 'turn')/9) : 0, [wx, wy] = uv(STRAND.whale[0] + 1 + 6*ge, -1.1*ge), foot = 1 - k;
@@ -202,21 +248,25 @@ export function whalestrand(F, sr, d, h, sky, now){ if (typeof document === 'und
       /* the tail first: it lifts a little at the end, and slaps when it is moving off */
       const lift = go > 0 ? 7*Math.sin(now*3.2) : 5*Math.max(0, Math.sin(now*.5))*Math.max(0, Math.sin(now*2.1)); for (let i = 0; i < 26; i++){ const hgt = Math.max(0, 40 - Math.max(0, sink - 6)); if (hgt) g.drawImage(FLUKES[0], i*2, 0, 2, hgt, x0 + 184 + i*2, Math.round(y0 + 32 - lift*(i/26)*(i/26)), 2, hgt); }
       const rib = Math.min(low, 34); g.drawImage(WHALE, 0, 0, WW, rib, x0, y0 - br, WW, rib); if (low > 34) g.drawImage(WHALE, 0, 34, WW, low - 34, x0, y0 + 34, WW, low - 34); if (br && low > 34) g.drawImage(WHALE, 0, 33, WW, 1, x0, y0 + 33, WW, 1);
-      if (did(S0, 'cloth') && go < .2) g.drawImage(CLOTHS, 0, 0, WW, Math.min(WH, low), x0, y0 - br, WW, Math.min(WH, low));
+      if (go < .2){ const all = did(S0, 'cloth'), cw = all ? WW : 77; g.drawImage(CLOTHS, 0, 0, cw, Math.min(WH, low), x0, y0 - br, cw, Math.min(WH, low)); g.fillStyle = '#cfe4e8'; for (let i = 0; i < (all ? 14 : 5); i++){ const p = (now*(.5 + .3*hh(i, 370)) + hh(i, 371)) % 1; g.fillRect(x0 + 54 + Math.round((cw > 80 ? 74 : 20)*hh(i, 372)), Math.round(y0 + 24 + p*22), 1, 2 + i % 3); } }
       /* the eye looks at whoever is nearest, and shuts now and then */
       if (low > 36){ const shut = now % 5.3 < .22, ex = x0 + 45, ey = y0 + 33; g.fillStyle = '#7c8890'; g.fillRect(ex - 2, ey - 2, 6, 1); g.fillRect(ex - 2, ey + 3, 6, 1); g.fillStyle = shut ? '#3a4552' : '#0c0a0c'; g.fillRect(ex - 1, ey - 1, 4, 3); if (!shut){ g.fillStyle = '#e9e4d4'; g.fillRect(ex + (Math.sin(now*.37) > 0 ? 1 : 0), ey - 1, 1, 1); g.fillStyle = '#6a4a30'; g.fillRect(ex, ey + 1, 2, 1); } }
       if (sink > 2){ g.fillStyle = '#e6f1f2'; for (let i = 0; i < 60; i++){ const px = x0 + 6 + i*3.4; g.fillRect(Math.round(px), Y - WBASE + WH + bob*0 - 8 + Math.round(1.6*Math.sin(i*.9 + now*4)), 3, 1 + (i % 3 === 0 ? 1 : 0)); } }
       g.globalAlpha = a0; }}); }
   else st.push({x: wx, y: wy, dk: -.2, draw: (g, X, Y) => { g.fillStyle = 'rgba(20,22,34,.32)'; g.beginPath(); g.ellipse(Math.round(X), Math.round(Y) + 1, 92, 10, 0, 0, TAU); g.fill(); g.drawImage(LONGBOAT, Math.round(X) - 98, Math.round(Y) - 48); }});
+  if (b === 'tide') [[37.5, -1.7], [37.7, 1.3], [37.2, 1.9], [38.2, 5.6], [37.9, -3.7], [36.4, 2.8], [38.6, -5.6]].forEach((q, i) => { const [x, y] = uv(...q); st.push({x, y, draw: (g, X, Y) => pail(g, X, Y, i, now)}); });
   if (k > .3) for (let i = 0; i < 4; i++){ const t = now*.16 + i*1.7, [x, y] = uv(38 + 5*Math.sin(t*1.3 + i), 9*Math.sin(t)); st.push({x, y, dk: 2, draw: (g, X, Y) => gull(g, Math.round(X), Math.round(Y) - 92 - i*9, now + i, true)}); }
   F.stage = st;
   F.stageGround = [(g, t, H) => { const a0 = g.globalAlpha, S = (u, v) => H.S(...uv(u, v)), [dx, dy] = S(31.6, 0).map(Math.round); DUNE = DUNE || duneArt(); g.drawImage(DUNE, dx - 240, dy - 20);
     if (b === 'tide'){ /* what they have dug: a wet channel round it from nose to tail */
-      const [X, Y] = S(STRAND.whale[0] + .55, 0).map(Math.round), full = did(S0, 'cloth') ? 1 : .45; for (const [w, hh2, c] of [[128, 27, 'rgba(94,76,56,.55)'], [122, 23, 'rgba(66,56,50,.75)'], [117, 19, `rgba(74,116,130,${(.35 + .5*full).toFixed(2)})`]]){ g.fillStyle = c; g.beginPath(); for (let i = 0; i <= 40; i++){ const a = i/40*TAU, R = 1 + .05*Math.sin(a*7) + .03*Math.sin(a*13 + 1); g.lineTo(X + Math.round(w*R*Math.cos(a)), Y + Math.round(hh2*R*Math.sin(a))); } g.fill(); }
+      if (!WETS){ WETS = wetArt(false); SHOAL = wetArt(true); } const [X, Y] = S(STRAND.whale[0] + .55, 0).map(Math.round), full = did(S0, 'cloth') ? 1 : .8; g.drawImage(WETS, X - SX, Y - SY); g.globalAlpha = a0*(full + .06*Math.sin(now*.9)); g.drawImage(SHOAL, X - SX, Y - SY); g.fillStyle = '#e4f0f0'; for (let i = 0; i < 26; i++){ const p = (now*(.25 + .2*hh(i, 366)) + hh(i, 367)) % 1, an = hh(i, 368)*TAU; g.globalAlpha = a0*.6*Math.sin(p*Math.PI); g.fillRect(Math.round(X + 92*Math.cos(an)), Math.round(Y + 4 + 17*Math.sin(an)), 3 + i % 5, 1); } g.globalAlpha = a0;
       if (did(S0, 'slip')){ const [sx, sy] = S(37.2, 5).map(Math.round), q = Math.min(1, since(sr, 'slip')/2.4); g.globalAlpha = a0*q; g.drawImage(SLIP, sx - 60, sy - 78); g.globalAlpha = a0; } }
     /* the wash: thin sheets running up the sand and sliding back, each leaving a line of foam; and the tide itself, coming on */
     const run = 1 + .75*Math.sin(now*.62), up = tide*3.7*(1 - .1*Math.sin(now*.62)), [cx] = S(STRAND.whale[0], 0); g.fillStyle = 'rgba(92,140,152,.42)'; const E = []; for (let i = 0; i < 132; i++){ const v = (i - 66)*.125, sea = STRAND.sea(v), top = sea - run*(.55 + .45*sm(v*1.4 + now*.05, 350)) - up*(.86 + .22*sm(v*.8, 351)), [x, y1] = S(top, v), [, y2] = S(sea + .5, v); E.push([Math.round(x), Math.round(y1)]); g.fillRect(Math.round(x), Math.round(y1), 4, Math.max(1, Math.round(y2 - y1))); }
-    g.fillStyle = '#eef6f4'; for (let i = 0; i < 132; i++){ g.globalAlpha = a0*(.45 + .5*hh(i, 352)); g.fillRect(E[i][0], E[i][1], 4, i % 4 ? 1 : 2); if (hh(i, 353) > .5) g.fillRect(E[i][0] + 1, E[i][1] + 3 + Math.round(6*hh(i, 354)), 3, 1); }
+    g.fillStyle = '#eef6f4'; for (let i = 0; i < 132; i++){ g.globalAlpha = a0*(.7 + .3*hh(i, 352)); g.fillRect(E[i][0], E[i][1], 4, i % 3 ? 2 : 3); if (hh(i, 353) > .5) g.fillRect(E[i][0] + 1, E[i][1] + 3 + Math.round(6*hh(i, 354)), 3, 1); }
+    /* lace: what the last wave but one left behind it, going to holes, and the next one breaking a little way out */
+    for (let i = 0; i < 150; i++){ const j = Math.floor(hh(i, 380)*131), e = E[j], d1 = 6 + 13*hh(j >> 2, 381) + 5*Math.sin(now*.62 + 1.3) + 3*hh(i, 382); if (sm(j/3 + 7, 383) < .36) continue; g.globalAlpha = a0*(.45 + .5*hh(i, 384)); g.fillRect(e[0] + i % 3, Math.round(e[1] + d1), 2 + i % 4, i % 6 ? 1 : 2); }
+    for (let w = 0; w < 3; w++){ const p = (now*.09 + w/3) % 1; for (let i = 0; i < 74; i++){ const v = (i - 37)*.225, lump = sm(v*1.1 + w*5 + Math.floor(now*.09 + w/3)*3, 385); if (lump < .38) continue; const [x, y] = S(STRAND.sea(v) + 4.6 - 4.2*p + .7*sm(v*.7 + w, 386), v); g.globalAlpha = a0*Math.sin(p*Math.PI)*(.35 + .6*lump); g.fillRect(Math.round(x), Math.round(y), 5 + i % 4, p > .55 && lump > .6 ? 2 : 1); if (lump > .72) g.fillRect(Math.round(x) + 1, Math.round(y) + 2, 3, 1); } }
     for (let i = 0; i < 40; i++){ const v = (hh(i, 355) - .5)*20, u = 44 + 11*hh(i, 356), p = (now*(.12 + .1*hh(i, 357)) + hh(i, 358)) % 1, [x, y] = S(u - p*.8, v); g.globalAlpha = a0*.55*Math.sin(p*Math.PI); g.fillRect(Math.round(x), Math.round(y), 8 + i % 9, 1); }
     g.globalAlpha = a0; }];
   /* what is out there: backs that come up and go under, and breath hanging where they were */
