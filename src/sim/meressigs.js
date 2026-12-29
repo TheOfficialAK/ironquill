@@ -150,7 +150,7 @@ const MERES_ROWS = [
   {...BOOM, sig: 'bg-logs', act: 'logwalk', name: 'Two on a log', title: 'standing on a log against a log walker',
     what: 'Two people get up on one floating log and turn it with their feet. After a time there is one. Boomgate settles most things this way: debts, dances, and once, for a year, who was mayor.',
     forWhat: 'Practice, high spirits, and the town\'s regard, wet or dry. Balance tells.',
-    perf: ['stand', 'spar', 'standing up on a log', 'on the way to the boom', ['px_logroll', 'px_logpile'], {out: true}],
+    perf: ['stand', 'dance', 'standing up on a log', 'on the way to the boom', ['px_logroll', 'px_logpile'], {out: true}],
     when: 'day', h: [1, 2], need: {train: .8, fun: .6}, trait: {brave: .4, cheerful: .3, lazy: -.4, cautious: -.3}, say: ['Don\'t look down. Look down!', 'It\'s turning.', 'I\'ve got it. I\'ve got it. I...', 'Again.'],
     ok: c => day(c) && !c.hurt, prize: 'pz_spikeboot', how: 'By day, once a day for each hero who is not mending a wound. Quickness for their level is what tells, and rogues and rangers find it easier.', epi: ['Log-Stander', 'of the Dry Boots'],
     out: (g, L, name, place, H, r) => { const h = g.heroes[name] || {}, W = walkerToday(g), won = formAt(h, 'dex')*(/rogue|ranger/.test(h.cls) ? 1.08 : /knight|paladin/.test(h.cls) ? .94 : 1) >= W[2]*MERES_TUNE.log.strong;
@@ -202,7 +202,7 @@ const MERES_ROWS = [
   {...WHEEL, sig: 'ho-eyes', act: 'boweyes', name: 'Eyes for a boat', title: 'painting eyes on a boat',
     what: 'A boat that is going overland ought to be able to see it, so at Haulover they are given eyes, one each side of the bow. It is done with a small brush, all in one breath, and the left eye first. A boat with a squint will go in circles.',
     forWhat: 'Strain let out, a good deal of it, and the village\'s regard.',
-    perf: ['at', 'write', 'painting an eye on a boat', 'on the way to the eye painter', ['px_boweyes', 'px_haulcradle'], {out: true}],
+    perf: ['at', 'brush', 'painting an eye on a boat', 'on the way to the eye painter', ['px_boweyes', 'px_haulcradle'], {out: true}],
     when: 'day', h: [2, 2], need: {rest: .6, lore: .3, fun: .2}, trait: {bookish: .3, curious: .3, cautious: .2, reckless: -.2}, say: ['Don\'t breathe on it.', 'It\'s looking at me.', 'Is that a squint?', 'There. Now you can see.'],
     ok: day, prize: 'pz_eyebrush', how: 'By day, once a day for each hero, a hurt one too. A steady hand is all it asks.', epi: ['Eye-Painter', 'of the Straight Look'],
     out: (g, L, name, place, H, r) => { const h = g.heroes[name] || {}, steady = formAt(h, 'dex') >= 1 || h.cls === 'mage';
@@ -255,7 +255,7 @@ const MERES_ROWS = [
   {...TAR, sig: 'th-bark', act: 'barkplait', name: 'Birch bark', title: 'plaiting birch bark',
     what: 'You can make anything out of birch bark: a shoe, a salt box, a flute, a boat for a small boy. The old people of Tarhallow sit in a row on the step with their hands going and never look down. They look at you, and at what you are doing wrong.',
     forWhat: 'Strain let out, and the village\'s regard.',
-    perf: ['sit', 'write', 'plaiting birch bark on the step', 'on the way to the tar house step', ['px_barkplait', 'px_barkbundle'], {out: true}],
+    perf: ['sit', 'cardsit', 'plaiting birch bark on the step', 'on the way to the tar house step', ['px_barkplait', 'px_barkbundle'], {out: true}],
     when: 'day', h: [2, 2], need: {rest: .8, lore: .3}, trait: {bookish: .2, curious: .3, loyal: .2, reckless: -.2}, say: ['Over two, under one.', 'It was going to be a shoe.', 'She hasn\'t looked down once.', 'Is there a left-handed way?'],
     ok: day, prize: 'pz_barkshoe', how: 'By day, once a day for each hero, a hurt one too.', epi: ['Bark-Plaiter', 'of the Long Step'],
     out: (g, L, name, place, H, r) => { const h = g.heroes[name] || {}, deft = formAt(h, 'dex') >= 1.05;

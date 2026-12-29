@@ -41,17 +41,17 @@ def bride():
     """twice the height, in a gown that never dried: a crown of open lilies, a veil of weed, a bow as long as an oar, and behind
     and round about, the train, flat leaves lying on water that isn't there"""
     P = []
-    P += [('gown', cone(2, 52, 19.6, 7.2, 0, -2, .8, 3, 7, 3.4), {'tex': RUN(.26, .26)}), ('gown', ell((0, 60, 0), (8.6, 12, 6.4)), {'tex': RUN(.5, .12)}), ('linen', cone(43, 52, 10, 7, 0, -1, .8, .8, 9, 1.4), {'tex': RUN(.5, .2)})]
+    P += [('gown', cone(4, 52, 18, 7.2, 0, 0, .8, 3, 7, 3.4), {'tex': RUN(.26, .26)}), ('gown', ell((0, 60, 0), (8.6, 12, 6.4)), {'tex': RUN(.5, .12)}), ('linen', cone(43, 52, 10, 7, 0, -1, .8, .8, 9, 1.4), {'tex': RUN(.5, .2)})]
     rng = np.random.RandomState(7)
     for i in range(24):      # the train: leaf over leaf
-        a = .35 + i*2.399; r = 17 + 15*((i*.618) % 1); x = np.cos(a)*r*1.02; z = np.sin(a)*r*.72 - 3; y = 1.4 + max(0, 21 - r)*1.1 + (i % 3)*.5
+        a = .35 + i*2.399; r = 17 + 15*((i*.618) % 1); x = np.cos(a)*r*1.02; z = np.sin(a)*r*.72 - 1; y = 1.4 + max(0, 21 - r)*1.1 + (i % 3)*.5
         P.append(('pad', ell((x, y, z), (5.6 - (i % 4)*.6, .8, 4.6 - (i % 3)*.5)), {}))
         if i % 4 == 1: P += [('lily', cone(y + .4, y + 4.6, 1, 3.4, x, z, 1, .9, 6), {}), ('brass2', ell((x, y + 4.2, z), (1.4, 1.1, 1.4)), {})]
     for i, x in enumerate((-5, 0, 4.6)): P.append(('weedh', cap((x, 50, 7.4), (x*2.1, 26 - (i % 2)*7, 14), 1.3, .5), {}))
     for y in (56, 60, 64): P.append(('brass2', ell((0, y, 6.7), (.9, .9, .6)), {}))
     # one arm out with the long bow, the other holding the old fiddle against the breast
     P += [('gown', cap((9, 68, 0), (19, 60, 6), 3.6, 4.8), {'tex': RUN(.5)}), ('wan', cap((19, 60, 6), (26, 66, 11), 2.1, 1.8), {}), ('wan', ell((26.8, 66.8, 11.4), (2.4, 2.4, 2.4)), {}), ('gown', cap((18, 58, 6), (19.6, 42, 6), 4, 1), {'tex': RUN(.5)}),
-      ('varn', cap((29.6, 6, 14), (25.4, 100, 8), 1.4, 1.1), {}), ('varn', cap((25.4, 100, 8), (21.4, 104.4, 9), 1.3, .7), {}), ('linen', cap((26.6, 9, 14.6), (21.6, 103, 9.6), .5, .5), {}), ('waist', box((28.4, 12, 14), (2, 2.6, 1.6)), {}),
+      ('varn', cap((29.6, 6, 10), (25.4, 100, -3), 1.4, 1.1), {}), ('varn', cap((25.4, 100, -3), (21.4, 104.4, -3), 1.3, .7), {}), ('linen', cap((26.6, 9, 10.6), (21.6, 103, -2), .5, .5), {}), ('waist', box((28.4, 12, 14), (2, 2.6, 1.6)), {}),
       ('gown', cap((-9, 68, 0), (-16, 57, 6), 3.6, 4.6), {'tex': RUN(.5)}), ('wan', cap((-16, 57, 6), (-6, 60, 12.6), 2.1, 1.7), {}), ('gown', cap((-15.4, 56, 5), (-18, 40, 5), 3.8, 1), {'tex': RUN(.5)}),
       ('varn', ell((-9, 53.4, 11), (4.8, 6, 2.6)), {}), ('varn', ell((-7, 62.4, 11), (4, 5, 2.4)), {}), ('coat', cap((-7.8, 55, 13.6), (-3.6, 78, 12.4), 1.2, .9), {}), ('wan', ell((-5.6, 60.4, 14), (2.2, 2.6, 1.9)), {})]
     P.append(('wan', cap((0, 70, .4), (0, 78, 1), 2.8, 2.4), {})); face(P, 83.6, 1.6, 5.4)

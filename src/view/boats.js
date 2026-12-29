@@ -20,6 +20,7 @@ export const BOATS = {
   /* the Hundred Meres' own (more, view/fleet.js SETS.mere): the reed punt home with her load, the post's punt with its
      letters in a dry box, and the church boat, long, narrow and pulled by whoever is going to church */
   reedpunt: {L: 3.7, b: .46, T: 4.4, bow: 1.6, stern: 1.6, floor: 1, flat: true, load: 'reed', crew: [[-1.5, 0, 1.5, 'pole']]},
+  stallboat: {L: 3.8, b: .62, T: 5.4, bow: 4.4, stern: 3.2, floor: 2, bare: true},
   postpunt: {L: 3.7, b: .42, T: 4.4, bow: 1.8, stern: 1.4, floor: 1, flat: true, load: 'post', crew: [[-1.4, 0, 1.5, 'pole']]},
   churchboat: {L: 5.8, b: .56, T: 6, bow: 5.4, stern: 4.4, floor: 1.6, oars: 1, banks: [-1.35, -.45, .45, 1.35], crew: [[-2.2, 0, 2.5, 'steer'], [-1.2, .1, 2.5, 'row'], [-.3, -.1, 2.5, 'row'], [.6, .1, 2.5, 'row'], [1.5, -.1, 2.5, 'row']]},
   mereferry: {L: 4.7, b: .8, T: 5, bow: 1.6, stern: 1.6, floor: 3, flat: true, load: 'rails', bare: true},

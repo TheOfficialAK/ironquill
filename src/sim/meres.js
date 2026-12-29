@@ -11,7 +11,7 @@ export const MERES_NODES = {
   x_chimney: [-700, 1360], x_netloft: [-470, 1300], x_eleven: [-380, 1560], x_ringed: [-640, 1660], x_pike: [-790, 1500], x_whet: [-260, 1200], x_upturned: [-180, 1540], x_salmon: [-420, 1150],
   x_tarcellars: [-860, 880], x_lodge: [-570, 900], x_potash: [-600, 1080], x_kingfisher: [-950, 1080], x_owl: [-400, 980], x_candle: [-720, 770], x_boathill: [-1030, 900],
   x_merrin: [-1300, 1320], x_minster: [-1090, 1540], x_hermits: [-1040, 1270], x_divers: [-1350, 1500], x_standing: [-1200, 1160], x_dragon: [-1420, 1190], x_hundredth: [-1480, 1650],
-  x_sawpit: [-880, 1760], x_oldraft: [-740, 1870], x_timbertoll: [-1180, 1800], x_icebarn: [-830, 2040], x_weir: [-960, 2130], x_wander: [-420, 1840], x_summer: [-1200, 2080], x_keels: [-1430, 1920]
+  x_sawpit: [-880, 1760], x_oldraft: [-740, 1870], x_timbertoll: [-1180, 1800], x_icebarn: [-830, 2040], x_weir: [-960, 2130], x_wander: [-468, 1846], x_summer: [-1200, 2080], x_keels: [-1430, 1920]
 };
 /* spurs off the towns and the villages, then the ones that join them into rounds along the shores; the sights stand by them (sim/meressights.js) */
 export const MERES_ROADS = [['x_mere', 'x_chimney'], ['x_mere', 'x_netloft'], ['x_mere', 'x_eleven'], ['x_mere', 'x_ringed'], ['x_mere', 'x_pike'], ['x_haul', 'x_whet'], ['x_haul', 'x_upturned'],
@@ -104,7 +104,7 @@ export const MERES_SET = {
   candlepines: S('feyhall', 'wraith', ['wraith', 'fey', 'demon'], 'the Ninth Flame', {art: 'candlepines', given: 'Tapir', near: 'tarhallow'}),
   merrinminster: S('undermere', 'nixen', ['nixen', 'drowned', 'bound'], 'the Bride of the Mere', {given: 'Merewen', near: 'halfsteeple'}),
   hundredthmere: S('seacave', 'gloom', ['gloom', 'lurker', 'demon'], 'the Hundredth', {art: 'merehole', given: 'Naught', near: 'halfsteeple'}),
-  fortykeels: S('shiphowe', 'barrow', ['barrow', 'giant', 'wraith'], 'the Stroke Oar', {given: 'Harald', near: 'halfsteeple'})
+  fortykeels: S('shiphowe', 'barrow', ['barrow', 'giant', 'wraith'], 'the Stroke Oar', {given: 'Harald', near: 'boomgate'})
 };
 /* where each picture stands from its waypoint */
 export const MERES_OFF = {chimneystair: [-20, 14], sawpit: [18, -18], greatlodge: [16, -20], tarcellars: [-22, 12], icebarn: [20, 14], upturned: [18, 16], elevenlocks: [20, -14], sevenhermits: [-14, -22], salmonstair: [-22, -10], netloft: [20, -16], ringedhouse: [-22, 14], owlgrange: [18, -16], whetstones: [22, -10], standingwood: [14, -24], oldraft: [-18, 18], lowmerrin: [-20, -16], dragonposts: [-22, -12], divershouse: [-20, 16], pikeshouse: [-16, 20], wanderisle: [22, 12], potash: [16, 20], timbertoll: [-22, 12], kingfisher: [-20, -14], longweir: [4, 26], summerpalace: [-20, 16], boatonhill: [-20, -16], candlepines: [10, -26], merrinminster: [20, 14], hundredthmere: [-22, 10], fortykeels: [-22, 12]};

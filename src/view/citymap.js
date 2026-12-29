@@ -149,7 +149,7 @@ export const townRiver = P => !P || P.dyn ? null : TOWN_RIVER[P.id] || (metroOf(
    beside them, never squeezed */
 /* the main streets wander between the square and their gates (iq-m5-403); off: laid out straight, as before */
 export const STREET_BEND = {on: true, hold: 14, keep: .9, big: true, guard: false, flat: ['cragfoot', 'gullhaven', 'hrimgard', 'coldwater', 'halfspan', 'orrinsrest', 'sarsencross'],
-  amp: {chalkminster: 3, bellwether: 2.4, dewpond: 2.3, ramsfold: 1.2, ambermouth: 2, cinderhold: 2, bellherm: 1, fenwick: 1, kingsneck: 1, merefrost: 1, guildmoot: 1, merchantsrise: 1, sallowbar: 1, stoneacre: 1, turfstead: 1, wolfskin: 1, woodwards: 1, lightswatch: 2, hawsermouth: 5, marramstaithe: 2.6, cocklewick: .8, curlewsend: 2.2, boomgate: 2.2, haulover: 1.4, halfsteeple: 1.6, tarhallow: 1.8}};
+  amp: {chalkminster: 3, bellwether: 2.4, dewpond: 2.3, ramsfold: 1.2, ambermouth: 2, cinderhold: 2, bellherm: 1, fenwick: 1, kingsneck: 1, merefrost: 1, guildmoot: 1, merchantsrise: 1, sallowbar: 1, stoneacre: 1, turfstead: 1, wolfskin: 1, woodwards: 1, lightswatch: 2, hawsermouth: 5, marramstaithe: 2.6, cocklewick: .8, curlewsend: 2.2, boomgate: .9, haulover: .8, halfsteeple: 1.6, tarhallow: 1.8}};
 /* (iq-m5-404: the great cities wander too, and a town is laid out once, not twice: guard off, the second straight layout
    kept only for a town whose wandering streets would leave out one of its services (bendMiss). The few places where a
    wandering street cost more than a tenth of the homes sway a cell (amp) or keep straight (flat); tools/police/towns403.mjs
@@ -996,7 +996,7 @@ function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
   const SQ = market ? [market.x + market.w/2, market.y + market.h/2] : [W/2, H/2];
   const cellsOf = k => { switch (k){
       case 'square': case 'market': case 'fairground': case 'camp': case 'green': { const c = []; if (market) for (let y = market.y; y < market.y + market.h; y++) for (let x = market.x; x < market.x + market.w; x++) c.push(at(x, y)); return c; }
-      case 'riverside': case 'landing': case 'boardwalks': { const c = []; for (let i = 0; i < W*H; i++){ if (!outFree(i)) continue; const x = i % W, y = (i / W) | 0;
+      case 'riverside': case 'harbour': case 'landing': case 'boardwalks': { const c = []; for (let i = 0; i < W*H; i++){ if (!outFree(i)) continue; const x = i % W, y = (i / W) | 0;
           const wet = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => { const j = at(x + dx, y + dy); return j >= 0 && tiles[j] === T.WATER; });
           if (k === 'boardwalks' ? fk[i] === FK.plank && street[i] : wet) c.push(i); }
         if (k === 'landing'){ const L0 = rooms.docks; if (L0) return c.filter(i => { const x = i % W, y = (i / W) | 0; return x >= L0.x - 2 && x < L0.x + L0.w + 2 && y >= L0.y - 2 && y < L0.y + L0.h + 2; }); }
@@ -1846,7 +1846,7 @@ function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
       for (let y = Y.y; y < Y.y + Y.h; y++) for (let x = Y.x; x < Y.x + Y.w; x++) cells.push([x, y]);
       if (h % 3 === 0) for (const [x, y] of cells){ if (allWet('punt', x, y, faced(h % 4, (h >> 3) & 1)) && PL.put('punt', x, y, faced(h % 4, (h >> 3) & 1), {water: true})) break; }
       if (h % 4 < 2) for (const [x, y] of cells.slice().reverse()){ if (PL.put(h % 2 ? 'eeltrap' : 'creels', x, y, h % 3, {water: true})) break; }
-      for (const [x, y] of cells) if (hashSeed('fr', x, y) % 3 === 0) PL.put('f_reeds', x, y, 0, {water: true}); };
+      for (const [x, y] of cells) if (P.style === 'meres' ? h % 5 < 2 && x - Y.x + y - Y.y < 3 + h % 3 : hashSeed('fr', x, y) % 3 === 0){ if (P.style !== 'meres') PL.put('f_reeds', x, y, 0, {water: true}); else if (allWet('px_reedbed', x, y, faced(0, h >> 4 & 1))) PL.put('px_reedbed', x, y, faced(0, h >> 4 & 1), {water: true}); } };      /* (a mere's reeds stand in one bed in a corner, not a tuft here and there) */
     // the square's near sides (south and east, between it and the eye) are kept low, so the square is seen
     // (and so is the ground between the square and the eye: band())
     const front = (R, Rt) => R.rank === 4 && (R.dy < 0 || R.dx < 0) || band(Rt);
@@ -1965,12 +1965,24 @@ function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
 
     /* Alderstand's water streets (the user, 29 Dec: "the walk / path ways are supposed to be on the water"): a street is open
        water down its middle with a boarded walk on posts, two cells wide, along the houses either side, and a board bridge
-       across it every dozen cells; the ground by the market stays boards. After the houses, before anything is set out on
-       the boards; a house left cut off gets its own walk of planks with the rest (below) */
+       across it every dozen cells; the ground by the market stays boards. Three of the four great streets are reaches of the
+       mere itself, open with no bridge from the lake to the square, so the boats come in to where the people are; and only
+       the walks that lead somewhere were ever built: from each door back to the square, the rest is water, so the town has
+       no straight edge. After the houses, before anything is set out on the boards; a house left cut off gets its own walk
+       of planks with the rest (below) */
     if (P.canals){ const st = Uint8Array.from(street), S = (x, y) => { const i = at(x, y); return i >= 0 && st[i] > 0; }, runOf = (x, y, dx, dy) => { let n = 1; for (const k of [-1, 1]) for (let a = 1; a < 22 && S(x + dx*a*k, y + dy*a*k); a++) n++; return n; };
-      const near = (x, y) => x > market.x - 4 && x < market.x + market.w + 3 && y > market.y - 4 && y < market.y + market.h + 3;
-      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++){ if (!S(x, y) || near(x, y)) continue; let ok = true; for (let b = -2; b <= 2 && ok; b++) for (let a = -2; a <= 2 && ok; a++) if (!S(x + a, y + b)) ok = false; if (!ok) continue;
-        const rx = runOf(x, y, 1, 0), ry = runOf(x, y, 0, 1), along = rx >= ry ? x : y, off = rx >= ry ? Math.floor(y/16)*5 : Math.floor(x/16)*5; if ((along + off) % 14 < 2) continue; water(x, y); street[at(x, y)] = 0; } }
+      const near = (x, y) => x > market.x - 4 && x < market.x + market.w + 3 && y > market.y - 4 && y < market.y + market.h + 3, wet = i => { water(i % W, (i/W) | 0); street[i] = 0; };
+      const reach = (x, y) => y < market.y && x > nx + 1 && x < nx + MW - 2 || x < market.x && y > wy + 1 && y < wy + MW - 2 || x >= market.x + market.w && y > ey + 1 && y < ey + MW - 2, causey = (x, y) => y >= market.y + market.h && x > sx + 1 && x < sx + MW - 2;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ if (!S(x, y) || near(x, y)) continue; if (reach(x, y)){ wet(at(x, y)); continue; } if (causey(x, y)) continue;
+        if (y >= y1 && y > market.y){ if (tiles[at(x, y)] === T.FLOOR && fk[at(x, y)] === FK.plank) wet(at(x, y)); continue; }
+        let ok = true; for (let b = -2; b <= 2 && ok; b++) for (let a = -2; a <= 2 && ok; a++) if (!S(x + a, y + b)) ok = false; if (!ok) continue;
+        const rx = runOf(x, y, 1, 0), ry = runOf(x, y, 0, 1), along = rx >= ry ? x : y, off = rx >= ry ? Math.floor(y/16)*5 : Math.floor(x/16)*5; if ((along + off) % 14 < 2) continue; wet(at(x, y)); }
+      const prev = new Int32Array(W*H).fill(-2), Q = [], keep = new Uint8Array(W*H), N4 = [1, -1, W, -W]; for (let i = 0; i < W*H; i++) if (street[i] && (near(i % W, (i/W) | 0) || causey(i % W, (i/W) | 0))){ prev[i] = -1; keep[i] = 1; Q.push(i); }
+      for (let q = 0; q < Q.length; q++) for (const k of N4){ const j = Q[q] + k; if (j >= 0 && j < W*H && street[j] && prev[j] === -2){ prev[j] = Q[q]; Q.push(j); } }
+      for (const o of doorOut){ let c = -1; for (let R = 0; R < 3 && c < 0; R++) for (let b = -R; b <= R && c < 0; b++) for (let a = -R; a <= R; a++){ const i = at(o % W + a, ((o/W) | 0) + b); if (i >= 0 && prev[i] !== -2){ c = i; break; } }
+        while (c >= 0 && keep[c] !== 2){ if (keep[c]) break; keep[c] = 2; c = prev[c]; } }
+      for (let i = 0; i < W*H; i++) if (street[i] && !keep[i] && !N4.some(k => keep[i + k] === 2) && !N4.some(k => keep[i + k + (k*k === 1 ? W : 1)] === 2)) wet(i);
+      for (let y = y1; y < H; y++){ const l = at(sx - 3, y), r1 = at(sx + MW + 2, y); if (l >= 0 && r1 >= 0 && tiles[l] === T.FLOOR && tiles[r1] === T.FLOOR) for (let x = sx + 2; x < sx + MW - 2; x++) if (street[at(x, y)]) fk[at(x, y)] = FK.sand; } }      // (ashore it is a road like any other)
 
     // ---------------- yards: fenced, with what each household keeps
     const fenceT = z => z === 'noble' ? 'wall_lo' : z === 'poor' || z === 'sailor' || z === 'miner' ? 'fence' : snowy ? 'fence' : z === 'village' || z === 'suburb' ? 'hedge' : 'paling';
@@ -2016,7 +2028,7 @@ function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
     yield 'yards';
     for (const c of comps()){ yield 'greens'; const big = c.n >= 24, kindL = snowy ? 'snow' : ashy ? 'ash' : fen ? 'fen' : big ? (hashSeed('lf', c.x, c.y) % 3 === 0 ? 'allot' : 'orchard') : 'green';
       for (const i of c.cells){ const x = i % W, y = (i / W) | 0; ZN[i] = 3; if (stilt) continue; open(x, y, ground, true); }
-      if (stilt){ for (const i of c.cells){ const h0 = hashSeed('st', i) % 12, x = i % W, y = (i / W) | 0; if (h0 < 4) PL.put('f_reeds', x, y, 0, {water: true}); else if (h0 === 4 && hashSeed('st4', i) % 2 && allWet('punt', x, y, faced(hashSeed('st2', i) % 2, (i >> 2) & 1))) PL.put('punt', x, y, faced(hashSeed('st2', i) % 2, (i >> 2) & 1), {water: true}); else if (h0 === 5 && c.n >= 20 && (PL.wn || 0) < 6 && hashSeed('st3', i) % 3 === 0 && PL.put('weir', x, y, (i & 1) ? 0 : 4, {water: true})) PL.wn = (PL.wn || 0) + 1; } continue; }      // (iq-m5-143: the open water between the houses: reed beds, a punt, now and then a weir across a channel)
+      if (stilt){ for (const i of c.cells){ const h0 = hashSeed('st', i) % 12, x = i % W, y = (i / W) | 0; if (P.style === 'meres' ? Math.sin(x*.42 + Math.sin(y*.31)*2) + Math.sin(y*.37 + Math.sin(x*.27)*2) > 1.15 : h0 < 4){ if (P.style !== 'meres') PL.put('f_reeds', x, y, 0, {water: true}); else if (allWet('px_reedbed', x, y, faced(0, (x + y) >> 2 & 1))) PL.put('px_reedbed', x, y, faced(0, (x + y) >> 2 & 1), {water: true}); } else if (h0 === 4 && hashSeed('st4', i) % 2 && allWet('punt', x, y, faced(hashSeed('st2', i) % 2, (i >> 2) & 1))) PL.put('punt', x, y, faced(hashSeed('st2', i) % 2, (i >> 2) & 1), {water: true}); else if (h0 === 5 && c.n >= 20 && (PL.wn || 0) < 6 && hashSeed('st3', i) % 3 === 0 && PL.put('weir', x, y, (i & 1) ? 0 : 4, {water: true})) PL.wn = (PL.wn || 0) + 1; } continue; }      // (iq-m5-143: the open water between the houses: reed beds, a punt, now and then a weir across a channel)
       for (const i of c.cells){ const x = i % W, y = (i / W) | 0, h0 = hashSeed('lo', P.id, x, y) % 100;
         if (kindL === 'orchard'){ if ((x + y*2) % 3 === 0 && y % 2 === 0) obj('fruittree', x, y, h0 % 8); else if (h0 < 12) decal('d_leaves', x, y); }
         else if (kindL === 'allot'){ if (h0 < 55) decal('g_veg', x, y, h0); else if (h0 < 60) obj('shed', x, y, h0 % 8); else if (h0 < 64) put('f_bucket', x, y); }
@@ -2189,7 +2201,8 @@ function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
     if (stilt) fenSweep();      // (after the landing's boards: nothing growing through them)
     if (P.id === 'alderstand'){ /* the stilt town's water lived on: the floating market made fast along the square's side, the post punt, the great church boat at her posts, ducks underneath everything, moorings by the walks */
       const S = {why: 'structure'}, M = market, cx = M.x + M.w/2, cy = M.y + M.h/2, hs = (a, b) => hashSeed('ald', a, b) % 1000/1000, ring = (t, n, R0, R1, v = 0) => { const got = []; for (let R = R0; R < R1 && got.length < n; R += 1.5) for (let k = 0; k < 14 && got.length < n; k++){ const a = k*.449 + hs(R*2, t.length), o = wetPut(t, Math.floor(cx + Math.cos(a)*R), Math.floor(cy + Math.sin(a)*R), v); if (o){ got.push(o); k += 1; } } return got; };
-      const stalls = ring('px_floatstall', 5, 9, 26); ring('px_mooring', 8, 8, 40); ring('px_ducks', 7, 10, 44); nearPut('px_postsound', M.x + 1, M.y + M.h, 0, S, 7); nearPut('px_oarrack', M.x + M.w, M.y, 0, {face: 'lane'}, 6);
+      const stalls = []; for (let R = 9; R < 34 && stalls.length < 6; R += 1.5) for (let k = 0; k < 14 && stalls.length < 6; k++){ const a = k*.449 + hs(R*2, 7), x = Math.floor(cx + Math.cos(a)*R), y = Math.floor(cy + Math.sin(a)*R); if (stalls.some(o => Math.hypot(o.x - x, o.y - y) < 5.5)) continue; const o = wetPut('px_floatstall', x, y, faced(stalls.length, (hs(x, y)*4) | 0)); if (o) stalls.push(o); }      /* (six trades, no two boats lying the same way) */
+      ring('px_mooring', 8, 8, 40); ring('px_ducks', 9, 10, 44); nearPut('px_postsound', M.x + 1, M.y + M.h, 0, S, 7); nearPut('px_oarrack', M.x + M.w, M.y, 0, {face: 'lane'}, 6);
       const deckBy = o => { for (let R = 1; R < 7; R++) for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++){ const i = at(o.x + 2 + dx, o.y + 1 + dy); if (i >= 0 && tiles[i] === T.FLOOR && !used[i]) return [o.x + 2.5 + dx, o.y + 1.5 + dy]; } return null; }, w = stalls.map(deckBy).filter(Boolean);
       if (w.length > 1) downs = {k: 'float', by: w[0].slice(), face: [stalls[0].x + 2, stalls[0].y + 1], walk: w, folk: [[['tf_fishwife'], 'market woman'], [['tf_man_a'], 'post sounder'], [['tf_woman_b'], 'market woman']], acts: [['point', 'look', 'wipe'], ['tap', 'look', 'tap'], ['look', 'point', 'haul']]}; }
     if (P.id === 'bitternlode'){ /* the reed cutters' staging: the cut reed stood in spires to dry on the deck, the last of the Lode's stilt walkers' stilts by the board, and punts home with a load lying in the channel */
@@ -2724,7 +2737,7 @@ function furnish(b, C){
     case 'guidehouse': {       /* the sand guides' house: the sands as they lie this week, staves and lamps, a kettle, boots that never dry */
       inObj('px_sandmap', ix, iy, 0) || inObj('px_sandmap', ix, cy, 3); back('f_hearth'); put('f_rack', X1, iy) || any('f_rack'); put('f_table', cx, cy); put('f_stool', cx, cy + 1); put('f_stool', cx - 1, cy); put('f_bench', ix + 1, Y1); any('f_bucket', 2); any('f_barrels'); put('f_candelabra', X1, Y1); wallDeco(['wd_lanterns', 'wd_plans', 'wd_shoes', 'itorch']); break; }
     case 'posthouse': {        /* the post house (the Hundred Meres'): a pigeon-hole for every post in the town, the sounding hammers, the roll of who leans on whom */
-      back('f_bookshelf'); back('f_bookshelf'); back('f_hearth'); inObj('longtable', cx - 1, cy, 0) || put('f_table', cx, cy); put('f_stool', cx, cy + 1); put('f_desk', X1, iy + 1) || any('f_desk'); any('f_rack'); any('f_barrels'); put('f_bench', ix + 1, Y1); put('f_candelabra', X1, Y1); wallDeco(['wd_tally', 'wd_plans', 'itorch', 'ishelf']); break; }
+      back('f_bookcase_l'); back('f_bookcase_l'); back('f_hearth'); inObj('longtable', cx - 1, cy, 0) || put('f_table', cx, cy); put('f_stool', cx, cy + 1); put('f_desk', X1, iy + 1) || any('f_desk'); any('f_rack'); any('f_barrels'); put('f_bench', ix + 1, Y1); put('f_candelabra', X1, Y1); wallDeco(['wd_tally', 'wd_plans', 'itorch', 'ishelf']); break; }
     case 'oarhall': {          /* the oar hall: forty pairs of oars down the wall and benches set as a church boat's are */
       inObj('px_oarrack', ix, iy, 0) || back('f_rack'); back('f_hearth'); for (let y = cy; y <= Y1; y += 2) for (let x = ix + 1; x < X1; x += 2) put('f_bench', x, y); any('f_barrels'); put('f_candelabra', ix, Y1); put('f_candelabra', X1, Y1); wallDeco(['wd_oars', 'wd_oars', 'wd_lanterns', 'itorch']); break; }
     case 'sawhall': {          /* the saw hall: long blades hung by their handles, boards put up to season, a floor nobody has seen for the dust */
@@ -2734,7 +2747,7 @@ function furnish(b, C){
     case 'wheelhouse': {       /* the wheel house: the sheave that turns the hill, grease, the slate that says whose boat is next */
       inObj('px_haulsheave', cx - 1, iy, 0) || inObj('px_haulsheave', ix, cy, 0); back('f_hearth'); any('f_tub', 2); any('f_barrels'); put('f_desk', X1, cy) || any('f_desk'); put('f_stool', X1 - 1, cy); put('f_bench', ix + 1, Y1); put('f_candelabra', X1, Y1); wallDeco(['wd_wheel', 'wd_tally', 'wd_shoes', 'itorch']); break; }
     case 'upstairs': {         /* the Upstairs: the parlour of the village under the water, put back as it stood */
-      inObj('px_drownclock', ix, iy, 0) || back('f_bookshelf'); inObj('px_sunkdresser', X1 - 1, iy, 0) || back('f_bookshelf'); back('f_hearth'); inObj('px_undertable', cx - 1, cy, 0) || put('f_table', cx, cy); put('f_stool', cx - 1, cy + 1); put('f_stool', cx + 1, cy + 1); put('f_bench', ix + 1, Y1); any('f_tub'); for (let x = cx - 1; x <= cx + 1; x++) decals.push({c: x, r: cy + 1, type: 'd_rug'}); put('f_candelabra', X1, Y1); wallDeco(['wd_plans', 'wd_lanterns', 'itorch', 'ishelf']); break; }
+      inObj('px_drownclock', ix, iy, 0) || back('f_bookcase_l'); inObj('px_sunkdresser', X1 - 1, iy, 0) || back('f_bookcase_l'); back('f_hearth'); inObj('px_undertable', cx - 1, cy, 0) || put('f_table', cx, cy); put('f_stool', cx - 1, cy + 1); put('f_stool', cx + 1, cy + 1); put('f_bench', ix + 1, Y1); any('f_tub'); for (let x = cx - 1; x <= cx + 1; x++) decals.push({c: x, r: cy + 1, type: 'd_rug'}); put('f_candelabra', X1, Y1); wallDeco(['wd_plans', 'wd_lanterns', 'itorch', 'ishelf']); break; }
     case 'tarhouse': {         /* the tar house: every grade in a row of kegs, white curtains, a mat to stand on, and only there */
       back('f_barrels'); back('f_kegs'); back('f_hearth'); inObj('longtable', cx - 1, cy, 0) || put('f_table', cx, cy); put('f_stool', cx, cy + 1); any('f_tub'); any('f_bucket', 2); any('f_kegs'); decals.push({c: cx, r: Y1, type: 'd_rug'}); put('f_bench', ix + 1, Y1); put('f_candelabra', X1, Y1); wallDeco(['ishelf', 'wd_lanterns', 'itorch', 'ishelf']); break; }
     case 'reedhall': {         /* the reed hall: the old bittern in its case, sheaves to the rafters, the sharpening bench, a peat fire */

@@ -762,7 +762,7 @@ export const HANDBOOK = [
   P('hundredmeres', 'The Hundred Meres',
     "From rank C the cloud lifts off the lakes south-west of the old hall: a town on stilts, a timber town, three villages and dungeons of its own.",
     [['place:alderstand', "Pick a place there on the MAP like any other; roads come in from the White Downs and from the river Grey."],
-     ['sig:as-postsound', "While the Company stays its heroes sound the town's posts, carry the post by punt, walk the logs, take a boat over the hill and watch the tar burn; WATCH shows them."],
+     ['sig:as-posts', "While the Company stays its heroes sound the town's posts, carry the post by punt, walk the logs, take a boat over the hill and watch the tar burn; WATCH shows them."],
      ['fam:nixen', "The Nixen live only in the dungeons there; they get a chapter in the Bestiary once one is beaten."],
      ['rankWeeks', "A young guild keeps a hall by Alderstand, on OTHER GUILDS like the rest."]],
     "The MAP's south-west; each place's card and buildings; the feed the day the cloud lifts.",

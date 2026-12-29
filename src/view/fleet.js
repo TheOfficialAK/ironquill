@@ -23,7 +23,7 @@ import { T } from '../sim/dungeon.js';
 
 export const FLEET = {on: true, out: 20, gap: .13, clear: .09, turn: 16, ahead: 3.5, ms: 2, day: [5.2, 20.5], wait: [9, 26], stay: [35, 70], sail: 1.45, sweep: .72, astern: .34, acc: .16, dec: .12, pad: 38, tries: 7000};
 /* what a place's water is worked by: how many of each lie there, and how many are under way at once */
-const SETS = {port: [{coaster: 2, lugger: 6, coble: 6, row: 6}, 5], cove: [{coble: 3, lugger: 1, row: 3}, 1], fen: [{punt: 7}, 2], river: [{row: 3}, 1], mere: [{churchboat: 2, reedpunt: 3, postpunt: 1, row: 5, punt: 3}, 4]};
+const SETS = {port: [{coaster: 2, lugger: 6, coble: 6, row: 6}, 5], cove: [{coble: 3, lugger: 1, row: 3}, 1], fen: [{punt: 7}, 2], river: [{row: 3}, 1], mere: [{churchboat: 1, reedpunt: 2, postpunt: 1, row: 3, punt: 2}, 3], meres: [{churchboat: 3, reedpunt: 5, postpunt: 1, row: 9, punt: 6}, 6]};
 const TAU = Math.PI*2, turnBy = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
 const rnd = (a, b) => a + Math.random()*(b - a), smooth = t => t <= 0 ? 0 : t >= 1 ? 1 : t*t*(3 - 2*t);
 const HANDS = ['tf_docker', 'tf_man_d', 'tf_man_a', 'tf_docker', 'tf_man_c', 'tf_woman_a', 'tf_farmer'];
@@ -92,16 +92,17 @@ export class Fleet {
   /* (`slow`: worked out a slice at a time while the town warms, view/citymap.js warmStep) */
   constructor(city, slow){ this.c = city; this.work = this.lay(city); if (!slow) for (const _ of this.work); }
   *lay(city){ const L = city.L, sea = this.sea = new Sea(L); this.boats = []; this.berths = []; this.plans = []; this.next = 4; this.ph = 0; this.jobs = []; this.n = 0;
-    const id = city.place, seaside = sea.open.some(Boolean), fen = !!(L.d.waterside && L.d.waterside.stilt), [set, most] = SETS[(city.P || L.P || {}).region === 'meres' ? 'mere' : fen ? 'fen' : seaside ? (L.d.W > 150 ? 'port' : 'cove') : 'river']; this.most = most; this.sound = (city.P || L.P || {}).region === 'sound';
+    const id = city.place, seaside = sea.open.some(Boolean), fen = !!(L.d.waterside && L.d.waterside.stilt), [set, most] = SETS[(city.P || L.P || {}).region === 'meres' ? (L.d.W > 110 ? 'meres' : 'mere') : fen ? 'fen' : seaside ? (L.d.W > 150 ? 'port' : 'cove') : 'river']; this.most = most; this.sound = (city.P || L.P || {}).region === 'sound';
     for (const b of (city.bySvc || {}).shipyard || []) if (b.open) for (let k = -4; k < 9; k++) sea.hulls.push({x: b.x + b.w + k, y: b.y + b.h/2, r: 1.5, of: 'slip'});      // (nothing lies where a new hull comes down the ways)
     yield; yield* this.berth(set, id); this.anchor(id, L.d.W > 150 ? 4 : this.berths.length ? 1 : 3); this.lanes = seaside ? this.passing() : []; this.first = true; }
   /* where a boat may lie: along the straight built edges with water enough, the seaward ends of the piers first */
-  *berth(set, id){ const sea = this.sea, runs = new Map(), D = {}; for (const [c, r, side, , kind] of waterEdges(this.c.L.d)){ const k = side + ':' + (side & 1 ? r : c); if (!runs.has(k)) runs.set(k, []); runs.get(k).push(side & 1 ? c : r); }
+  *berth(set, id){ const mk = set.postpunt && this.c.L.market, sea = this.sea, runs = new Map(), D = {}; for (const [c, r, side, , kind] of waterEdges(this.c.L.d)){ const k = side + ':' + (side & 1 ? r : c); if (!runs.has(k)) runs.set(k, []); runs.get(k).push(side & 1 ? c : r); }
     const list = []; for (const [k, A] of runs){ const [side, at] = k.split(':').map(Number); A.sort((a, b) => a - b); let i = 0; while (i < A.length){ let j = i; while (j + 1 < A.length && A[j + 1] === A[j] + 1) j++; list.push({side, at, a: A[i], b: A[j] + 1}); i = j + 1; } }
     for (const kind of Object.keys(set)){ const Q = BOATS[kind], need = Q.L*.8, off = Q.b + FLEET.gap, C = []; D[kind] = drift(sea, kind); yield;
       for (const R of list){ if (R.b - R.a < need) continue; for (let p = R.a + need/2; p <= R.b - need/2 + .01; p += .5){ const y = R.side === 1 ? R.at + off : R.side === 3 ? R.at + 1 - off : p, x = R.side === 0 ? R.at + off : R.side === 2 ? R.at + 1 - off : p, th0 = R.side & 1 ? 0 : Math.PI/2; if (!sea.fits(kind, x, y, th0, .07)) continue;
           const d = D[kind][Math.floor(y + sea.P)*sea.w + Math.floor(x + sea.P)]; if (d < 1e8) C.push({x, y, th0, R, d, k: hashSeed('berth', id, kind, Math.round(x*2), Math.round(y*2)) % 1000/1000}); } }
-      yield; C.sort((a, b) => a.d*.35 + a.k*(kind === 'coaster' ? 4 : 14) - b.d*.35 - b.k*(kind === 'coaster' ? 4 : 14)); let n = 0;
+      yield; if (mk) for (const q of C) q.d = Math.hypot(q.x - mk.x - mk.w/2, q.y - mk.y - mk.h/2)*1.6;      // (on the Meres the boats lie where the people are, not out at the edge)
+      C.sort((a, b) => a.d*.35 + a.k*(kind === 'coaster' ? 4 : 14) - b.d*.35 - b.k*(kind === 'coaster' ? 4 : 14)); let n = 0;
       for (const q of C){ if (n >= set[kind]) break; if (!sea.fits(kind, q.x, q.y, q.th0, BOATS[kind].flat || kind === 'row' ? .3 : .55, null) && !sea.fits(kind, q.x, q.y, q.th0, .07)) continue; if (this.berths.some(b => Math.hypot(b.x - q.x, b.y - q.y) < (BOATS[b.kind].L + Q.L)/2 + .7 && !(Math.hypot(b.x - q.x, b.y - q.y) > (BOATS[b.kind].b + Q.b) + 1.6))) continue;
         const flip = hashSeed('bow', id, this.berths.length) & 1, b = {kind, x: q.x, y: q.y, th: q.th0 + (flip ? Math.PI : 0), R: q.R, i: this.berths.length, d: q.d}; sea.take(kind, b.x, b.y, b.th, b.i); this.berths.push(b); n++; } }
     /* about two in three of them taken */
