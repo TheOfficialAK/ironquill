@@ -8,4 +8,4 @@ export const FIGHT_PACE = {k: 1.15/1.5, ease: .5, hold: 3};      // the share of
 export const newPace = () => ({u: 0, hold: 0});
 /* a frame: a fight on screen or not, dt real seconds */
 export function paceTick(S, on, dt){ const F = FIGHT_PACE; S.hold = on ? F.hold : Math.max(0, S.hold - dt); const d = dt/F.ease; S.u = S.hold > 0 ? Math.min(1, S.u + d) : Math.max(0, S.u - d); }
-export const fightK = S => 1 - (1 - FIGHT_PACE.k)*S.u*S.u*(3 - 2*S.u);
+export const fightK = S => (1 - (1 - FIGHT_PACE.k)*S.u*S.u*(3 - 2*S.u))*(S.big || 1);      /* (big: slowed for a big moment, view/bigmoment.js) */

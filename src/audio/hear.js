@@ -26,6 +26,7 @@ export const EVENT_SOUND = {
   roll: e => null,      /* (the dice are words on the screen; the outcome is heard in what follows) */
   nerve: e => e.out === 'courage' ? {k: 'spell', o: {el: 'dawn'}} : null,
   gleam: () => null,      /* (a bolt of light on the yard's dummy: heard as it was loosed) */
+  mis: e => null,      /* (a mishap at the hall: a pot catching, a pail let go: seen, not heard) */
   puff: e => null,      /* (a pipe's smoke in the Quarter: too small to hear) */
   beacon: e => ({k: 'spell', o: {el: 'fire', big: true}}), horn: e => ({k: 'horn'}), ridein: e => ({k: 'horn', o: {near: true}}),      /* (the hall's fire lit; a horn far down the road; their own as they come up it: sim/run.js dawnTick) */
   floor: e => ({k: 'door'}),

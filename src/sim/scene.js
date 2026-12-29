@@ -24,6 +24,7 @@ import { streamOf, streamS, streamX, roadY, ferryHw } from '../world/streams.js'
 import { seatsOf } from '../world/seats.js';
 import { buildIsle } from './gullmap.js';
 import { buildLanding } from './landingmap.js';      // a turn of the tower's stair, a Keepers' landing (iq-m5-450)
+import { buildDelve } from './delvemap.js';
 import { buildDeck, DECK_MAPS } from './deckmap.js';      // a riverboat's deck, a ship's, a quay (iq-m5-256)
 import { countryDress } from '../world/scenedress209.js';      // (iq-m5-209: view only, on the margin)
 import { buildField, FIELD_MAPS } from './battlefield.js';
@@ -50,6 +51,7 @@ export function buildArea(seed, map, land){
   if (FIELD_MAPS.has(map)) return buildField(seed, map, land);      // a great beast's battlefield (iq-m5-277, sim/battlefield.js)
   if (map === 'gullrock') return buildIsle(seed, land);
   if (SIGHT_MAPS[map]) return sightMap(seed, map);      // a sight's own place (sim/sightmap.js)
+  if (map === 'delve') return buildDelve(seed, land);      // a room of a dungeon, for a contract shown again (457, sim/delvemap.js)
   if (map === 'landing') return buildLanding(seed, land);      // the tower's (iq-m5-450, sim/landingmap.js)
   if (DECK_MAPS.has(map)) return buildDeck(seed, map, land);      // the water's own scenes (iq-m5-256, sim/deckmap.js)      // Gull Rock: the sea and the island (iq-m5-189, sim/gullmap.js)
   const W = map === 'bivouac' || map === 'base' ? 56 : SW, H = map === 'bivouac' || map === 'base' ? 44 : SH, r = rng(hashSeed('area', seed, map));      // (the Company's camp a little bigger, so its country runs off past the screen's edge)

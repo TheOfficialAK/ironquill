@@ -1,5 +1,5 @@
 /* What those who rode for the hall say in the morning, one line at a time (view/hallmap.js; the conversations are
-   talklines/life12.js). Private: never quoted */
+   talklines/life13.js). Private: never quoted */
 export const RIDER_SAY = {
   guild: ['We saw the light from our own wall. Nobody had to be asked twice.', 'My horse wants a word with whoever built that hill.', 'You came for us once. We kept the date.', 'I left a pie on the table. It was a good pie.', 'Half of us are asleep standing up.', 'Your gate wants mending. I can see right through it.', 'Is anybody using that chair?', 'I never want to run a horse like that again.'],
   town: ['I am no soldier. I want that remembered.', 'The baker ran ahead of us all. Nobody knew he could.', 'We brought what we had. It was mostly rakes.', 'Everybody said somebody should go. So here I am.', 'You came when we asked. It seemed only fair.', 'I have never been inside a hall like this.', 'Does it always smell of smoke after?', 'I must be back before the cows want me.'],

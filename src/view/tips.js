@@ -25,7 +25,7 @@ import { BEAST_TIPS } from '../sim/beasts.js';
 import { GATE_TIPS } from '../sim/gatebeast.js';
 import { RIDERS_TIPS } from '../sim/riders.js'; import { LOSTRAID_TIPS } from '../sim/lostraid.js';      // a hall raid lost to monsters
 import { PERF_TIPS } from '../sim/guildperf.js';      // the guilds ranked by what they do
-import { MON_TIPS } from '../sim/monraid.js'; import { STIR_TIPS } from '../sim/stirsquad.js';      // monsters at the hall
+import { MON_TIPS } from '../sim/monraid.js'; import { STIR_TIPS } from '../sim/stirsquad.js'; import { NIGHT_TIPS } from '../sim/nightorders.js';      // monsters at the hall
 import { WARF_TIPS } from '../sim/ashfall.js';      // the Ashfall War (AW4)      // the great beasts (iq-m5-277)
 import { PHOENIX_TIPS } from '../sim/phoenix.js';
 import { DOWN_TIPS } from '../sim/phoenixdown.js';      // (iq-m5-353)      // the phoenix (iq-m5-337e)
@@ -136,6 +136,8 @@ import { DISMISS_TIPS } from '../sim/dismiss.js';      // letting a hero go (iq-
 import { PRESET_TIPS } from '../sim/presets.js'; import { ANNALS_TIPS } from '../sim/annals.js';      // Charter presets and the Annals (iq-m5-266)      // the Party Finder (iq-m5-211)
 import { placeTips } from './placetips.js';
 import { RIDE_TIPS } from './ridetips.js';      // heroes riding out on social work, told and watched (15 Dec)
+import { BIG_TIPS } from './bigmoment.js';
+import { DIRECT_TIPS } from './director.js';      // HIDE and DIRECTOR (28 Dec)
 import { puzzleTips } from '../sim/puzzles.js';
 import { qdTips } from '../sim/questdungeons.js';
 import { DISTRICT_BLD, districtHow } from '../sim/districts.js';
@@ -992,7 +994,7 @@ addTips(GUILD_LIST_TIPS);      // the Guild screen's running sheets made clear (
 addTips(CHARTER_TIPS);      // THE CHARTER's tabs (iq-m5-334u)
 addTips(UPDATE_TIPS);
 addTips(armouryTips());      /* the Armoury Plan's southern part (iq-m5-353) */
-addTips(RIDE_TIPS);      // riding out: the notice, WATCH, SKIP and SETTINGS' RIDING OUT (view/ridenote.js, 15 Dec)
+addTips(DIRECT_TIPS); addTips(BIG_TIPS); addTips(RIDE_TIPS);      // riding out: the notice, WATCH, SKIP and SETTINGS' RIDING OUT (view/ridenote.js, 15 Dec)
 addTips(placeTips());      // more to do in every place (iq-m5-042): curios, the cabinet, a town's standing, the signatures, the feasts
 addTips(TREASURY_TIPS); addTips(SEAT_TIPS);
 addTips(EPIC_TIPS);
@@ -1008,7 +1010,7 @@ addTips(TYPE_TIPS);      // armour by type (iq-m5-242)
 addTips(ITEM_TIPS);      // items made to matter, someone in a group (iq-m5-333)
 addTips(STRESS_TIPS);      // stress and earned traits (iq-m5-190)
 addTips(MECH_TIPS); addTips(PHASE_TIPS);      // a master's ways by grade (iq-m5-226)
-addTips(MON_TIPS); addTips(STIR_TIPS); addTips(LOSTRAID_TIPS); addTips(RIDERS_TIPS); addTips(GATE_TIPS); addTips(BEAST_TIPS); addTips(WARF_TIPS);      // the great beasts, the hunt, giants beyond the lair (iq-m5-277)
+addTips(MON_TIPS); addTips(STIR_TIPS); addTips(NIGHT_TIPS); addTips(LOSTRAID_TIPS); addTips(RIDERS_TIPS); addTips(GATE_TIPS); addTips(BEAST_TIPS); addTips(WARF_TIPS);      // the great beasts, the hunt, giants beyond the lair (iq-m5-277)
 addTips(PHOENIX_TIPS);      // the phoenix, its nest, its young, its rebirth (iq-m5-337e)
 addTips(Object.fromEntries(Object.entries(DOWN_TIPS).map(([k, v]) => [k, Object.assign({page: 'phoenixdown'}, v)])));      // the phoenix's down at the forge (iq-m5-353)
 addTips(DCARD_TIPS);      // the dungeon's card's lines (iq-m5-330c)
