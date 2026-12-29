@@ -13,6 +13,7 @@ import { movedFrac } from '../sim/company.js';
 import { partyOf, charterOf } from '../sim/placescenes.js';
 import { roadY, STREAMS } from '../world/streams.js';
 import { as3d, inside3d } from '../world/catalogue.js';
+import { dressHedges } from './bounds.js';
 import { art, cartArt, coachArt } from './propart.js';
 import { SEASON } from '../world/rules.js';
 import { fileOf } from './companyfile.js';
@@ -73,7 +74,7 @@ export class RoadWalk {
     this.cartAt = null; }
   road(x){ return roadY(this.R.d.line, x); }
   /* the 3D things along it, painted as a scene's are */
-  build(d){ d._r3 = as3d(d.props, () => true).concat(inside3d(d.props, (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1)); this.things = d.objs.filter(o => !o.low && !o.live).concat(d._r3, d.vobjs, d.dress); this.built = new Map(); }
+  build(d){ dressHedges(d.objs, null, this.shift); d._r3 = as3d(d.props, () => true).concat(inside3d(d.props, (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1)); this.things = d.objs.filter(o => !o.low && !o.live).concat(d._r3, d.vobjs, d.dress); this.built = new Map(); }
   /* what is within sight, painted only as they come to it */
   near(x){ const out = []; for (const o of this.things){ if (Math.abs(o.x - x) > 30) continue; let b = this.built.get(o); if (!b || b.se !== SEASON.now){ b = {type: o.type, x: o.x, y: o.y, B: art(o.type, o.v, null, SEASON.now), a: 1, birds: 0, baked: !o.from, se: SEASON.now}; this.built.set(o, b); } b.a = 1; out.push(b); }
     if (this.built.size > 400) for (const [o] of this.built) if (Math.abs(o.x - x) > 70) this.built.delete(o); return out; }

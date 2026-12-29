@@ -36,6 +36,7 @@ import { swapSaves, saveSummary, finishSwap, recordOf, newId as swapId } from '.
 import { writePair, writeGuild, pickRun, PAIR } from './sim/localpair.js';      // the guild and its contract written as one pair (412)
 import { trimSave } from './sim/trim.js';      // what grows without end, kept to what the player and the sim read (iq-m5-145)
 import { awayLived, AWAY_MAX, settleAway, fitsAway } from './sim/awaytime.js';      // how much of the realm's life time away is worth (iq-m5-072)
+import { dressHedges } from './view/bounds.js';
 import { as3d, dungeon3d, inside3d, dungeonPieces, lairBedding } from './world/catalogue.js';
 import { reskin } from './view/dunskin.js';      // a dungeon's pieces in its setting's shape (the art pass of 11 Dec)
 import { doorBuildings, barBuildings } from './view/dundoors.js';
@@ -720,7 +721,7 @@ function sceneFrame(sr){
   const d = sr.d, foes = sr.foes.filter(f => !f.hidden), all = [...sr.heroes.filter(h => !h.downed), ...foes.filter(f => f.alive), ...sr.npcs];
   const cam = sceneCamAt(sr, d, all);
   for (const h of sr.heroes) h.nameTag = true;
-  if (!d._r3) d._r3 = as3d(d.props, () => true).concat(inside3d(d.props, (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1));      // (bedrolls at a person's length, iq-m5-055) the scene's hay, fences and benches in 3D like its carts and haystacks (src/world/catalogue.js)
+  if (!d._r3) dressHedges(d.objs, null, 0), d._r3 = as3d(d.props, () => true).concat(inside3d(d.props, (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1));      // (bedrolls at a person's length, iq-m5-055) the scene's hay, fences and benches in 3D like its carts and haystacks (src/world/catalogue.js)
   const pp = realm.partyPt ? realm.partyPt(guild) : null, sky = skyAt(null, pp ? [pp[0], pp[1], regionAt(pp[0], pp[1])] : null), buildings = d.objs.filter(o => !o.low && !o.live).concat(d._r3, d.vobjs || [], fieldDressOf(d))      /* (live: drawn by its own view, a ferry's bell rung, view/crossart.js) */.map(o => ({type: o.type, x: o.x, y: o.y, B: art(o.type, o.v, null, d.sky && !d.sky[Math.floor(o.y)*d.W + Math.floor(o.x)] ? null : SEASON.now), a: 1, birds: 0, baked: !o.from}));      /* (in the month's season out of doors: snow on what stands in winter, iq-m5-336k) */
   // underground (the deep seam's gallery): no sky, a dark ambient and the lamps on the props, the party's own light
   if (d.sight) return sightFrame(sr, d, foes, cam, buildings, hourF(), sky, vclock, daylight(hourF(), sky));      // a sight's own place (view/sightview.js)

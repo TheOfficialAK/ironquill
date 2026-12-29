@@ -67,7 +67,7 @@ import { eatRooms } from './eathall.js';
 import { dressVault, vaultKey } from './vaultdress.js';      // the treasure room filled by what it truly holds (iq-m5-311)      // every room furnished, its back walls hung (iq-m5-073)
 import { wallOf, fameKey } from '../sim/fame.js';      // the Hall of Fame's honours on the walls (iq-m5-191)
 import { NATURE, SEASON, seasonOf } from '../world/rules.js';
-import { dressEstate } from './estate.js'; import { outTags } from './outtags.js';
+import { dressEstate } from './estate.js'; import { dressHedges } from './bounds.js'; import { outTags } from './outtags.js';
 import { lightQuarter, lightsTick } from './quarterlights.js';      // the Quarter lit at night (BC1, iq-m5-306)      // the grounds made full (iq-m5-195)
 import { sitesOf, siteWalls, siteDress, siteWork, WORK_AT, workWords, siteSay, siteLine, siteRemark, SITE_MOOD, SITE_TALK, talkKey } from './buildsite.js';
 const SITE_TALK_HEARD = (text, k) => { const B = SITE_TALK[k]; return !!B && (B.any.includes(text) || Object.values(B.v).some(L => L.includes(text))); };      // a room being raised, by stages (iq-m5-198)
@@ -585,7 +585,7 @@ export class HallMap {
         for (let j = 0; j < 5; j++){ const x = cx - 2 + Math.floor(hv(k, 10 + j, 23)*5), y = cy - 2 + Math.floor(hv(k, 20 + j, 23)*5), i = y*W + x; if (x < 1 || y < 1 || x >= zx - 6 || d.tiles[i] !== 1 || d.block[i] || keep.has(i) || held.has(i) || used[i] || inB(x, y)) continue;
           d.props.push({type: hv(k, 30 + j, 23) < .55 ? 'f_bush_flower' : 'f_bush', x: x + .5, y: y + .5, view: true}); held.add(i); } } }
     // the estate's own furnishings, overgrown in the ruin and tended as it is restored (iq-m5-195, view/estate.js)
-    dressEstate(this, {d, W, R, L, c, rk, put, held, inB, keep, used, hv, zx, objs});
+    dressEstate(this, {d, W, R, L, c, rk, put, held, inB, keep, used, hv, zx, objs}); dressHedges(objs);
     // the wild: the estate's own undergrowth, thinning with each rank as the grounds are restored
     { const soft = NATURE.wood.under.filter(([id]) => !isSolid(id)), dens = ([.11, .06, .03, .014, .008, .005, .004][rk] || .004) * (1 - .6*(this.tidy || 0)), tot = soft.reduce((a, q) => a + q[1], 0);
       for (let y = 1; y < d.H - 1; y++) for (let x = 1; x < zx - 6; x++){ const i = y*W + x, h = ((x*73856093) ^ (y*19349663)) >>> 0;

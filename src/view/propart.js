@@ -12,6 +12,7 @@
    guild's gear: weapon racks, armour stands, archery targets, training dummies, banner poles, the sparring ring's
    ropes, firewood, an anvil, a grindstone and long tables. Cosmetic only. */
 import { boundProps } from './bounds.js';
+import { hedgeProps } from './hedgeart.js';
 import { hashSeed } from '../sim/rng.js';
 import { northProps } from './northprops.js';
 import { moreProps } from './more/index.js';      /* (twice the art, 15 Dec) */
@@ -248,6 +249,8 @@ function texIdx(m, x, y, z, n, i, sd){
     case 'bands': return Math.floor(z/3) % 2 ? i + 1 : i;
     case 'tiles': { const c = Math.floor(z/3); return z % 3 < .8 ? i + 1 : hh(Math.floor((x - y)*16/5 + (c & 1)*.5), c, sd) < .2 ? i + 1 : i; }
     case 'leaf': { const k = hh(Math.floor(x*16/2), Math.floor(y*16/2), Math.floor(z/2)); return k < .2 ? i + 1 : k > .86 ? Math.max(0, i - 1) : i; }
+    case 'spray': { const top = Math.abs(n[2]) > .8, u = (top || Math.abs(n[1]) >= Math.abs(n[0]) ? x : y)*16, w = (top ? y*16 : z) + hh(Math.floor(u/3), 3, 77)*2.4, r = Math.floor(w/2.4), q = u + (r & 1)*2 + 64, c = Math.floor(q/4), k = hh(c, r, sd), f = q - c*4, g = w - r*2.4;      /* a clipped hedge's small leaves, sprig over sprig: each lit at its tip, dark in the gap under it */
+      return k < .13 ? i + 1 : f < 1.2 ? i + (g < 1.2 ? 1 : 0) : g > 1.3 ? i - (top && k > .6 ? 2 : top || k > .4 ? 1 : 0) : g < .7 && k > .5 ? i + 1 : i; }
     case 'soil': return hh(Math.floor(x*16), Math.floor(y*16), Math.floor(z)) < .2 ? i + 1 : i;
     case 'brick': { const c = Math.floor(z/3), u = (x + y)*16 + (c & 1)*3; return z % 3 < .8 || u % 6 < .8 ? i + 1 : i; }
     case 'water': { const k = hh(Math.floor(x*16/3), Math.floor(y*16), 7); return k < .08 ? 0 : k < .3 ? Math.max(1, i - 1) : i; }
@@ -350,6 +353,8 @@ export function* modelPix(md){
     let edge = false, step = false;
     for (const [dx, dy] of NB4){ const x = px + dx, y = py + dy; if (x < 0 || y < 0 || x >= CW || y >= CH){ edge = true; continue; } const j = y*CW + x;
       if (id[j] < 0) edge = true; else if (T[j] - T[i] > .3 && (dy < 0 || dx < 0)) step = true; }
+    /* (a hedge's leaves, view/hedgeart.js: no line where a length meets the next, a soft broken one round the rest) */
+    if (S[id[i]].leafy){ const u = (px + .5 + OX)/32, t = T[i]/2, x = t + u, y = t - u; if (x < .07 || y < .07 || x > fw - .07 || y > fh - .07) continue; if (edge) out[i] = pack(...m.r[px > 0 && id[i - 1] >= 0 && (px + 1 < CW && id[i + 1] >= 0) && (py + 1 < CH && id[i + CW] >= 0) && hh(px, py, 5) < .35 ? 3 : 4]); else if (step && hh(px, py, 6) < .6) out[i] = pack(...m.r[Math.min(4, lvl[i] + 1)]); continue; }
     if (edge){ const c = m.r[4]; out[i] = pack(c[0]*.72, c[1]*.72, c[2]*.78 + 6); }
     else if (step){ const c = m.r[Math.min(4, lvl[i] + 2)]; out[i] = pack(...c); } }
   /* where two roofs meet, lead flashing down the valley; under an overhanging eave, its deep shadow on the wall (R10b) */
@@ -1320,12 +1325,7 @@ export const MODELS = {
     return {w: 1, h: 1, solids: turn(s, v >= 4)}; },
   haystack: () => ({w: 1, h: 1, solids: [cyl(.5, .5, .44, 0, 12, 'hay'), cone(.5, .5, .46, .08, 11, 26, 'hay'), cyl(.5, .5, .04, 24, 29, 'oak')]}),
   // hedges and walls, a tile at a time, along u (x) or v (y)
-  // (12 Dec: a run of one-cell hedges read as the same block over and over, like bales of hay: three clumps of their own
-  // height and lean by v's low bits, one of them darker yew; the lanes' hedges take a look by their cell, view/estate.js)
-  hedge: (v) => { const r = v >= 4, k = v & 3, s = [box(.05, .28, 0, .95, .72, 6, 'hedge')];
-    for (let i = 0; i < 3; i++) s.push(ell(.2 + i*.3 + (hh(i, k, 61) - .5)*.08, .5 + (hh(i, k, 64) - .5)*.06, 7 + hh(i, k, 62)*1.6, .21, .27, 5.6 + hh(i, k, 63)*1.8, i === k % 3 ? 'yew' : 'hedge'));
-    return {w: 1, h: 1, solids: turn(s, r)}; },
-  hedgetall: (v) => { const s = [], r = v >= 4; s.push(box(.02, .22, 0, .98, .78, 16, 'hedge'), ell(.5, .5, 16, .5, .28, 4, 'hedge')); return {w: 1, h: 1, solids: turn(s, r)}; },
+  // (the hedges: view/hedgeart.js)
   wall_lo: (v) => ({w: 1, h: 1, solids: lowWall(v, [])}),          // whole or broken by its look (lowWall); its turn from the variant (art)
   // the Quarter's walls raised (iq-m5-276, the war chest's R1): coursed stone to a man's height, a coping and merlons
   // the Quarter's raised wall (iq-m5-276), laid as a run (12 Dec): look & 3 is the cell's place in it, 0 a buttressed pier
@@ -4604,18 +4604,19 @@ export function buildModel(type, v, sd){ type = modelOf(type); const md = MODELS
 /* the seasons on the living things (ready for M6, src/world/rules.js SEASON): autumn's reds and golds, winter's bare
    boughs with snow on them (the firs snowy), spring's blossom on the green */
 export const SEASONAL = new Set(['oak', 'birch', 'willow', 'poplar', 'autumntree', 'blossomtree', 'fir', 'yew', 'fruittree', 'hedge', 'hedgetall', 'topiary', 'flowerbed', 'larch']);
-const LEAVES = new Set(['leaf', 'oakleaf', 'birchleaf', 'willow', 'hedge', 'yew', 'blossom', 'wblossom', 'autumn', 'goldleaf', 'rust', 'flowers', 'turf', 'larchleaf']);      /* (larch: gold in autumn, bare in winter, iq-m5-187) */
+const LEAVES = new Set(['leaf', 'oakleaf', 'birchleaf', 'willow', 'hedge', 'yew', 'blossom', 'wblossom', 'autumn', 'goldleaf', 'rust', 'flowers', 'turf', 'larchleaf', 'hleaf', 'hloose', 'hivy', 'hshoot']), HEDGES = new Set(['yew', 'hedge', 'hleaf', 'hloose', 'hivy']);      /* (larch: gold in autumn, bare in winter, iq-m5-187) */
 function seasonal(S, se, sd){ const out = [];
   S.forEach((q, i) => { const t = Object.assign({}, q), r = hh(i, sd, 51);
-    if (LEAVES.has(q.m)){ if (se === 'autumn'){ if (q.m === 'yew' || q.m === 'hedge') t.dots = ['rust', .1]; else t.m = r < .4 ? 'autumn' : r < .7 ? 'rust' : 'goldleaf'; }      // (12 Dec: the hedges and yews stay green in autumn, a fleck of russet: turned all gold they read as bales of hay down the lanes)
-      else if (se === 'winter'){ if (q.m === 'yew' || q.m === 'hedge'){ /* evergreen: green under the snow that lies on its top (snowCapped, iq-m5-336k) */ } else { if (r < .7) return; t.m = 'bark'; t.dots = ['snow', .18]; } }      // (bare boughs; the hedges and yews keep their green, iq-m5-336k: half-bare hedges read as spotted white blocks)
-      else if (se === 'spring'){ if (q.m === 'yew' || q.m === 'hedge'){ if (r < .5) t.dots = ['leaf', .1]; } else if (r < .35) t.dots = ['wblossom', .3]; } }      /* (a clipped hedge has no blossom: white dots over a third of it read as frost in spring, the owner's photo of 25 Dec; a little new green instead) */
+    if (LEAVES.has(q.m)){ if (q.dots && q.dots[0] === 'hbloom' && se !== 'spring') t.dots = ['hberry', se === 'winter' ? .035 : .08]; else if (q.dots && q.dots[0] === 'hrose' && se !== 'spring') t.dots = ['hberry', .03];      /* (the may's and the rose's haws and hips) */
+      else if (se === 'autumn'){ if (HEDGES.has(q.m)) t.dots = ['rust', .1]; else t.m = r < .4 ? 'autumn' : r < .7 ? 'rust' : 'goldleaf'; }      // (12 Dec: the hedges and yews stay green in autumn, a fleck of russet: turned all gold they read as bales of hay down the lanes)
+      else if (se === 'winter'){ if (HEDGES.has(q.m)){ /* evergreen: green under the snow that lies on its top (snowCapped, iq-m5-336k) */ } else { if (r < .7) return; t.m = 'bark'; t.dots = ['snow', .18]; } }      // (bare boughs; the hedges and yews keep their green, iq-m5-336k: half-bare hedges read as spotted white blocks)
+      else if (se === 'spring'){ if (HEDGES.has(q.m)){ if (r < .5 && !q.dots) t.dots = ['leaf', .1]; } else if (r < .35 && q.m !== 'hshoot') t.dots = ['wblossom', .3]; } }      /* (a clipped hedge has no blossom: white dots over a third of it read as frost in spring, the owner's photo of 25 Dec; a little new green instead) */
     out.push(t); });
   return out; }
 /* a thing's condition (iq-m5-034, src/world/rules.js): burned (a Cult raid: cloth burned through, wood charred, goods
    blackened, embers in the ashes) or ruined (fallen in: a part of it gone, its wood weathered grey) */
 const CLOTHS = new Set(['red', 'green', 'blue', 'ochre', 'purple', 'cream', 'canvas', 'cloth']), WOODS = new Set(['wood', 'oak', 'grey', 'straw', 'hay', 'thatch', 'bark', 'leather', 'rope']);
-const GOODS = new Set(['cabbage', 'apple', 'pumpkin', 'bread', 'fish', 'clay', 'flowers', 'leaf', 'oakleaf', 'birchleaf', 'willow', 'hedge', 'blossom', 'wblossom', 'autumn', 'goldleaf', 'rust', 'pine']);
+const GOODS = new Set(['cabbage', 'apple', 'pumpkin', 'bread', 'fish', 'clay', 'flowers', 'leaf', 'oakleaf', 'birchleaf', 'willow', 'hedge', 'hleaf', 'hloose', 'hivy', 'hshoot', 'blossom', 'wblossom', 'autumn', 'goldleaf', 'rust', 'pine']);
 function aged(S, c, sd, w, h){ const out = [];
   S.forEach((q, i) => { const r = hh(i, sd, 41), t = Object.assign({}, q);
     if (q.keep) t.m = q.m === 'ash' || q.m === 'soot' ? q.m : q.m + '_burnt';      // made for the burned look (a scrap of awning keeps its colour, scorched)
@@ -4734,6 +4735,7 @@ export const TRAP_BUILD = trapProps(MODELS, {box, cyl, cone, ell, rod, sph});
 export const GATE_BUILD = gateProps(MODELS, {box, cyl, cone, ell, rod, sph, MAT, R5});
 export const DOOR_BUILD = doorProps(MODELS, {box, cyl, cone, rod, sph});
 export const ESTATE_GATE_BUILD = estateGateProps(MODELS, {box});
+hedgeProps(MODELS, MAT, {polyOf, box, rod, ell, R5, hh, K});
 boundProps(MODELS, {box, cyl, cone, ell, rod, obox, hh, K});      /* (the yards' boundaries by country, world growth 6) */
 export const LONG_BUILD = longProps(MODELS, {box, cyl, cone, ell, rod, sph, hh, MAT, R5});
 /* a material from a colour of the guild's livery (R10b's banners, sim/livery.js guildCols): its five tones, made once */

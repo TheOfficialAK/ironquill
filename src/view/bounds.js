@@ -24,11 +24,25 @@ const hash = (x, y, k) => { let h = Math.imul(x + 97, 374761393) ^ Math.imul(y +
 export function dressBounds(objs, land){ if (!BOUNDS.on) return 0; const L = LANDS[land] || LANDS.heart, at = new Map(), all = new Map(); let n = 0;
   for (const o of objs){ const w = o.w || 1, h = o.h || 1; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) all.set((o.x + x) + ',' + (o.y + y), 1); if (KINDS.has(o.type)) at.set(o.x + ',' + o.y, o); }
   const makeOf = o => { const m = L[o.type]; return Array.isArray(m) ? m[hash(o.x >> 5, o.y >> 5, 9) % m.length] : m; };      /* (two makes: by the quarter of the town) */
-  const laid = []; for (const o of at.values()){ const r = rotOf(o.type, o.v) & 1, dx = r ? 0 : 1, dy = r ? 1 : 0, make = makeOf(o), of = k => { const q = at.get((o.x + dx*k) + ',' + (o.y + dy*k)); return q && q.type === o.type && makeOf(q) === make && (rotOf(q.type, q.v) & 1) === r; };
+  const laid = []; for (const o of at.values()){ if (o.type === 'hedge' && !makeOf(o)) continue; const r = rotOf(o.type, o.v) & 1, dx = r ? 0 : 1, dy = r ? 1 : 0, make = makeOf(o), of = k => { const q = at.get((o.x + dx*k) + ',' + (o.y + dy*k)); return q && q.type === o.type && makeOf(q) === make && (rotOf(q.type, q.v) & 1) === r; };
     const prev = of(-1), next = of(1), way = !next && of(2) && !all.has((o.x + dx) + ',' + (o.y + dy)), t = hash(o.x, o.y, 1) % 16;
     laid.push([o, 4096 | r << 10 | YARD | (make ? M(make) << 5 : OWN) | (t < 1 ? 3 : t < 3 ? 2 : t < 9 ? 1 : 0) | (prev && (o.x*dx + o.y*dy) % 4 ? 0 : 4) | (next ? 0 : 8) | (way ? 16 : 0)]); }
   /* (read whole before any is changed: rotOf reads the look; a turn of two or three quarters is the same line) */
-  for (const [o, v] of laid){ o.v = v; n++; } return n; }
+  for (const [o, v] of laid){ o.v = v; n++; } return n + dressHedges(objs, o => o.type === 'hedgetall' || !makeOf(o)); }
+/* the hedges of a place laid as runs (view/hedgeart.js): each length its look by its cell, never its neighbour's, a
+   looser country hedge in some quarters and a clipped one in the rest; rounded where a run begins and ends, closed where
+   it meets one crossing it, a gate where a yard is let into. Looks only: every length stays on its cell and its line */
+const HTRIM = [0, 0, 0, 0, 0, 4, 4, 4, 1, 1, 5, 5, 6, 2, 3, 7], HLOOSE = [2, 2, 2, 1, 1, 1, 7, 7, 7, 6, 6, 3, 0, 4, 4, 5];
+/* (which: the pieces to lay, all if left out; line: a road scene, its odd lengths turned along the fence
+   they stand in; the number how far the road has moved on under its cells, view/roadwalk.js) */
+export function dressHedges(objs, which, line){ if (!BOUNDS.on) return 0; const at = new Map(), all = new Set(); let n = 0;
+  for (const o of objs){ const w = o.w || 1, h = o.h || 1; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) all.add((o.x + x) + ',' + (o.y + y)); if ((o.type === 'hedge' || o.type === 'hedgetall') && (!which || which(o))) at.set(o.x + ',' + o.y, [o, rotOf(o.type, o.v) & 1]); }
+  if (line != null) for (const [o, r] of at.values()) at.get(o.x + ',' + o.y)[1] = all.has((o.x - 1) + ',' + o.y) || all.has((o.x + 1) + ',' + o.y) ? 0 : all.has(o.x + ',' + (o.y - 1)) || all.has(o.x + ',' + (o.y + 1)) ? 1 : r;
+  const raw = (x, y) => (x += line | 0, hash(x >> 4, y >> 4, 11) % 3 ? HTRIM : HLOOSE)[(hash(x, y, 1) >>> 6) % 16];
+  for (const [o, r] of at.values()){ const dx = r ? 0 : 1, dy = r ? 1 : 0, of = (k, q) => { const a = at.get((o.x + dx*k) + ',' + (o.y + dy*k)); return !!a && a[0].type === o.type && a[1] === (q ? 1 - r : r); };
+    const prev = of(-1), next = of(1), way = o.type === 'hedge' && !next && of(2) && !all.has((o.x + dx) + ',' + (o.y + dy)); let k = raw(o.x, o.y); if (prev && raw(o.x - dx, o.y - dy) === k) k ^= 4;
+    o.v = 4096 | r << 10 | YARD | OWN | (k & 3) | (k & 4) << 5 | (prev ? 0 : of(-1, 1) ? 36 : 4) | (next ? 0 : of(1, 1) ? 72 : 8) | (way ? 16 : 0); n++; }
+  return n; }
 /* a walled city's walls: their stone by its style, and by cell what has happened to a length (view/wallart.js FAULT:
    1 and 2 cracked, 7 to 10 mended two blocks wide), only in a plain straight stretch and never near another */
 export const RAMPART = {capital: 'rp_city', port: 'rp_port', mining: 'rp_soot', hold: 'rp_hold'};
@@ -65,13 +79,13 @@ export function boundProps(MODELS, P){ const {box, cyl, cone, rod, ell, obox, hh
     palisade: [12, 'bark', (s, k, sd) => { for (let j = 0; j < 6; j++){ const x = .085 + j*.166, h = 8.6 + hh(j, sd, 3)*2; if (k === 3 && j === 3){ s.push(cyl(x, .5, .075, 0, 3.4, 'bark')); continue; } const m = k === 2 && j === 2 ? 'wood' : j % 2 ? 'bark' : 'pittimber'; s.push(cyl(x, .5, .078, 0, h, m), cone(x, .5, .078, .01, h, h + 2.6, 'wood')); }
       s.push(box(0, .41, 5.6, 1, .44, 6.7, 'rope', NL)); }]};
   const kin = {      /* the kinds' own makes, dressed for the Heartland */
-    hedge: [12, 'oak', (s, k, sd) => { s.push(...own.hedge(k === 3 ? 1 : k, sd).solids); if (k === 3) s.push(rod([.2, .6, .6], [.8, .74, 7], .7, 'wood'), rod([.2, .76, 6], [.8, .74, 1], .7, 'wood')); }],
+    hedge: [0, 'oak', (s, k, sd, v) => { s.push(...own.hedge(v, sd).solids); }],      /* (its bits its own: view/hedgeart.js) */
     fence: [12, 'grey', (s, k, sd) => { s.push(...own.fence(128 | k << 5, sd).solids); }],
     paling: [12.5, 'oak', (s, k, sd) => { for (let j = 0; j < 6; j++){ const x = .083 + j*.167, h = 9 + hh(j, sd, 3)*1.6, lean = k === 1 && j === 4 ? .07 : 0; if (k === 3 && j === 2) continue; const m = k === 2 && j === 3 ? 'grey' : 'wood'; s.push(rod([x, .49, 0], [x + lean, .49, h], 1, m), cone(x + lean, .49, .062, .01, h, h + 1.8, m)); } for (const z of [2.8, 7]) s.push(box(0, .43, z, 1, .46, z + 1.2, 'oak', NL)); }],
     wall_lo: [17, 'rstone2', (s, k, sd) => { s.push(...own.wall_lo([0, 2, 1, 3][k], sd).solids); }]};
   /* the gate: open, folded back along the run on the yard's side, its boards braced, hung on the last post */
   const leaf = (s, m) => { for (let j = 0; j < 4; j++) s.push(box(.2 + j*.18, .8, 1.6, .34 + j*.18, .85, 9.4 + (j % 2), m)); s.push(box(.18, .85, 2.8, .9, .88, 4, 'oak', NL), box(.18, .85, 7, .9, .88, 8.2, 'oak', NL), rod([.24, .87, 3.6], [.84, .87, 7.6], .5, 'oak', NL), rod([.92, .56, 7.6], [.88, .84, 7.6], .5, 'iron', NL), rod([.92, .56, 3.4], [.88, .84, 3.4], .5, 'iron', NL)); };
-  for (const id of KINDS) MODELS[id] = (v, sd, ...a) => { if (v < YARD) return own[id](v, sd, ...a); const s = [], R = v & OWN ? kin[id] : G[MAKES[(v >> 5) & 7]], [hp, m, lay] = R; lay(s, v & 3, sd);
+  for (const id of KINDS) MODELS[id] = (v, sd, ...a) => { if (v < YARD) return own[id](v, sd, ...a); const s = [], R = v & OWN ? kin[id] : G[MAKES[(v >> 5) & 7]], [hp, m, lay] = R; lay(s, v & 3, sd, v);
     const stout = /wall$|wall_lo/.test(v & OWN ? id : MAKES[(v >> 5) & 7]);
     for (const [on, x] of [[v & 4, .07], [v & 8, .93]]) if (on && hp) stout ? s.push(box(x - .07, .29, 0, x + .07, .71, hp - 1.6, m), box(x - .07, .27, hp - 1.6, x + .07, .73, hp, 'pale')) : post(s, x, hp, m, .065);
     if (v & 16){ if (!hp) post(s, .93, 13, 'oak', .07); leaf(s, m === 'pittimber' || m === 'bark' ? 'pittimber' : m === 'grey' ? 'grey' : 'wood'); }

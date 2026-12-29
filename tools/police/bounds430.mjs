@@ -11,7 +11,7 @@ const imp = p => import(new URL('../../' + p, import.meta.url));
 globalThis.Image = globalThis.Image || class { set src(v){} addEventListener(){} };
 const KIND = /^(hedge|fence|paling|wall_lo)$/;
 export function yardFaults(objs, rotOf){ const at = new Map(), all = new Set(), out = []; for (const o of objs){ for (let y = 0; y < (o.h || 1); y++) for (let x = 0; x < (o.w || 1); x++) all.add((o.x + x) + ',' + (o.y + y)); if (KIND.test(o.type) && o.v & 256) at.set(o.x + ',' + o.y, o); }
-  for (const o of at.values()){ const r = rotOf(o.type, o.v) & 1, [dx, dy] = r ? [0, 1] : [1, 0], of = k => { const q = at.get((o.x + dx*k) + ',' + (o.y + dy*k)); return !!q && q.type === o.type && !((q.v ^ o.v) & 0x2e0) && (rotOf(q.type, q.v) & 1) === r; };
+  for (const o of at.values()){ const r = rotOf(o.type, o.v) & 1, [dx, dy] = r ? [0, 1] : [1, 0], of = k => { const q = at.get((o.x + dx*k) + ',' + (o.y + dy*k)); return !!q && q.type === o.type && !((q.v ^ o.v) & (o.v & 512 ? 0x200 : 0x2e0)) && (rotOf(q.type, q.v) & 1) === r; };
     if (!of(-1) && !(o.v & 4) || !of(1) && !(o.v & 8)) out.push(`${o.type} at ${o.x},${o.y} ends with no post`); if (o.v & 16 && (of(1) || !of(2) || all.has((o.x + dx) + ',' + (o.y + dy)))) out.push(`${o.type} at ${o.x},${o.y} has a gate and no way through`); }
   return out; }
 export async function world(){ const out = [], bad = m => out.push(F('error', 'world', m, 'src/view/bounds.js')), B = await imp('src/view/bounds.js'), CM = await imp('src/view/citymap.js'), C = await imp('src/world/catalogue.js'), WD = await imp('src/sim/world.js'), T = (await imp('src/sim/dungeon.js')).T, A = await imp('src/view/wallart.js');
