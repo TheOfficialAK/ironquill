@@ -70,7 +70,7 @@ import { spriteOf, stopsLight, lightSpec, flameOf, faced } from '../world/catalo
 import { SEASON, SEASONS, seasonTree, GIANT_SCALE } from '../world/rules.js';
 import { drawCliff } from './cliffart.js';
 import { marginOf, marginSprite, deepFill, estateMargin, townMargin, pastEdge } from './margin.js';
-import { fxFrame, fxGovern, takeGlow, crowdOpen, crowdNext, crowdClose, flashK } from './fxbudget.js';
+import { fxFrame, fxGovern, takeGlow, crowdOpen, crowdNext, crowdClose, flashK, flashQuiet, flashCol } from './fxbudget.js';
 import { Q } from './quality.js';      // the battery saver (iq-m5-287)
 import { NUMS, dmgNum, healNum, numLook, riseOf, unitAt } from './floatnums.js';
 import { WEIGHT, noteSwing, noteBlow, poseNow, hitFlash, isHeavy } from './weight.js';      // fights with weight (iq-m5-342)      // calmer numbers (iq-m5-287)
@@ -1045,7 +1045,7 @@ export class WorldView {
     if (e.gear) drawGearFx(g, e, layers, RG.x, RG.y, fc < 0, sc, now, RG.gear);      // each glow where the rig drew its piece (view/rig.js gearAt, iq-m5-408)
     if (!foe && e.team === 0 && e.gear && !dead) drawSetFx(g, e, bx, by, sc, now);      // a set's motes, ring and idle air (view/setfx.js, iq-m5-305)
     { const hf = hitFlash(e, now), ha = hf != null ? hf : e.anim.hit > 0 ? Math.min(1, e.anim.hit * 5) : 0;      /* (the flash in step with the blow's drawn landing, view/weight.js, iq-m5-342) */
-      if (ha > 0){ g.globalAlpha = (dead ? .5 : 1) * ha * (e.great || e.mythArt || e.bspec || e.rank === 'champion' ? .3 : 1) * flashK(run, e, now); RG.tint(g, '#ffffff'); g.globalAlpha = dead ? Math.max(0, 1 - this.fadeOf(e)/1.2) : 1; } }
+      if (ha > 0){ g.globalAlpha = (dead ? .5 : 1) * ha * (e.great || e.mythArt || e.bspec || e.rank === 'champion' ? .3 : 1) * flashK(run, e, now) * flashQuiet(run) * (1 - .4*(1 - this._day)); RG.tint(g, flashCol(this._day));      /* (in a dark hall it takes some of the room's light, and who was struck shows through it) */ g.globalAlpha = dead ? Math.max(0, 1 - this.fadeOf(e)/1.2) : 1; } }
     if (e.m || e.bspec) this.monOverlay(g, e, bx, by, sc, now, dead, layers, fc, RG);
     if (e.kit && !dead) this.bossOverlay(g, e, x, y, sc, now);
     if (!foe && !dead && !e.follower) this.heroOverlay(g, run, e, x, y, now);

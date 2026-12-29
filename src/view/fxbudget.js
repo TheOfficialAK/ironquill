@@ -65,3 +65,11 @@ export function flashK(run, e, now){
   if (struckAt !== now || struck.run !== run){ struckAt = now; struck = []; struck.run = run; for (const L of [run.heroes, run.foes]) for (const q of L || []) if (q.anim && q.anim.hit > 0) struck.push(q); }
   let n = 0; for (const q of struck) if (Math.abs(q.x - e.x) < CROWD.r && Math.abs(q.y - e.y) < CROWD.r) n++;
   return n <= CROWD.flash ? 1 : Math.max(CROWD.flashLeast, CROWD.flash/n); }
+/* while the horn sounds and heads turn to it nobody stands white (29 Dec, his "whats the top left ghostly figures"): a flash
+   under way runs out in a blink and none begins until the raiders are at it again */
+export const HORN_QUIET = 2.6;
+export const flashQuiet = run => { const r = run.siege || run, W = r.raid && r.raid.dawn, t = W && W.on ? r.t - W.on : -1; return t < 0 || t > HORN_QUIET + .3 ? 1 : t < .12 ? 1 - t/.12 : t < HORN_QUIET ? 0 : (t - HORN_QUIET)/.3; };
+/* what a flash is painted in by how light it is (0 the darkest hall, 1 day): white, with some lamplight in it in the dark; in four
+   steps, for a tint is kept by its colour */
+const FLASH = ['rgb(226,204,170)', 'rgb(236,220,194)', 'rgb(246,238,224)', '#ffffff'];
+export const flashCol = day => FLASH[day == null ? 3 : Math.round(Math.max(0, Math.min(1, day))*3)];
