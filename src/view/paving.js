@@ -15,12 +15,13 @@ import { T as TILE } from '../sim/dungeon.js';
 import { CAVES, cavePaint, caveLip } from './cavefloor.js';      // (the natural floors, world growth 5)
 
 export const PAVE = {on: true};
-const FLAG = 1, BRICK = 2, COBBLE = 3, SLAB = 4, BASE = 5, INLAY = 6, MOSAIC = 7;
+const FLAG = 1, BRICK = 2, COBBLE = 3, SLAB = 4, BASE = 5, INLAY = 6, MOSAIC = 7, BOARD = 8;
 export const PAVE_KIND = {FLAG, BRICK, COBBLE, SLAB, BASE, INLAY, MOSAIC};
 
 /* the stone of each kind of place: s its stones (lit, face, shade), j the joints, a and b the inlay's colours, p its
    pale tesserae, dust the worn path, wet a pool's edge, moss/rime/glint what grows, freezes or glows in the joints */
 const FAM = {
+  tenement: {s: [['#7e7e92', '#5e5f74', '#434458'], ['#767890', '#585a70', '#3f4054'], ['#888698', '#66667a', '#4a4a5e']], j: '#22222e', a: '#6a5a68', b: '#4a4c60', p: '#a8a6b2', dust: '#6c6874', wet: '#36486a', moss: 0, motif: 'compass'},
   crypt:   {s: [['#a09284', '#81746a', '#5f554f'], ['#988b80', '#7a6e66', '#5a514c'], ['#a89a89', '#887b6e', '#655a52']], j: '#332b29', a: '#8e4234', b: '#5a4a46', p: '#d2c2a2', dust: '#97806a', wet: '#3e4a52', moss: .3, motif: 'skull'},
   barrow:  {s: [['#a3916f', '#84745a', '#615542'], ['#9a8b70', '#7c6e58', '#5b5040'], ['#ab9a78', '#8b7b60', '#675a46']], j: '#352c22', a: '#96603a', b: '#5e5240', p: '#cdbb94', dust: '#9c8460', wet: '#444a46', moss: .7, motif: 'star8', rough: true},
   tower:   {s: [['#a7a49c', '#86837d', '#63615e'], ['#9e9c98', '#7e7c79', '#5d5b5a'], ['#afaba1', '#8e8a82', '#696662']], j: '#302f31', a: '#4e6684', b: '#5b5e66', p: '#d4cfc0', dust: '#a29a88', wet: '#46525c', moss: .25, motif: 'star8'},
@@ -39,7 +40,7 @@ const MOSSY = ramp(['#46602f', '#567238']), RIME = ramp(['#c6d6e8', '#e6eff8']);
 
 /* which stone a place is laid in (null: the natural grounds, view/cavefloor.js caveFamily, and the special ones that keep
    their own: the Unending's bands, a Rift, a fort or a wreck under the open sky); a dig opens an old crypt's halls */
-const BY_SET = {sewer: 'sewer', mine: 'mine', karrow: 'karrow', frost: 'frost', icecity: 'frost', feyhall: 'fey', forge: 'forge'};
+const BY_SET = {tenement: 'tenement', sewer: 'sewer', mine: 'mine', karrow: 'karrow', frost: 'frost', icecity: 'frost', feyhall: 'fey', forge: 'forge'};
 export function paveFamily(w){ if (!w || w.rift) return null; if (w.pave) return w.pave; if (w.set && w.set !== 'crypt') return BY_SET[w.set] || null;
   const t = w.terrain, k = w.kind; if (k === 'abbey') return t === 'marsh' || t === 'fen' ? 'flooded' : 'reliquary'; if (k === 'barrow' || k === 'tower' || k === 'gate') return k;
   return k !== 'crypt' && k !== 'dig' ? null : t === 'marsh' || t === 'fen' ? 'flooded' : t === 'ash' ? 'cult' : 'crypt'; }
@@ -47,6 +48,7 @@ export function paveFamily(w){ if (!w || w.rift) return null; if (w.pave) return
 const STATE = new Set(['boss', 'shrine', 'vault']), STATE_SET = new Set(['throne', 'ossuary', 'gallery', 'library', 'court']), SERVICE = new Set(['guard', 'armoury', 'library', 'key']);
 const HEAVY = /altar|sarc|coffin|statue|throne|pedestal|anvil|forge|pillar|tomb|font|chest|table|desk|bunk|bookcase/;
 const BASED = /altar|sarc|coffin|statue|throne|pedestal|anvil|forge|pillar|tomb|font/;
+const WETHOME = new Set(['landing', 'washhouse', 'coal', 'garden', 'pigeons', 'shrine', 'letters']), BOARDS = ramp(['#86705f', '#735e54', '#574848']), GAP = P('#1b1620'), PEG = P('#2c232a');      // (a home in the Crucible: boards, but where it is wet or out of doors)
 /* the floor's laying, worked out once: each cell's paving, the bricks' run, the worn path, the inlaid line, the mosaics */
 export function planPaving(d, fam){ const F = FAM[fam] || CAVES[fam]; if (!PAVE.on || !F || !d.rooms || !d.roomOf) return null;
   const W = d.W, H = d.H, N = W*H, T = d.tiles, kind = new Uint8Array(N), run = new Uint8Array(N), wear = new Float32Array(N), moz = new Uint8Array(N), mozs = [];
@@ -54,7 +56,7 @@ export function planPaving(d, fam){ const F = FAM[fam] || CAVES[fam]; if (!PAVE.
   const secret = new Set((d.secrets || []).map(s => s.room)); for (const rm of d.rooms) if (rm.type === 'secret') secret.add(rm.id);
   const setOf = rm => rm.set && (rm.set.kind || rm.set), stateRoom = rm => !F.raw && !secret.has(rm.id) && (rm.type === 'boss' || !F.rough && (STATE.has(rm.type) || STATE_SET.has(setOf(rm))));
   const state = new Uint8Array(N);
-  for (const rm of d.rooms){ const u = h2(rm.x, rm.y, 611), st = stateRoom(rm), k = st ? SLAB : secret.has(rm.id) ? FLAG : SERVICE.has(rm.type) ? BRICK : u < .62 ? FLAG : u < .84 ? COBBLE : BRICK; let wet = false;
+  for (const rm of d.rooms){ const u = h2(rm.x, rm.y, 611), st = stateRoom(rm), k = st ? SLAB : rm.set === 'row' ? COBBLE : rm.home && !WETHOME.has(rm.home) ? BOARD : secret.has(rm.id) ? FLAG : SERVICE.has(rm.type) ? BRICK : u < .62 ? FLAG : u < .84 ? COBBLE : BRICK; let wet = false;
     for (let y = rm.y; y < rm.y + rm.h && !wet; y++) for (let x = rm.x; x < rm.x + rm.w; x++) if (T[y*W + x] === TILE.WATER){ wet = true; break; }      // (no inlaid line round a pool)
     for (let y = Math.max(0, rm.y - 1); y < Math.min(H, rm.y + rm.h + 1); y++) for (let x = Math.max(0, rm.x - 1); x < Math.min(W, rm.x + rm.w + 1); x++){ const i = y*W + x; if (d.roomOf[i] !== rm.id) continue; kind[i] = k; run[i] = rm.w >= rm.h ? 0 : 1; if (st) state[i] = !wet && Math.min(rm.w, rm.h) > 5 ? 2 : 1; } }
   // the passages: the way in flags, those to a service room in bricks, the side ways in small cobbles
@@ -71,7 +73,7 @@ export function planPaving(d, fam){ const F = FAM[fam] || CAVES[fam]; if (!PAVE.
   // what stands or lies on the floor already: a mosaic never under it (the small painted circle at a room's middle gives
   // way to the mosaic, circleCovered), and only at the room's very middle
   const busy = new Uint8Array(N), mark = (x, y) => { x |= 0; y |= 0; if (x >= 0 && y >= 0 && x < W && y < H) busy[y*W + x] = 1; };
-  for (const p of d.props || []){ if (HEAVY.test(p.type)) mark(p.x, p.y); const i = (p.y | 0)*W + (p.x | 0); if (BASED.test(p.type) && kind[i] && T[i] === TILE.FLOOR) kind[i] = BASE; }
+  for (const p of d.props || []){ if (HEAVY.test(p.big || p.type)) mark(p.x, p.y); const i = (p.y | 0)*W + (p.x | 0); if (BASED.test(p.big || p.type) && kind[i] && T[i] === TILE.FLOOR) kind[i] = BASE; }
   for (const q of d.decals || []) if (/rug|runner|rail/.test(q.type)) mark(q.c, q.r);
   for (const t of d.traps || []) mark(t.x ?? t.c, t.y ?? t.r);
   for (const z of d.puzzles || []) for (const L0 of [z.cells, z.at, z.far, z.front, z.devices]) for (const c of Array.isArray(L0) ? L0 : L0 ? [L0] : []) if (typeof c === 'number') busy[c] = 1; else if (c && c.x != null) mark(c.x, c.y);
@@ -146,6 +148,8 @@ export function paint(I, i, wc, wr, X, Y){ G = I.pave; if (G.tread && G.tread[i]
     case INLAY: { const c = Math.floor(wc), r = Math.floor(wr), a = Math.abs(wc - c - .5), b = Math.abs(wr - r - .5), m = Math.max(a, b);
       col = rect(I, wc - c, wr - r, 1, 1, c + 300, r, wc, wr, X, Y); if (m > .27 && m < .35){ col = F.a; inlaid = true; } else if (m <= .27){ col = a + b < .13 ? F.p : (a < .045 || b < .045) && a + b < .25 ? F.a : scale(F.b, 1.05); inlaid = true; } break; }
     case MOSAIC: { const M = G.mozs[G.moz[i] - 1]; if (Math.max(Math.abs(wc - M.x), Math.abs(wr - M.y)) >= M.R){ col = slab(I, u, v, wc, wr, X, Y); break; } col = mosaic(I, M, wc - M.x, wr - M.y, wc, wr, X, Y); inlaid = true; break; }
+    case BOARD: { const run = G.run[i], p = run ? u : v, q = (run ? v : u)*3.4, row = Math.floor(q), f = q - row, n = Math.floor(p/2.6 + h2(row, 5, s + 541)), g = p/2.6 + h2(row, 5, s + 541) - n, t = h2(n, row, s + 542);      // floorboards the length of the room, worn, a nail each end, one gone here and there
+      col = t < .008 || f < .1 || g < .012 ? GAP : mix(BOARDS[t < .3 ? 0 : t < .75 ? 1 : 2], BOARDS[2], f > .84 ? .7 : vn(p*1.6, q*3.1, s + 543) > .62 ? .4 : 0); if ((g < .035 || g > .975) && Math.abs(f - .5) < .16 && t >= .008) col = PEG; inlaid = true; break; }
     default: col = slab(I, u, v, wc, wr, X, Y); }
   // the inlaid line of a room of state, a stone gone here and there
   if (k === SLAB && G.bd[i] > .9 && G.bd[i] < 3){ const b = field(I, G.bd, u, v); if (b > 1.42 && b < 1.6 && h2(Math.floor(wc*3.4), Math.floor(wr*3.4), s + 516) > .07){ col = b < 1.47 ? F.j : scale(F.a, .82 + h2(Math.floor(wc*3.4), Math.floor(wr*3.4), s + 517)*.22); inlaid = true; } }

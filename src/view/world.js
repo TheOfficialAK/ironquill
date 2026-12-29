@@ -35,6 +35,7 @@ import { drawWeather, drawGroundWeather, drawSky, drawWetGround, skyIndoor, ashA
 import { drawRelic } from './relicart.js';
 import { drawLoad, drawDrop, drawTrophyDoor, drawHeadStand, drawGapPlate, drawSpoils } from './raidload.js';      // what raiders carry out of the hall, and the trophy hall's door (iq-m5-403)
 import { drawVastDark, drawFarFires } from './vastdark.js';
+import { streetSkip, farWindows } from './karnstreet.js';
 import { drawStair, stairLift, stairOf } from './vaststair.js';
 import { drawUnseen } from './unseen.js';      // the floor out of the party's sight, softly dimmer (iq-m5-424)
 import { lightShape, lightShapes, tracePath, LIGHTCAST, evenOut, softPool, softShaped, movingLight, blurLight, falloff, shadowBlob, sees } from './lightcast.js';
@@ -1513,13 +1514,14 @@ export class WorldView {
     const D = [], add = (k, f, box, m) => D.push([k, f, box, m]), focusR = [];      // (m: a person to light as a whole, or what covers them, view/unitlight.js)
     if (!d.rooms) for (const tr of d.traps) if (tr.seen){ const [x, y] = S(tr.x, tr.y); add(Math.floor(tr.x) + Math.floor(tr.y) + .5, () => spr(g, 'spikes', x, y + 4)); }      /* (a seen trap off a dungeon's floor; on one, its mechanism among the buildings, view/dungates.js) */
     for (const [k, f] of nearBridge) add(k, f);
+    const KSK = d.vast || run.where ? streetSkip(d) : null;      // (the Crucible's houses stand in place of these wall cells: view/karnstreet.js)
     const boxOf = (n, x, y, k = 1) => { const m = META[n]; return m ? [x - m[4]*k, y - m[5]*k, x + (m[2] - m[4])*k, y + (m[3] - m[5])*k] : null; };
     const RING = WST && ringOf(run, d), RSEC = RING && ringSectors(RING, WST, WALL, CUT);      // the hall's ring one curved wall, not cell by cell (view/towerring.js)
     if (RSEC){ const [hx0, hy0] = S(RING.cx, RING.cy); for (const sc of RSEC){ if (!sc.cv || !exp[Math.floor(sc.my)*d.W + Math.floor(sc.mx)]) continue; const x = hx0 + sc.ox, y = hy0 + sc.oy;
       add(sc.key, () => g.drawImage(sc.cv, x, y), sc.back ? [x, y, x + sc.cv.width, y + sc.cv.height] : null); }
       for (const q of towerWall(g, run, RING, now, hx0, hy0, exp)) add(q.key, q.f, null); }      // (what the far wall's gaps look out on, view/towerlife.js, 448)
     for (const [c, r, x, y] of cells){
-      if (d.bare && d.bare[r*d.W + c]) continue; if (isFloor(c, r) || c >= E0 && c < E1 || hid && hid[r*d.W + c] || d.chasm && d.chasm[r*d.W + c] || RSEC && RING.skip[r*d.W + c]) continue;      // (a chasm's cells: its pit, drawn flat above)
+      if (d.bare && d.bare[r*d.W + c] || KSK && KSK[r*d.W + c]) continue; if (isFloor(c, r) || c >= E0 && c < E1 || hid && hid[r*d.W + c] || d.chasm && d.chasm[r*d.W + c] || RSEC && RING.skip[r*d.W + c]) continue;      // (a chasm's cells: its pit, drawn flat above)
       let near = false; for (let dr = -1; dr <= 1 && !near; dr++) for (let dc = -1; dc <= 1; dc++) if (isFloor(c + dc, r + dr)){ near = true; break; }
       if (!near) continue;
       const front = seenFloor(c + 1, r) || seenFloor(c, r + 1) || seenFloor(c + 1, r + 1), behind = isFloor(c - 1, r) || isFloor(c, r - 1) || isFloor(c - 1, r - 1);
@@ -1653,7 +1655,7 @@ export class WorldView {
     // tile under it, so people in front of, beside and behind a building are drawn right; a building opening up (a hero
     // inside or walking past) fades out over its furnished inside. Smoke from its chimneys and birds on its ridge sort
     // with the strip they rise from.
-    const amb0 = (run.ambient || '').match(/\d+/g), dim0 = amb0 ? (+amb0[0] + +amb0[1] + +amb0[2])/3 : 200, nightK = BL && run.home ? smoothK((165 - dim0)/30) : 0, night = nightK > 0, winK = b => Math.max(0, Math.min(1, (nightK - ((Math.floor(b.x)*73 + Math.floor(b.y)*151) % 97)/97*.8)/.12));      // (the windows light up over half an hour of dusk, not at once, iq-m5-094; house by house, each at its own moment, iq-m5-116)      // (lit windows are the hall's and the towns': a dungeon's own air never turns its pieces into a lit night, iq-m5-067)
+    const amb0 = (run.ambient || '').match(/\d+/g), dim0 = amb0 ? (+amb0[0] + +amb0[1] + +amb0[2])/3 : 200, nightK = KSK && KSK.any ? 1 : BL && run.home ? smoothK((165 - dim0)/30) : 0, night = nightK > 0, winK = b => Math.max(0, Math.min(1, (nightK - ((Math.floor(b.x)*73 + Math.floor(b.y)*151) % 97)/97*.8)/.12));      // (the windows light up over half an hour of dusk, not at once, iq-m5-094; house by house, each at its own moment, iq-m5-116)      // (lit windows are the hall's and the towns': a dungeon's own air never turns its pieces into a lit night, iq-m5-067)
     const occ = BL ? (this._occ && this._occ.length === d.W*d.H ? this._occ.fill(0) : (this._occ = new Uint8Array(d.W*d.H))) : null, colStrips = BL ? new Map() : null;
     const emberL = [], furnL = [];      // the burned houses' embers, as light at night; the furnace mouths' (iq-m5-085)
     let easeLeft = 1;      // (an animal's new pose painted at most one a frame: the rest keep the pose they had a moment)
@@ -2030,7 +2032,7 @@ export class WorldView {
     gmark('glows');
     if (!misty) unseen();
     drawVastDark(g, d, exp, ox, oy);
-    drawFarFires(g, d, exp, ox, oy, now, W, H);
+    drawFarFires(g, d, exp, ox, oy, now, W, H, KSK && KSK.any ? farWindows : null);
     drawRedRift(g, run, d, vis, isFloor, S, now, W, H);      // a Red Rift: the red air, the floor's fissures and the swollen foes' haze, after the light (view/redrift.js)
 
     // ---------------- emissive on top

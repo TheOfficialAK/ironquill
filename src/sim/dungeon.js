@@ -2,7 +2,7 @@
    grand places: widthsOf, iq-m5-126) plus a loop or two,
    a gated vault on a leaf room with its key elsewhere, stairs in the farthest room (or a boss arena on the last floor),
    then props, wall dressing, traps and enemies by a difficulty budget. */
-import {VAST, vastOn, vastPlan, layVast, vastMarks} from './vast.js';
+import {VAST, vastOn, vastKind, vastPlan, layVast, vastMarks} from './vast.js';
 import { rng, hashSeed } from './rng.js';
 import { furn, faced, footOf, frontOf, entry } from '../world/catalogue.js';
 import { placer, keepLedger } from '../world/place.js';
@@ -269,7 +269,7 @@ function buildFloor(seed, floor, opts, attempt){
   const WD = widthsOf(opts), GR = WD.grand;      // corridors that fit the place, and a grand floor (iq-m5-126)
   const NO = WD.north ? NORTH.map[GR] : 0;      // (a northern floor laid larger, a grand one larger again: NORTH, M6.8)
   const DP = deepOn(opts);      // (a larger floor, more foes: DEEP)
-  const BG = (opts.big || 0) + (opts.sprawl && opts.crowd ? CROWD.big[opts.crowd] || 0 : 0) + (DP ? DEEP.big : 0), LG = largeOf(opts), VP = vastOn(opts, floor) ? vastPlan(hashSeed(seed, floor, 'vast') & 7) : null, full = !!(LG && (BG > DEEP.big || northOf(opts))), W = VP ? VP.W : side(58 + floor*6 + BG*10 + GR*GRAND.map + NO, LG), H = VP ? VP.H : W;      // (VP: one vast floor laid by its own plan, sim/vast.js)      // (full: a floor already grown for more heroes, or the north's: its halls grow, its head count hardly) (a Company of five or six in a great place: a larger floor, iq-m5-093)
+  const BG = (opts.big || 0) + (opts.sprawl && opts.crowd ? CROWD.big[opts.crowd] || 0 : 0) + (DP ? DEEP.big : 0), LG = largeOf(opts), VP = vastOn(opts, floor) ? vastPlan(hashSeed(seed, floor, 'vast') & 7, vastKind(opts), hashSeed(seed, 'homes', floor)) : null, full = !!(LG && (BG > DEEP.big || northOf(opts))), W = VP ? VP.W : side(58 + floor*6 + BG*10 + GR*GRAND.map + NO, LG), H = VP ? VP.H : W;      // (VP: one vast floor laid by its own plan, sim/vast.js)      // (full: a floor already grown for more heroes, or the north's: its halls grow, its head count hardly) (a Company of five or six in a great place: a larger floor, iq-m5-093)
   const tiles = new Uint8Array(W*H), roomOf = new Int16Array(W*H).fill(-1);
   const at = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? T.VOID : tiles[y*W + x];
   const set = (x, y, v) => { if (x > 0 && y > 0 && x < W - 1 && y < H - 1) tiles[y*W + x] = v; };
@@ -427,7 +427,7 @@ function buildFloor(seed, floor, opts, attempt){
   const roleOrder = ['shrine', 'armoury', 'crypt', 'guard', 'guard', 'crypt', 'library', 'guard'], roles = free.map((rm, i) => roleOrder[i % roleOrder.length]);
   const roomy = q => q === 'crypt' || q === 'guard' ? 1 : 0;
   roles.sort((a, b) => roomy(b) - roomy(a)); free.slice().sort((a, b) => b.w*b.h - a.w*a.h).forEach((rm, i) => rm.type = roles[i]);
-  if (VP) for (const rm of rooms){ if (rm.id === entrance || rm.id === exit) continue; rm.type = rm.vuse; if (rm.court) rm.set = 'court'; }      // (each room of a vast floor has its use from the plan)
+  if (VP) for (const rm of rooms){ if (rm.id === entrance || rm.id === exit) continue; rm.type = rm.vuse; if (rm.court) rm.set = VP.kind === 'row' ? 'row' : 'court'; }      // (each room of a vast floor has its use from the plan)
   if (VP) for (const [i, R] of VP.rooms.entries()) rooms[i].mass = R.mass || 1;
   // a grand floor's set pieces take its biggest halls, each with the use it stands for (iq-m5-126)
   if (GR && !TWR && !VP){ const pool = rooms.filter(rm => !['entrance', 'stairs', 'boss', 'vault', 'key'].includes(rm.type) && !rm.court && rm.w >= 9 && rm.h >= 8).sort((a, b) => b.w*b.h - a.w*a.h || a.id - b.id);
@@ -540,6 +540,12 @@ function buildFloor(seed, floor, opts, attempt){
   function setPiece(rm, doors){
     const cx = Math.floor(rm.cx), cy = Math.floor(rm.cy), N = rm.y, Wc = rm.x, E = rm.x + rm.w - 1, S2 = rm.y + rm.h - 1, corners = [[Wc, N], [E, N], [Wc, S2], [E, S2]];
     switch (rm.set){
+      case 'row': {      // the Long Row: a covered street. Lamps down its middle, washing hung across it, the pump, what was left out on the setts; the terrace itself is the wall's (view/karnstreet.js)
+        const along = rm.w >= rm.h, L = along ? rm.w : rm.h, M = along ? rm.h : rm.w, cell = (a, b) => along ? [Wc + a, N + b] : [Wc + b, N + a], rot = along ? 0 : 1; let k = 0;
+        for (let a = 5; a < L - 4; a += 9) for (const b of [7, M - 6]){ const [x, y] = cell(a + ((k & 1) ? 4 : 0), b); bigPut(rm, doors, 'ipillar', x, y, 'kx_lamp', k, 0); k++; }
+        const LEFT = [['kx_washline', 10], ['kx_pump', 13], ['kx_washline', 4], ['kx_tub', 3], ['kx_pram', 16], ['kx_coal', 19], ['kx_mangle', 3], ['kx_garden', 12], ['kx_washline', 15], ['kx_pump', 5], ['kx_pigeons', 18], ['kx_washline', 9], ['kx_tub', 17], ['kx_coal', 4]];
+        LEFT.forEach(([id, b], i) => { const a = 3 + Math.round(i*(L - 8)/LEFT.length) + r.int(0, 2); for (const [da, db] of [[0, 0], [1, 1], [-1, 1], [2, -1], [0, 2]]){ const [x, y] = cell(a + da, Math.min(M - 3, b + db)); if (bigPut(rm, doors, 'ipillar', x, y, id, i + r.int(0, 2)*16, rot)) break; } });
+        scatter(rm, [['d_puddle', 2], ['d_ash', 3], ['d_crack', 1]], .04); break; }
       case 'court': {      // the great hall of a truly large floor: two rows of tall columns down its length, its far side raised above a long flight of steps, fires far apart between the columns, what fell from the roof in its corners
         const along = rm.w >= rm.h; if (VP) for (const c of VP.cols){ let ok = true; for (let dy = 0; dy < c.h; dy++) for (let dx = 0; dx < c.w; dx++) if (at(c.x + dx, c.y + dy) !== T.FLOOR) ok = false; if (ok) bigPut(rm, doors, 'ipillar', c.x, c.y, 'dx_vastcolumn', 0, 0); VP.cols.forEach((c, i) => { if ((i >> 1) % 2 === i % 2) return; const mx = Math.sign(cx - c.x - 1), my = Math.sign(cy - c.y - 1); tryPut(rm, doors, 'f_brazier_stone', along ? c.x + 1 : c.x + 1 + mx*2, along ? c.y + 1 + my*2 : c.y + 1); }); } else colonnade(rm, doors, 4);
         if (elev) for (let y = N; y < N + Math.max(3, Math.floor(rm.h/4)); y++) for (let x = Wc; x <= E; x++) if (at(x, y) === T.FLOOR && ownCell(rm, x, y)) elev[y*W + x] = 1;
@@ -630,6 +636,7 @@ function buildFloor(seed, floor, opts, attempt){
     if (rm.type === 'entrance') for (let dy = -2; dy <= 1; dy++) for (let dx = -2; dx <= 1; dx++) reserved.add(key(cx + dx, cy + dy));   // where the party arrives
     const corners = [[Wc, N], [E, N], [Wc, S2], [E, S2]];
     if (rm.set) setPiece(rm, doors);      // a grand floor's set piece (iq-m5-126)
+    else if (rm.home) homeKit(rm, doors, bigPut, r);
     else switch (rm.type){
       case 'entrance':
         tryPut(rm, doors, 'brazier', Wc, N) || putAny(rm, doors, 'brazier', 0);
@@ -937,3 +944,27 @@ function buildFloor(seed, floor, opts, attempt){
 /* walkable for pathing; gates are walls until opened */
 export { connected };
 export function walkable(d, x, y){ const t = d.tiles[y*d.W + x]; return t === T.FLOOR || t === T.STAIRS; }
+/* a home in the Crucible's tenements furnished by what it is (sim/vast.js HOMES): what stands along its two back walls,
+   turned into the room, and what makes its aisles, each piece with a number of its own so no two are drawn alike */
+const HOME_KIT = {
+  kitchen: [['range', 'laid', 'tub', 'bunks', 'mangle', 'landshrine'], ['laid', 'washline', 'laid', 'pram']],
+  bunks: [['bunks', 'bunks', 'bunks', 'landshrine', 'bunks'], ['bunks', 'bunks', 'laid', 'bunks', 'toys']],
+  washhouse: [['range', 'pump', 'mangle', 'tub', 'mangle', 'coal'], ['washline', 'tub', 'washline', 'tub', 'washline']],
+  school: [['school', 'range', 'toys', 'school', 'letters'], ['laid', 'laid', 'laid', 'laid']],
+  cobbler: [['cobbler', 'range', 'bunks', 'cobbler'], ['cobbler', 'laid', 'rent']],
+  pawn: [['pawn', 'pawn', 'pawn', 'pawn'], ['pawn', 'rent', 'pram', 'mangle']],
+  sickroom: [['sick', 'range', 'sick', 'landshrine', 'sick'], ['sick', 'sick', 'tub', 'sick']],
+  shrine: [['landshrine', 'garden', 'landshrine', 'laid', 'landshrine'], ['wake', 'laid', 'garden']],
+  coal: [['coal', 'coal', 'tub', 'coal', 'pump'], ['coal', 'pram', 'coal']],
+  pigeons: [['pigeons', 'pigeons', 'coal', 'pigeons'], ['pigeons', 'washline', 'garden']],
+  rent: [['rent', 'letters', 'letters', 'pawn'], ['rent', 'laid', 'rent']],
+  wake: [['range', 'landshrine', 'laid', 'bunks'], ['wake', 'laid', 'garden']],
+  garden: [['garden', 'pump', 'garden', 'garden'], ['garden', 'garden', 'tub', 'garden']],
+  barber: [['barber', 'range', 'barber', 'letters', 'tub'], ['barber', 'barber', 'laid']],
+  toys: [['toys', 'range', 'bunks', 'toys', 'cobbler'], ['toys', 'laid', 'pram', 'toys']],
+  letters: [['letters', 'letters', 'letters', 'letters'], ['rent', 'pram', 'laid']]};
+function homeKit(rm, doors, bigPut, r){ const K = HOME_KIT[rm.home]; if (!K) return; let n = r.int(0, 40)*16;      /* (a landing is dressed by the view: view/dundress.js) */
+  const near = (x, y) => doors.some(([a, b]) => Math.abs(a - x) + Math.abs(b - y) < 3), set = (id, x, y, rot) => !near(x, y) && bigPut(rm, doors, 'ipillar', x, y, 'kx_' + id, n++, rot);
+  const L = K[0].concat(K[0]); let k = 0; for (let x = rm.x + 1; x < rm.x + rm.w - 1 && k < L.length; x++) if (set(L[k], x, rm.y, 0)){ k++; x += 2; }
+  for (let y = rm.y + 3; y < rm.y + rm.h - 1 && k < L.length; y++) if (set(L[k], rm.x, y, 1)){ k++; y += 2; }
+  const M = K[1]; let m = 0; for (let y = rm.y + 4; y < rm.y + rm.h - 2; y += 3) for (let x = rm.x + 3 + (y & 1); x < rm.x + rm.w - 3; x += 4) if (set(M[m % M.length], x, y, (m & 3) === 3 ? 1 : 0)) m++; }

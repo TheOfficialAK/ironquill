@@ -1,0 +1,38 @@
+/* The Crucible Under Karn's streets (view only; the first legendary dungeon): the back walls of its streets and landings
+   stand as terraces of front doors, each its own (view/more/karn.js kx_front3 to 5), in place of the plain wall cells they
+   cover. A front is numbered down the street, so no two in it are the same; one not painted yet leaves the wall there. */
+import { T } from '../sim/dungeon.js';
+import { faced } from '../world/catalogue.js';
+import { art, artReady, artSteps } from './propart.js';
+import { seenCells } from './lairlife.js';
+import { lightSpec } from '../world/catalogue.js';
+import { dungeonDress } from './dundress.js';
+export const KSTREET = {on: true, budget: 5};
+const PLANS = new WeakMap(), PAINTING = new Map();
+const STREET = rm => rm.set === 'row' || rm.home === 'landing' || rm.type === 'entrance' || rm.type === 'stairs';
+/* a run of n wall cells told as houses of three to five bays, the turn of them by the street's own seed */
+export function terrace(n, seed){ const out = []; let k = seed >>> 0; while (n >= 3){ k = Math.imul(k ^ k >>> 15, 2246822519) + 1 | 0; let w = 3 + (k >>> 5) % 3; if (n - w < 3 && n - w > 0) w = n <= 5 ? n : n - w === 1 ? (w < 5 ? w + 1 : 4) : w === 3 ? 5 : n - 3; w = Math.min(w, n); if (w > 5) w = 5; if (n - w === 1 || n - w === 2) w = n - w === 1 ? w - (3 - 1) >= 3 ? w - 2 : w : w - 1 >= 3 ? w - 1 : w; out.push(w); n -= w; } return out; }
+export function planStreet(d, where){ let P = PLANS.get(d); if (P) return P; PLANS.set(d, P = {fronts: [], skip: new Uint8Array(d.W*d.H)}); if (!KSTREET.on || !where || where.set !== 'tenement') return P;
+  const W = d.W, at = (x, y) => x < 0 || y < 0 || x >= W || y >= d.H ? T.VOID : d.tiles[y*W + x]; let v = (d.seed >>> 0) % 97;
+  for (const rm of d.rooms){ if (!STREET(rm)) continue; for (const side of [0, 1]){ const L = side ? rm.h : rm.w, own = k => { const [x, y] = side ? [rm.x, rm.y + k] : [rm.x + k, rm.y], [bx, by] = side ? [rm.x - 1, rm.y + k] : [rm.x + k, rm.y - 1]; return at(x, y) !== T.VOID && at(bx, by) === T.VOID && !(d.bare && d.bare[by*W + bx]); };
+    for (let k = 0; k < L;){ if (!own(k)){ k++; continue; } let n = 0; while (k + n < L && own(k + n)) n++; let a = k; for (const w of terrace(n, d.seed + rm.id*31 + side)){ const [x, y] = side ? [rm.x - 1, rm.y + a] : [rm.x + a, rm.y - 1], cells = []; for (let i = 0; i < w; i++) cells.push(side ? (y + i)*W + x : y*W + x + i); P.fronts.push({x, y, w, side, v: v++, cells}); a += w; } k += n; } } }
+  return P; }
+/* every lamp, range and candle standing on the floor, for the light (view/world.js d.olights) */
+const lightsOf = (d, where) => { const out = [], add = (type, x, y, w, h) => { const L = lightSpec(type); if (L) out.push({type, x: x + w/2, y: y + h/2, light: L.k, z: L.z}); };
+  for (const p of d.props) if (p.big) add(p.big, Math.floor(p.x), Math.floor(p.y), p.bw || 1, p.bh || 1); for (const q of dungeonDress(d, where).models) add(q.type, q.x, q.y, q.w || 1, q.h || 1); return out; };
+/* the houses this frame, as the dungeon's buildings (src/main.js); the wall behind one that stands is left undrawn (view/world.js) */
+export function streetBuildings(run){ const d = run && run.d; if (!d || !d.rooms || !run.where || run.where.set !== 'tenement') return []; if (!d.olights) d.olights = lightsOf(d, run.where); const P = planStreet(d, run.where), ex = seenCells(run), out = [], t0 = performance.now(), W = d.W, h = run.heroes.find(q => q.alive) || {x: 0, y: 0};
+  const here = new Set(run.heroes.filter(q => q.alive).map(q => d.roomOf[Math.floor(q.y)*W + Math.floor(q.x)]));
+  const near = P.fronts.filter(F => F.on || (F.on = F.cells.some(i => ex[i + (F.side ? 1 : W)])) || (F.far = F.far || d.vast && here.has(d.roomOf[F.cells[0] + (F.side ? 1 : W)]))).sort((a, b) => Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y));
+  for (const F of near){ const id = 'kx_front' + F.w, v = faced(F.v, F.side ? 1 : 0); if (!artReady(id, v)){ const k = id + ':' + v; let it = PAINTING.get(k); if (!it) PAINTING.set(k, it = artSteps(id, v)); while (performance.now() - t0 < KSTREET.budget) if (it.next().done){ PAINTING.delete(k); break; } if (!artReady(id, v)) continue; }
+    if (!F.on) continue; for (const i of F.cells) P.skip[i] = 1; P.skip.any = true; out.push({x: F.x, y: F.y, B: art(id, v), a: 1, birds: 0, strips: true}); }
+  return out; }
+/* a wall cell a house stands on (the far walls' faint stone is left out there: view/vastdark.js) */
+export const streetSkip = d => { const P = PLANS.get(d); return P ? P.skip : null; };
+/* the windows of the street that the party's light has not reached: seen through the dark, storey over storey, a room's
+   length away (view/vastdark.js drawFarFires hands the rooms seen); each as warm as its house is dark, so none jumps as
+   the light comes up to it */
+export function farWindows(g, d, exp, seen, at, darkAt, now, W, H){ const P = PLANS.get(d); if (!P) return; g.save();
+  for (const F of P.fronts){ const i = F.cells[F.cells.length >> 1] + (F.side ? 1 : d.W); if (!seen.has(d.roomOf[i])) continue; const id = 'kx_front' + F.w, v = faced(F.v, F.side ? 1 : 0); if (!artReady(id, v)) continue; const B = art(id, v), k = darkAt(d, F.cells[F.cells.length >> 1]); if (!B.winRects || k < .08) continue;
+    const [x, y] = at(F.x, F.y), X = Math.round(x + B.ox), Y = Math.round(y + B.oy); if (X > W || Y > H || X + B.cv.width < 0 || Y + B.cv.height < 0) continue; g.globalAlpha = .13*k; g.drawImage(B.cv, X, Y); g.globalAlpha = .7*k; for (const q of B.winRects) g.drawImage(B.cv, q[0], q[1], q[2], q[3], X + q[0], Y + q[1], q[2], q[3]); }
+  g.restore(); }

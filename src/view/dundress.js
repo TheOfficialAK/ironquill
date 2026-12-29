@@ -46,6 +46,7 @@ export const DUNDRESS = {on: true, wall: .6, corner: .8, open: .1, standing: .7,
 /* what each kind gathers: flat at the walls' feet (wall), in the open floor now and then (open); stand: iq-m5-195's single
    standing piece (kept for the shots' before, DUNDRESS.groups false) */
 const KINDS = {
+  tenement: {wall: [['d_ash', 3], ['d_puddle', 1], ['d_dirt', 2]], open: [['d_ash', 2], ['d_dirt', 1], ['d_puddle', 1]], stand: [['f_barrels', 1], ['f_sacks', 1]]},
   crypt:  {wall: [['d_rubble', 3], ['f_rubble', 2], ['d_bones', 3], ['f_bones', 2], ['d_crack', 2], ['d_moss', 1], ['d_stain', 1]], open: [['d_crack', 3], ['d_stain', 2], ['d_bones', 1]], stand: [['f_skulls', 2], ['f_crate_broken', 1]]},
   cult:   {wall: [['d_ash', 4], ['f_bones', 2], ['d_stain', 3], ['d_rubble', 2], ['f_rubble', 1]], open: [['d_ash', 3], ['d_stain', 2]], stand: [['f_skulls', 2]]},
   sewer:  {wall: [['d_puddle', 3], ['d_moss', 3], ['d_stain', 2], ['f_rubble', 1], ['d_mud', 2]], open: [['d_puddle', 3], ['d_stain', 2], ['d_mud', 1]], stand: [['f_crate_broken', 2], ['f_barrels', 1]]},
@@ -106,6 +107,8 @@ const MOREG = [
   GX('cult', 'any shrine', 2, ['m:dx_ritualstone', 'm:dx_candletree', 'm:dx_idol'], 1),
   GX('cult den crypt', 'boss throne', 1, ['m:dx_torchstand', 'm:dx_bonethrone', 'm:dx_torchstand']),
   // the keepers': chains in the wall, cages, a gibbet, the rack and the maiden, a pillory; a fort's barricades and engines
+  // the Crucible's landings and yards (its homes are furnished by the floor itself: sim/dungeon.js HOME_KIT)
+  ...[['m:kx_landshrine@4', 'm:kx_pram@2'], ['m:kx_tub@5', 'm:kx_pump@2'], ['m:kx_coal@3'], ['m:kx_letters@5']].map(L => GX('tenement', 'landing', 3, L)),
   GX('fort cult crypt', 'guard store secret', 2, ['m:dx_wallchains', 'm:dx_wallchains@1', 'm:dx_shackles']),
   GX('fort cult', 'guard ante store', 2, ['m:dx_cagerow', 'm:dx_gibbet'], 1),
   GX('cult fort', 'guard secret', 1, ['m:dx_rack', 'm:dx_ironmaiden']),
@@ -291,6 +294,7 @@ export function dressKind(where){
 /* what a room is, for its dressing: a grand floor's set piece, else its type, else where it lies (a dead end a store, the
    room before the lair its antechamber, the room off the way in a guard room) */
 export function roomRole(d, rm){
+  if (rm.home) return rm.home;      // (a home in the Crucible's tenements, sim/vast.js HOMES)
   if (rm.set && SET_ROLE[rm.set]) return SET_ROLE[rm.set];
   if (rm.type !== 'hall') return rm.type;
   const links = rm.links || [], boss = d.rooms[d.exit] && d.rooms[d.exit].type === 'boss' ? d.exit : -1;

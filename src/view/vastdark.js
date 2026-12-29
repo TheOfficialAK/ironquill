@@ -21,11 +21,13 @@ export function darkMask(d, exp){
   // where the lit part of a wall ends its stone runs on unseen, so it sinks away along its length too
   if (any){ const wall = i => !d.tiles[i], by = [1, -1, W, -W], edge = []; for (let i = W + 1; i < N - W - 1; i++) if (wall(i) && exp[i] && by.some(k => !exp[i + k] && wall(i + k) && [1, -1, W, -W, W + 1, W - 1, 1 - W, -W - 1].some(q => d.tiles[i + k + q]))) edge.push(i);
     for (let at = edge, v = .8; v < 5; v += 1.2){ const next = []; for (const i of at) if (D[i] > v){ D[i] = v; for (const k of by) if (i + k > W && i + k < N - W && wall(i + k) && exp[i + k]) next.push(i + k); } at = next; } }
-  if (any){ const B = D.slice(); for (let i = 0; i < N; i++) if (!d.tiles[i] && exp[i]) for (let k = 1, j = i - W - 1; k < 4 && j >= 0; k++, j -= W + 1) if (!d.tiles[j]) D[j] = Math.min(D[j], B[i]); }
+  if (any){ const B = D.slice(); for (let i = 0; i < N; i++) if (!d.tiles[i] && exp[i]) for (let k = 1, j = i - W - 1; k < (d.vast && d.vast.kind === 'row' ? 15 : 4) && j >= 0; k++, j -= W + 1) if (!d.tiles[j]) D[j] = Math.min(D[j], B[i]); }
   const px = K && K.px || new Uint8ClampedArray(N*4), cv = K && K.cv || document.createElement('canvas'); if (!K){ cv.width = W; cv.height = H; }
   for (let i = 0; i < N; i++){ const q = Math.max(0, Math.min(1, 1 - (D[i] - .5)/(VDARK.reach*(.75 + .5*vn(i % W/3.1, Math.floor(i/W)/3.1))))); px[i*4] = VDARK.rgb[0]; px[i*4 + 1] = VDARK.rgb[1]; px[i*4 + 2] = VDARK.rgb[2]; px[i*4 + 3] = any ? Math.round(255*q*q*(3 - 2*q)) : 0; }
   cv.getContext('2d').putImageData(new ImageData(px, W, H), 0, 0); KEPT.set(d, {n, cv, px, any}); return cv; }
 /* laid over the lit floor: (ox, oy) is cell (0, 0)'s top corner on the screen */
+/* how dark cell i lies, 0 to 1 */
+export const darkAt = (d, i) => { const K = KEPT.get(d); return K && K.any ? K.px[i*4 + 3]/255 : 0; };
 export function drawVastDark(g, d, exp, ox, oy){ if (!d.vast) return; const cv = darkMask(d, exp); if (!KEPT.get(d).any) return;
   g.save(); g.transform(TW, TH, -TW, TH, ox, oy); g.imageSmoothingEnabled = true; g.drawImage(cv, 0, 0); g.restore(); }
 /* how far the place goes, told by its edges: the walls past the light and the lips of the gorge, a breath paler than the
@@ -49,22 +51,24 @@ function edgesOf(d){ let L = EDGES.get(d); if (L) return L; EDGES.set(d, L = [])
   run(1, i => lip(i, W), 'lip', [0, 1], (i, e) => e ? lip(i, 1) : wallN(i, -1)); run(-1, i => lip(i, 1), 'lip', [1, 0], (i, e) => e ? lip(i, W) : wallN(i, -W));
   return L; }
 function farEdges(g, d, exp, seen, at, W, H){ const pit = seen.has(d.vast.ahead) || seen.has(d.vast.hall); g.save(); g.globalCompositeOperation = 'lighter';
-  for (const e of edgesOf(d)){ if (exp[e.i] || (e.room === -2 ? !pit : !seen.has(e.room))) continue; const s = strip(e.kind, e.dir, e.len, e.soft), [x, y] = at(e.c, e.r), X = e.dir > 0 ? x : x - s.w; if (X > W || X + s.w < 0 || y - s.up > H || y + s.cv.height < 0) continue; g.globalAlpha = Math.min(1, e.a)*VDARK.far; g.drawImage(s.cv, Math.round(X), Math.round(y) - s.up); }
+  for (const e of edgesOf(d)){ if (d.vast.kind === 'row' && e.kind === 'wall' && e.room !== -2 || exp[e.i] || (e.room === -2 ? !pit : !seen.has(e.room))) continue; const s = strip(e.kind, e.dir, e.len, e.soft), [x, y] = at(e.c, e.r), X = e.dir > 0 ? x : x - s.w; if (X > W || X + s.w < 0 || y - s.up > H || y + s.cv.height < 0) continue; g.globalAlpha = Math.min(1, e.a)*VDARK.far; g.drawImage(s.cv, Math.round(X), Math.round(y) - s.up); }
   g.restore(); }
 /* the hall's far fires (its braziers nobody has come to yet) seen through the dark as points of light, each with a faint
    pool on the floor and the columns by it touched down one side: the only sign of how far the hall goes. Shown once the
    party has set foot in that room */
-export function drawFarFires(g, d, exp, ox, oy, now, W, H){ if (!d.vast) return; darkMask(d, exp); const K = KEPT.get(d);
+export function drawFarFires(g, d, exp, ox, oy, now, W, H, far){ if (!d.vast) return; darkMask(d, exp); const K = KEPT.get(d);
   if (K.firesAt !== K.n){ K.firesAt = K.n; const seen = new Set(); for (let i = 0; i < exp.length; i++) if (exp[i]){ if (d.roomOf[i] >= 0) seen.add(d.roomOf[i]); else if (d.tread[i]) seen.add(d.vast.hall).add(d.vast.from), K.stair = true; if (d.bridge[i] || d.chasm[i]) seen.add(d.vast.hall).add(d.vast.ahead); }
     K.seen = seen;
-    K.fires = d.props.filter(p => p.type === 'f_brazier_stone' && !d.tread[(p.y | 0)*d.W + (p.x | 0)] && !exp[(p.y | 0)*d.W + (p.x | 0)] && seen.has(d.roomOf[(p.y | 0)*d.W + (p.x | 0)])).map(p => ({c: p.x, r: p.y, near: d.vast.cols.filter(q => Math.hypot(q[0] + 1.5 - p.x, q[1] + 1.5 - p.y) < 9).map(q => [q[0] + 1.5, q[1] + 1.5])})); }
+    K.fires = d.props.filter(p => (p.type === 'f_brazier_stone' || p.big === 'kx_lamp') && !d.tread[(p.y | 0)*d.W + (p.x | 0)] && !exp[(p.y | 0)*d.W + (p.x | 0)] && seen.has(d.roomOf[(p.y | 0)*d.W + (p.x | 0)])).map(p => ({c: p.x, r: p.y, lamp: p.big === 'kx_lamp', near: d.vast.cols.filter(q => Math.hypot(q[0] + 1.5 - p.x, q[1] + 1.5 - p.y) < 9).map(q => [q[0] + 1.5, q[1] + 1.5])})); }
   const at = (c, r) => [ox + (c - r)*TW, oy + (c + r)*TH];
   farEdges(g, d, exp, K.seen, at, W, H); if (K.seen.has(d.vast.from) || K.stair) drawStairNight(g, d, exp, K.n, at, now);
+  if (far) far(g, d, exp, K.seen, at, darkAt, now, W, H);
   g.save(); for (const f of K.fires){ const [x, y] = at(f.c, f.r); if (x < -160 || y < -140 || x > W + 160 || y > H + 90) continue;
     const fl = .82 + .18*Math.sin(now*7.3 + f.c*2.1)*Math.sin(now*4.1 + f.r);
     g.globalCompositeOperation = 'lighter';
     g.save(); g.translate(x, y); g.scale(1, .5); let gr = g.createRadialGradient(0, 0, 0, 0, 0, 74); gr.addColorStop(0, `rgba(150,84,34,${.26*fl})`); gr.addColorStop(.4, `rgba(96,52,26,${.12*fl})`); gr.addColorStop(1, 'rgba(60,30,18,0)'); g.fillStyle = gr; g.fillRect(-74, -74, 148, 148); g.restore();
     for (const [c, r] of f.near){ const [cx, cy] = at(c, r), side = x < cx ? -1 : 1, k = 1 - Math.hypot(c - f.c, r - f.r)/9; gr = g.createLinearGradient(0, cy - 74, 0, cy); gr.addColorStop(0, 'rgba(110,64,34,0)'); gr.addColorStop(.78, `rgba(120,70,36,${.3*k*fl})`); gr.addColorStop(1, 'rgba(90,50,30,0)'); g.fillStyle = gr; g.fillRect(Math.round(cx + side*9 - 4), Math.round(cy - 74), 8, 74); g.fillRect(Math.round(cx + side*12 - 1), Math.round(cy - 74), 2, 74); }
+    if (f.lamp){ const X = Math.round(x), Y = Math.round(y) - 47; gr = g.createRadialGradient(X, Y, 0, X, Y, 20); gr.addColorStop(0, `rgba(255,196,110,${.42*fl})`); gr.addColorStop(1, 'rgba(120,70,30,0)'); g.fillStyle = gr; g.fillRect(X - 20, Y - 20, 40, 40); g.globalCompositeOperation = 'source-over'; g.fillStyle = '#1a1c28'; g.fillRect(X - 1, Y - 6, 3, 2); g.fillRect(X - 3, Y - 4, 7, 1); g.fillStyle = '#f2b860'; g.fillRect(X - 2, Y - 3, 5, 6); g.fillStyle = '#fff0b8'; g.fillRect(X - 1, Y - 2, 2, 4); g.fillStyle = '#1a1c28'; g.fillRect(X + 1, Y - 3, 1, 6); g.fillStyle = '#1a1c28'; g.fillRect(X - 2, Y + 3, 5, 1); g.fillRect(X, Y + 4, 1, 40); continue; }      // (a street lamp: its light up on its post)
     g.globalCompositeOperation = 'source-over';
     const h = 5 + Math.round(fl*3), X = Math.round(x), Y = Math.round(y) - 13; for (const [w, q, col] of [[2, 1.5, '#a8481e'], [6, .8, '#a8481e'], [4, .9, '#e07a2c'], [2, .7, '#ffd98a']]) g.fillStyle = col, g.fillRect(X - w/2, Y - Math.round(h*q), w, Math.round(h*q)); g.fillStyle = '#2b2430'; g.fillRect(X - 4, Y, 8, 3); }
   g.restore(); }

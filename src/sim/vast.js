@@ -22,6 +22,7 @@ export const VAST = {up: 12, reach: 4.4, press: 12, touch: 3.3, more: 6, line: 3
   stairW: 10, bridge: 3};
 /* which floor of a contract is laid vast: the middle one, once, of a dungeon marked for it */
 export const vastOn = (opts, floor) => !!(opts && (opts.gen || 1) >= VAST.gen && opts.sprawl && !opts.deepOff && opts.where && opts.where.vast && floor === (opts.floors || 3) >> 1);
+export const vastKind = opts => opts.where.vast === 'row' ? 'row' : 'hall';
 
 /* the plan, in cells of its own (u along the hall, v across): [id, u, v, w, h, what it is, how many it holds beside the usual] */
 const ROOMS = [
@@ -48,6 +49,35 @@ const WAYS = [
   ['hall', 'a', 10, 14, 6, 6, 'side'], ['hall', 'b', 32, 14, 6, 6, 'side'], ['hall', 'c', 54, 14, 6, 6, 'side'],
   ['hall', 'd', 38, 60, 6, 6, 'side'], ['hall', 'e', 58, 60, 6, 6, 'side'],
   ['in', 'f', 47, 105, 6, 6, 'side'], ['far', 'g', 99, 18, 6, 8, 'side'], ['out', 'h', 99, 84, 6, 8, 'side']];
+/* The Long Row (the first legendary dungeon's fourth floor): the same bones, the hall a covered street 64 long and 24 wide,
+   its back wall one unbroken terrace of front doors (view/karnstreet.js), the homes opening off its near side */
+const ROW_ROOMS = [
+  ['in',    31, 100, 16, 16, 'entrance'],
+  ['foot',   3, 98, 16, 18, 'home', 1.1],
+  ['hall',   3, 36, 64, 24, 'guard', 1],
+  ['near',  73, 26,  6, 28, 'home', 1.1],
+  ['far',   97, 26, 10, 28, 'home', 1.1],
+  ['out',   91, 62, 22, 22, 'end', 1],
+  ['a',     27, 66, 12, 12, 'home', 2.6],
+  ['b',     43, 66, 12, 12, 'home', 2.6],
+  ['c',     59, 66, 12, 12, 'home', 2.6],
+  ['d',     27, 82, 12, 10, 'home', 1.6],
+  ['e',     43, 82, 12, 10, 'home', 1.6],
+  ['f',     53, 100, 14, 14, 'home', 2.6],
+  ['g',     94,  8, 16, 12, 'home', 2.8],
+  ['h',     94, 92, 14, 12, 'home', 2.8],
+  ['i',     73, 101, 12, 12, 'home', 2]];
+const ROW_WAYS = [
+  ['in', 'foot', 19, 102, 12, 10, 'way'],
+  ['foot', 'hall', 6, 60, 18, 38, 'stair'],
+  ['hall', 'near', 67, 38, 6, 10, 'way'],
+  ['far', 'out', 97, 54, 10, 8, 'way'],
+  ['hall', 'a', 31, 60, 4, 6, 'side'], ['hall', 'b', 47, 60, 4, 6, 'side'], ['hall', 'c', 62, 60, 4, 6, 'side'],
+  ['a', 'd', 31, 78, 4, 4, 'side'], ['b', 'e', 47, 78, 4, 4, 'side'],
+  ['in', 'f', 47, 105, 6, 4, 'side'], ['far', 'g', 99, 20, 6, 6, 'side'], ['out', 'h', 98, 84, 5, 8, 'side'], ['f', 'i', 67, 105, 6, 4, 'side']];
+/* what each home is, dealt by the visit: no kind twice on a floor */
+export const HOMES = ['kitchen', 'bunks', 'washhouse', 'school', 'cobbler', 'pawn', 'sickroom', 'shrine', 'coal', 'pigeons', 'rent', 'wake', 'garden', 'barber', 'toys', 'letters'];
+const PLAN = {hall: () => [ROOMS, WAYS], row: () => [ROW_ROOMS, ROW_WAYS]};
 const GORGE = [79, 26, 18, 28], SPAN = [79, 39, 18, 3], U = 113, V = 116;
 
 /* The long stair truly climbs. The sim's floor is flat, so the flight is laid as it is seen: a pace of true height is
@@ -66,7 +96,8 @@ export function flightAt(s){ if (s <= 0) return {z: 0, top: 0, riser: -1, n: -1,
 export const alongFlight = (F, x, y) => { const s = F.base - (F.sw ? x : y), l = (F.sw ? y : x) - F.edge; return [s, l + flightAt(s).z/16]; };
 
 /* the plan turned: four ways round, each as it is or mirrored, the stair always climbing up the screen */
-export function vastPlan(turn){
+export function vastPlan(turn, kind, seed){
+  const [ROOMS, WAYS] = PLAN[kind || 'hall']();
   const M = VAST.margin, sw = !!(turn & 4), fu = !!(turn & 1), fv = false;
   /* (the flight drifts one way on the screen whichever way round the plan lies, so what stands at its foot stands clear of it) */
   const low = q => !fu && ['foot', 'in', 'f'].includes(q) ? 8 : 0;
@@ -78,13 +109,15 @@ export function vastPlan(turn){
   const sr = ways.find(w => w.kind === 'stair'); sr.flight = {sw, base: sw ? sr.x + sr.w : sr.y + sr.h, edge: (sw ? sr.y : sr.x) + 8};      // (from its foot's edge up; the far side of its foot)
   /* the columns' first cells: two lines down the hall, clear of the ways in and of the middle */
   const H = ROOMS[at('hall')], cols = [], C = VAST.hall;
-  for (const off of C.aisle) for (let k = 0; k < 7; k++) cols.push(rect([H[1] + 7 + k*C.step, H[2] + off, C.col, C.col]));
-  return {W: (sw ? V : U) + 2*M, H: (sw ? U : V) + 2*M, rooms, ways, cols, gorge: rect(GORGE), span: rect(SPAN), entrance: at('in'), exit: at('out'), hall: at('hall'), from: at('foot'), near: at('near'), far: at('far'), ahead: dir(1, 0), up: dir(0, -1)};
+  if (kind !== 'row') for (const off of C.aisle) for (let k = 0; k < 7; k++) cols.push(rect([H[1] + 7 + k*C.step, H[2] + off, C.col, C.col]));
+  const deck = HOMES.map((h, i) => [Math.imul((seed | 0) ^ (i + 1)*2654435761, 1597334677) >>> 0, h]).sort((a, b) => a[0] - b[0]).map(q => q[1]); let dealt = 0;
+  if (kind === 'row') for (const q of rooms) if (q.use === 'home') q.home = ['foot', 'near', 'far'].includes(q.vid) ? 'landing' : deck[dealt++ % deck.length];
+  return {kind: kind || 'hall', W: (sw ? V : U) + 2*M, H: (sw ? U : V) + 2*M, rooms, ways, cols, gorge: rect(GORGE), span: rect(SPAN), entrance: at('in'), exit: at('out'), hall: at('hall'), from: at('foot'), near: at('near'), far: at('far'), ahead: dir(1, 0), up: dir(0, -1)};
 }
 /* the plan carved onto the floor's cells; the rooms pushed as every other floor's are */
 export function layVast(P, W, T, tiles, roomOf, rooms){
   const fill = (R, id) => { for (let y = R.y; y < R.y + R.h; y++) for (let x = R.x; x < R.x + R.w; x++){ tiles[y*W + x] = T.FLOOR; roomOf[y*W + x] = id; } };
-  for (const R of P.rooms){ rooms.push({id: R.id, x: R.x, y: R.y, w: R.w, h: R.h, cx: R.x + R.w/2, cy: R.y + R.h/2, type: 'hall', links: [], shape: 'vast', vast: R.vid, vuse: R.use}); fill(R, R.id); }
+  for (const R of P.rooms){ rooms.push({id: R.id, x: R.x, y: R.y, w: R.w, h: R.h, cx: R.x + R.w/2, cy: R.y + R.h/2, type: 'hall', links: [], shape: 'vast', vast: R.vid, vuse: R.use, ...(R.home ? {home: R.home} : {})}); fill(R, R.id); }
   for (const w of P.ways){ if (!w.flight) fill(w, -1); else for (let k = 0; k < FLIGHT.run; k++){ const l = Math.round(w.flight.edge - flightAt(k + .5).z/16), q = w.flight.base - 1 - k; fill(w.flight.sw ? {x: q, y: l, w: 1, h: FLIGHT.w} : {x: l, y: q, w: FLIGHT.w, h: 1}, -1); } rooms[w.a].links.push(w.b); rooms[w.b].links.push(w.a); }
   fill(P.span, -1); rooms[P.near].links.push(P.far); rooms[P.far].links.push(P.near);
   Object.assign(rooms[P.hall], {court: true, hostFrom: P.from, hostDir: P.ahead});
@@ -102,6 +135,6 @@ export function vastMarks(d, P){
   for (const s of [1.5, 12.2, 25.9, 36.4]) for (const l of [.5, FLIGHT.w - .5]){ const c = Math.floor(l - flightAt(s).z/16 + F.edge), q = Math.floor(F.base - s), [x, y] = F.sw ? [q, c] : [c, q], i = y*d.W + x; if (tread[i] && !d.props.some(p => (p.x | 0) === x && (p.y | 0) === y)){ d.props.push({type: 'f_brazier_stone', x: x + .5, y: y + .5, light: 1, solid: true}); if (d.solid) d.solid[i] = 1; } }
   /* the rock beside the flight is not walled up: it stands free in the dark (drawn so by view/vaststair.js) */
   const bare = new Uint8Array(d.W*d.H); for (let i = d.W + 1; i < bare.length - d.W - 1; i++) if (!d.tiles[i]){ let on = 0, off = 0; for (const k of [1, -1, d.W, -d.W, d.W + 1, d.W - 1, 1 - d.W, -d.W - 1]) if (d.tiles[i + k]) tread[i + k] ? on++ : off++; bare[i] = on && !off ? 1 : 0; }
-  Object.assign(d, {bare, vast: {hall: P.hall, from: P.from, up: P.up, ahead: P.ahead, stair: [st.x, st.y, st.w, st.h], flight: F, cols: P.cols.map(c => [c.x, c.y])}, tread, chasm, bridge, thin, chasms: [{room: P.near, band, bridge: br, ends: [a, b], across: Math.max(S.w, S.h)}]});
+  Object.assign(d, {bare, vast: {kind: P.kind, hall: P.hall, from: P.from, up: P.up, ahead: P.ahead, stair: [st.x, st.y, st.w, st.h], flight: F, cols: P.cols.map(c => [c.x, c.y])}, tread, chasm, bridge, thin, chasms: [{room: P.near, band, bridge: br, ends: [a, b], across: Math.max(S.w, S.h)}]});
   return d;
 }
