@@ -20,7 +20,7 @@ function line(g, x0, y0, x1, y1, c, a, w){ if (!(a > .004)) return; g.strokeStyl
 const dot = (g, x, y, s, c, a) => { if (!(a > .004)) return; g.fillStyle = rgba(c, a); g.fillRect(r0(x - s/2), r0(y - s/2), s, s); };
 const who = (run, id) => (run.heroes || []).find(h => h.id === id) || (run.foes || []).find(f => f.id === id);
 
-const LIFE = {grip: .8, soften: .9, crack: .8, tookplace: 1, hunt: .7, parting: .45, reknit: .9, zeal: .8, pounce: .55, undertow: .8, blink: .6, felburst: .7, hook: .75, shove: .7, cleanse: .9, pop: .7, flurry: .8, bloodprice: .7, trapsnap: .6, reflect: .45, tempo: 1, rescue: .7, sunflare: .6, hellfire: .7, shadowcut: .5, subride: .7};
+const LIFE = {castover: 1.1, castburst: .8, grip: .8, soften: .9, crack: .8, tookplace: 1, hunt: .7, parting: .45, reknit: .9, zeal: .8, pounce: .55, undertow: .8, blink: .6, felburst: .7, hook: .75, shove: .7, cleanse: .9, pop: .7, flurry: .8, bloodprice: .7, trapsnap: .6, reflect: .45, tempo: 1, rescue: .7, sunflare: .6, hellfire: .7, shadowcut: .5, subride: .7};
 let SEQ = 1;
 /* an event of a reworked move becomes an fx; false for anything else (the older cleanse, with no skill, falls through) */
 export function reworkIngest(e, fx){
@@ -62,6 +62,12 @@ const DRAW = {
   grip(g, e, k, S, run, R, rnd){ const h = who(run, e.to), [x, y] = h ? S(h.x, h.y) : S(e.x, e.y), a = 1 - k, w = 16 - 9*ease(clamp(k*2.6));
     for (const s of [-1, 1]) for (let i = 0; i <= 9; i++){ const t = i/9, b = Math.sin(t*Math.PI)*w; dot(g, x + s*b, y - 34 + t*26, 2.4, i % 3 ? '118,124,140' : '206,212,224', Math.min(1, a*2)); }
     if (k > .3 && k < .6) for (let i = 0; i < 7; i++) dot(g, x + (rnd() - .5)*22, y - 18 - rnd()*12, 1.6, '255,226,150', a); ell(g, x, y, 11, 5, '206,212,224', .6*a, 1); },
+  /* the Mother-Mould (sim/karngear.js): clay closing round someone from the feet up, and going off outward */
+  castover(g, e, k, S, run, R, rnd){ const f = who(run, e.id), [x, y] = f ? S(f.x, f.y) : S(e.x, e.y), a = k > .75 ? (1 - k)*4 : 1, up = ease(clamp(k*1.8))*34;
+    for (let i = 0; i < 40; i++){ const t = i/40, h = t*34; if (h > up) break; const w = 8 + Math.sin(t*Math.PI)*4; for (const s of [-1, 1]) dot(g, x + s*(w + rnd()*1.6), y - h, 2.6, i % 4 ? '196,184,166' : '240,230,212', .85*a); }
+    ell(g, x, y - up, 9, 4, '255,214,130', a, 2); glow(g, x, y - 18, 16, '255,190,110', .35*a); },
+  castburst(g, e, k, S, run, R, rnd){ const f = who(run, e.id), [x, y] = f ? S(f.x, f.y) : S(e.x, e.y), a = 1 - k, r = ease(k)*(e.r || 2.2)*16; ell(g, x, y - 4, 8 + r, (8 + r)/2, '255,170,80', a, 2); glow(g, x, y - 16, 14 + r*.7, '255,150,60', .5*a);
+    for (let i = 0; i < 22; i++){ const t = i/22*TAU + rnd(), d = 6 + ease(k)*(16 + rnd()*26); dot(g, x + Math.cos(t)*d, y - 18 + Math.sin(t)*d*.55 + k*k*22, 3 - k, i % 3 ? '184,170,150' : '255,206,120', a); } },
   soften(g, e, k, S, run, R, rnd){ const f = who(run, e.id), [x, y] = f ? S(f.x, f.y) : S(e.x, e.y), a = 1 - k; glow(g, x, y - 20, 20 + 6*bell(k), '255,150,60', .75*a);
     for (let i = 0; i < 9; i++){ const t = (rnd() + k*.7) % 1; dot(g, x + (rnd() - .5)*22, y - 34 + t*32, 2, i % 3 ? '255,170,70' : '255,240,180', a); } },
   crack(g, e, k, S, run, R, rnd){ const f = who(run, e.id), [x, y] = f ? S(f.x, f.y) : S(e.x, e.y), a = 1 - k; let px = x - 7, py = y - 38;

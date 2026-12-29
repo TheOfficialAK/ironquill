@@ -13,6 +13,7 @@ import { slide, unit } from './basefoes.js';
 
 export const KARN_TRAITS = new Set(['kept', 'cast']);
 export const KARN = {
+  gap: {grip: 3, hook: 6},      // (however many of them stand in the fight, one of a kind at a time)
   grip: {cd: 10, r: 1.4, chill: 1.8, dur: 2.2, v: .12},
   row: 1.15,
   hook: {cd: 11, min: 2.6, max: 7, pull: 2.4, pct: .03, chill: .8},
@@ -24,14 +25,15 @@ export const KARN = {
 const kind = f => f && (f.took || (f.m && f.m.look) || '').slice(3);
 const sight = (run, f, h) => los(run.d, f.x, f.y, h.x, h.y);
 
+const turn = (run, k) => { const K = run.karnT || (run.karnT = {}); if (K[k] > run.t) return false; K[k] = run.t + KARN.gap[k]; return true; };
 export function karnTrait(run, f, k, heroes, tgt, A){
   f.famCD = (f.famCD == null ? 2 + ((f.id | 0) % 5) : f.famCD) - A.DT; if (f.famCD > 0 || !tgt) return false;
   const K = kind(f), d = A.dist(f, tgt), t = run.t;
-  if (K === 'kept' && d < KARN.grip.r){ const G = KARN.grip; f.famCD = G.cd; f.anim.cast = .5; tgt.chill = Math.max(tgt.chill || 0, G.chill); tgt.vuln = {v: G.v, until: t + G.dur};
+  if (K === 'kept' && d < KARN.grip.r){ if (!turn(run, 'grip')){ f.famCD = 1; return false; } const G = KARN.grip; f.famCD = G.cd; f.anim.cast = .5; tgt.chill = Math.max(tgt.chill || 0, G.chill); tgt.vuln = {v: G.v, until: t + G.dur};
     run.events.push({type: 'grip', id: f.id, to: tgt.id, x: tgt.x, y: tgt.y}); A.log(run, `${f.name} has ${tgt.name} in the tongs. Get them loose!`, 'warn'); return true; }
-  if (K === 'chainer'){ const H = KARN.hook, far = heroes.filter(h => { const q = A.dist(f, h); return q >= H.min && q <= H.max && sight(run, f, h); }).sort((a, b) => A.dist(f, b) - A.dist(f, a) || a.id - b.id)[0]; if (!far){ f.famCD = 2; return false; }
+  if (K === 'chainer'){ if (run.karnT && run.karnT.hook > t){ f.famCD = 1.5; return false; } const H = KARN.hook, far = heroes.filter(h => { const q = A.dist(f, h); return q >= H.min && q <= H.max && sight(run, f, h); }).sort((a, b) => A.dist(f, b) - A.dist(f, a) || a.id - b.id)[0]; if (!far){ f.famCD = 2; return false; }
     const [ux, uy] = unit(far, f), x0 = far.x, y0 = far.y, [nx, ny] = slide(run, A, far.x, far.y, ux, uy, H.pull); if (Math.hypot(nx - x0, ny - y0) < .6){ f.famCD = 2; return false; }
-    f.famCD = H.cd; f.anim.cast = .6; far.x = far.px = nx; far.y = far.py = ny; far.path = null; far.chill = Math.max(far.chill || 0, H.chill); A.hurt(run, f, far, far.maxHp*H.pct, 'mech');
+    turn(run, 'hook'); f.famCD = H.cd; f.anim.cast = .6; far.x = far.px = nx; far.y = far.py = ny; far.path = null; far.chill = Math.max(far.chill || 0, H.chill); A.hurt(run, f, far, far.maxHp*H.pct, 'mech');
     run.events.push({type: 'undertow', rope: true, chain: true, id: f.id, to: far.id, x0, y0, x1: nx, y1: ny}); A.log(run, `${f.name}'s hook goes over the front and drags ${far.name} out of place.`, 'warn'); return true; }
   if (K === 'ladler' && d <= KARN.ladle.max && sight(run, f, tgt)){ const L = KARN.ladle; f.famCD = L.cd; f.anim.cast = L.t;
     for (let i = 0; i < L.n; i++) A.addZone(run, {kind: 'burst', fx: 'elburst', shape: 'circle', x: tgt.x, y: tgt.y, r: L.r, t: L.t + i*L.gap, pct: L.pct, el: 'fire'});

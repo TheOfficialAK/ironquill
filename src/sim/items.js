@@ -254,9 +254,9 @@ export function makeSetPiece(r, level, floor, id, p, cut){
 /* a named epic or a masterwork (iq-m5-353, the Armoury Plan's G14 and G15, sim/renowned.js): in the epic band, its own
    name and design, its sure affix at a good roll in place of one rolled, its quirk (a small stat) on top; tag {named} or {mw} */
 export function makeRenowned(r, level, floor, D, tag, cut){
-  const slot = D.slot, kind = ARMOUR.includes(slot) ? (cut || D.kind) : D.kind, power = itemPower(level, floor, 'epi', r), affixes = rollAffixes(r, slot, 'epi', power, kind);
+  const slot = D.slot, kind = ARMOUR.includes(slot) ? (cut || D.kind) : D.kind, rar = D.rar || 'epi', power = itemPower(level, floor, rar, r), affixes = rollAffixes(r, slot, rar, power, kind);
   const t = Math.max(1, Math.min(5, Math.ceil(power / 180))); if (STATS[D.sure]){ const A = {st: D.sure, v: Math.round(STATS[D.sure][1]*TIER[t]*(1.1 + r()*.1)*1000)/1000, tier: t, greater: false, sure: true}; const i = affixes.findIndex(a => a.st === D.sure); if (i >= 0) affixes[i] = A; else affixes[0] = A; }
-  const it = Object.assign({slot, kind, rar: 'epi', name: D.name, ic: ICON[ARMOUR.includes(slot) ? slot : kind], power, affixes, unique: null}, tag);
+  const it = Object.assign({slot, kind, rar, name: D.name, ic: ICON[ARMOUR.includes(slot) ? slot : kind], power, affixes, unique: null}, tag);
   if (D.base && KNOWN_BASES.has(D.base)) it.base = D.base; if (D.qk) it.qk = {st: D.qk[0], v: D.qk[1]};
   if (ARMOUR.includes(slot)){ it.cut = kind; it.at = D.at || deriveType(it); }      // (a northern masterwork made the north's way: lamellar, felt, sealskin, G20; read only where it fits its weight, armourtype.js typeOf)
   return it; }

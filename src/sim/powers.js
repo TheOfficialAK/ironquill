@@ -21,6 +21,7 @@
 import { SET_POWERS, SETS, setPowerV } from './setdata.js';
 import { typesOf, homeType } from './types.js';
 import { UQ_POWERS, ARMS_POWER } from './uniquedata.js';
+import { KARN_POWERS } from './karngear.js';      // the Crucible's nine pieces (never rolled, never learned)
 import { KEEP_POWERS } from './keepsakes.js';      // the epics' keepsakes (R8 G24): not rolled, never learned
 export const POWERS = {
   // knight: Cleave, Rallying Cry, Bulwark, Sunder
@@ -91,12 +92,12 @@ export const MAKER_POWERS = {
   quiet:     ['The Quiet Word', 'any', 'w', 'quiet', null, [.08, .12], 'pc', 'Spells from it make no sound: the Lightless hear the fight from less far off, and its spells strike them {v} harder.', 'strikes without a sound', 'spark'],
   glow:      ['Swanlight', 'any', 'a', 'glow', null, [.25, .35], 'pc', 'The wearer\'s heals leave a soft light that mends {v} more over the next few seconds.', 'leaves a mending light', 'mend']};
 for (const [k, v] of Object.entries(MAKER_POWERS)) Object.defineProperty(POWERS, k, {value: v, enumerable: false});
-for (const [k, v] of Object.entries(Object.assign({}, UQ_POWERS, ARMS_POWER, KEEP_POWERS))) Object.defineProperty(POWERS, k, {value: v, enumerable: false});      /* the south's uniques (iq-m5-353, sim/uniquedata.js): not rolled, never learned */
-export const isUniquePower = id => !!(UQ_POWERS[id] || ARMS_POWER[id]);
+for (const [k, v] of Object.entries(Object.assign({}, UQ_POWERS, ARMS_POWER, KEEP_POWERS, KARN_POWERS))) Object.defineProperty(POWERS, k, {value: v, enumerable: false});      /* the south's uniques (iq-m5-353, sim/uniquedata.js): not rolled, never learned */
+export const isUniquePower = id => !!(KARN_POWERS[id] || UQ_POWERS[id] || ARMS_POWER[id]);
 export const isMakerPower = id => !!MAKER_POWERS[id];
 /* every power the fight plays: the library's and the sets' four-piece powers (iq-m5-217, sim/setdata.js); the makers' (kept off the library's count) and the library
    alone is what a piece rolls, the Roll learns and a page fills */
-export const PWR = Object.assign({}, POWERS, MAKER_POWERS, UQ_POWERS, ARMS_POWER, SET_POWERS, KEEP_POWERS);
+export const PWR = Object.assign({}, POWERS, MAKER_POWERS, UQ_POWERS, ARMS_POWER, SET_POWERS, KEEP_POWERS, KARN_POWERS);
 /* the stronger version an ancestral rolls: above the top of the range, by up to a quarter (POW_ANC) */
 export const POW_ANC = 1.25;
 /* the share of legendary and ancestral finds that are one of the named uniques (sim/items.js UNIQUE): the rest roll a
@@ -127,7 +128,7 @@ export function powerFits(id, who){ const P = PWR[id]; if (!P) return false; if 
 /* The card's reckoning of a power (the same numbers the Steward fits by, sim/run.js heroFight): how much more of each
    number it gives at a strength, roughly, for a hero who carries the skill it is tied to. Damage a second counts no
    skills, so a skill's power is a share of what skills add on top (about a quarter of a fight's harm). */
-const FITK = {boost: {dps: .07, hps: .12, tough: .05}, long: {dps: .05, tough: .03}, more: {dps: .12}, wide: {dps: .06}, echo: {dps: .09},
+const FITK = {pour: {dps: .16}, patience: {dps: .12}, mould: {tough: .05}, surefoot: {tough: .3}, boost: {dps: .07, hps: .12, tough: .05}, long: {dps: .05, tough: .03}, more: {dps: .12}, wide: {dps: .06}, echo: {dps: .09},
   mend: {hps: .25, dps: .02}, wardAlly: {tough: .06}, wardTgt: {tough: .25, hps: .2}, vuln: {dps: .5}, chill: {tough: .012}, burst: {dps: .05, tough: .02},
   proc: {dps: .6}, lowDmg: {dps: .35}, fightWard: {tough: .6}, killHeal: {tough: 1.2}, killHaste: {dps: .3}, killCd: {dps: .012}, firstCrit: {dps: .12},
   bell: {tough: .5}, riposte: {dps: .35, tough: .1}, steady: {tough: .25}, lantern: {},

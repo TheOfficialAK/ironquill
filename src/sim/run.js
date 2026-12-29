@@ -1662,10 +1662,11 @@ function moveToward(run, e, tx, ty, speed, opts){
   if (e.chill > 0 && isH(e)) speed *= .7;                 // frost slows
   if (run.d && run.d.shallow && run.d.shallow[Math.floor(e.y)*run.d.W + Math.floor(e.x)] && !e.great) speed *= .65;      // a river ford's shallows (2 Dec, sim/battlefield.js bf_ford)
   if (e.hookT > run.t && (!isH(e) || bothHeroes(run))) speed *= BT.hookK;         // hooked by a bearded axe (iq-m5-158)
-  speed *= wxFit(run, e, 'move');                                // frost underfoot (a fur lining blunts it)
+  if (!(e.pwK && e.pwK.surefoot)) speed *= wxFit(run, e, 'move');                                // frost underfoot (a fur lining blunts it)
   if (run.where && run.where.special === 'tide') speed *= tidePace(run, e);
   if (run.where && run.where.unique === 'tilt') speed *= uniquePace(run, e, ty);      // the Icebound Merrow's tilted decks (sim/northunique.js, M6.11c)      // the Tide Halls' sea in the low rooms (sim/northspecial.js, M6.11b)
-  if (run.wx && run.wx.wade < 1){ const F = floodedRooms(run); if (F && F.has(run.d.roomOf[Math.floor(e.y)*run.d.W + Math.floor(e.x)])) speed *= wxFit(run, e, 'wade'); }      // wading through a flooded room
+  if (run.wx && run.wx.wade < 1){ const F = floodedRooms(run); if (!(e.pwK && e.pwK.surefoot) && F && F.has(run.d.roomOf[Math.floor(e.y)*run.d.W + Math.floor(e.x)])) speed *= wxFit(run, e, 'wade'); }
+  if (e.pwK && e.pwK.surefoot) speed *= 1 + e.pwK.surefoot;      // (the Crucible's Slagwalkers: no ground slows them, sim/karngear.js)      // wading through a flooded room
   const need = !(opts && opts.steer && hyp(tx - e.x, ty - e.y) < 4.5 && clearLine(run, e.x, e.y, tx, ty) && !trapOnLine(run, e.x, e.y, tx, ty)) && (!e.path || e.pathT <= 0) || (e.pathGoal && hyp(e.pathGoal[0] - tx, e.pathGoal[1] - ty) > 1.2);
   if (need){
     const knownTraps = run.d.traps.filter(t => t.seen), occ = e.occT > run.t ? occupied(run, e, tx, ty) : null;
