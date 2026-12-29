@@ -150,6 +150,10 @@ export function dunModels(MODELS, MAT, P){
     s.push(blk(.5, .84, 2.6, .38, .26, 5.2, .1, 1.57, m)); scatter(s, 83 + v, .05, .95, .7, .98, 4, [m, 'mortar']);
     return {w: 1, h: 1, solids: s}; };
   // a colonnade's stubs (3x1): three columns at three heights, their drums fallen between
+  M.dx_vastcolumn = (v) => { const m = ['rstone', 'rstone2', 'lime', 'marble'][v & 3], s = [box(.06, .06, 0, 2.94, 2.94, 4, 'rstone2'), box(.26, .26, 4, 2.74, 2.74, 8, m), cyl(1.5, 1.5, 1.2, 8, 12, m)];
+    for (let k = 0; k < 7; k++){ const z = 12 + k*12; s.push(cyl(1.5, 1.5, 1.06 - k*.012, z, z + 11.2, m), cyl(1.5, 1.5, 1.0, z + 11.2, z + 12, 'dark')); }      // the drums, a dark joint between
+    for (let k = 0; k < 4; k++) s.push(blk(.3 + r(97, k, 1)*2.3, 2.78 + r(97, k, 2)*.1, 4.5, .3, .22, 3 + k, r(97, k, 3)*.7, 1.57, m));      // what has fallen from it lies on its step
+    return {w: 3, h: 3, solids: s}; };
   M.dx_columnrow = (v) => { const s = [], m = ['marble', 'rstone', 'lime', 'dark'][v & 3], hs = [26, 9, 17];
     for (let k = 0; k < 3; k++){ const x = .5 + k, h = hs[(k + v) % 3]; s.push(box(x - .3, .16, 0, x + .3, .72, 2.4, 'rstone2'), cyl(x, .44, .19, 2.4, h, m), cone(x - .06, .42, .1, .02, h, h + 2.6, m));
       if (h > 24) s.push(box(x - .26, .2, h, x + .26, .68, h + 2.4, m)); }      // the tallest keeps its capital

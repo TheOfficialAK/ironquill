@@ -2,6 +2,7 @@
    The party runs itself. The leader commits to a direction and explores the frontier, deciding along the way when
    it has seen enough to go down. The others walk their own line behind, stop to look at things, break off to search
    what interests them, put on anything better they find, and talk. Nothing here waits for the player. */
+import {VAST} from './vast.js';
 import { stewardSub } from './subclasses.js';
 import { STORY_LOG } from './talkrun.js';
 import * as NF from './numfmt.js';
@@ -377,7 +378,7 @@ export function newRun(opts){
   if (opts.quest) questInit(run, opts);
   if (opts.meet) meetInit(run, opts);
   ladderInit(run, opts);      // the ladder's plan for this contract: auras, mythics, conditions, a happening, a twist (sim/delve.js, iq-m5-077)      // another party on these floors (sim/meet.js, iq-m5-067)      // a quest's own dungeon (iq-m5-058, sim/questrun.js): its escort comes in with the party
-  enterFloor(run, 0);
+  enterFloor(run, opts.from || 0);
   run.stance = run.charter.temperament; run.counsel = !!opts.counsel;      /* Alastair's Battle Counsel: the Company set out from the hall with his word (iq-m5-336e) */
   logLine(run, `${opts.squad ? 'The squad goes' : 'The Company goes'} into ${the(run.name)}${opts.entName ? ' by the ' + opts.entName.replace(/^The /, '').toLowerCase() : ''}. Stance: ${run.stance}.`);
   if (run.tale && run.tale.spot) logLine(run, `SPOTTED IT: ${run.tale.by} sees the tale of this place was off. ${run.tale.truth === 'worse' ? (run.tale.kind === 'hold' ? 'More of them than they said, and tougher.' : 'Someone has been here first.') : (run.tale.kind === 'hold' ? 'Fewer of them than they said.' : 'There is more here than they said.')}`, run.tale.truth === 'worse' ? 'warn' : '');      // (sim/tales.js, iq-m5-188)
@@ -1022,7 +1023,7 @@ function reveal(run){
     const rm = cellRoom(run, h.x, h.y);
     if (rm >= 0 && !run.roomSeen[rm]){
       run.roomSeen[rm] = 1; const R2 = d.rooms[rm]; run.stats.rooms++; earn(run, XPW.room*(run.roomShare || 1));
-      for (let y = R2.y - 1; y <= R2.y + R2.h; y++) for (let x = R2.x - 1; x <= R2.x + R2.w; x++) if (!(d.hidden && d.hidden[y*d.W + x])) run.explored[y*d.W + x] = 1;
+      if (!(d.vast && R2.court)) for (let y = R2.y - 1; y <= R2.y + R2.h; y++) for (let x = R2.x - 1; x <= R2.x + R2.w; x++) if (!(d.hidden && d.hidden[y*d.W + x])) run.explored[y*d.W + x] = 1;
       if (R2.type === 'secret') logLine(run, 'A hidden chamber, dry and untouched.', 'gold');
       if (R2.type === 'key') logLine(run, keyRoomLine(run));
       if (R2.type === 'vault') logLine(run, 'The vault. Its chest is still sealed.');
@@ -1031,6 +1032,9 @@ function reveal(run){
       if (R2.type === 'shrine') ctx(run, 'water', 1, 10);
       decide(run);
     }
+    /* a vast hall is never seen whole: a wide ring of it round each hero, further than their light, the rest left to the dark (sim/vast.js) */
+    if (d.vast && rm === d.vast.hall && (h._vc !== y0*d.W + x0)){ h._vc = y0*d.W + x0; const V = VAST.see, H = d.rooms[rm];
+      for (let y = Math.max(H.y - 1, y0 - V); y <= Math.min(H.y + H.h, y0 + V); y++) for (let x = Math.max(H.x - 1, x0 - V); x <= Math.min(H.x + H.w, x0 + V); x++) if (Math.hypot(x - x0, y - y0) <= V) run.explored[y*d.W + x] = 1; }
     if (rm >= 0 && d.rooms[rm].type === 'boss' && !run.arena && run.engaging){
       run.arena = true; { const up = standing(run); if (up.length) run.arenaEntry = [up.reduce((a, h) => a + h.x, 0)/up.length, up.reduce((a, h) => a + h.y, 0)/up.length]; }
       if (run.deathmarkOn){ run.deathmark = true; logLine(run, 'Deathmark battle: the Steward commits the party. Anyone who falls here is gravely wounded.', 'warn'); run.events.push({type: 'deathmark'}); }
@@ -1551,8 +1555,10 @@ function handRoom(run, L){
 function handTask(run, L, rm){
   const d = run.d, W = d.W, R = d.rooms[rm], inR = (x, y) => d.roomOf[Math.floor(y)*W + Math.floor(x)] === rm;
   for (const dr of run.drops) if (!dr.taken && !dr.claim && inR(dr.x, dr.y)) return {x: dr.x, y: dr.y, why: 'loot', drop: dr, near: .6, hand: rm};
-  for (const p of d.props) if (p.search && HAND.kinds.includes(p.search) && !p.searched && !p.claim && !p.hidden && inR(p.x, p.y) && !(p.gaveUp && run.t - Math.max(...Object.values(p.gaveUp)) < 30)){      /* (one a friend is already at is theirs) */
+  const big = !!(d.vast && rm === d.vast.hall);      // (a vast hall: what lies near is gathered, its corners are not walked)
+  for (const p of d.props) if (p.search && HAND.kinds.includes(p.search) && !p.searched && !p.claim && !(big && Math.hypot(p.x - L.x, p.y - L.y) > VAST.see) && !p.hidden && inR(p.x, p.y) && !(p.gaveUp && run.t - Math.max(...Object.values(p.gaveUp)) < 30)){      /* (one a friend is already at is theirs) */
     const at = standBy(run, L, p); if (at && gridPath(run, [L.x, L.y], [at.x, at.y])) return {x: at.x, y: at.y, why: 'hsearch', prop: p, near: .6, hand: rm}; }
+  if (big) return null;
   let best = null;
   for (let y = R.y; y < R.y + R.h; y++) for (let x = R.x; x < R.x + R.w; x++){ const i = y*W + x;
     if (d.roomOf[i] !== rm || run.sighted[i] || !passable(d, x, y, run.gateOpen) || (d.hidden && d.hidden[i])) continue;

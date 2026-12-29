@@ -8,6 +8,7 @@
      the pair     two lieutenants of different kinds hold each stair down (sim/dungeon.js);
      the floor    the master twice changes the ground it is fought on (sim/bossmech.js 'remake').
    Deterministic: its own streams, nothing saved. */
+import {VAST} from './vast.js';
 import { rng, hashSeed } from './rng.js';
 import { passable, los } from './path.js';
 
@@ -23,26 +24,28 @@ export const beside = (f, n) => Object.assign({}, f.m, {role: f.role === 'archer
 export function layHost(run, d, idx, spawn){
   run.host = null;
   const rm = d.rooms.find(q => q.court); if (!rm || !run.roster) return 0;
-  const door = (rm.links || []).map(i => d.rooms[i]).filter(Boolean).sort((a, b) => Math.hypot(a.cx - d.start[0], a.cy - d.start[1]) - Math.hypot(b.cx - d.start[0], b.cy - d.start[1]))[0] || {cx: d.start[0], cy: d.start[1]};
+  /* a vast hall (sim/vast.js): the host is larger and stands in longer ranks, facing the head of the stair; its middle comes first, then its wings */
+  const V = !!d.vast, HOST = V ? VAST.host : HARD.host, FILE = V ? VAST.file : HARD.file, ways = V ? [rm.hostFrom] : rm.links || [];
+  const door = ways.map(i => d.rooms[i]).filter(Boolean).sort((a, b) => Math.hypot(a.cx - d.start[0], a.cy - d.start[1]) - Math.hypot(b.cx - d.start[0], b.cy - d.start[1]))[0] || {cx: d.start[0], cy: d.start[1]};
   /* they face the doorway the party comes in by, across the hall from it, with open floor between (never drawn up on its step) */
   const inn = (x, y) => passable(d, x, y) && d.roomOf[y*d.W + x] === rm.id, M = {n: Infinity, x: door.cx, y: door.cy};
   for (let y = rm.y; y < rm.y + rm.h; y++) for (let x = rm.x; x < rm.x + rm.w; x++) if (inn(x, y) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => d.roomOf[(y + b)*d.W + x + a] < 0 && passable(d, x + a, y + b))){
     const q = Math.hypot(x - door.cx, y - door.cy); if (q < M.n){ M.n = q; M.x = x; M.y = y; } }
-  const side0 = [[M.x - rm.x, true, 1], [rm.x + rm.w - 1 - M.x, true, -1], [M.y - rm.y, false, 1], [rm.y + rm.h - 1 - M.y, false, -1]].sort((p, q) => p[0] - q[0])[0], wide = side0[1], far = side0[2];
+  const side0 = V ? [0, rm.hostDir[0] !== 0, rm.hostDir[0] || rm.hostDir[1]] : [[M.x - rm.x, true, 1], [rm.x + rm.w - 1 - M.x, true, -1], [M.y - rm.y, false, 1], [rm.y + rm.h - 1 - M.y, false, -1]].sort((p, q) => p[0] - q[0])[0], wide = side0[1], far = side0[2];
   const len = wide ? rm.w : rm.h, across = wide ? rm.h : rm.w, from = Math.max(len*.45, HARD.wake + 1.5), gap = Math.max(1.1, Math.min(HARD.gap, (len - 1.6 - from)/6)), r = rng(hashSeed(run.seed >>> 0, 'host', idx));
   const mine = run.foes.filter(f => f.alive && f.room === rm.id && f.m && !f.boss && !f.lt && !f.kit && f.rank !== 'champion' && !f.keeps), taken = [];
   const free = (x, y) => passable(d, Math.floor(x), Math.floor(y)) && d.roomOf[Math.floor(y)*d.W + Math.floor(x)] === rm.id && !taken.some(q => Math.hypot(q[0] - x, q[1] - y) < 1) && !run.foes.some(q => !mine.includes(q) && q.alive && Math.hypot(q.x - x, q.y - y) < 1);
   const reaches = f => ['archer', 'caster', 'healer', 'summoner'].includes(f.role);
   mine.sort((a, b) => reaches(a) - reaches(b) || a.id - b.id);
   let n = 0;
-  for (let row = 0; row < 7 && n < HARD.host; row++){
+  for (let row = 0; row < 7 && n < HOST; row++){
     const back = row % 2 === 1, at = from + row*gap; if (at > len - 1.5) break;      // (a rank of blades, then a rank that reaches over it)
-    for (let k = 0; k < HARD.file && n < HARD.host; k++){
-      const side = ((k + .5)/HARD.file - .5)*(across - 3) + (r() - .5)*.5, along = (far > 0 ? at : len - at) + (r() - .5)*.4;
+    for (let k = 0; k < FILE && n < HOST; k++){
+      const side = ((k + .5)/FILE - .5)*(across - 3) + (r() - .5)*.5, along = (far > 0 ? at : len - at) + (r() - .5)*.4;
       const x = rm.x + (wide ? along : across/2 + side), y = rm.y + (wide ? across/2 + side : along); if (!free(x, y)) continue;
-      const j = mine.findIndex(f => reaches(f) === back), f = j >= 0 ? mine.splice(j, 1)[0] : spawn(k === (HARD.file >> 1) - 1 ? 'elite' : back ? 'ranged' : 'front', x, y, rm.id);
+      const j = mine.findIndex(f => reaches(f) === back), f = j >= 0 ? mine.splice(j, 1)[0] : spawn(k === (FILE >> 1) - 1 ? 'elite' : back ? 'ranged' : 'front', x, y, rm.id);
       taken.push([x, y]); f.x = f.px = x; f.y = f.py = y; if (f.home) f.home = [x, y];
-      f.hostW = row < 2 ? 0 : row - 1; f.crowd = true; n++; } }
+      f.hostW = V ? (row >> 1)*2 + (Math.abs(k + .5 - FILE/2) > FILE/4 ? 1 : 0) : row < 2 ? 0 : row - 1; f.crowd = true; n++; } }
   for (const f of mine) f.hostW = 9;      // (whoever found no place comes last)
   const w0 = Math.min(...run.foes.filter(f => f.hostW != null).map(f => f.hostW)); if (n && w0) for (const f of run.foes) if (f.hostW != null) f.hostW -= w0;      // (a hall whose near half is broken ground: its first standing rank is the first)
   if (n) run.host = {room: rm.id, mouth: [M.x + .5, M.y + .5], called: 0, on: false, tick: -1};
