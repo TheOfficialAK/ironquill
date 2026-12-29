@@ -21,13 +21,13 @@ export function gustAt(x, y, now, wind){ if (!SWAY.on || !(wind > 0)) return 0; 
 /* the tree laid down: its foot stands still, its top over by the gust */
 export function drawTree(g, n, x, y, flip, k, over, now, cx, cy){
   if (/^f_(fir|lf_)/.test(n)) flip = false;      // (its light is painted, from the left)
-  const L = over && DEPTH.on ? lit(n, !!flip) : null;
-  if (!L) spr(g, n, x, y, flip, k); else { const m = META[n], s = k || 1, w = m[2], h = m[3], X = Math.round(x - L.ax*s), Y = Math.round(y - L.ay*s), a = Math.round(h*.3), b = Math.round(h*.62);
-    if (L.sh) g.drawImage(L.sh, X - L.sp*s, Y - L.sp*s, L.sh.width*s, L.sh.height*s);
-    g.drawImage(L.c, 0, b, w, h - b, X, Y + b*s, w*s, (h - b)*s); g.drawImage(L.c, 0, 0, w, a, X + 2*s, Y, w*s, a*s); g.drawImage(L.c, 0, a, w, b - a, X + s, Y + a*s, w*s, (b - a)*s); }
+  if (over && DEPTH.on){ const L = lit(n, !!flip); if (!L) spr(g, n, x, y, flip, k); else { const s = k || 1, X = Math.round(x - L.ax*s), Y = Math.round(y - L.ay*s), h = L.c.height*s;
+    if (L.sh) g.drawImage(L.sh, X - L.sp*s, Y - L.sp*s, L.sh.width*s, L.sh.height*s); lean(g, L.c, X, Y, L.c.width*s, h); } } else spr(g, n, x, y, flip, k);
   if (/^f_fir\d+s$/.test(n) && cx != null) snowFall(g, x, y, now, hash(cx + 5, cy + 9)); }
 /* a tree of the solids' kind (view/propart.js), one picture without its shade: the same lean */
-export function leanArt(g, c, X, Y){ const w = c.width, h = c.height, a = Math.round(h*.3), b = Math.round(h*.62); g.drawImage(c, 0, b, w, h - b, X, Y + b, w, h - b); g.drawImage(c, 0, 0, w, a, X + 2, Y, w, a); g.drawImage(c, 0, a, w, b - a, X + 1, Y + a, w, b - a); }
+export const leanArt = (g, c, X, Y) => lean(g, c, X, Y, c.width, c.height);
+const LEAN = 2.6;      // (pixels a top goes over: one picture laid once on the slant, no dearer than a still tree)
+function lean(g, c, X, Y, w, h){ const q = LEAN/h; g.save(); g.transform(1, 0, -q, 1, q*(Y + h), 0); g.drawImage(c, X, Y, w, h); g.restore(); }
 /* a bough lets go of its snow: a few flakes down past the boughs, and a puff where they land */
 function snowFall(g, x, y, now, h){ const t = (now/SWAY.drop + h) % 1*SWAY.drop, T = Math.floor(now/SWAY.drop + h); if (t > 1.15) return;
   const q = hash(T*31 + h*977, T*17 + h*433), side = q < .5 ? -1 : 1, X = Math.round(x + side*(5 + q*8)), y0 = y - 34 + q*14, f = Math.min(1, t/.85), Y = Math.round(y0 + (y - 1 - y0)*f*f);

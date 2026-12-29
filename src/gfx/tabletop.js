@@ -40,6 +40,10 @@ export function lowerRows(px, w, h, n){
    small canvas of its own, each named in META as page 2 (gfx/draw.js pageImg). The first page stays the image it was loaded
    as: a copy of it on a canvas held some 33 MB more, and a phone may drop what a canvas holds (view/heal.js), which an
    image is read again for. null when there is no canvas */
+/* a painted tree with the empty edge round it cut away: what is not there need not be laid */
+export function snug(P){ let x0 = P.w, y0 = P.h, x1 = -1, y1 = -1; for (let y = 0; y < P.h; y++) for (let x = 0; x < P.w; x++) if (P.px[(y*P.w + x)*4 + 3]){ if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < 0) return P; const w = x1 - x0 + 1, h = y1 - y0 + 1, px = new Uint8ClampedArray(w*h*4); for (let y = 0; y < h; y++) px.set(P.px.subarray(((y + y0)*P.w + x0)*4, ((y + y0)*P.w + x0 + w)*4), y*w*4);
+  return Object.assign({}, P, {w, h, ax: P.ax - x0, ay: P.ay - y0, px}); }
 export const LOOK_ROWS = 824;      // (312 rows of it the trees')
 export function paintedSheet(img, META){
   if (typeof document === 'undefined') return null;
@@ -51,9 +55,9 @@ export function paintedSheet(img, META){
       for (let i = 0; i < d.length; i += 4) if (d[i + 3]){ const l = (d[i]*.3 + d[i + 1]*.59 + d[i + 2]*.11)/255, C = R[Math.min(3, Math.floor(l*4.6))]; d[i] = C[0]; d[i + 1] = C[1]; d[i + 2] = C[2]; }
       q.putImageData(D, x, 0); META[k + '_exa'] = [x, 0, w, h, m[4], m[5], 2]; x += w + 1; c.spare = Math.max(c.spare, h + 1); } }
     /* the firs, spruces and pines (gfx/firart.js), bare and under snow */
-    for (let s = 0, x = 0, y = c.spare; s < 2; s++) for (let k = 0; k < FIRS.length; k++, x += FIR_W + 1){ const P = paintFir(k, !!s), D = q.createImageData(P.w, P.h); D.data.set(P.px); q.putImageData(D, x, y); META[firName(k, !!s)] = [x, y, P.w, P.h, P.ax, P.ay, 2]; c.spare = Math.max(c.spare, y + P.h + 1); }
+    for (let s = 0, x = 0, y = c.spare; s < 2; s++) for (let k = 0; k < FIRS.length; k++, x += FIR_W + 1){ const P = snug(paintFir(k, !!s)), D = q.createImageData(P.w, P.h); D.data.set(P.px); q.putImageData(D, x, y); META[firName(k, !!s)] = [x, y, P.w, P.h, P.ax, P.ay, 2]; c.spare = Math.max(c.spare, y + P.h + 1); }
     /* and every other tree (gfx/leafart.js), row under row */
-    { let x = 0, y = c.spare; for (const [n, kind, looks, s] of LEAF_SHEET) for (let k = 0; k < looks; k++){ const P = paintLeaf(kind, k, !!s); if (x + P.w > c.width){ x = 0; y = c.spare; } const D = q.createImageData(P.w, P.h); D.data.set(P.px); q.putImageData(D, x, y); META[leafName(n, k, !!s)] = [x, y, P.w, P.h, P.ax, P.ay, 2]; x += P.w + 1; c.spare = Math.max(c.spare, y + P.h + 1); } }
+    { let x = 0, y = c.spare; for (const [n, kind, looks, s] of LEAF_SHEET) for (let k = 0; k < looks; k++){ const P = snug(paintLeaf(kind, k, !!s)); if (x + P.w > c.width){ x = 0; y = c.spare; } const D = q.createImageData(P.w, P.h); D.data.set(P.px); q.putImageData(D, x, y); META[leafName(n, k, !!s)] = [x, y, P.w, P.h, P.ax, P.ay, 2]; x += P.w + 1; c.spare = Math.max(c.spare, y + P.h + 1); } }
     c.complete = true;      /* (read as a loaded page by all that light or read a sprite: gfx/depth.js, view/gearart.js) */
     return c; } catch (e){ return null; }
 }
