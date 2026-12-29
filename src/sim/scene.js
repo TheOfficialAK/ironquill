@@ -421,10 +421,10 @@ export function turnArea(d, k){
    is blocked, the beats walk where they always walked) */
 export function sceneDress(id, d){
   if (d.turned) return turnObjs(sceneDress(id, d.turned.d), d.turned.k, d.turned.d.W, d.turned.d.H);      // (dressed as it was laid, then turned with it)
-  const S = d.spots || {}, out = [], mid = Math.floor(d.W/2), lane = S.mid ? Math.floor(S.mid[1]) : Math.floor(d.H/2), o = (type, x, y, v) => out.push({type, x: Math.floor(x), y: Math.floor(y), w: 1, h: 1, v: v || 0, low: false, view: true});
+  const S = d.spots || {}, out = [], mid = d.x0 != null ? d.x0 + (SW >> 1) : Math.floor(d.W/2), lane = S.mid ? Math.floor(S.mid[1]) : Math.floor(d.H/2), o = (type, x, y, v) => out.push({type, x: Math.floor(x), y: Math.floor(y), w: 1, h: 1, v: v || 0, low: false, view: true});
   if (id === 'toll'){ o('tollchain', mid + 2, lane - 2, 0); o('barrelstack', mid + 3, lane - 3, 1); o('signpost', mid + 1, lane + 2, 0); }
   if (id === 'wedding'){ const y = lane + 3; o('weddingarch', mid + 4, lane - 1, 0); o('longtable', mid - 3, y + 1, 1); o('longtable', mid - 3, y + 3, 1); o('barrelstack', mid, y + 1, 1); o('flowerbed', mid + 2, y, 0); o('flowerbed', mid + 6, y, 0); o('bannerpole', mid - 5, y - 1, 2); o('bannerpole', mid + 1, y + 4, 1); }
-  for (const o of countryDress(d)) out.push(o);      // the fen's peat and withies, the Reach's old workings, out on the margin past the scene's edge (iq-m5-209)
+  if (d.x0 == null) for (const o of countryDress(d)) out.push(o);      // the fen's peat and withies, the Reach's old workings, out on the margin past the scene's edge (iq-m5-209); a scene on a stretch of the long road (view/roadstrip.js areaOf) has x0, where its stretch begins, and no margin of its own
   return out; }
 
 /* ------------------------------------------------------------------ the scenes */
@@ -574,6 +574,8 @@ export const SCENES = {
       1: [B('walk', 'set'), B('say', 'npc0', 'Your hands, children. Let me see.'), B('say', 'npc0', 'Glory. I see glory. Go on.'), B('say', 'other', 'Glory. She said glory.')]}},
   dog: {map: 'road', npcs: () => [{look: 'dog', at: 'cover'}],
     beats: {any: [B('walk', 'mid'), B('npc', 0, 'mid'), B('say', 'hero', 'He likes you. Come on, boy.'), B('say', 'lead', 'We are not keeping a dog.'), B('npc', 0, 'end'), B('say', 'other', 'We are keeping the dog.')]}},
+  // (someone met before, met again: who, how and what is said come whole from sim/roadfolk.js; this only stands in for it)
+  again: {map: 'road', npcs: () => [{look: 'tf_farmer', at: 'set', name: 'A friend from the road'}], beats: {any: [B('walk', 'set'), B('act', 'npc0', 'wave', 1.5)]}},
   oldsoldier: {map: 'road', npcs: () => [{look: 'tf_elder', at: 'set', name: 'Old soldier'}],
     beats: {any: [B('walk', 'set'), B('say', 'npc0', 'You are the guild. I know the look.'), B('say', 'npc0', 'A dungeon took my leg. Listen.'), B('say', 'hero', 'Tell us about it, old man.'), B('wait', 3)]}},
   // (iq-m5-146: a broad river and a real ferry: the Company boards at the landing, the ferryman poles them over on his rope)
@@ -824,6 +826,7 @@ const CLOSE = {
   hunter: {any: [B('act', 'all', 'sit', 3), B('act', 'npc0', 'wave', 2)]},
   seer: {0: [B('act', 'hero', 'give', 1.5), B('fx', 'coins', 'set'), B('act', 'npc0', 'wave', 2)], 1: [B('act', 'hero', 'give', 1.5), B('fx', 'coins', 'set'), B('act', 'other', 'cheer', 1.5)]},
   dog: {any: [B('act', 'hero', 'kneel', 2), B('act', 'other', 'cheer', 1.5)]},
+  again: {any: [B('act', 'hero', 'wave', 1)]},
   oldsoldier: {any: [B('act', 'hero', 'salute', 2), B('act', 'npc0', 'salute', 2), B('say', 'npc0', 'Mind the left flank. Always the left.')]},
   ferryman: {0: [B('act', 'lead', 'give', 1.5), B('fx', 'coins', 'land'), B('act', 'npc0', 'wave', 2)], 1: [B('act', 'lead', 'give', 2), B('fx', 'coins', 'land'), B('say', 'npc0', 'Pleasure doing business.')]}};
 for (const [id, c] of Object.entries(CLOSE)) if (SCENES[id]) SCENES[id].close = c;
@@ -922,7 +925,7 @@ export const SCENE_TITLE = {ambush: 'AMBUSH ON THE ROAD', wolves: 'WOLVES IN THE
   shelter: 'SHELTER FROM THE RAIN', mud: 'A WAGON IN THE MUD', wisps: 'LIGHTS ON THE FEN', rockfall: 'ROCKFALL', toll: 'A TOLL CHAIN', escort: 'MERCHANT WAGONS', pilgrims: 'PILGRIMS',
   hurtknight: 'A WOUNDED KNIGHT', chapel: 'A ROOFLESS CHAPEL', hanged: 'THE GALLOWS CROSSROADS', wedding: 'A VILLAGE WEDDING', ford: 'THE FORD', waystone: 'CULT MARKS', rivalcamp: 'A SHARED FIRE',
   players: 'TRAVELLING PLAYERS', courier: 'A COURIER', battlefield: 'AN OLD BATTLEFIELD', defiled: 'A DEFILED SHRINE', hunter: 'A HUNTER\'S FIRE', seer: 'THE BLIND SEER', dog: 'A STRAY DOG',
-  oldsoldier: 'AN OLD SOLDIER', ferryman: 'THE FERRYMAN', poachers: 'THE POACHERS', waylay: 'AN AMBUSH LAID', jointcaravan: 'A CARAVAN, TWO GUILDS', jointsledge: 'A SLEDGE TRAIN, TWO GUILDS', jointfirebreak: 'THE FIREBREAK, TWO GUILDS'};
+  again: 'MET AGAIN', oldsoldier: 'AN OLD SOLDIER', ferryman: 'THE FERRYMAN', poachers: 'THE POACHERS', waylay: 'AN AMBUSH LAID', jointcaravan: 'A CARAVAN, TWO GUILDS', jointsledge: 'A SLEDGE TRAIN, TWO GUILDS', jointfirebreak: 'THE FIREBREAK, TWO GUILDS'};
 export const sceneTitle = id => id.startsWith('arc:') ? 'ON THE STORY\'S TRAIL' : SCENE_TITLE[id] || SCENE_TITLE_MORE[id] || 'ON THE ROAD';
 /* the places' own scenes, which the Company watches in a town rather than on the road */
 export const PLACE_SCENES = ['seam', 'longhunt', 'lists', 'legend', 'gamesfinal', 'gullrock', 'beasthunt', 'giantboss', 'tourney', 'tourneybeast', 'joust', 'tourneybutts', 'tourneymelee'];      /* (a great beast's hunt at its village, a giant beyond a dungeon's lair: watched from the town or the camp, iq-m5-277) */

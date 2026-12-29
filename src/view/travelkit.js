@@ -100,14 +100,21 @@ function lay(g, x0, y0, fc, sc, key, paint){
   if (typeof document === 'undefined' || !g.drawImage || sc !== Math.round(sc)){ paint(painter(g, x0, y0, fc, sc)); return; }
   let c = CACHE.get(key); if (!c){ c = document.createElement('canvas'); c.width = BOX.w*sc; c.height = BOX.h*sc; paint(painter(c.getContext('2d'), BOX.ox*sc, BOX.oy*sc, fc, sc)); if (CACHE.size > 400) CACHE.clear(); CACHE.set(key, c); }
   g.drawImage(c, x0 - BOX.ox*sc, y0 - BOX.oy*sc); }
+/* sat down by the road with no seat there (a scene's own pose, sim/run.js keepPoses): on their own pack, set on the grass with
+   its shadow; anyone met on the way has a bundle of their own. The pack is off their back meanwhile */
+const SITS = new Set(['sit', 'warmsit', 'eatsit', 'sipsit', 'talksit']);
+export const sitsOnPack = e => !!(e && e.pose && !e.seated && !e.art && !e.downed && e.anim && SITS.has(e.anim.work));
+export function packSeat(g, e, bx, by, fc, sc){ const w = woolOf(e.name || e.id), k = sc || 1, C = (e.cls ? hashId(e.name || e.id) : hashId(e.id) + 1) % 2 ? CANVAS : LEATHER, x = Math.round(bx), y = Math.round(by);
+  g.fillStyle = 'rgba(8,12,14,.34)'; g.beginPath(); g.ellipse(x + 2*k, y, 9*k, 3.2*k, 0, 0, 7); g.fill();
+  lay(g, x, y + 3*k, fc, k, 'g' + WOOL.indexOf(w) + (C === CANVAS ? 1 : 0) + (fc > 0 ? 1 : 0) + k, P => { P.roll(-10, -11, 20, 5, w, [.12, .88]); P.box(-9, -8, 18, 6, C); P.px(-9, -8, C[0], 17, 1); P.px(-7, -8, LEATHER[3], 1, 6); P.px(6, -8, LEATHER[3], 1, 6); P.px(6, -5, BUCKLE); P.px(-7, -5, BUCKLE); }); }      /* (three rows down: the small canvas ends two rows over the feet) */
 /* drawn before the figure: from the front, the pack behind the body (the last frame's view and bob) */
 export function packUnder(g, e, bx, by, fc, sc){
-  if (!TK.on) return; const s = STATE.get(e); if (s && s.view === 'back') return; const t = performance.now(), kind = kitOf(e.cls), w = woolOf(e.name || e.id), k = sc || 1;
+  if (!TK.on || sitsOnPack(e)) return; const s = STATE.get(e); if (s && s.view === 'back') return; const t = performance.now(), kind = kitOf(e.cls), w = woolOf(e.name || e.id), k = sc || 1;
   lay(g, Math.round(bx) + (s ? s.bx : 0), Math.round(by) + (s ? s.by : 0), fc, k, 'u' + kind + WOOL.indexOf(w) + (fc > 0 ? 1 : 0) + k, P => shapes(P, kind, w, 'front', true));
   PACK_LOG.ms += performance.now() - t; }
 /* drawn after the figure: from behind the whole kit, from the front its straps */
 export function packOver(g, e, bx, by, fc, sc, RG){
-  noteView(e, RG); if (!RG || RG.rot) return; PACK_LOG.at = [RG.x, RG.y, g.canvas ? g.canvas.width : 0]; if (!TK.on) return; const t = performance.now(), kind = kitOf(e.cls), view = RG.view === 'back' ? 'back' : 'front', w = woolOf(e.name || e.id), k = sc || 1;
+  noteView(e, RG); if (!RG || RG.rot || sitsOnPack(e)) return; PACK_LOG.at = [RG.x, RG.y, g.canvas ? g.canvas.width : 0]; if (!TK.on) return; const t = performance.now(), kind = kitOf(e.cls), view = RG.view === 'back' ? 'back' : 'front', w = woolOf(e.name || e.id), k = sc || 1;
   lay(g, Math.round(RG.x + (RG.body ? RG.body[0] : 0)), Math.round(RG.y + (RG.body ? RG.body[1] : 0)), fc, k, (view === 'back' ? 'b' : 's') + kind + WOOL.indexOf(w) + (fc > 0 ? 1 : 0) + k, P => view === 'back' ? shapes(P, kind, w, 'back', false) : straps(P, kind));
   PACK_LOG.drawn++; PACK_LOG.kinds[kind] = (PACK_LOG.kinds[kind] || 0) + 1; PACK_LOG.views[view] = (PACK_LOG.views[view] || 0) + 1; PACK_LOG.ms += performance.now() - t; }
 

@@ -59,6 +59,7 @@ export function planLand(d, V, isTree){ const land = landOf(d); if (!land) retur
   let clear = null; if (land === 'farm' && LANE.test(d.map || '')){ const P0 = V.P || 0, r = d.road; clear = new Float32Array(N);
     for (let i = 0; i < N; i++) if (T[i] !== TILE.FLOOR || V.fk[i] !== M_GRASS || V.road && V.road[i]) busy[i] = 1;
     for (const o of d.objs || []) spot(busy, o.x + P0 + (o.w || 1)/2, o.y + P0 + (o.h || 1)/2, 1.6 + (o.w || 1)/2, 3);
+    for (const [x, y, q] of d.glade || []) spot(busy, x + P0, y + P0, q, 3);      // (grass where people meet by the road: nobody stops, or lights a fire, in a crop)
     blur(busy, W, H, 1); for (let i = 0; i < N; i++) clear[i] = 1 - Math.min(1, busy[i]*1.6); }
   // the feet of the rocks standing on the map (1 beside a face, fading in three cells), fading out towards the map's edge, where a face is only cut off
   const foot = new Float32Array(N), P1 = V.P || 0, face = (x, y) => x >= P1 && y >= P1 && x < P1 + d.W && y < P1 + d.H && T[y*W + x] === TILE.VOID;
