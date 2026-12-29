@@ -4689,10 +4689,12 @@ function dawnTick(run, heroes, raiders){ const R = run.raid, W = R.dawn, sum = L
   for (const q of W.parties) if (!q.in && run.t >= q.at && !R.goneT) dawnIn(run, q);
   for (const h of run.heroes) if (h.rider){ if (h.downed){ h.downT = h.downT || run.t; } else h.downT = 0; } }
 /* a party is at the end of the road: from here they are in the fight like anybody */
-function dawnIn(run, q, look){ const R = run.raid, d = run.d, [ex, ey] = d.raid.entry, free = (x, y) => { const c = Math.floor(x), r = Math.floor(y); return c >= 0 && r >= 0 && c < d.W && r < d.H && d.tiles[r*d.W + c] === T.FLOOR && !d.block[r*d.W + c]; }; q.in = run.t;
+/* where a party comes onto the grounds: the hall's one road, or the way in it names (p.from) on a hall that has more (d.raid.ways) */
+export const wayIn = (d, p) => (p && p.from && d.raid.ways && d.raid.ways[p.from]) || d.raid.entry;
+function dawnIn(run, q, look){ const R = run.raid, d = run.d, [ex, ey] = wayIn(d, q.p), free = (x, y) => { const c = Math.floor(x), r = Math.floor(y); return c >= 0 && r >= 0 && c < d.W && r < d.H && d.tiles[r*d.W + c] === T.FLOOR && !d.block[r*d.W + c]; }; q.in = run.t;
   q.p.heroes.forEach((p, i) => { const h = defenderOf(run, R.dawn.o, p); let x = ex + .5 + (i % 2 ? .9 : -.4), y = ey + .5 - Math.floor(i/2)*1.3; if (!free(x, y)){ x = ex + .5 + (i % 2)*.5; y = ey + .5; } if (!free(x, y)) y = ey - .5;
     h.x = h.px = x; h.y = h.py = y; h.home = [x, y]; h.post = 'home'; h.resp = run.t; h.ambush = true; h.fresh = true; h.rider = q.p.key; h.riding = !!q.p.mounted; h.inT = run.t; if (R.hh || R.mon) raidSkills(run, h); if (h.fk && !look) run.formOn = true; run.heroes.push(h); });
-  if (look) return; if (R.alarm == null) R.alarm = run.t; const n = q.p.heroes.length, who = q.p.kind === 'guild' ? `${The(q.p.name)}, ${n} strong,` : q.p.kind === 'town' ? `${n} from ${q.p.name}` : q.p.name;
+  if (look) return; if (R.alarm == null) R.alarm = run.t; const n = q.p.heroes.length, who = q.p.kind === 'guild' ? `${The(q.p.name)}, ${n} strong${q.p.captain ? ` under ${q.p.captain}` : ''},` : q.p.kind === 'town' ? `${n} from ${q.p.name}` : q.p.name;
   run.events.push({type: 'ridein', key: q.p.key, x: ex, y: ey}); logLine(run, `${who} ${n > 1 ? 'come' : 'comes'} up the road ${q.p.mounted ? 'at a gallop' : 'at a run'}: ${DAWN_WHY[q.p.why] || DAWN_WHY.held}`, 'gold'); }
 /* how a party looks, for the view to draw it on the road before the raid has it (view/riderroad.js): its people made exactly as
    dawnIn will make them, on a sheet of their own, so nothing of the raid is touched */

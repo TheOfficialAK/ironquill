@@ -14,7 +14,7 @@ import { backLayers } from './backs.js';
 import { heroLayers } from './world.js';
 import { laneMid } from './ground.js';
 import { contactBlob } from '../gfx/shade.js';
-import { dawnLooks } from '../sim/run.js';
+import { dawnLooks, wayIn } from '../sim/run.js';
 
 export const RIDEIN = {nobody: 29.6, next: [2, 2.6],      // how long after the fire the empty road is looked at
   horse: 8.6, foot: 4.7,      // tiles a second up the road, in the saddle and on foot (a run)
@@ -26,7 +26,7 @@ export const hash = (s, k = 0) => { let h = 2166136261 ^ k; for (const c of Stri
 const dark = g => { const h = ((g % 1800 + 1800) % 1800)/75; return h > RIDEIN.dark[0] || h < RIDEIN.dark[1]; };
 
 /* the riders of one raid: how they look, their horses' coats and cloths, the way each comes. Made when the fire is lit */
-class Party { constructor(R, q, no){ const d = R.d, [ex, ey] = d.raid.entry, L = dawnLooks(R, q), n = L.length, last = Math.floor((n - 1)/2); this.q = q; this.p = q.p; this.no = no;
+class Party { constructor(R, q, no){ const d = R.d, [ex, ey] = wayIn(d, q.p), L = dawnLooks(R, q), n = L.length, last = Math.floor((n - 1)/2); this.q = q; this.p = q.p; this.no = no;
     this.men = L.map((h, i) => { const rank = Math.floor(i/2), s = hash(h.name, 5), cols = q.p.kind === 'guild' ? q.p.cols : RIDEIN.plain[s % 3];
       return {h, i, rank, back: last - rank, side: n === 1 ? 0 : i % 2 ? 1 : -1, x: h.x, y: h.y, coat: s >> 3 & 3, cols, sway: s % 628/100, fig: null, layers: null, wait: vergeAt(d, ex, ey, no, i), torch: q.p.kind === 'town' && i % 2 === 1}; }); } }
 /* a place on the grass for this horse to wait: off the road, clear of walls and trees, each its own */
@@ -107,7 +107,7 @@ export function dismount(R, t){ for (const h of R.heroes || []) if (h.riding && 
 export const headsTo = (R, t) => { const W = R.raid && R.raid.dawn; return W && W.on && t - W.on < RIDEIN.heads && !R.result ? R.d.raid.entry : null; };
 /* where the camera would go, or null: the fire catching and heads turning to the horn, the road as the first of them come up
    it, then along with them as they run in, till the fight has them. Only when nobody is looking about by hand */
-export function roadLook(R, t){ const W = R.raid && R.raid.dawn; if (!W || !W.t || R.result) return null; const [ex, ey] = R.d.raid.entry; if (t < W.t + RIDEIN.fire) return [ex, ey - 3]; if (!W.parties.length) return W.said && t < W.t + RIDEIN.nobody ? [ex, ey + 2.5] : null; for (let i = W.parties.length - 1; i > 0; i--){ const a = W.parties[i].at; if (a && t > a - RIDEIN.next[0]){ if (t < a + RIDEIN.next[1]) return [ex, ey + 2.5]; break; } }      /* (each party after the first gets a look of its own as it comes) */
+export function roadLook(R, t){ const W = R.raid && R.raid.dawn; if (!W || !W.t || R.result) return null; const [ex, ey] = R.d.raid.entry; if (t < W.t + RIDEIN.fire) return [ex, ey - 3]; if (!W.parties.length) return W.said && t < W.t + RIDEIN.nobody ? [ex, ey + 2.5] : null; for (let i = W.parties.length - 1; i > 0; i--){ const a = W.parties[i].at; if (a && t > a - RIDEIN.next[0]){ if (t < a + RIDEIN.next[1]) { const E = wayIn(R.d, W.parties[i].p); return [E[0], E[1] + 2.5]; } break; } }      /* (each party after the first gets a look of its own as it comes) */
   const q = W.parties[0]; if (!q || !q.at || t < q.at - RIDEIN.look) return null; if (t < q.at + RIDEIN.hold) return [ex, ey + 2.5];
   if (t > q.at + RIDEIN.along) return null; const P = R.heroes.filter(h => h.riding && !h.downed && h.inT != null && Math.abs(h.inT - q.at) < 2); if (!P.length) return null; const x = P.reduce((a, h) => a + h.x, 0)/P.length, y = P.reduce((a, h) => a + h.y, 0)/P.length;
   return R.foes.some(f => f.alive && Math.hypot(f.x - x, f.y - y) < 6) ? null : [x, y]; }
