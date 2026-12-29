@@ -6,7 +6,7 @@
 // so (opts.ground) plays by it, so one begun before plays out as it began. sim/run.js hands its functions over in `A`.
 import { T } from './dungeon.js';
 import { depthAt } from './films.js';
-import { freeze, iceTick, FROST_SK } from './ice.js';
+import { freeze, iceTick, FROST_SK, crack, CRACK_SK, heavyZone } from './ice.js';
 import { fireAt, fireTick } from './fire.js';
 
 export const EL = {
@@ -22,7 +22,7 @@ export const STORM_SK = new Set(['m_arc', 's_thunder', 'm_shatterfall']);
 /* made of storm: their every blow is lightning, and it does them no harm */
 export const stormBorn = e => !!(e && ((e.m && e.m.look === 'stormsp') || e.look === 'stormsp' || e.beast === 'thunderelk'));
 
-export const elInit = (run, opts, A) => { run.elm = opts && opts.ground ? {A, now: null, busy: false, rain: /rain|storm/.test((opts.land && opts.land.wx) || ''), last: new Map(), said: new Set()} : null; };
+export const elInit = (run, opts, A) => { run.elm = opts && opts.ground ? {A, soak: EL.soak, frozen: /^bf_(lake|fjord|icefall)$/.test(opts.map || ''), now: null, busy: false, rain: /rain|storm/.test((opts.land && opts.land.wx) || ''), last: new Map(), said: new Set()} : null; };
 const cellOf = (d, x, y) => Math.floor(y)*d.W + Math.floor(x);
 
 /* how deep the water is where someone stands: 0 dry, to 1 (a chest) */
@@ -72,7 +72,8 @@ export function elementHit(run, src, tgt, amount, kind){
 }
 /* marked ground of lightning landing in water (a storm spirit's cast, the Thunder Elk's call): a share of their health, as such ground is */
 export function elementZone(run, z){
-  const E = run.elm; if (z.el === 'frost'){ const by = run.foes.find(f => f.id === z.by) || null; frostOn(run, by, z.x, z.y, z.shape === 'line' ? Math.max(.8, z.w || .8) : (z.r || 1.4) + .3, z.shape === 'line' ? z.len : 0, z.dx, z.dy); return; }
+  const E = run.elm; if (heavyZone(z)){ heavyBlow(run, run.foes.find(f => f.id === z.by) || null, z.x, z.y, (z.r || 1.4)*.8); return; }
+  if (z.el === 'frost'){ const by = run.foes.find(f => f.id === z.by) || null; frostOn(run, by, z.x, z.y, z.shape === 'line' ? Math.max(.8, z.w || .8) : (z.r || 1.4) + .3, z.shape === 'line' ? z.len : 0, z.dx, z.dy); return; }
   if (z.el === 'fire' || z.fx === 'firebreath'){ const src = run.foes.find(f => f.id === z.by) || null, n = z.shape === 'line' ? Math.max(1, Math.round(z.len/2)) : 0, L = Math.hypot(z.dx || 0, z.dy || 0) || 1; for (let i = 0; i <= n; i++) flameAt(run, src, z.x + (n ? z.dx/L*z.len*i/n : 0), z.y + (n ? z.dy/L*z.len*i/n : 0), true); return; }
   if (z.el !== 'storm' && z.fx !== 'bolt' || !waterAt(run, z.x, z.y)) return;
   const at = {x: z.x, y: z.y, id: 0}, src = run.foes.find(f => f.id === z.by) || null, inIt = e => Math.hypot(e.x - z.x, e.y - z.y) <= (z.r || 1);
@@ -96,6 +97,13 @@ function runThrough(run, src, at, L, amount, kind, struck, pct){
 function frostOn(run, by, x, y, r, len = 0, dx = 0, dy = 0){ const E = run.elm, n = Math.hypot(dx, dy) || 1, got = freeze(run, by, x, y, r, len ? x + dx/n*len : null, len ? y + dy/n*len : null, (a, b) => waterUnder(run, a, b) > 0); if (!got) return;
   for (const e of got) e.wetT = run.t + EL.soak; const ours = got.filter(e => e.team === 0), theirs = got.filter(e => e.team !== 0).length, no = 'f' + (run.fightNo || 0);
   if (got.length && !E.said.has(no)){ E.said.add(no); E.A.log(run, ours.length ? `The water freezes and holds ${ours.map(h => h.name).join(' and ')} fast by the shins.` : 'The water freezes round their legs and holds them.', ours.length ? 'bad' : 'gold'); } }
+/* a great weight has come down: the ice under it breaks (sim/ice.js) */
+export function heavyBlow(run, by, x, y, r){ const E = run.elm, got = crack(run, by, x, y, r); if (!got || !got.length) return; const ours = got.filter(e => e.team === 0 && e.name), no = 'c' + (run.fightNo || 0);
+  if (!E.said.has(no)){ E.said.add(no); E.A.log(run, ours.length ? `The ice breaks and ${ours.map(h => h.name).join(' and ')} ${ours.length > 1 ? 'go' : 'goes'} in to the waist.` : 'The ice breaks under them and they go in to the waist.', ours.length ? 'bad' : 'gold'); } }
+/* a heavy skill has been used (sim/run.js) */
+export function heavyCast(run, h, q, X){ const F = CRACK_SK[q.id], at = F && (F[1] === 'me' ? h : X.at || X.tgt); if (at) heavyBlow(run, h, at.x, at.y, F[0]); }
+/* whether to strike so now: never when it would put more friends in the water than foes (the one who strikes among them; a leaper lands in the hole) */
+export function heavyMind(run, h, x, y, r, lands){ const I = run.elm.ice; if (!I || !I.size) return true; let n = lands && I.has(cellOf(run.d, x, y)) ? -2 : 0; for (const e of bodies(run)) if (!(lands && e === h) && Math.hypot(e.x - x, e.y - y) < r*1.1 && I.has(cellOf(run.d, e.x, e.y))) n += e.team === h.team ? -1 : 1; return n >= 0; }
 /* a frost skill has been used (sim/run.js): X.at or its target */
 export function frostCast(run, h, q, X){ const F = FROST_SK[q.id]; if (!F) return; const at = X.at || X.tgt; if (F[1] === 'me') frostOn(run, h, h.x, h.y, F[0]); else if (at) F[1] === 'line' ? frostOn(run, h, h.x, h.y, F[0], F[2], at.x - h.x, at.y - h.y) : frostOn(run, h, at.x, at.y, F[0]); }
 /* whether to freeze it now: never when it would hold more friends than foes */

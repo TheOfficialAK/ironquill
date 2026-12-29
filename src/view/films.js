@@ -230,7 +230,7 @@ export function sunk(g, cy, sway, dy, fn, dp = .3, mir = 0, now = 0, q0 = 0){
     g.globalAlpha = A*under; lay(im, sx, sy + k, sw, sh - k, x + sway, y + up, W, H - up); g.globalAlpha = A; if (up > 0) lay(im, sx, sy, sw, k, x, y, W, up); };
   try { fn(); } finally { delete g.drawImage; if (g.drawImage !== own) g.drawImage = own; } }
 /* the broken light round whatever stands in it, lying still, and the rings going out from it while it is stirred (k) */
-function collar(g, x, y, w, now, ph, light, go, k = 0){
+export function collar(g, x, y, w, now, ph, light, go, k = 0){
   if (k > .04) for (const e of [0, .5]){ const u = (now*(go ? 1.1 : .7) + ph + e) % 1; ring(x, y + 1, w + u*(go ? 13 : 9), (u < .4 ? .38 : u < .75 ? .22 : .1)*k, light); }
   for (let i = 0; i < 7; i++){ const a = -.45 + (i + .5)/7*4.04, t = .6 + .4*Math.sin((k > .04 ? now*(go ? 7 : 2.6) : 0) + i*1.7 + ph), X = Math.cos(a)*w, Y = Math.sin(a)*w*.42; dot(ink(light, t > .7 ? .8 : .45), Math.round(x + X - 1.5), Math.round(y + Y), 3, 1); }
   if (go){ /* (a wake: two lines opening behind, foam pushed up before) */ let vx = (go[0] - go[1])*2, vy = go[0] + go[1]; const n = Math.hypot(vx, vy) || 1; vx /= n; vy /= n;

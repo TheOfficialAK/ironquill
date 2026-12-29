@@ -30,7 +30,7 @@ import { CLASSES, classOf, isTank, isFront, isHealer, isBack, RANGE_K } from './
 import { passable, los } from './path.js';
 import { stanceOf } from './phases.js';
 import { witOf } from './bossmech.js';
-import { stormAim, frostMind, STORM_SK } from './elements.js'; import { FROST_SK } from './ice.js';
+import { stormAim, frostMind, heavyMind, STORM_SK } from './elements.js'; import { FROST_SK, CRACK_SK } from './ice.js';
 
 export const TAC = {
   every: 10,                 // ticks between rethinks (half a second)
@@ -558,6 +558,8 @@ export function skillGate(run, h, q, X){
   if (run.elm && STORM_SK.has(q.id)){ const f = stormAim(run, h, X.tgt, X.near, X.reach, (CLASSES[h.cls].dmg[0] + CLASSES[h.cls].dmg[1])/2*(h.mult || 1)*(h.lvF || 1)*(q.power || 1), () => t - (S[q.id] ?? (S[q.id] = t)));
     if (f === false) return false; delete S[q.id]; if (f && f !== X.tgt) return Object.assign({}, X, {tgt: f}); }
   if (run.elm && FROST_SK[q.id] && !frostMind(run, h, q, X)) return false;
+  if (run.elm && CRACK_SK[q.id] && X.tgt){ const F = CRACK_SK[q.id], at = F[1] === 'me' ? h : X.tgt; if (!heavyMind(run, h, at.x, at.y, F[0])) return false; }
+  if (run.elm && q.kind === 'leapin' && X.tgt && !heavyMind(run, h, X.tgt.x, X.tgt.y, (q.r || 2)*.75, true)) return false;      /* nor the ice broken under one's own */
   // the big ones kept for the master or lieutenant ahead (never when this hero is in trouble)
   if (P.save && bigSkill(q) && !low){ audit('save', run, h, q); return false; }
   // a stun or snare: kept for the foe about to do harm (a hard fight only; held at most TAC.stunHold, then on the focus)

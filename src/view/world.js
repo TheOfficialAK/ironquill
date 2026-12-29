@@ -55,7 +55,7 @@ import { wallArt, standArt, drawArt, standSlots, trophyFrame } from './trophy3d.
 import { drawPyreBrazier, drawMount, drawStanding, drawGreatMount, drawShelf, drawPlaque, drawMountMd, drawPlaqueTrophy, drawRail, drawCase, drawTierStand, drawGateArch, drawJaw, CASE_SLOTS, STAND_SLOTS, drawShardCase, SHARD_SLOTS } from './trophyart.js';
 import { foeIngest, drawFoeFx, drawDanger, dangerRim, foeShield, foeOnHero, phoenixState, FOE_FX, THEIRS } from './foefx.js';
 import { waterAt } from '../sim/elements.js';
-import { onIce, heldInIce } from '../sim/ice.js'; import { drawIce, iceUp, drawHeld } from './iceart.js';      /* water frozen over */
+import { onIce, heldInIce } from '../sim/ice.js'; import { drawIce, iceUp, drawHeld, iceIngest, drawCracks, addIceFx, drawDip } from './iceart.js';      /* water frozen over */
 import { currentIngest, drawCurrent, drawCurrentFloor, currentLights, drawWet } from './elementsfx.js';      // lightning through water, and the soaked (sim/elements.js)
 import { fireIngest, drawScorch, addFires, fireLights } from './firefx.js';      /* what burns, and steam (sim/fire.js) */
 import { reworkIngest, drawReworkFx, drawReworkLasting } from './reworkfx.js';      // the reworked skills' own moves (15 Dec)
@@ -728,7 +728,7 @@ export class WorldView {
       if (Math.hypot(R.x0 + dx*f - x, R.y0 + dy*f - y) > 1.8) return 0; const life = Math.min(1150, 260 + 150*Math.sqrt(L2)), u = f <= 0 ? 0 : f >= 1 ? 1 : (() => { let a = 0, b = 1; for (let i = 0; i < 12; i++){ const m = (a + b)/2; if (m*m*(3 - 2*m) < f) a = m; else b = m; } return (a + b)/2; })();
       return performance.now() + life*u; };      /* (when the drawn charger, eased as the view draws it, passes that point) */
     for (const e of run.events){
-      if (currentIngest(e, this.fx, run) || fireIngest(e, run)) continue;
+      if (currentIngest(e, this.fx, run) || fireIngest(e, run) || iceIngest(e)) continue;
       if (reworkIngest(e, this.fx)) continue;      // a reworked skill's move: chain, wave, burst, trap (view/reworkfx.js)
       if (foeIngest(e, this.fx, this.nums, run)) continue;
       if (founderIngest(e, this.fx, this.nums, this.wNow)) continue;
@@ -1502,7 +1502,7 @@ export class WorldView {
         globalThis.__IQ_SHLRES = {bad, lit, n: BL.length, layer: !!(L && SLon), dx, dy}; } }
     if (FILM) drawFilmGround(g, FILM, cells, isFloor);      /* the water over the floor and every shadow lying on it (view/films.js) */
     const SW = FILM && FILM.on ? (x, y) => { const q = S(x, y); return [q[0], q[1] - FILM.px(x, y)]; } : S;      /* (the top of the water) */
-    if (run.elm) drawIce(g, run, S, FILM, now);
+    if (run.elm){ drawIce(g, run, S, FILM, now); drawCracks(g, run, S, now); }
     if (run.elm){ drawScorch(g, run, S); drawCurrentFloor(g, this.fx, SW, (x, y) => waterAt(run, x, y) > 0); }
     // marked ground: the warning fills up as the hit gets closer; ash keeps burning
     gmark('marks');      // (the floor's marks, auras, the lights gathered)
@@ -1579,7 +1579,7 @@ export class WorldView {
       add(c + r - .45, () => { spr(g, `${fp(c, r)}_${c % 4}_${r % 4}`, x, y - EL); drawDaisFaces(g, x, y, !d.elev[i + d.W], !d.elev[i + 1]); }); }
     if (FILM){ filmPieces(FILM, cells, isFloor, S, add, g, (c, r) => exp[r*d.W + c]); if (run.flm) drownedLights(FILM, S, (k, fn) => add(k, () => fn(g)), (x, y, ph, age) => this.wisp(g, x, y, ph, now, age)); } if (run.filmMark) markPieces(run, cells, isFloor, add, g);
     const liftAt = (px, py) => d.elev && d.elev[Math.floor(py)*d.W + Math.floor(px)] ? EL : 0, flames = [], add0 = add;
-    if (run.elm) addFires(run, SW, now, add0, g);
+    if (run.elm){ addFires(run, SW, now, add0, g); addIceFx(add0, SW, now, g); }
     for (const p of propsOf(d, run)){ const add = FILM ? pieceIn(FILM, p, S, add0, g) : add0; const ci = Math.floor(p.y)*d.W + Math.floor(p.x); if (!exp[ci] || hid && hid[ci] || p.r3 || p === run.chestTook || RING && offGap(RING, p.type, p.x, p.y)) continue;      // (with the dungeon's view-only dressing, iq-m5-195: view/dundress.js)
       { const u = (p.x - p.y)*TW + ox, v = (p.x + p.y)*TH + oy; if (u < -PROP_CULL || u > W + PROP_CULL || v < -PROP_CULL/2 || v > H + PROP_CULL*2) continue; }      /* (a piece off the screen is not drawn, nor its shadow: the Guild Quarter's grounds drew some 1,300 a frame, iq-m5-287) */
       if (p.type.startsWith('pz_')){ const [x, y0] = S(p.x, p.y), y = y0 - liftAt(p.x, p.y);
@@ -1751,7 +1751,7 @@ export class WorldView {
       const key0 = kx + ky + (inBed ? (inBed.after != null ? inBed.after : BED_LAY.after) : e.dk || 0), key = inBed || onSeat ? key0 + ((e.id != null ? String(e.id).length : 0) % 7)*1e-4 : HM && !e.art ? useKey(e, kx, ky, depthOf(e, key0)) : e.art ? key0 : depthOf(e, key0);      /* (in a bed or on a seat: exactly its order against the bed or the seat, never the walker's slack: the bed's base, the sleeper, then the blanket drawn with them; the seat, then whoever sits on it, iq-m5-285) */      /* (a dungeon's people kept steady in the order too, as a town's: the anti-flicker probe, iq-m5-215) */      // (at a piece of furniture: never behind what they stand in front of, view/steady.js useKey, iq-m5-161)      // (a figure's depth followed with a little slack, a tie by who it is: view/steady.js)
       const su = (e.bspec ? e.big : e.kind === 'boss' ? 2 : e.rank === 'champion' ? 1.5 : e.big || 1)*(e.bspec && !e.mythArt && e.layers && GREAT_LOOK[e.layers.join('|')] ? GREAT_K : 1), up = (e.lift || 0) + (e.leapZ ? e.leapZ*22 : 0) + 6;
       const um = {u: e, laid: !!(inBed || onSeat), x, y, box: [x - 30*su - 6, y - 60*su - up, x + 30*su + 6, y + 10*su]};      // where they stand on the screen, their weapon's reach and their bar above (view/unitlight.js)
-      const addU = onI ? (k, fn, b, m) => add(k, () => { const held = heldInIce(run, e); if (held && FILM && FILM.on) inWater(FILM, g, kx, ky, x, y + IU, su, false, null, fn, e); else fn(); if (held) drawHeld(g, e, x, y + IU - (FILM && FILM.on ? FILM.px(kx, ky) : 0), run.t); }, b, m) : FILM ? (k, fn, b, m) => add(k, () => inWater(FILM, g, kx, ky, x, y + IU, su, dead || e.downed || !!e.asleep, Math.hypot(e.x - e.px, e.y - e.py) > .002 ? [e.x - e.px, e.y - e.py] : null, fn, e), b, m) : add;      /* (stood in the water: view/films.js) */
+      const addU = e.dip ? (k, fn, b, m) => add(k, () => drawDip(g, run, e, x, y + IU, su, FILM && FILM.on ? FILM.px(kx, ky) : 0, now, FILM && FILM.on ? FILM.hue[1] : '206,228,236', fn), b, m) : onI ? (k, fn, b, m) => add(k, () => { const held = heldInIce(run, e); if (held && FILM && FILM.on) inWater(FILM, g, kx, ky, x, y + IU, su, false, null, fn, e); else fn(); if (held) drawHeld(g, e, x, y + IU - (FILM && FILM.on ? FILM.px(kx, ky) : 0), run.t); }, b, m) : FILM ? (k, fn, b, m) => add(k, () => inWater(FILM, g, kx, ky, x, y + IU, su, dead || e.downed || !!e.asleep, Math.hypot(e.x - e.px, e.y - e.py) > .002 ? [e.x - e.px, e.y - e.py] : null, fn, e), b, m) : add;      /* (stood in the water: view/films.js) */
       addU(key, () => {      // (dk: a sitter drawn just in front of their seat, or behind a back turned to the eye, view/seating.js)
              // (a sleeper in a bed: drawn over the bed, under its blanket)
         let sc = (e.bspec ? e.big : e.kind === 'boss' ? 2 : e.rank === 'champion' ? 1.5 : e.big || 1)*(e.phK || 1);      /* (a little larger each phase it turns, R10c) */      // (a built boss is drawn at its own size, sim/monsters.js)
@@ -1762,10 +1762,10 @@ export class WorldView {
           const A = e.art(e._dir || 0, mv || e.odo ? Math.floor(e.odo != null ? e.odo/.3 : e.anim.walk*4) % 2 : 0);      /* its stride and its wheels by the ground it covers (e.odo, view/citymap.js) */ if (A.sh) g.drawImage(A.sh.cv, Math.round(x - A.shx), Math.round(y - A.shy)); g.drawImage(A.cv, Math.round(x - A.ax), Math.round(y - A.ay)); g.restore(); return; }
         if (inBed && !e.art){ const layers = gl ? [gl] : foe && !e.gear && !e.layers ? OLD_LOOK[e.sprite] || [e.sprite] : heroLayers(e); this.sleeper(g, e, layers, S, now); g.restore(); return; }      // (lying in it: no shadow of a body standing on the ground, iq-m5-285)
         if (foe && e.ashT > run.t && META.ms_beast_ember_ash){ spr(g, 'ms_beast_ember_ash', x, y, fc < 0, sc); const q = .5 + .5*Math.sin(now*9 + e.id); g.globalAlpha *= .35 + .4*q; g.fillStyle = '#ffb048'; g.fillRect(Math.round(x - 1), Math.round(y - 4 - q*2), 2, 1); g.restore(); return; }      // an Emberling lying in its ash, embers breathing, until it rises or is put out (iq-m5-350)
-        if (!dead && !this.ulCell && ownRing(run, e, foe)){ const R = ringPic(Math.round(9*sc*wideOf(e))); g.drawImage(R, Math.round(x - R.width/2 + 1), Math.round(y - R.height/2)); }      /* (417, the user 21 Dec: "something visible to know it's my guys": a gold ring underfoot for the guild's own heroes whenever another guild fights in it too) */
+        if (!dead && !e.dip && !this.ulCell && ownRing(run, e, foe)){ const R = ringPic(Math.round(9*sc*wideOf(e))); g.drawImage(R, Math.round(x - R.width/2 + 1), Math.round(y - R.height/2)); }      /* (417, the user 21 Dec: "something visible to know it's my guys": a gold ring underfoot for the guild's own heroes whenever another guild fights in it too) */
         let BLOB = null; const flushB = () => { if (BLOB && !BLOB.done){ g.drawImage(BLOB.c, BLOB.x, BLOB.y); BLOB.done = true; } };
         const WD = FILM && FILM.on && !e.art && !onI ? FILM.depth(kx, ky) : 0;
-        if (WD > .16){ /* (stood in deep water: no shadow lies on it) */ } else if (SHADE.on && !this.ulCell){ const k = e.small ? .7 : 1, cb = contactBlob(Math.round(7*k*sc*wideOf(e)), Math.max(2, Math.round(2.6*k*sc*(wideOf(e) > 1 ? 1.4 : 1))), .55);      /* (a beast on four legs or a crawler stands on a shadow as wide as its body, R7) */ if (cb){ const X = Math.round(x - cb.width/2 + 1), Y = Math.round(y - cb.height/2); if (ANIM.on && !e.art && !(e.mythArt && !e.downed && !(R7B_LOOKS.on && MYTH_LOOK[e.mythArt]))) BLOB = {c: cb, x: X, y: Y, done: false}; else g.drawImage(cb, X, Y); } }      /* (a rigged figure's put off: drawn with its sun shadow as one picture, view/rig.js; before anything drawn ahead of the figure) */      // a soft contact shadow: they stand on the ground
+        if (WD > .16 || e.dip){ /* (stood in deep water: no shadow lies on it) */ } else if (SHADE.on && !this.ulCell){ const k = e.small ? .7 : 1, cb = contactBlob(Math.round(7*k*sc*wideOf(e)), Math.max(2, Math.round(2.6*k*sc*(wideOf(e) > 1 ? 1.4 : 1))), .55);      /* (a beast on four legs or a crawler stands on a shadow as wide as its body, R7) */ if (cb){ const X = Math.round(x - cb.width/2 + 1), Y = Math.round(y - cb.height/2); if (ANIM.on && !e.art && !(e.mythArt && !e.downed && !(R7B_LOOKS.on && MYTH_LOOK[e.mythArt]))) BLOB = {c: cb, x: X, y: Y, done: false}; else g.drawImage(cb, X, Y); } }      /* (a rigged figure's put off: drawn with its sun shadow as one picture, view/rig.js; before anything drawn ahead of the figure) */      // a soft contact shadow: they stand on the ground
         else spr(g, e.small ? 'shadow_s' : 'shadow', x, y, false, sc);
         let bx = x, by = y;
         const mv0 = Math.hypot(e.x - e.px, e.y - e.py) > .002, moving = HM && !e.art ? gaitOf(e, now, mv0) : mv0, rigged = ANIM.on && !e.art;      // (in a town, the hall or camp: walking by the smoothed speed, never a nudge, view/steady.js)
@@ -1781,7 +1781,7 @@ export class WorldView {
           const kit = TRV && !foe && wearsKit(e, TRV, run); if (kit){ flushB(); packUnder(g, e, bx, by, fc, sc); }      // (from the front, the pack behind the body)
           const UZ = !foe && !moving && this.usesBy && this.usesBy.get(e.id), UP = UZ && run.t - UZ.t >= 0 && run.t - UZ.t < USE_FX.pose ? USE_POSE[UZ.k] : null;      /* (the pose of a thing just used, iq-m5-333) */
           if (e.mirror) flushB(); if (e.mirror && !dead) g.globalAlpha *= .88 + Math.sin(now*3 + e.id)*.08;      /* (the Other Company, R10: shimmering) */
-          const RG = rigDraw(g, e, layers, bx, by, fc, e.mirror ? 1.1 : sp, moving ? now : poseNow(e, now), {blob: BLOB, moving: moving && !stoop, work: stoop ? 'rummage' : UP || (WP && WP.work) || (QP && QP.work) || (IFE && !moving && IFE.work) || (CP && !moving && CP.work) || (WN && !moving && WN.work) || undefined, dx: e.x - e.px, dy: e.y - e.py, wx: x0, wy: y0, fight: !!run.inFight, carrying: (run.qd && run.qd.carrier === e.id && run.qnpc && run.qnpc.downed) || (!foe && bearsNow(run, e))});
+          const RG = rigDraw(g, e, layers, bx, by, fc, e.mirror ? 1.1 : sp, moving ? now : poseNow(e, now), {blob: BLOB, moving: moving && !stoop, work: stoop ? 'rummage' : e.dip && !e.downed ? 'wave' : run.elm && run.elm.dips && run.elm.dips.some(q => q.dip && q.dip.hand === e.id) && !(e.anim.atk > 0) && !moving ? 'give' : UP || (WP && WP.work) || (QP && QP.work) || (IFE && !moving && IFE.work) || (CP && !moving && CP.work) || (WN && !moving && WN.work) || undefined, dx: e.x - e.px, dy: e.y - e.py, wx: x0, wy: y0, fight: !!run.inFight, carrying: (run.qd && run.qd.carrier === e.id && run.qnpc && run.qnpc.downed) || (!foe && bearsNow(run, e))});
           if (!RG) flushB();      // (not rigged after all: its contact shadow before the figure drawn the old way)
           if (kit && RG) packOver(g, e, bx, by, fc, sc, RG);
           if (RG && !foe && isCaptain(e)) captainOver(g, e, RG, fc, sc);      // a squad's captain: the sash and the plume (iq-m5-324a)
@@ -2111,7 +2111,8 @@ export class WorldView {
     crowdClose(); const CRW = this.fx.length > 4 && (() => { const WHO = new Map(); for (const L of [run.heroes, run.foes]) for (const e of L || []) WHO.set(e.id, e);
       return crowdOpen(this.fx, f => { const P = [], pt = (x, y) => { if (x != null && y != null) P.push(x, y); }; pt(f.x, f.y); pt(f.x1, f.y1); pt(f.tx, f.ty);
         for (const id of [f.id, f.to, f.tid]){ const e = id != null && WHO.get(id); if (e) pt(e.x, e.y); } return P.length ? P : null; }, g); })();
-    for (const f of this.fx){
+    const SI = run.elm && run.elm.ice && run.elm.ice.size && FILM && FILM.on ? (x, y) => { const q = S(x, y); return run.elm.ice.has(Math.floor(y)*run.d.W + Math.floor(x)) ? [q[0], q[1] - FILM.px(x, y)] : q; } : S;      /* (what is cast on ice lies on it, and what is on somebody stood there goes up with them) */
+    for (const f of this.fx){ const S = SI;
       if (f.t < 0) continue;      /* (waiting its turn: a swing's arc a beat later, iq-m5-342) */
       if (CRW) crowdNext(f);
       const k = f.t / f.life;
@@ -2166,7 +2167,7 @@ export class WorldView {
     }
     if (CRW) crowdClose();
     drawGrandGlow(g, S, now, !!run.inFight);      // embers, glowing cracks and glints on the great casts' marks
-    if (run.heroes && run.foes){ drawLasting(g, run.fight || run, S, now); drawReworkLasting(g, run.fight || run, S, now); }      // zones, forms, spirit beasts, ice tombs and the like (view/skillfx.js, view/reworkfx.js)
+    if (run.heroes && run.foes){ drawLasting(g, run.fight || run, SW, now); drawReworkLasting(g, run.fight || run, SW, now); }      /* (on top of the water, or of the ice) */      // zones, forms, spirit beasts, ice tombs and the like (view/skillfx.js, view/reworkfx.js)
     for (const z of run.zones || []) dangerRim(g, z, S, now, run);      // the warnings' rims again over every cast: a warning never under a skill (view/foefx.js, GR1)
     if (!run.home || run.siege) fxGovern(g, !!run.inFight);      // the budget damped if a fight's frame still runs bright (view/fxbudget.js, iq-m5-122)
     // floating numbers and speech bubbles
