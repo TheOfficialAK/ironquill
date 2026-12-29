@@ -31,7 +31,10 @@ function rescuers(e){ const n = (e.party || []).length || 4, borne = Math.max(0,
 /* the scene for a note, ending as the note says (cosmetic: built only when watched) */
 export function beyondScene(e){
   const kept = e && (e.o || e.scene); if (kept) return {o: kept, time: e.time || resolveScene(kept).result.time};      /* a hunt without the Company (sim/huntfight.js), or a squad's answer to an ally's call: the very scene fought, kept on its note (sim/callsquads.js) */
-  const fight = e.kind !== 'rescue', L = e.won ? BEYOND.ladder.win : BEYOND.ladder.lose; let best = null;
-  for (const k of fight ? L : [1]){ const o = optsOf(e, k), run = resolveScene(o), R = run.result, won = R.bt ? R.bt.hpF <= 0 : !R.lost && !(R.min < .3 && !e.won); best = {o, time: R.time}; if (!fight || won === !!e.won) break; }      /* (a great beast's: won only when it falls, iq-m5-277) */      // (a fight that went badly: the party beaten down, or driven back with the worst of it)
+  const Q = beyondTries(e); if (!Q) return null; let best = null;
+  for (const k of Q.L){ const o = Q.o(k), R = resolveScene(o).result; best = {o, time: R.time}; if (Q.ok(R)) break; }      /* (a great beast's: won only when it falls, iq-m5-277) */      // (a fight that went badly: the party beaten down, or driven back with the worst of it)
   return best;
 }
+/* the same try by try, for whoever plays them out a slice at a time (view/gonereel.js); a kept fight is its own only try */
+export function beyondTries(e){ const kept = e.o || e.scene; if (kept) return {L: [1], o: () => kept, ok: () => true}; if (!(e.party || []).length) return null;
+  const fight = e.kind !== 'rescue'; return {L: fight ? e.won ? BEYOND.ladder.win : BEYOND.ladder.lose : [1], o: k => optsOf(e, k), ok: R => !fight || (R.bt ? R.bt.hpF <= 0 : !R.lost && !(R.min < .3 && !e.won)) === !!e.won}; }

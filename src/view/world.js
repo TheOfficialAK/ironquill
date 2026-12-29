@@ -818,6 +818,7 @@ export class WorldView {
   /* text that rides on the world (damage numbers, cast names, speech) drawn on the sharper UI grid; k = world px to UI px */
   drawLabels(g, k, W){
     gmark('labels');
+    if (this.bare) this.labels = this.labels.filter(l => l.kind !== 'tag');      // the clean screen (view/director.js)
     this.tagHits = [];      // the room plates and the Company's name tags, as tap targets
     // every bubble, tag and plate inside the screen and clear of the HUD's own rectangles (iq-m5-215: hud.reserve, the
     // status strip, the tab bar, the scene's cards, the dungeon's map and party panel), else unsaid for now; each one
@@ -1164,12 +1165,13 @@ export class WorldView {
     const st0 = run.heroes.filter(h => h.alive && !h.downed), stW = this.wing != null ? st0.filter(h => h.ally === this.wing) : [], st = stW.length ? stW : st0; const pool = st.length ? st : run.heroes;      /* (a party beside the Company followed, iq-m5-353) */
     let cx = 0, cy = 0; for (const h of pool){ cx += lerp(h, 'x'); cy += lerp(h, 'y'); } cx /= pool.length; cy /= pool.length;
     if (run.cam){ cx = run.cam[0]; cy = run.cam[1]; }                         // the hall: a camera you move yourself
+    else if (this.aim){ cx = this.aim[0]; cy = this.aim[1]; }      // the director: the middle of the fight (view/director.js fitFight)
     const [tx, ty] = this.iso(cx, cy);
     { const now = performance.now(), fr = this._camT ? Math.max(1, Math.min(6, (now - this._camT)/16.7)) : 1, k = 1 - Math.pow(.92, fr); this._camT = now;      /* (iq-m5-275) eased by the time gone, not the frame: a slow phone's camera keeps up as a quick one's does */
       if (!this.cam) this.cam = [tx, ty]; else { this.cam[0] += (tx - this.cam[0]) * k; this.cam[1] += (ty - this.cam[1]) * k; } }
     const LKO = this.lookStep(run, W, H);      /* a dungeon looked round by a drag, gliding back to the party once let go (iq-m5-338c) */
     const LITDBG = globalThis.__IQ_LIT;      // tools (tools/unitlight113.cjs): skip, a person left out; nounits, everyone; nomul, the light's multiply; nounit, people lit as before iq-m5-113; nopost, nothing drawn after the light; nobars, no health bars over heads; nofade, nothing in front of a person drawn faint (iq-m5-129: so the check finds the body's own pixels, not the bars or what is seen through)
-    const SK = run.inFight ? shakeNow(now) : [0, 0], ox = Math.round(W/2 - this.cam[0] + LKO[0]) + SK[0], oy = Math.round(H*.47 - this.cam[1] + LKO[1]) + SK[1]; this.ox = ox; this.oy = oy;      // (the small shake moves the world only, view/stature.js)      // (tools: the screen's offset, tools/weathershots94.cjs)
+    const SK = run.inFight ? shakeNow(now) : [0, 0], LN = this.lean, LU = LN ? LN.u : 0, LP = LN ? this.iso(LN.x, LN.y) : [0, 0]      /* (a big moment: the view drawn to it, view/bigmoment.js) */, ox = Math.round(W/2 - this.cam[0]*(1 - LU) - LP[0]*LU + LKO[0]*(1 - LU)) + SK[0], oy = Math.round(H*.47 - this.cam[1]*(1 - LU) - (LP[1] - 14)*LU + LKO[1]*(1 - LU)) + SK[1]; this.ox = ox; this.oy = oy;      // (the small shake moves the world only, view/stature.js)      // (tools: the screen's offset, tools/weathershots94.cjs)
     const S = (x, y) => { const [a, b] = this.iso(x, y); return [a + ox, b + oy]; };
     // the still frame (iq-m5-401, view/stillframe.js): the scene under the light recorded, and painted again only where it changed while the camera stands;
     // the guild hall only: a dungeon's camera follows the party (it barely stands) and the Unending's camp keeps too much moving, so both draw as before (measured 11 Dec)

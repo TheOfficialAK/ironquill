@@ -8193,3 +8193,33 @@ The user, 28 Dec: "remove bonds entirely its a pointless stat to effect anything
 - **Settled:** nothing in the save; time away as before; the hall's warnings lie over the road as on the map; the Company called home turns on a new leg and the road is laid for it; BACK TO MAP, the MAP tab and tapping the Company's card go to the map as before. By boat the map stays.
 - **Sim touched only to be read:** `scene.js buildArea` takes the road's phase, `run.js newScene` an area already laid; without them every scene is as it was (determinism the same).
 - **Check:** `tools/police/roadwalk.mjs` and its canary.
+
+## While you were gone (457 or after)
+
+The user, 28 Dec: "i like 1, 8, 4, 3"; 8 was a one-minute reel of the best scenes since he last looked. View only.
+- **Where:** SINCE YOU LEFT begins with WATCH THE BEST OF IT when something happened (`view/hud.js awaySheet`); it never plays by itself. It ends back on that page, whose button then reads WATCH WHAT IS ON NOW (the director) with AGAIN beside it.
+- **What** (`view/gonereel.js goneList`): only what came after the mark kept as the game went away (`goneMark`), scored; at most `GONE.clips` moments, two of a kind while there are others, the oldest first; each the last `GONE.secs` seconds of its fight, about a minute in all.
+- **True:** a fight the sim fought is played from its own note; a contract settled by numbers while he was away is staged as WATCH stages a squad's (those who went, in their gear, against the place's master) and must end as it ended (`tries().ok`), else it is left out. No two running stand on the same ground.
+- **Cost:** a moment is made ready in `GONE.ms` milliseconds a frame while he reads the page or the one before plays; one scene is held beside the one on screen.
+- **On screen** (`main.js goneStep`, `goneCam`): near, on those in the fight, his own zoom put back after; no party panel, table or chronicle over it; SKIP goes to the next, 2x and pause as ever.
+- **A raid on the hall** is long and kept whole, so it is no clip: its line on the page has WATCH (the replay, `main.js watchRaid(at, back)`), with BACK TO SINCE YOU LEFT at its foot, and it comes back there by itself when it ends (`raidOver`).
+- **Where it plays:** a contract shown again, here or from its WATCH, plays in that dungeon's own halls (`sim/delvemap.js`): one real room of a floor laid for the place, with its passages, its walls, floor, furniture and light; the sites under the open sky by day and weather. Only the road home after a loss is out of doors.
+- **Check:** `tools/police/gonereel457.mjs` and its canary (a reel that forgets when he left).
+
+## Big moments (457 or after)
+
+The user, 28 Dec: "i like 1, 8, 4, 3"; 3 was the view slowing and leaning in for a boss's last blow or a narrow rescue. View only.
+- **When** (`view/bigmoment.js bigSee`, read off the step just played): a master, a great beast or a horde's master falls; somebody nearly gone is given up a good part of their health with a foe on them, or is brought back up while the fight goes on; the last one standing ends it, or a raid's last raider falls; a lieutenant falls, shorter. All but the first and the last standing have a gap before they come again (`BIG.kinds[].gap`), so it stays rare.
+- **What:** the fight and the realm's clock with it slow to `BIG.k` (`FIGHT.big`, read by `view/fightpace.js fightK`), then ease back; the picture is drawn nearer over his own zoom and towards the one it is about (`bigZ`, `view/world.js lean`), then back to exactly where it was. A scene's and a raid's people are drawn between two steps meanwhile (`bigGlide`), so nothing jerks.
+- **Where:** a dungeon, a watched scene or hunt, a raid at our hall or theirs, live or again; only the fight on the screen, never under a page, a waiting card or the screensaver. It takes the place of the slowed last moment of masters (11 Dec).
+- **His:** a finger on the screen has his own view back at once; SETTINGS › BIG MOMENTS turns it off (SLOW AND CLOSE is the usual). Paused, it waits.
+- **Check:** `tools/police/bigmoment457.mjs` and its canary (a view that does not give way to a finger).
+
+## The director and the clean screen (457 or after)
+
+The user, 28 Dec, of ideas to make this a game to watch: "i like 1, 8, 4, 3". This is 1 and 4. View only; nothing saved, off at each launch.
+- **HIDE** (`view/hud.js setClean`, `cleanDraw`): two buttons stand over the foot of every world view, lower left (`view/director.js cornerButtons`). HIDE draws none of the interface and takes no tap but the one that brings it back; names, bubbles and numbers stay, the signs over rooms go (`WorldView.bare`); drags and pinches as ever.
+- **A card that waits:** four times a second the screen is laid out on a context that draws nothing (`BLIND`); while one of its cards waits for him, or a contract's summary is up, it is drawn as ever, then the clean screen goes on. A page opened ends it.
+- **DIRECTOR** (`main.js directTick`, `directPlaces`): what can be shown now, scored; a fight or a scene is cut to within `DIRECT.calm` seconds and never left before its end, a quiet place held `DIRECT.stay` seconds and tired of after. A town only once it is laid out (it warms while the hall or the map is shown). In the hall and towns it follows one person at a time (`rate`, `pickShot`), in a dungeon it leans in (`fitFight`: those at the fight in the middle of the screen, as near as they and the words over them allow, `DIRECT.lean`; `view.aim` holds the camera there); his own zoom comes back at the end.
+- **It never takes the view from him:** it begins only at his tap; any touch ends it where it stands and does nothing else (`press`). Paused it waits; under the screensaver, a watched replay or a party riding out (`ridenote.js rideOn`) it stands aside.
+- **Check:** `tools/police/director457.mjs` and its canary (a director that never holds a view).

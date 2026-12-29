@@ -84,6 +84,9 @@ import * as CU346 from './cult346.mjs';
 import * as HR327 from './hourly327.mjs';      // fights start as fights do (iq-m5-327)
 import * as DP428 from './deeptalk.mjs';      // friends talking inside dungeons (24 Dec)
 import * as CF434 from './crowdfx434.mjs';
+import * as GR457 from './gonereel457.mjs';      // while you were gone (28 Dec)
+import * as BM457 from './bigmoment457.mjs';      // big moments (28 Dec)
+import * as DR457 from './director457.mjs';      // the director (28 Dec)
 import * as EB456 from './embar456.mjs';      // Alastair's health over his head (28 Dec)
 import * as WL456 from './welcome456.mjs';      // a hello once, then friends (28 Dec)
 import * as FP441 from './fightplace441.mjs';      // the speaker's place in a fight (27 Dec)
@@ -273,6 +276,9 @@ export const CANARIES = [
   {name: 'fights start realistically', guards: 'live:fights start realistically: the beat, ambushers, nobody still (iq-m5-327)', fn: async () => FT327.canary() ? [] : fail('fights start realistically', 'a record with no beat, a charger readying, a blow struck while readying, no hero readying or a foe still with no reason was not caught (or a clean one was).', 'tools/police/fight327.mjs')},
   {name: 'talk that is true', guards: 'live:the hall talks, and says what is so', fn: async () => (await TT428.canary()) ? [] : fail('talk that is true', 'the Company said to be back while in a dungeon, a line no claim tests, or a bubble on a long slanting pointer, was not caught.', 'tools/police/talktruth.mjs')},
   {name: 'a crowded fight', guards: 'data:a crowded fight never adds up to white (iq-m5-434)', fn: async () => CF434.canary() ? [] : fail('a crowded fight', 'two dozen effects laid whole on one spot were not caught.', 'tools/police/crowdfx434.mjs')},
+  {name: 'a reel that forgets when he left', guards: 'data:while you were gone (457)', fn: async () => { const w = await GR457.canary(); return w ? fail('a reel that forgets when he left', w, 'tools/police/gonereel457.mjs') : []; }},
+  {name: 'a big moment that keeps the view from a finger', guards: 'data:big moments (457)', fn: async () => { const w = await BM457.canary(); return w ? fail('a big moment that keeps the view from a finger', w, 'tools/police/bigmoment457.mjs') : []; }},
+  {name: 'a director that never holds a view', guards: 'data:the director and the clean screen (457)', fn: async () => { const w = await DR457.canary(); return w ? fail('a director that never holds a view', w, 'tools/police/director457.mjs') : []; }},
   {name: 'Alastair\'s bar lost in the crowd', guards: 'data:Alastair\'s health over his head in every fight (456)', fn: async () => { const w = await EB456.canary(); return w ? fail('Alastair\'s bar lost in the crowd', w, 'tools/police/embar456.mjs') : []; }},
   {name: 'a friend greeted as new', guards: 'data:a hello once, then friends (456)', fn: async () => { const w = await WL456.canary(); return w ? fail('a friend greeted as new', w, 'tools/police/welcome456.mjs') : []; }},
   {name: 'a cleric calling the party in', guards: 'data:words that fit the speaker\'s place in a fight (441)', fn: async () => { const w = await FP441.canary(); return w ? fail('a cleric calling the party in', w, 'tools/police/fightplace441.mjs') : []; }},
