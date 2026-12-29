@@ -33,7 +33,7 @@ export const MERES_MORE = {
   px_upfetch: {g: 'set', foot: [3, 2], turns: 0, cm: [90, 230], front: [0, 'free'], solo: true, zones: Z, life: {use: 'work', n: 2}, use: ['wipe', .4, 'what came up out of the old village, set to dry', {by: 'fetcher', folk: true}]},
   px_steeplelamp: {g: 'decor', afloat: true, wet: true, foot: [1, 1], turns: 0, cm: [90, 175], front: [0, 'free'], light: {k: 'lamp', z: 17, sched: 'dusk'}, zones: W, exempt: 'a lamp on a float, over the house it is for'},
   px_drownroof: {g: 'decor', afloat: true, wet: true, foot: [4, 2], turns: 2, cm: [70, 170], front: [0, 'free'], zones: W, exempt: 'the ridge of a roof, with its house still under it'},
-  px_oargrave: {g: 'decor', foot: [1, 1], turns: 0, cm: [110, 250], front: [0, 'free'], zones: W, exempt: 'an oar set up over a rower'},
+  px_oargrave: {g: 'decor', foot: [1, 2], turns: 0, cm: [110, 250], front: [0, 'free'], zones: W, exempt: 'an oar set up over a rower'},
   px_bedgreens: {g: 'decor', low: true, foot: [2, 1], turns: 2, cm: [8, 70], front: [0, 'free'], zones: W, exempt: 'onions and cabbages in a floating bed'},
   px_chimneyout: {g: 'decor', afloat: true, wet: true, foot: [1, 1], turns: 0, cm: [110, 215], front: [0, 'free'], zones: W, exempt: 'a chimney, with the house still under it'},
   /* Tarhallow */
