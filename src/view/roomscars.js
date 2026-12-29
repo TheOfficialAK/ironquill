@@ -44,6 +44,7 @@ const PAINTING = new Map();
 /* the picture for a scar at a stage, painted a slice a frame; null until it is done (what stood there stays up meanwhile) */
 function pic(type, v, cond, t0){ if (artReady(type, v, cond)) return art(type, v, cond); const k = type + ':' + v + ':' + (cond || ''); let it = PAINTING.get(k); if (!it) PAINTING.set(k, it = artSteps(type, v, cond));
   while (performance.now() - t0 < ROOMSCARS.budget) if (it.next().done){ PAINTING.delete(k); break; } return artReady(type, v, cond) ? art(type, v, cond) : null; }
+const FORM = {f_table: 0, f_stool: 0, f_desk: 0, f_lectern: 0, f_bookcase_l: 2, f_bookcase_r: 2, f_cage: 4, f_rack_rust: 4};      /* (what is drawn flat, and which wreck it makes: dx_smashed, view/more/dun.js) */
 /* still on its way down (the drums are painted meanwhile, and lie there once it is) */
 const falling = (run, fx, s) => s.t != null && (!FELL.has(s) && run.t - s.t < 2 || !!fx && fx.some(f => f.k === 'topple' && f.sx === s.x && f.sy === s.y && f.t < f.life*.9));
 const FELL = new WeakSet(), cellOf = q => q.from ? [Math.floor(q.from.x), Math.floor(q.from.y)] : [q.x, q.y];
@@ -55,7 +56,9 @@ export function scarBuildings(run, B, fx){ const P = scarPlan(run); if (!P.list.
   for (const s of P.list){ if (s.k === 'great' || s.k === 'crack' || s.st > 1 && s.k !== 'col' && s.k !== 'wall') continue;      /* (furniture made new since; only the floor remembers) */
     if (s.k === 'wall'){ for (let k = 0; k < (s.st ? 1 : 2); k++){ const x = s.x + (s.f ? 1 : k), y = s.y + (s.f ? -k : 1); if (vis && !vis[y*d.W + x]) continue; const A = pic('dx_shore', faced(5*(s.st > 1 ? 2 + P.mn : s.st) + (s.st ? 0 : k), s.f ? 1 : 0), null, t0); if (A) add.push({x, y, B: A, a: 1, birds: 0}); } continue; }
     if (s.k === 'col' && !s.st && s.n > 1 && !falling(run, fx, s)) for (let k = 1; k <= s.n; k++){ const x = s.x + s.dx*k, y = s.y + s.dy*k; if (vis && !vis[y*d.W + x]) continue; const q = D3.find(q => { const c = cellOf(q); return c[0] === s.x && c[1] === s.y; }), A = q && pic('dx_drum', faced(matOf(q) + 5*(k === s.n ? 2 : k - 1), s.dx > 0 ? 0 : s.dy < 0 ? 1 : s.dx < 0 ? 2 : 3), null, t0); if (A) add.push({x, y, B: A, a: 1, birds: 0}); }
-    if (vis && !vis[s.y*d.W + s.x]) continue; const q = D3.find(q => { const c = cellOf(q); return c[0] === s.x && c[1] === s.y; }); if (!q) continue;
+    if (vis && !vis[s.y*d.W + s.x]) continue; const q = D3.find(q => { const c = cellOf(q); return c[0] === s.x && c[1] === s.y; });
+    if (!q && s.k !== 'col'){ const p = d.props.find(p => Math.floor(p.x) === s.x && Math.floor(p.y) === s.y && FORM[p.type] != null), A = p && pic('dx_smashed', faced(FORM[p.type] + (s.v & 1), s.v >> 1 & 3), s.k === 'burn' ? 'burned' : null, t0); if (A){ p.r3 = true; add.push({x: s.x, y: s.y, B: A, a: 1, birds: 0}); } continue; }      /* (one drawn flat till now: its wreck stands in for it) */
+    if (!q) continue;
     const A = s.k === 'col' ? pic('dx_stump', faced(matOf(q) + 5*(s.st > 1 ? 2 + P.mn : s.st), s.v & 3), null, t0) : pic(q.type, q.v, s.k === 'burn' ? 'burned' : 'ruined', t0); if (A) put.push([q, A, s]); }
   if (B) for (const [q, A, s] of put){ const b = B.find(b => b.x === q.x && b.y === q.y); if (!b) continue; if (s.t != null && !FELL.has(s)){ FELL.add(s); if (s.k === 'col' && fx && run.t - s.t < 2) fx.push({k: 'topple', sx: s.x, sy: s.y, x: s.x + .5, y: s.y + .5, ang: Math.atan2(2*(s.dx - s.dy), -(s.dx + s.dy)), B: b.B, bx: b.x, by: b.y, t: 0, life: ROOMSCARS.fall}); } b.B = A; if (s.t != null && s.k === 'col' && falling(run, fx, s)) b.a = 0; }      /* (the heap lies there once the shaft is down) */
   return add.length ? (B || []).concat(add) : B; }
