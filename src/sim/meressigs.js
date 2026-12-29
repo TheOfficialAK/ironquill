@@ -37,7 +37,7 @@ export const walkerToday = g => WALKERS[hashSeed('logs', g.realm.seed, dayOf(g))
 /* what is being pulled over the hill at Haulover today */
 export const BOATS = [['a hay barge', 'with a cat asleep on the hay'], ['the Second Thoughts', 'whose owner walked beside her holding her side'], ['a wedding', 'all of it, still dancing'], ['a load of slates', 'that everybody had been hoping was not today'], ['a pilgrim boat', 'singing, out of time with the wheel'], ['the judge\'s launch', 'with the judge in it, reading'], ['nineteen beehives', 'on a very calm raft'], ['a church organ', 'in a boat somewhat smaller than itself']];
 export const boatToday = g => BOATS[hashSeed('haulover', g.realm.seed, dayOf(g)) % BOATS.length];
-/* the church boats of the Long Row: [parish, her stroke, her place, on a still day, in a wind]. The best for the month's
+/* the church boats of the Row Home: [parish, her stroke, her place, on a still day, in a wind]. The best for the month's
    weather is first home, never the same twice running */
 export const CHURCH_BOATS = [['St Alder\'s', 'Bess Tolley', 'alderstand', 1.06, 1], ['the Lower Boom', 'Jory Marlow', 'boomgate', .98, 1.1], ['Haulover', 'the wheelwright\'s mother', 'haulover', 1, 1.04], ['the Half Church', 'Sexton Prue', 'halfsteeple', 1.1, .95], ['the Black Hands', 'Cole Harrow', 'tarhallow', 1.02, 1.06]];
 export function firstBoat(g){ const m = Math.floor((dayOf(g) - 1)/28), at = q => { const wind = q % 12 >= 5; return CHURCH_BOATS.map((B, i) => ({B, v: B[wind ? 4 : 3] + hashSeed('longrow', g.realm.seed, q, i) % 12/100})).sort((a, b) => b.v - a.v).map(q => q.B); }, L = at(m); return L[0] === at(m - 1)[0] ? L[1] : L[0]; }
@@ -133,12 +133,12 @@ const MERES_ROWS = [
       'There is a letter at {place} for a house that moved in the spring. {hero} finds the posts, and follows them, and it is eleven doors along, being painted.',
       'A small hand comes down at {place} with nothing in it, and waits. {hero} has no letter for it. {hero} writes one, there and then, about a frog.',
       `{hero} is asked at {place} to read a letter aloud, up through the floor. It is good news. Somebody up there sits down so hard that dust comes through.`])})},
-  {...OARS, sig: 'as-longrow', act: 'longrow', name: 'The Long Row', title: 'at the Long Row', feast: 'longrow',
+  {...OARS, sig: 'as-longrow', act: 'longrow', name: 'The Row Home', title: 'at the Row Home', feast: 'longrow',
     what: 'There is one church for five parishes, so on the great days everybody rows to it, forty to a boat. Coming home, there is nothing to stop them racing. It has not been a quiet way home for two hundred years.',
     forWhat: 'High spirits, and the regard of the whole country. There are never quite forty, and a stranger who can keep time is a find.',
     perf: ['round', 'cheer', 'pulling an oar in a church boat', 'on the way to the church boats', ['px_floatstall', 'px_oarrack'], {out: true}],
     when: 'day', h: [2, 3], need: {fun: 1.2, mates: .6}, trait: {cheerful: .4, loyal: .4, brave: .2, grim: -.3}, say: ['In! Out! In! Out!', 'Who is singing in my ear?', 'We\'re level! We\'re level!', 'My hands belong to somebody else.'],
-    ok: c => c.hr >= 6 && c.hr < 20, prize: 'pz_oarmark', how: 'Once a month, while the church boats are out. A strong back is asked for, and a hurt hero may beat the time.', epi: ['Stroke Oar', 'of the Long Row'],
+    ok: c => c.hr >= 6 && c.hr < 20, prize: 'pz_oarmark', how: 'Once a month, while the church boats are out. A strong back is asked for, and a hurt hero may beat the time.', epi: ['Stroke Oar', 'of the Row Home'],
     out: (g, L, name, place, H, r) => { const h = g.heroes[name] || {}, B = firstBoat(g), strong = !hurtNow(g, h) && formAt(h, 'str') >= 1, fx = {mood: .08, regard: 3, regardAt: [B[2], 2]};
       if (hurtNow(g, h)) return {fx, luck: 1, text: `{hero} is not allowed an oar at {place}, and is given a drum. ${cap(B[0])} is first to the landing, and ${B[1]} says that it was all in the drumming, though it was somebody else's drum.`};
       return strong ? {fx: {...fx, drill: 1}, luck: 1, text: pick(r, [
@@ -278,7 +278,7 @@ const PRIZES = [
   PZ('pz_postslice', 'A slice of an alder post', 'alderstand', 'postsound', 'stone', ['#2a2420', '#5a4a3c'], 'Four hundred years under water, and as black as a hat. Knock on it. It says bong, though very small.', 'by the post wardens of Alderstand to a hero who sounds the posts.'),
   PZ('pz_onionrope', 'A rope of onions, minus one', 'alderstand', 'floatmarket', 'cord', ['#c88a4a', '#e8d8b0'], 'Bought from a boat that was leaving. The last onion was thrown back as change.', 'at the floating market in Alderstand to a hero who steps about it.'),
   PZ('pz_hatchring', 'A hatch ring', 'alderstand', 'postpunt', 'ring', ['#8a8a90', '#4a3a2c'], 'The iron ring from a letter hatch, worn thin on one side by a hundred years of the same hand.', 'by the households of Alderstand to a hero who takes the letters round.'),
-  PZ('pz_oarmark', 'A blade off an oar', 'alderstand', 'longrow', 'charm', ['#b8905a', '#3a5a4a'], 'Snapped in the last forty yards. The family whose mark is on it has forgiven you, and wrote that on it too.', 'on the landing at Alderstand to a hero who pulls in the Long Row.'),
+  PZ('pz_oarmark', 'A blade off an oar', 'alderstand', 'longrow', 'charm', ['#b8905a', '#3a5a4a'], 'Snapped in the last forty yards. The family whose mark is on it has forgiven you, and wrote that on it too.', 'on the landing at Alderstand to a hero who pulls in the Row Home.'),
   PZ('pz_spikeboot', 'A log walker\'s boot nail', 'boomgate', 'logwalk', 'nail', ['#9a9aa4', '#5a4230'], 'It came out of a boot that came off a foot that came off a log. The three were found in different places.', 'by the walkers of Boomgate to a hero who gets up on a log.'),
   PZ('pz_sawtooth', 'A tooth of the great saw', 'boomgate', 'greatsaw', 'nail', ['#a8b0b8', '#6a5a48'], 'As long as a hand. It met a horseshoe inside a tree, and both of them were surprised.', 'by the sawyers of Boomgate to a hero who turns logs.'),
   PZ('pz_withyknot', 'A withy knot', 'boomgate', 'raftbuild', 'ring', ['#a07a4a', '#6a8a4a'], 'Birch, twisted and tied, off the corner of a raft that went to the sea. It came back by post. It has not come undone.', 'by the raftsmen of Boomgate to a hero who works on the raft.'),

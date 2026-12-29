@@ -66,7 +66,7 @@ export function meresBatch(CROWD, K){
     A.dyn = list => { if (A.s && A.s.k > .3){ const e = A.s.k < .65 ? ease((A.s.k - .3)/.35) : 1 - ease((A.s.k - .65)/.35), q = A.s.st.q, X = q[0] + (w.x - q[0])*.7, Y = q[1] + (w.y - q[1])*.7; list.push({x: X, y: Y, dk: 1.4, draw: (g2, sx, sy) => { const z = 24 - e*18; g2.fillStyle = '#d8ceb0'; g2.fillRect(sx, sy - 26, 1, 26 - z); g2.fillStyle = '#5a4226'; g2.fillRect(sx - 3, sy - z, 7, 5); g2.fillStyle = '#b08a4e'; g2.fillRect(sx - 2, sy - z + 1, 5, 3); if (A.s.k > .6){ g2.fillStyle = '#f4efe0'; g2.fillRect(sx - 1, sy - z - 2, 4, 3); } }}); } };
     done(A, L.m, [[() => w, ['It is damp. It was damp when I got it.', 'Not that one. The blue one.', 'That is for next door.'], 1], [any(A), ['Is there one from my sister?', 'There is a bun in the basket.', 'Wait. Wait. I have one to go.'], 2]]); };
 
-  /* the Long Row: the church boats coming home down the water, oars together, this month's best a length ahead, and every
+  /* the Row Home: the church boats coming home down the water, oars together, this month's best a length ahead, and every
      board of the town full of people shouting */
   CROWD.longrow = (S, A, g, x, y) => { const W = base(S, A, x, y, 'float'), F = S.c.fleet, L = W && F && K.roomRun(S, W[0][0], W[0][1], 60, [2, 1.6, 1.2], 24); if (!L || L.n < 14) return plain(S, A, x, y, 6);
     const B = firstBoat(g), order = [B, ...CHURCH_BOATS.filter(q => q !== B)], th = L.dx ? 0 : Math.PI/2, n = Math.max(1, Math.min(3, Math.floor((L.n - 7)/6.6))); A.focus = on(L, .55); A.run = [];

@@ -1,6 +1,6 @@
 /* What is said about the Hundred Meres (sim/meres.js, sim/meressigs.js): of its places (sim/newplacetalk.js), in passing
    there (sim/chitchat.js), of its people, their old quarrels and their guild (sim/talkbank.js), its roadside places, what
-   is met in its dungeons (sim/talkrun.js) and the Long Row (sim/talklines/feastTre.js). The long conversations of its
+   is met in its dungeons (sim/talkrun.js) and the Row Home (sim/talklines/feastTre.js). The long conversations of its
    places are sim/talklines/meres*.js. Read only; the lines private. */
 import { placeById } from './world.js';
 import { landOpen } from './newlands.js';
@@ -60,7 +60,7 @@ export const MERES_MEET = L(['nixen|tense|There\'s somebody under the water, loo
 /* underfoot in the Meres' own dungeons (sim/talkrun.js, the grounds underfoot) */
 export const MERES_UNDER = L(['undermere|There\'s a carpet. It\'s wet, but somebody\'s swept it.', 'Wipe your feet anyway.'], ['undermere|calm|Look up. That\'s the bottom of a boat.', 'I\'d sooner not know what\'s over my head.'], ['undermere|wry|There\'s a fish on the stairs.', 'It was going down. After you, I said.'], ['undermere|tense|What\'s keeping the water out?', 'Manners, I think. Keep walking.'],
   ['logworks|You could count the rings in this floor.', 'I got to two hundred, and then I felt rude.'], ['logworks|calm|Smells like a new chest.', 'It smells like the inside of a new chest. With the lid down.'], ['logworks|wry|I\'ve got a splinter.', 'It\'s a wooden dungeon. I don\'t know what you expected.'], ['logworks|tense|That beam moved.', 'It\'s only wood, talking. Don\'t answer.']);
-/* what the thirteen voices say of the Long Row (sim/talklines/feastTre.js, the feasts' form) */
+/* what the thirteen voices say of the Row Home (sim/talklines/feastTre.js, the feasts' form) */
 export const LONGROW_DAY = {
   say: {gruff: ['Forty people in one boat, and one of them kicks.', 'Church first. Then blood.'], dry: ['They pray for calm water, and then they do that to it.', 'I\'m told that it isn\'t a race. I was told by the ones who lost.'], grand: ['Five parishes upon the water, and every oar a proud one!', 'I should steer. I have the bearing for it.'], warm: ['The little ones ride in the bow, and shout. It\'s the best seat.', 'Look at them helping the last boat in.'],
     eager: ['Can I have an oar? Can I have two?', 'They\'re level! They\'re LEVEL! Pull!'], nervous: ['That\'s a lot of people for a thing that thin.', 'Has anybody counted them getting out?'], blunt: ['The heavy boat\'s going to win. Look at their arms.', 'They\'ve gone off too fast. They\'ll sew up by the point.'], poetic: ['Forty backs, one breath, and the mere opening like a book.', 'They leave a road behind them, and it closes.'],

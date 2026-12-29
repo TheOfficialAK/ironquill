@@ -429,7 +429,7 @@ export const FEASTS = {
     for: 'all seven flocks of the Downs come in to be looked over and one is best in show: high spirits, and the regard of Bellwether and of the winner\'s village'},
   luggerday: {sig: 'hm-lugger-day', name: 'the Lugger Day at Hawsermouth', at: P => P.id === 'hawsermouth', from: 7, len: 12, cycle: () => 28, steer: false,
     for: 'the six luggers of the Sound race home up the harbour on the flood: high spirits, fried fish, and the regard of Hawsermouth and of the first boat\'s own home'},
-  longrow: {sig: 'as-longrow', name: 'the Long Row at Alderstand', at: P => P.id === 'alderstand', from: 8, len: 10, cycle: () => 28, steer: false,
+  longrow: {sig: 'as-longrow', name: 'the Row Home at Alderstand', at: P => P.id === 'alderstand', from: 8, len: 10, cycle: () => 28, steer: false,
     for: 'the five church boats of the Meres race home from chapel, forty to a boat: high spirits, buns, and the regard of Alderstand and of the first boat\'s own parish'}};
 /* the feast calendar (M6.4, t4 A): every feast on fixed days each year. A monthly feast already falls on the same day of
    every month (a month is 28 days); the rest are fixed: Harvest Home once a year in Reaping, each village's wake once a

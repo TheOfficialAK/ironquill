@@ -2230,7 +2230,7 @@ export const FEATURES = {
   'iq-m5-337e': {what: 'the phoenix: it roaming near, risen from its ash, grown into the Undying Flame, its nest warm, brought down', topics: ['phoenix']},
   'iq-m5-289': {what: 'the ranking at the end of a great beast\'s or a giant\'s fight: the most harm, the best healer and their prizes', topics: ['beast_rank']},
   'iq-m5-333': {what: 'items made to matter: every draught, bandage, loaf, torch, scroll and bomb used and seen, bread at camp, the packs scaled to the dungeon so running low is real', topics: ['packs'], run: ['items']},
-  'meres': {what: 'the Hundred Meres: the Nixen met below, its places\' quarrels, the raft on the slip, the boats over the hill, the Long Row, and the land\'s own young guild', run: ['meres_meet'], topics: ['land_guilds', 'meres_people']},
+  'meres': {what: 'the Hundred Meres: the Nixen met below, its places\' quarrels, the raft on the slip, the boats over the hill, the Row Home, and the land\'s own young guild', run: ['meres_meet'], topics: ['land_guilds', 'meres_people']},
   'sound': {what: 'the Grey Sound: the Heronkin met below, its places\' quarrels, tide, luggers and dune, and the land\'s own young guild', run: ['sound_meet'], topics: ['land_guilds', 'sound_people']},
   'moving-seat': {what: 'moving the guild\'s seat to a new one in the middle of the realm', topics: ['seat_move']},
   'fewer-defenders': {what: 'The Steward\'s line at the gate, and Alastair mending in his bed', topics: ['emeritus_abed', 'line_chosen']},
