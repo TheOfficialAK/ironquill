@@ -8297,6 +8297,7 @@ The user, 28 Dec, of ideas to make this a game to watch: "i like 1, 8, 4, 3". Th
 - **Firs, spruces and pines** (`src/gfx/firart.js`): seven of them (grown, old, young, leaning, broken topped, a close pair, a slim spire), drawn bough by bough: drooping, uneven, lit from the left, dark inside, the sky through the gaps; laden and bent where the ground is white; roots, fallen needles or a drift at the foot.
 - **Every other tree and bush** the same way (`src/gfx/leafart.js`): oak, broad trees, birch, willow, poplar, autumn trees, larch, yew, fruit and blossom trees, saplings, dead and charred trees, bushes. The towns' and halls' solid trees are the same pictures (`src/view/propart.js`), the realm map's small ones redrawn (`src/view/realmart.js`).
 - **They move** (`src/view/treesway.js`): a gust leans a tree a pixel or two as it goes over, none on a still day; a laden fir lets go of a little snow now and then.
-- Left as they were: clipped hedges and topiary, junipers and dwarf pines, the storm, bone and giant trees, the map's forest masses, ferns and reeds.
+- Clipped trees in pots in tufts of leaf; flowering bushes in five colours, in berry past summer; birches gold in autumn.
+- Left as they were: clipped hedges, junipers and dwarf pines, the storm, bone and giant trees, the map's forest masses, ferns and reeds.
 - Where trees stand, what they block and who is hidden by them: as before. The needle litter under evergreens no longer reads as brick (`src/view/openland.js`).
 - Check `tools/police/trees462.mjs` (world) and its canary, a flat triangle on a post.
