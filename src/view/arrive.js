@@ -9,6 +9,9 @@
      lap      round by the rail past the crowd, waving
      called   out one after another as they are called, the rest waiting at the gate
      early    there already, loosening up, as the other side comes in
+     eyeing   the archer walks out to look at the butt and reads the ground, then back to the line
+     hail     by way of those watching, a wave for them
+     string   at the string behind the line, up when it is right
      huddle   heads together at the gate, then out at a jog
      loosed   there already, and the beast let in by its own gate
      aboard   about the deck at rest, up as the word goes round
@@ -22,8 +25,9 @@
 import { passable } from '../sim/path.js';
 const LISTS = ['gates', 'salute', 'lap', 'early', 'huddle'], DECK = ['aboard', 'hands', 'rail'], PLACE = ['scout', 'strung', 'spread', 'twoways', 'breather'];
 export const ARRIVE = {lists: LISTS, gamesfinal: LISTS, joust: LISTS, tourneymelee: LISTS, tourney: ['gates', 'salute', 'lap', 'called', 'early', 'huddle'], tourneybeast: ['loosed', 'huddle', 'called', 'salute'],
-  pirates: DECK, seabeast: DECK, harbourtoll: ['strung', 'breather', 'twoways', 'spread'], explore_manor: PLACE, explore_seacave: PLACE, explore_chapel: PLACE, seam: ['strung', 'spread', 'breather'],
+  pirates: DECK, seabeast: DECK, harbourtoll: ['strung', 'breather', 'twoways', 'spread'], gullrock: ['strung', 'breather', 'twoways', 'spread'], tourneybutts: ['early', 'eyeing', 'hail', 'string'], explore_manor: PLACE, explore_seacave: PLACE, explore_chapel: PLACE, seam: ['strung', 'spread', 'breather'],
   'epic:leg': PLACE, 'epic:set': ['scout', 'strung', 'spread', 'twoways'], 'epic:haven': ['strung', 'scout', 'twoways'], 'epic:after': ['spread', 'breather', 'strung'], 'epic:approach': ['scout', 'spread', 'twoways']};
+const QUAY = new Set(['gullrock', 'harbourtoll']);      // (by the water: its own talk)
 export const PLACES = new Set(Object.values(ARRIVE).flat());
 /* what they talk of on the way in, by where they are (sim/talklines/enter1.js); one on their own says nothing */
 export const sayOf = kind => LISTS.includes(kind) || kind === 'called' || kind === 'loosed' ? 'bout' : DECK.includes(kind) ? 'deck' : 'way';
@@ -48,6 +52,9 @@ export function arrive(Y, kind, other, finish){ const {d, sp, end, H, N, B, M, C
   else if (kind === 'lap'){ const R = sp.south || C; H.forEach((h, i) => { W[h.id] = {stops: [{at: start(i)}, {at: free([R[0] + (i % 2)*1.3 - 1.4, R[1] - (i >> 1)*1.2 - .6], 1.1), pose: i % 2 ? 'cheer' : 'wave', wait: 1.4 + (i % 2)*.4, face: from(ang(R, C), 12, R)}, home(h)], v: v*1.35, late: .4 + (i % 4)*.35}; }); }
   else if (kind === 'called'){ if (N < 2) return null; H.forEach((h, i) => { const gap = Math.min(1.9, (end - 5)/N); W[h.id] = {stops: [{at: free([S0[0] + (i % 2)*1.4 - .7, S0[1] + (i >> 1)*1.4 - .7], 1.1), pose: LOOSE[(i + turn) % 6], face: G}, {at: free(mix(S0, [h.x, h.y], .7), 1.2), pose: 'wave', wait: .8, face: king}, home(h)], v: v*1.3, late: .4 + (N - 1 - i)*gap}; }); }
   else if (kind === 'early' || kind === 'loosed'){ H.forEach((h, i) => { W[h.id] = {stops: [{at: free([h.x + Math.cos(a0 + i*1.9)*1.6, h.y + Math.sin(a0 + i*1.9)*1.6], 1.2), pose: LOOSE[(i + turn) % 6], face: G}, home(h)], late: end*(kind === 'loosed' ? .3 : .22) + (i % 4)*.3}; }); if (M) rivals((q, i) => kind === 'loosed' ? {stops: [{at: free(from(ang([M.x, M.y], S0), 11, [M.x, M.y]), .1)}, home(q)], v: v*1.4, late: .8} : theirIn(q, i)); }
+  else if (kind === 'eyeing') H.forEach((h, i) => { W[h.id] = {stops: [{at: start(i)}, {at: free(mix([h.x, h.y], G, .42), .9), pose: 'kneel', wait: 1.6, face: G}, home(h)], v: v*1.5, late: .3}; });
+  else if (kind === 'hail'){ const R = sp.shootB || sp.south || C; H.forEach((h, i) => { W[h.id] = {stops: [{at: start(i)}, {at: free([R[0] + side*3, R[1]], 1), pose: 'wave', wait: 1.6, face: R}, home(h)], v: v*1.3, late: .3}; }); }
+  else if (kind === 'string') H.forEach((h, i) => { const s = free(from(a0 + side*.8, 2.6), 1); W[h.id] = {stops: [{at: s, pose: 'mend', face: G}, {at: s, pose: 'stretch', wait: 1.4, face: G}, home(h)], late: end*.3}; });
   else if (kind === 'huddle') H.forEach((h, i) => { const c = [S0[0] + (C[0] - S0[0])*.12, S0[1] + (C[1] - S0[1])*.12]; W[h.id] = {stops: [{at: N < 2 ? start(i) : free(from(i/N*6.28, .95 + N*.06, c), .9), pose: N < 2 ? 'kneel' : i ? 'look' : 'point', face: N < 2 ? G : c}, home(h)], v: v*1.55, late: .5 + (i % 4)*.25}; });
   else if (kind === 'aboard' || kind === 'hands' || kind === 'rail'){ const R = kind === 'rail' ? [sp.rail, sp.bow, sp.stern, sp.rail, sp.bow, sp.stern] : [sp.stern, sp.bow, sp.mid, sp.rail, sp.stern, sp.bow], P = kind === 'aboard' ? SEAT : kind === 'hands' ? HANDS : ['look', 'leanon', 'point', 'look', 'leanon', 'look'];
     H.forEach((h, i) => { const s = R[i % 6] || C, at = free([s[0] + (i > 2 ? 1.4 : 0), s[1]], 1.2); W[h.id] = {stops: [{at, pose: P[(i + (kind === 'rail' ? 0 : turn)) % 6], face: kind === 'rail' ? [s[0], s[1] + 9] : kind === 'aboard' && i % 2 ? C : [at ? at[0] + 4 : 0, at ? at[1] - (i % 2 ? 4 : -4) : 0]}, home(h)], late: Math.max(.3, end*.12) + (i % 4)*.35}; }); eye = C; }
@@ -58,4 +65,4 @@ export function arrive(Y, kind, other, finish){ const {d, sp, end, H, N, B, M, C
   else if (kind === 'twoways'){ if (N < 2) return null; H.forEach((h, i) => { const g = i % 2 ? 1 : -1; W[h.id] = {stops: [{at: free(from(a0 + g*.35, Math.min(far, 8 + (i >> 1)*1.5)), 1.2)}, {at: free(from(a0 + g*1.75, 4.2 + (i >> 1)*1.2), 1.2), pose: i < 2 ? 'look' : 0, wait: i < 2 ? .9 : .5, face: C}, home(h)], late: .5 + (i >> 1)*.5}; }); }
   else if (kind === 'breather') H.forEach((h, i) => { const c = from(a0, .8); W[h.id] = {stops: [{at: free(from(a0 + i/N*6.28, 1.7 + N*.12, c), 1.2), pose: SEAT[(i + turn) % 6], face: c}, home(h)], late: end*.25 + (i % 4)*.4}; });
   else return null;
-  const P = finish(Y, W, F, kind, eye); if (P && room) P.room = room; if (P) P.say = N > 1 ? sayOf(kind) : null; return P; }
+  const P = finish(Y, W, F, kind, eye); if (P && room) P.room = room; if (P){ P.say = N > 1 ? QUAY.has(Y.q.scene.id) ? 'quay' : sayOf(kind) : null; if (P.say === 'quay') P.sayAt = .5; } return P; }

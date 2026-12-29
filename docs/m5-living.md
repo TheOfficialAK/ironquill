@@ -8227,3 +8227,14 @@ He said that scenes begin with people walking "from left to right to start the e
 - **The picture leans towards them** as they come (`roadwalk.js closeBy`, `frameCam`), and no tall tree stands over somebody off the road (`standclear.js standBack`).
 - **Untouched:** what a scene settled, its words, its time, the journey and the save.
 - Left out on purpose: people met again (their own beginnings in `sim/roadfolk.js`) and the gallows. Check: `tools/police/roadmeet.mjs` and its canary.
+
+## The last scenes on foot: the archery and the day at Gull Rock (29 Dec 2026, a build after 462)
+
+View only, through `src/view/arrive.js` like the bouts and the ruins; nothing about either scene's result, time or pay is touched.
+
+- **The tourney's archery** (`tourneybutts`): the archer loosens up behind the line, walks out to look at the butt and read the ground, goes by way of those watching with a wave for them, or is still at the string and gets up when it is right (`early`, `eyeing`, `hail`, `string`). One alone says nothing.
+- **The day at Gull Rock** (`gullrock`): on the quay before the boat they come strung out, are already sat about with their packs, come from two sides, or drift about looking at things (`strung`, `breather`, `twoways`, `spread`).
+- **Short walks in:** both scenes give a step or two before somebody speaks to them, too short for a way of their own, so a beginning now runs on while the herald calls or the skipper waves them aboard (`src/view/entrance.js groundOf`).
+- **Talk by the water:** a bank of its own, 30 conversations, for Gull Rock's quay and the customs on the quay, which had the talk of the ruins (`# quay` in `src/sim/talklines/enter1.js`; private).
+- **Left as they are on purpose:** happenings afloat with no fight (told in the feed, never shown), and the quay's and boats' own drawing (another thread's).
+- **Check:** `tools/police/entrance459.mjs` lays every beginning of both, watches one to its end and holds the new talk; its canary as before.

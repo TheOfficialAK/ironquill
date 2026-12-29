@@ -51,7 +51,8 @@ export function whereAt(S, t){ for (const q of S) if (t < q.t1){ if (q.at) retur
 /* the beginning worked out: the plain scene played to the end of its walk (a few ms), then everyone's way there */
 export function groundOf(o, bare){
   const q = newScene(o), S = q.scene; if (!S || q.camp || !S.beats[0] || S.beats[0][0] !== 'walk' || S.open || q.ride) return null;
-  const x0 = q.heroes.map(h => [h.x, h.y]); let n = 0; while (S.bi === 0 && !q.result && n++ < 400) sceneStep(q); if (S.bi === 0 || q.tick < 60) return null;
+  const x0 = q.heroes.map(h => [h.x, h.y]); let n = 0; while (S.bi === 0 && !q.result && n++ < 400) sceneStep(q); if (S.bi === 0) return null;
+  while (q.tick < 90 && !q.result && S.beats[S.bi] && S.beats[S.bi][0] === 'say' && /^npc/.test(S.beats[S.bi][1]) && n++ < 400) sceneStep(q); if (q.tick < 60) return null;      // (only a step or two to go: they are still coming while the herald calls them or the skipper waves them aboard)
   const d = q.d, sp = d.spots, end = q.t, H = q.heroes, N = H.length, B = q.foes.filter(f => !f.hidden && f.alive), M = B.find(f => f.wb || f.great || f.boss) || B[0]; if (!M && !bare || !N) return null;
   const h01 = k => (hashSeed('enterat', q.seed, k) % 1000)/1000, v = Math.max(1.6, Math.max(...H.map((h, i) => Math.hypot(h.x - x0[i][0], h.y - x0[i][1])))/end), C = [H.reduce((a, h) => a + h.x, 0)/N, H.reduce((a, h) => a + h.y, 0)/N], D = [0, 1].map(k => H.reduce((a, h, i) => a + h[k ? 'y' : 'x'] - x0[i][k], 0)/N), Dl = Math.hypot(...D) || 1, G = M ? [M.x, M.y] : [C[0] + D[0]/Dl*5, C[1] + D[1]/Dl*5];
   const open = new Uint8Array(d.W*d.H), Q = [Math.floor(C[1])*d.W + Math.floor(C[0])]; open[Q[0]] = 1; while (Q.length){ const i = Q.pop(), x = i % d.W; for (const j of [x ? i - 1 : -1, x < d.W - 1 ? i + 1 : -1, i - d.W, i + d.W]) if (j >= 0 && j < open.length && !open[j] && d.tiles[j] === T.FLOOR && !d.block[j]){ open[j] = 1; Q.push(j); } }
