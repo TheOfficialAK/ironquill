@@ -5527,7 +5527,7 @@ function campBeat(run, S, b){ const [k, w, sp] = b; if (!['wake', 'sleep', 'home
 const covered = b => b.type === 'tent' || b.shelter === 'leanto';      // (asleep under canvas: out of sight, view/campwatch.js)
 const bedPt = (run, h) => { const b = (run.d.spots.beds || [])[h.bedI != null ? h.bedI : -1]; return !b ? null : b.type === 'tent' ? b.door : b.cell ? [b.cell[0] + .5, b.cell[1] + .5] : [b.cx, b.cy]; };
 /* what sim/staging.js needs of a scene */
-const stageApi = run => ({DT, spot: k => sceneSpot(run, k), who: w => sceneWho(run, w), scout: h => isScout(h), move: (e, x, y, v) => moveToward(run, e, x, y, (e.team === 0 ? CLASSES[e.cls].speed*WALK : e.npc ? 1.3 : ((e.k && e.k.speed) || 2)*.75)*(v || 1), {near: .2})});
+const stageApi = run => ({DT, say: (e, L) => sceneSay(run, e, L), spot: k => sceneSpot(run, k), who: w => sceneWho(run, w), scout: h => isScout(h), move: (e, x, y, v) => moveToward(run, e, x, y, (e.team === 0 ? CLASSES[e.cls].speed*WALK : e.npc ? 1.3 : ((e.k && e.k.speed) || 2)*.75)*(v || 1), {near: .2})});
 function beatStep(run){
   const S = run.scene, b = S.beats[S.bi];
   if (!b){ if (run.camp){ S.endT = 1; return; } S.phase = 'leave'; return; }

@@ -8133,3 +8133,13 @@ The user, 28 Dec: "btw for Alastair that now can be downed, he should have a hea
 - **Now (`view/world.js`):** the bar goes with his name as one tag (`l.bar`: width, how full, whose side), laid first by `stackNames` at his head, drawn by `drawLabels` over the fight (`tagBar`, the very bar of the units' pass, `hpBar`); a bubble or a card in the way moves the whole tag. The same rule as the heroes' for when there is one. The Ashfall War draws its own and was right.
 - **In bed:** his card says about how many hours more (`view/hallmap.js personInfo`).
 - **Check:** `tools/police/embar456.mjs` and its canary (his name parted from his bar).
+
+## Scenes begin in their own ways (459, batch 1: the fights on the road)
+
+The user, 28 Dec: "a major inadequacy is instances where people walk from left to right to start the event, always the same movements in a different skin".
+- **The cause:** one map shape (`sim/scene.js buildArea`: the road from the left to the right, the set piece at its middle) and one beat list opening (`walk` in, stand, `walk` off the far end); 143 of 153 scenes began that way.
+- **Now (`sim/staging.js`):** what happens picks the beginning (`CAUSE`), the seed picks among those that fit, and the last one is never given again. Six new grounds, each turned any of four ways. Whoever is there first is at something when the Company comes up; those who fall on them come from where the beginning says; they go on in file, off across country or spread out.
+- **Nothing settled changes:** the scene is settled at departure as before (`stageScenes`). `stageAhead` plays candidate stagings a few milliseconds a frame on the way and keeps the first that ends alike (won or lost, the duel, about as many down); with none, the scene plays the old way. The halt on the road is the plain scene's. Time away never works one out.
+- **Saves:** an event without `o.stage` plays as it did (compared with 456, 38 scenes, the same to the last figure).
+- **The camera** frames the Company and whoever waits there from the first moment, then holds as before.
+- **Check:** `tools/police/staging459.mjs` and its canary.
