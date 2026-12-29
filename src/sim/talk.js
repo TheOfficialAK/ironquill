@@ -1107,7 +1107,7 @@ function fromLibrary(run, B, st){
    situation (a hard fight, a fallen or wounded friend, low draughts, the boss's door, a victory, a rival near) with the
    call-backs (the floor's puzzle, a fearsome foe just slain, the place by name). Read only. */
 const WX_FAM = {fog: 'fog', mist: 'mist', ash: 'ash', frost: 'frost', flood: 'flood', drip: 'drip', draft: 'draft', rain: 'rain', snow: 'snow', wind: 'draft', storm: 'storm', clear: 'clear'};
-const SET_FAM = {crypt: 'crypt', sewer: 'sewer', frost: 'frostvault', forge: 'forge', mine: 'mine', fort: 'ruin', quarry: 'ruin', giant: 'ruin', temple: 'ruin', wreck: 'wreck', feyhall: 'fey', chalk: 'mine', banks: 'ruin', staithe: 'wreck', saltern: 'mine'};
+const SET_FAM = {crypt: 'crypt', sewer: 'sewer', frost: 'frostvault', forge: 'forge', mine: 'mine', fort: 'ruin', quarry: 'ruin', giant: 'ruin', temple: 'ruin', wreck: 'wreck', feyhall: 'fey', chalk: 'mine', banks: 'ruin', staithe: 'wreck', saltern: 'mine', undermere: 'sewer', logworks: 'mine'};
 const PZ_WORD = {runes: 'the rune door', plates: 'the hidden plates', bars: 'the stuck gate', seal: 'the warded seal', levers: 'the levers', statues: 'the statues', key: 'that lost key',
   flood: 'the flooded passage', bridge: 'the rotten bridge', riddle: 'the riddle door'};
 export function runMood(run){

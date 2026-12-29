@@ -78,6 +78,7 @@ export const passOn = g => { const P = pu(g) && pu(g).pass; return !!(P && P.unt
 export const fellOn = g => { const F = pu(g) && pu(g).fell; return !!(F && F.until >= dayNo(g)); };
 export const mootOn = g => { const M = pu(g) && pu(g).moot; return !!(M && M.until >= dayNo(g)); };
 const until = (g, k) => { const F = pu(g)[k]; return !!(F && F.until >= dayNo(g)); };
+const MERES_SAFE = .7;      /* the landing lamps trimmed at Halfsteeple (sim/meressigs.js MERES_TUNE.lamps) */
 const SOUND_SAFE = .7;      /* the way over the sands marked fresh at Curlew's End (sim/soundsigs.js SOUND_TUNE.brobs) */
 export function roadDangerK(g, e, region){ if (!pu(g)) return 1;
   if (region === 'heartland' && until(g, 'bar') && e.danger) return PU_TUNE.bar.safe;
@@ -89,6 +90,7 @@ export function roadDangerK(g, e, region){ if (!pu(g)) return 1;
   if (region === 'frostspine' && until(g, 'herd') && e.danger) return PU_TUNE.herd.safe;
   if (region === 'cinder' && cairnOn(g) && (e.danger || e.id === 'ashsquall')) return PU_TUNE.cairn.safe;
   if (region === 'sound' && until(g, 'brobs') && e.danger) return SOUND_SAFE;
+  if (region === 'meres' && until(g, 'merelamps') && e.danger) return MERES_SAFE;
   if (region === 'downs' && until(g, 'stones') && e.danger) return PU_TUNE.stones.safe;
   return 1; }
 /* a thread's lead for a site, a knot-cord reading for a site of the Gloamfen */

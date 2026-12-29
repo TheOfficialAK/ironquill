@@ -888,3 +888,18 @@ RETURN_LINE.heronkin = 'By the next morning something tall was standing in the s
 FAM_KIN.heronkin = 'beast';
 GREAT.heronkin = [{look: 'lampwader', great: 'mg_heronkin_lantern', master: true, gsize: 1, body: 2.3, size: 1, frames: ['warden', 'bulwark']}, ...GREAT.construct];
 FAM_WORDS.heronkin = {adds: 'Call Across the Marsh', feast: 'Swallow Whole', hands: 'Bills from the Mist', sweep: 'Wings Out', charge: 'Low Over the Water', bulwark: 'Not a Feather Moves', slam: 'The Strike', prison: 'Mired Fast', ward: 'Folded Wings', shell: 'Head Under the Wing', ltmend: 'Preen', ltcall: 'Clap the Bill', lash: 'Spear Jab', ltburst: 'Marsh Damp'};
+/* the Hundred Meres' own (sim/meres.js): the Nixen, the well-dressed folk under the water. They hold hands with it and with
+   each other: a blow on one is halved with another of them standing near (sim/run.js FT.share), so pull them apart, or hit
+   them all at once */
+Object.assign(FAMILIES, {
+  nixen: {name: 'The Nixen', plural: 'Nixen', elements: [['frost', 3], ['physical', 1]], weak: {fire: .15}, grade: 4, own: true, trait: 'share', x: 1.05,
+    what: 'Pale, polite people who live under the meres and come up dressed for a dance. You can tell them by the hem, which is always wet. Most of them have a fiddle, and all of them have cold hands.', how: 'Met in the dungeons of the Hundred Meres. Fire dries them out. A blow on one is halved with another of them standing close by, so draw them apart, or strike where it catches them all.'}});
+Object.assign(B, {nixen: {body: 'biped', look: 'nixen', bodies: ['mt_nixen'], big: 1.2}, merebride: {body: 'biped', look: 'merebride', sprite: 'mg_nixen_bride'}});
+ROLEBODY.nixen = Object.fromEntries(ROLES.map(r => [r, ['nixen']]));
+NOUN.nixen = {brute: 'Groomsman', skirmisher: 'Wet-hem', archer: 'Reed-piper', caster: 'Mere fiddler', healer: 'Bridesmaid', summoner: 'Caller of the dance'};
+Object.assign(TITLES, {nixen: ['the Well-Mannered', 'the Partner'], merebride: ['the Bride of the Mere']});
+FORMS.nixen = ['Asked Again', 'Twice-Risen', 'Thrice-Risen', 'the Everlasting Guest'];
+RETURN_LINE.nixen = 'By the next morning there were wet footprints leading away from the place, in step, and two sets of them.';
+FAM_KIN.nixen = 'fey';
+GREAT.nixen = [{look: 'merebride', great: 'mg_nixen_bride', master: true, gsize: 1, body: 2.2, size: 1, frames: ['caller', 'warden']}, ...GREAT.construct];
+FAM_WORDS.nixen = {adds: 'Strike Up the Band', feast: 'Kiss of the Mere', hands: 'Cold Hands from Below', sweep: 'Swirl of the Train', charge: 'Take Your Partners', bulwark: 'Hold Hands', slam: 'The Last Chord', prison: 'One More Dance', ward: 'Wet Veil', shell: 'Under the Lilies', ltmend: 'Smooth the Hem', ltcall: 'Tune Up', lash: 'Bow Stroke', ltburst: 'Pond Water'};

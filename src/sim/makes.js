@@ -31,7 +31,9 @@ export const MAKES = {
   downs: {name: 'Downs-made', short: 'Downs-made', metal: ['#30343a', '#5a6068', '#8a929a', '#c2c8cc'], cloth: ['#5a5446', '#8a8270', '#b8b09c', '#ece6d6'], trim: '#a8402e', mark: 'crook',
     what: 'Undyed fleece, horn and chipped black flint set in bright iron, with brick-red stitching and a shepherd\'s crook for a pommel.'},
   sound: {name: 'Sound-made', short: 'Sound-made', metal: ['#1e2a2a', '#3e5450', '#6e8a82', '#b8ccc2'], cloth: ['#1c1a18', '#3a322a', '#6a5038', '#a07a4c'], trim: '#d8b04a', mark: 'rope',
-    what: 'Tarred sailcloth, wet green bronze and rope the colour of tea, with a brass tally on it and a whipped cord grip.'}
+    what: 'Tarred sailcloth, wet green bronze and rope the colour of tea, with a brass tally on it and a whipped cord grip.'},
+  meres: {name: 'Mere-made', short: 'Mere-made', metal: ['#2c3438', '#4e5c62', '#7e9096', '#c0d0d2'], cloth: ['#182a22', '#2c4a38', '#4e7050', '#9ab07a'], trim: '#e6d6a8', mark: 'leaf',
+    what: 'Plaited birch bark, otter fur and pine-green wool, on steel that has been kept in goose grease, with pale stitching and a carved alder grip.'}
 };
 export const MAKE_IDS = Object.keys(MAKES);
 const SOUTH_IDS = MAKE_IDS.slice(0, 5);      /* (an older piece with no region reads a southern make, as before the north's) */
@@ -40,4 +42,4 @@ const hash = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul
 export function makeOf(it){ if (!it || !['com', 'unc', 'rar'].includes(it.rar)) return null; if (it.rg && MAKES[it.rg]) return it.rg; if (it.rg) return null;
   return SOUTH_IDS[hash((it.name || '') + ':' + (it.power || 0) + ':' + (it.slot || '')) % SOUTH_IDS.length]; }
 export const MAKE_TIPS = () => Object.fromEntries(MAKE_IDS.map(id => [`make:${id}`, {title: MAKES[id].name, what: MAKES[id].what, forWhat: 'Only how the piece looks: where it was made. No number reads it.',
-  how: `A common, uncommon or rare piece found or bought in ${({vellmarch: 'the Vellmarch', heartland: 'the Heartland', gloamfen: 'the Gloamfen', cinder: 'the Cinder Reach', frostspine: 'the Frostspine', fells: 'the High Fells', rimefields: 'the Rimefields', deepweald: 'the Deepweald', shatter: 'the Shatter', hoarfast: 'the Hoarfast', skerry: 'the Skerry Coast', downs: 'the White Downs', sound: 'the Grey Sound'})[id]} wears its make.`, page: 'names'}]));
+  how: `A common, uncommon or rare piece found or bought in ${({vellmarch: 'the Vellmarch', heartland: 'the Heartland', gloamfen: 'the Gloamfen', cinder: 'the Cinder Reach', frostspine: 'the Frostspine', fells: 'the High Fells', rimefields: 'the Rimefields', deepweald: 'the Deepweald', shatter: 'the Shatter', hoarfast: 'the Hoarfast', skerry: 'the Skerry Coast', downs: 'the White Downs', sound: 'the Grey Sound', meres: 'the Hundred Meres'})[id]} wears its make.`, page: 'names'}]));

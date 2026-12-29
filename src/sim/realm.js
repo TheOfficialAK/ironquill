@@ -4,6 +4,7 @@
 import { commLean } from './commissions.js';
 import { landOpen, LANDS } from './newlands.js';
 import { SOUND_ROWS, SOUND_SET, SOUND_OFF } from './sound.js';
+import { MERES_ROWS, MERES_SET, MERES_OFF } from './meres.js';
 import { DOWNS, DOWNS_ROWS, DOWNS_SET, DOWNS_OFF } from './downs.js';      // the White Downs' dungeons, last of all
 import { HIGH_ROWS, HIGH_OFF, HIGH } from './highdungeons.js';      // twelve more on today's map, eight of them round the hall (Dec 2026)
 import { NORTH_ROWS, NORTH_OFF, NORTH_IDS } from './northdungeons.js';      // the north's dungeons (M6.8)
@@ -254,8 +255,8 @@ const MYTHIC_ROWS = [
 Object.assign(OFF, {emberthrone: [-6, -78], hollowheart: [-96, -74], lastgate: [70, -100]});
 Object.assign(OFF, NORTH_OFF);      // the north's own fifty-eight (sim/northdungeons.js, M6.8 to M6.11), listed last so every older site keeps its place
 Object.assign(OFF, HIGH_OFF); const LATES = new Set(HIGH_ROWS.map(r => r[0]));      // last of all, for the same reason
-Object.assign(OFF, DOWNS_OFF, SOUND_OFF); Object.assign(SITE_SET, DOWNS_SET, SOUND_SET); const LAND_OF = Object.fromEntries([...DOWNS_ROWS.map(r => [r[0], 'downs']), ...SOUND_ROWS.map(r => [r[0], 'sound'])]);      // the new lands', after them (sim/newlands.js)
-export const SITES = [...SITE_ROWS, ...WORLD_SITES, ...MYTHIC_ROWS, ...NORTH_ROWS, ...HIGH_ROWS, ...DOWNS_ROWS, ...SOUND_ROWS].map(([id, name, grade, level, node, terrain, blurb]) => {
+Object.assign(OFF, DOWNS_OFF, SOUND_OFF, MERES_OFF); Object.assign(SITE_SET, DOWNS_SET, SOUND_SET, MERES_SET); const LAND_OF = Object.fromEntries([...DOWNS_ROWS.map(r => [r[0], 'downs']), ...SOUND_ROWS.map(r => [r[0], 'sound']), ...MERES_ROWS.map(r => [r[0], 'meres'])]);      // the new lands', after them (sim/newlands.js)
+export const SITES = [...SITE_ROWS, ...WORLD_SITES, ...MYTHIC_ROWS, ...NORTH_ROWS, ...HIGH_ROWS, ...DOWNS_ROWS, ...SOUND_ROWS, ...MERES_ROWS].map(([id, name, grade, level, node, terrain, blurb]) => {
   const [nx, ny] = NODES[node], [ox, oy] = OFF[id] || WORLD_OFF[id];
   return {id, name, grade, level, node, terrain, blurb, x: nx + ox, y: ny + oy, floors: GRADES[grade].floors, set: (SITE_SET[id] || {}).set || null, north: ny + oy < 0 || NORTH_IDS.has(id), karrow: !!(SITE_SET[id] || {}).karrow || undefined, special: (SITE_SET[id] || {}).special || undefined, unique: (SITE_SET[id] || {}).unique || undefined, pave: (SITE_SET[id] || {}).pave, late: LATES.has(id) || !!LAND_OF[id] || undefined, land: LAND_OF[id], ...(LATES.has(id) ? {floors: GRADES[grade].floors + HIGH.deeper, wits: (SITE_SET[id] || {}).wits || HIGH.wits} : null)};      /* (north: past the old map's top, the north's dungeons, M6.8) */
 });

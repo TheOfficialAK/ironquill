@@ -2054,7 +2054,7 @@ function hurt(run, src, tgt, amount, kind){
   if (globalThis.__IQ_TOOK && tgt.team === 0 && src && src.team === 1 && amount > 0){ const T = globalThis.__IQ_TOOK, r = T[tgt.id] || (T[tgt.id] = {n: 0, raw: 0, lost: 0}); r.n++; r.raw += amount; if (KF(src).proj) r.shot = (r.shot || 0) + 1; }      /* (a tool's tally of the blows aimed at each hero, before armour or ward, 15 Dec) */
   const k = H0 ? CLASSES[tgt.cls] : KF(tgt);
   // mechanics, rot and thorns land as a share of health: armour and gear do not soften them, only a ward does
-  const raw = kind === 'mech' || kind === 'rot' || kind === 'thorns';
+  const raw = kind === 'mech' || kind === 'rot' || kind === 'thorns' || kind === 'share';
   if (tgt.immune){ run.events.push({type: 'dmg', x: tgt.x, y: tgt.y, n: 0, immune: true, team: tgt.team, kind}); return; }
   if (run.mendOn && kind !== 'rot2'){ const bc = run.raid ? 'raid' : run.scene ? 'scene' : 'dungeon'; amount /= blowStay(run)*(kind === 'mech' || kind === 'rot' || kind === 'thorns' ? BLOW.rate[bc] : 1)/(bc === 'dungeon' && tgt && tgt.team === 1 && (tgt.kit || tgt.boss || tgt.lt) ? BLOW.master : 1); }      // fights that last: what lands divided (sim/blows.js; mending cut alike in mendCut); a master's ways, rot and thorns further, since many run on their own clocks through a longer fight
   const hero = src && (src.team === 0 || src.hh) ? src : null;
@@ -2067,6 +2067,7 @@ function hurt(run, src, tgt, amount, kind){
   if (tgt.k && tgt.k.trait === 'chalk' && (tgt.loose = (tgt.loose || 0) + 1) <= FT.chalk.n) amount *= FT.chalk.k;      // the Chalkborn (the White Downs): the first blows only knock the loose chalk off
   if (!raw && src && src.k && src.k.trait === 'still' && !src.stirred){ src.stirred = true; amount *= FT.still.k; }      // the Heronkin (the Grey Sound): the first blow of one nobody has touched
   if (tgt.k && tgt.k.trait === 'still') tgt.stirred = true;
+  if (!raw && tgt.k && tgt.k.trait === 'share' && amount > 0){ const m = run.foes.find(f => f !== tgt && f.alive && !f.immune && f.k && f.k.trait === 'share' && Math.hypot(f.x - tgt.x, f.y - tgt.y) <= FT.share.r && los(run.d, f.x, f.y, tgt.x, tgt.y)); if (m){ amount *= .5; hurt(run, src, m, amount, 'share'); if (!tgt.alive) return; } }      // the Nixen (the Hundred Meres): a blow is halved with another of them close by
   if (BASE_TRAITS.has(((src || {}).k || {}).trait)) amount *= baseHurt(run, src, tgt, kind);      // a cultist's zeal, a demon's fel brand (sim/basefoes.js)      // glass, plates, the tide, the Gaunt's cold (sim/northfoes.js, M6.8)
   if (run.where && run.where.unique) amount *= uniqueHurt(run, src, tgt);      // the Cathedral's choir, Moonhollow's dark moon (M6.11c)
   if (run.lad) amount *= hitK(run, src, tgt);      // a shrine's blessing or chill, false-hallowed light (iq-m5-077)
@@ -3279,7 +3280,7 @@ const MINION = {undead: {fam: 'undead', look: 'mites', role: 'skirmisher'}, cult
    split: a wisp-mother breaks into two wisps when she falls; an ice wraith's bite chills.
    web: a weaver's shot holds a hero's feet for a breath (a chill).
    lurk: a lurker may lie still under the water; its first bite lands half again as hard. */
-const FT = {chalk: {n: 3, k: .5}, still: {k: 1.5}, rime: EF.hide, regen: .008, sun: .004, burn: 4, slam: {cd: 11, r: 1.5, t: 1.3, pct: .1}, shout: {cd: 13, r: 2.2, chill: 1.6}, breath: {len: 3.6, w: 1.3}, wake: .5, lurk: .45, hex: 2.6, web: 1.4};
+const FT = {chalk: {n: 3, k: .5}, still: {k: 1.5}, share: {r: 2.6}, rime: EF.hide, regen: .008, sun: .004, burn: 4, slam: {cd: 11, r: 1.5, t: 1.3, pct: .1}, shout: {cd: 13, r: 2.2, chill: 1.6}, breath: {len: 3.6, w: 1.3}, wake: .5, lurk: .45, hex: 2.6, web: 1.4};
 /* a sleeping barrow-wight lies in a wall-niche: the nearest floor cell against a wall within two paces (else where it is) */
 function niche(run, f){
   const d = run.d, x0 = Math.floor(f.x), y0 = Math.floor(f.y); let best = null;
@@ -4761,7 +4762,7 @@ function monSetup(run, o, L){
    dead: one mass that turns aside for nobody but what stands in its way, all of it on the same room
    nest: keeps from the fighters and settles in the rooms farthest from them
    brute: straight for a room and through it in half the time, slow to turn from the smashing */
-const MON_WAY = {stoked: 'brute', petitioner: 'dead', chalkborn: 'brute', heronkin: 'brute', beast: 'pack', crag: 'pack', gaunt: 'pack', moon: 'pack', moonlost: 'pack', lightless: 'pack',
+const MON_WAY = {stoked: 'brute', petitioner: 'dead', chalkborn: 'brute', heronkin: 'brute', nixen: 'dead', beast: 'pack', crag: 'pack', gaunt: 'pack', moon: 'pack', moonlost: 'pack', lightless: 'pack',
   undead: 'dead', barrow: 'dead', drowned: 'dead', wraith: 'dead', bound: 'dead', hollowborn: 'dead', hallowed: 'dead',
   brood: 'nest', fungal: 'nest', blight: 'nest', beetle: 'nest', lurker: 'nest', rootbound: 'nest',
   troll: 'brute', giant: 'brute', construct: 'brute', watchstone: 'brute', clockwrought: 'brute', storm: 'brute', rimeborn: 'brute'};

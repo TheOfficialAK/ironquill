@@ -66,7 +66,7 @@ const toDawn = hr => (DCAMP.dawn - hr + 24) % 24;
 /* how each kind of place is camped in: a barricade at the doorway of a built hall, a lantern or a fire */
 export const CAMP_STYLE = {
   crypt: 'hall', abbey: 'hall', temple: 'hall', fort: 'hall', vault: 'hall', gate: 'hall', tower: 'hall', barrow: 'hall', sewer: 'wet', feyhall: 'hall', forge: 'hall',
-  mine: 'wild', quarry: 'wild', dig: 'wild', cave: 'wild', den: 'wild', giant: 'wild', wreck: 'wet', chalk: 'wild', banks: 'wild', staithe: 'wet', saltern: 'wild'
+  mine: 'wild', quarry: 'wild', dig: 'wild', cave: 'wild', den: 'wild', giant: 'wild', wreck: 'wet', chalk: 'wild', banks: 'wild', staithe: 'wet', saltern: 'wild', undermere: 'wet', logworks: 'wild'
 };
 /* the night's happenings (private: never named outside the game; counted only). k: its kind (foe: something wanders in
    and is fought; the rest are heard, felt or found, with a small effect); w: weight; when: the places that know it
