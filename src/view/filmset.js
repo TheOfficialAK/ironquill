@@ -8,6 +8,9 @@ import { isOpenAir } from '../sim/settings.js';
 import { hashSeed } from '../sim/rng.js';
 import { DAY } from '../sim/hall.js';
 import { glow, META } from '../gfx/draw.js';
+import { rigDraw } from './rig.js';
+import { heroLayers } from './world.js';
+import { shaft, pathAt, SHAFT, folk } from './filmart.js';
 
 export const near = (a, x, y) => Math.hypot(a.x - x, a.y - y), up = run => run.heroes.filter(h => h.alive !== false && !h.downed && !h.asleep);
 const at = (run, x, y) => Math.floor(y)*run.d.W + Math.floor(x), seen = (run, x, y) => x >= 0 && y >= 0 && x < run.d.W && y < run.d.H && !!run.explored[at(run, x, y)];
@@ -160,29 +163,36 @@ function lampsOf(run){ const d = run.d, h = up(run)[0], K = LAMPS.get(d); if (K 
 /* ---- the edge of a chasm, between one fight and the next */
 addFilm({id: 'f5', share: .15,
   when: run => { if (run.busy || !(run.d.chasms || []).length || !calm(run) || !together(run, 7) || isOpenAir(run.where)) return false; return !!rimOf(run); },
-  make(F, run){ const A = rimOf(run), mid = A.hole[A.hole.length >> 1], n = A.hole.length - 1, L = {u: .04, on: 0, lift: 0}, hor = A.out[0] === 0, K = hor ? 0 : 1;
+  make(F, run){ const A = rimOf(run), mid = A.hole[A.hole.length >> 1], hor = A.out[0] === 0, K = hor ? 0 : 1, P = shaft(run.seed);
     /* along the edge, two paces apart as far as it goes, so each has a stretch of it */
     const row = A.stand.slice().sort((a, b) => a[K] - b[K]), G = F.crew.slice(0, row.length), c = row.findIndex(q => q === A.stand[0]), gap = row.length >= G.length*2 ? 2 : 1, i0 = Math.max(0, Math.min(row.length - 1 - (G.length - 1)*gap, c - ((G.length - 1)*gap >> 1))), spot = G.map((h, i) => row[i0 + i*gap]), li = Math.min(G.length - 1, 1), ORDER = G.slice(1); ORDER.splice(li, 0, G[0]); const lead = G[0], at0 = new Map(ORDER.map((h, i) => [h, spot[i]]));
-    const WARM = '255,200,128', COLD = '122,150,214', keys = ORDER.map(h => F.key(h, {r: 58, c: WARM, a: 1.3, dx: .1, dy: .1})), lamps = ORDER.map(() => 1), my = keys[li];
-    ORDER.forEach((h, i) => { const q = at0.get(h), far = [q[0] + A.out[0]*1.6, q[1] + A.out[1]*1.6]; F.place(h, F.free(...far) ? far : q, mid); });
-    const line = [(spot[0][0] + spot[spot.length - 1][0])/2, (spot[0][1] + spot[spot.length - 1][1])/2], deep = [mid[0]*.5 + line[0]*.5, mid[1]*.5 + line[1]*.5], out = (i, t, secs = .5) => { F.during(t, t + secs, u => { lamps[i] = 1 - u; keys[i].a = 1.3*(1 - u) + .3*u; if (u > .6) keys[i].c = COLD; }); F.at(t, () => { F.do(ORDER[i], 'hold'); F.sound('tap', .3); }); }, up1 = (i, t, secs = .7) => { F.during(t, t + secs, u => { lamps[i] = u; keys[i].a = .3 + 1*u; keys[i].c = WARM; }); F.at(t, () => F.do(ORDER[i], 'light')); };
-    /* they come up to it with their lamps, and it goes down and down. The dark under them is most of the picture */
-    F.R.partyLight = .1; F.R.wallLight = .8; F.amb = 1; F.blk = 1; F.hush(.25); F.during(0, 1.2, u => { F.blk = 1 - u; }); F.cut(line, 8/3, [.5, .46]); ORDER.forEach((h, i) => F.at(.5 + .45*((i*3) % 4), () => F.walk(h, [at0.get(h)], .8, () => { F.face(h, mid); F.do(h, h === lead ? 'look' : 0); })));
-    /* and somebody else's lamp, a long way under, all by itself */
-    F.during(2.6, 3.4, u => { L.on = u; }); F.during(2.6, 9.4, u => { L.u = .04 + .4*u; }); F.at(3.6, () => F.pan(deep, 1.8)); F.at(5.6, () => { F.cut(lead, 5, [.5, .55]); F.do(lead, 'look'); my.a = 1; });
-    /* a hand over the flame. Then the next one's, and the next's */
-    F.at(6.9, () => F.hush(0)); out(li, 7.1, .6); F.at(8.1, () => { F.cut(line, 3, [.5, .52]); F.amb = .6; F.R.wallLight = .3; }); let t = 8.5; ORDER.forEach((h, i) => { if (i !== li){ out(i, t); t += .55; } });
-    /* nothing but the one below; and it has stopped; and it goes out too */
-    const B = t + .3; F.during(B, B + .4, u => { F.amb = .6 - .2*u; }); F.at(B, () => { const w = where(); F.cut(w, 10/3, [.5, .56, 0]); }); F.during(B + 1.5, B + 1.75, u => { L.on = 1 - u; }); F.at(B + 1.5, () => F.sound('tap', .15));
-    /* who would show a light first? */
-    const C = B + 3; F.at(C, () => { F.cut(lead, 5, [.5, .55]); }); F.at(C + .5, () => { const h = ORDER[li ? li - 1 : Math.min(1, ORDER.length - 1)]; F.face(lead, h); }); up1(li, C + 1.3, .9); F.at(C + 2.3, () => { F.face(lead, mid); F.sound('crackle', .4); F.do(lead, 'hold'); my.a = 1; });
-    F.at(C + 3.2, () => { const w = where(); F.cut(w, 10/3, [.5, .56, 0]); }); F.during(C + 3.6, C + 4, u => { L.on = u; }); F.during(C + 4.5, C + 6, u => { L.lift = Math.abs(Math.sin(u*Math.PI*2))*7; }); F.at(C + 4.5, () => F.sound('tap', .15));
-    /* two lamps lifted, two lifted back, and each goes on their way */
-    const Z = C + 6.2; F.at(Z, () => { F.hush(.5); F.cut(deep, 7/3, [.5, .52]).push(4/3, 5); F.amb = .95; F.R.wallLight = .7; F.do(lead, 'bow'); }); let k = 0; ORDER.forEach((h, i) => { if (i !== li) up1(i, Z + .3 + .4*k++); }); F.at(Z + 2.2, () => ORDER.forEach(h => { F.do(h, h === lead ? 0 : 'look'); })); F.during(Z + .6, Z + 5, u => { L.u = .44 + .54*u; }); F.during(Z + 4.3, Z + 5, u => { L.on = 1 - u; }); F.end(Z + 5.4);
-    const where = () => { const f = Math.max(0, Math.min(.999, L.u))*n, i = Math.floor(f), q = f - i, a = A.hole[i], b = A.hole[i + 1]; return [a[0] + (b[0] - a[0])*q, a[1] + (b[1] - a[1])*q]; };
-    const low = F.light({x: mid[0], y: mid[1], z: 2, r: 30, c: '255,180,96', a: 0}); F.during(0, Z + 5.4, () => { const w = where(); low.x = w[0] + A.out[0]*.9; low.y = w[1] + A.out[1]*.9; low.a = .7*L.on; });      /* (it lights the hole's own wall behind it, not the floor on our side) */
-    F.R.overlay = (g, S, now) => { ORDER.forEach((h, i) => { const [x, y] = S(h.x, h.y); if (lamps[i] > .03) wick(g, x + h.facing*7, y - 11, lamps[i], now + i); else if (h.anim.work === 'hold') glow(g, x + h.facing*6, y - 11, 4, '200,70,30', .28); });
-      if (L.on < .02) return; const [x, y] = S(...where()); wick(g, x, y + 7 - L.lift + Math.sin(now*2.2)*.6, L.on, now); }; }});
+    const WARM = '255,200,128', COLD = '122,150,214', keys = ORDER.map(h => F.key(h, {r: 58, c: WARM, a: 1.3, dx: .1, dy: .1})), lamps = ORDER.map(() => 1), my = keys[li], line = [(spot[0][0] + spot[spot.length - 1][0])/2, (spot[0][1] + spot[spot.length - 1][1])/2];
+    ORDER.forEach(h => { const q = at0.get(h), far = [q[0] + A.out[0]*1.6, q[1] + A.out[1]*1.6]; F.place(h, F.free(...far) ? far : q, mid); });
+    const out = (i, t, secs = .5) => { F.during(t, t + secs, u => { lamps[i] = 1 - u; keys[i].a = 1.3*(1 - u) + .5*u; if (u > .6) keys[i].c = COLD; }); F.at(t, () => { F.do(ORDER[i], 'hold'); F.sound('tap', .3); }); }, up1 = (i, t, secs = .7) => { F.during(t, t + secs, u => { lamps[i] = u; keys[i].a = .5 + .9*u; keys[i].c = WARM; }); F.at(t, () => F.do(ORDER[i], 'light')); };
+    /* what is under them, seen from out over the drop: V.on, where the picture sits, and who is down there */
+    const V = {on: 0, y: 0, z: 1}, D = {u: .06, on: 1, lift: 0, walk: 0, pose: 0, f: 1}, big = folk(1, 'tf_woman_b', 0, 0, 1), kid = folk(2, 'tf_child_a', 0, 0, 1), peb = {t: -9}, RX = ORDER.map((h, i) => SHAFT.w/2 + (i - (ORDER.length - 1)/2)*30), below = (y0, y1, secs) => { V.on = 1; F.cut(line, 2, [.5, .5, 0]); V.y = y0; if (y1 != null) F.ease(V, 'y', y1, secs); };
+    F.during(0, 2.4, u => P.paint(u*1.05));
+    /* they come up to it with their lamps, a stone goes over the edge from under a boot */
+    F.R.partyLight = .1; F.R.wallLight = .8; F.amb = 1; F.blk = 1; F.hush(.25); F.during(0, .9, u => { F.blk = 1 - u; }); F.cut(line, 8/3, [.5, .54]); ORDER.forEach((h, i) => F.at(.3 + .35*((i*3) % 4), () => F.walk(h, [at0.get(h)], .95, () => { F.face(h, mid); F.do(h, h === lead ? 'look' : 0); })));
+    /* and it goes down, and down; and there is somebody else's lamp on a path under them */
+    F.at(2.7, () => { below(18, -168, 4.4); peb.t = F.t; F.sound('crackle', .3); }); F.during(2.7, 6.9, (u, dt) => { D.u += dt*.032; D.walk = 1; });
+    F.at(6.9, () => { F.sound('tap', .5); D.walk = 0; D.pose = 'heed'; }); F.at(7.6, () => { D.f = -1; D.pose = 'look'; }); F.during(8.3, 8.6, u => { D.on = 1 - u; }); F.at(8.3, () => F.sound('tap', .2));
+    /* so theirs go out as well: a hand over the flame, then the next one's, and the next's */
+    F.at(9.3, () => { V.on = 0; F.cut(lead, 5, [.5, .55]); F.do(lead, 'heed'); F.R.partyLight = 0; F.hush(0); }); out(li, 10, .5); F.at(10.3, () => { F.R.wallLight = 0; F.amb = .7; });
+    F.at(11.1, () => { below(-24); }); let t = 11.3; ORDER.forEach((h, i) => { if (i !== li){ out(i, t, .4); t += .5; } });
+    /* two lots of people in the dark, neither knowing what the other is. Who would show a light first? */
+    const C = t + 1.5; F.at(C, () => { V.on = 0; F.cut(lead, 5, [.5, .55]); F.do(lead, 'hold'); }); F.at(C + .5, () => { const h = ORDER[li ? li - 1 : Math.min(1, ORDER.length - 1)]; F.face(lead, h); }); up1(li, C + 1.1, .8); F.at(C + 2, () => { F.face(lead, mid); F.sound('crackle', .4); F.do(lead, 'lift'); my.a = 1.2; });
+    /* there it is, by itself. And then the other, and whose it was, and why they had hidden it */
+    const Y = C + 3; F.at(Y, () => { below(-52); F.hush(.3); }); F.during(Y + 1.2, Y + 1.6, u => { D.on = u; }); F.at(Y + 1.2, () => { F.sound('tap', .2); D.pose = 'look'; D.kid = 1; });
+    F.at(Y + 2.6, () => { below(-SHAFT.rim - 122); F.cut(line, 5, [.5, .5, 0]); V.z = 2; D.pose = 'lift'; }); F.during(Y + 3, Y + 4.4, u => { D.lift = Math.sin(u*Math.PI)*5; }); F.at(Y + 3.8, () => { D.wave = 1; F.sound('chirp', .3); });
+    /* every lamp up there, and each goes on their way */
+    const Z = Y + 5.4; F.at(Z, () => { F.hush(.6); V.z = 1; below(-52, -84, 4.6); D.f = 1; D.pose = 0; D.wave = 0; }); let k = 0; ORDER.forEach((h, i) => { if (i !== li) up1(i, Z + .2 + .3*k++); }); F.at(Z + .3, () => F.do(lead, 'wave')); F.at(Z + 1.6, () => ORDER.forEach(h => F.do(h, h === lead ? 'lift' : 'wave'))); F.during(Z + .9, Z + 4.8, (u, dt) => { D.u += dt*.034; D.walk = 1; }); F.leave = 'dark'; F.end(Z + 4.8);
+    F.R.overlay = (g, S, now, W, H) => { if (!V.on){ ORDER.forEach((h, i) => { const [x, y] = S(h.x, h.y); if (lamps[i] > .03) wick(g, x + h.facing*7, y - 11 - (h.anim.work === 'lift' ? 9 : 0), lamps[i], now + i); }); return; }
+      const [px, py, pf] = pathAt(D.u), ox = Math.round(V.z > 1 ? W/2 - px + 4 : W/2 - SHAFT.w/2), oy = Math.round(V.z > 1 ? H*.56 - py : V.y), a = 1, Lx = px + D.f*7, fl = [...ORDER.map((h, i) => ({x: RX[i], y: SHAFT.rim - 2, r: 46, a: lamps[i]})), {x: Lx, y: py - 8 - D.lift, r: 50, a: D.on}];
+      P.draw(g, ox, oy, a, fl, W, H, now); const who = (e, x, y, f, lit, o) => { g.globalAlpha = .34 + .66*lit; e.anim.work = o.work || 0; rigDraw(g, e, e.layers && e.npc ? e.layers : heroLayers(e), x, y, f, o.sc || 1, now, Object.assign({moving: false}, o)); g.globalAlpha = 1; };
+      ORDER.forEach((h, i) => { const near = Math.max(lamps[i], .7*(lamps[i - 1] || 0), .7*(lamps[i + 1] || 0)); who(h, ox + RX[i], oy + SHAFT.rim - 1, i % 2 ? 1 : -1, near, {work: h.anim.work}); if (lamps[i] > .03) wick(g, ox + RX[i] + (i % 2 ? 7 : -7), oy + SHAFT.rim - 13 - (h.anim.work === 'lift' ? 8 : 0), lamps[i], now + i); });
+      const step = D.walk ? {moving: true, dx: pf*.5, dy: .2, wx: (ox + px)/16, wy: (oy + py)/8} : {}; if (D.kid) who(kid, ox + px - D.f*9, oy + py + 1, D.f, D.on, Object.assign({work: D.wave ? 'wave' : 0, sc: 1}, step)); who(big, ox + px, oy + py + 2, D.f, D.on, Object.assign({work: D.walk ? 0 : D.pose}, step)); if (D.on > .03) glow(g, ox + Lx, oy + py - 10, 46, '255,176,96', .16*D.on); for (let i = 0; i < ORDER.length; i++) if (lamps[i] > .03) glow(g, ox + RX[i], oy + SHAFT.rim - 8, 40, '255,176,96', .12*lamps[i]); if (D.on > .03) wick(g, ox + Lx, oy + py - 10 - D.lift - (D.pose === 'lift' ? 6 : 0), D.on, now);
+      const q = F.t - peb.t; if (q >= 0 && q < 4.3){ const y = Math.min(py - 1, SHAFT.rim + 4 + 11*q*q), x = SHAFT.w/2 - 14 + (px + 9 - SHAFT.w/2 + 14)*Math.min(1, q/4.2); g.fillStyle = '#d8b888'; g.fillRect(Math.round(ox + x), Math.round(oy + y), 2, 2); g.fillStyle = '#5a4a3a'; g.fillRect(Math.round(ox + x) + 1, Math.round(oy + y) + 1, 1, 1); } }; }});
 /* a place at the rim for each of them, in front of the hole's longest open stretch */
 const RIM = new WeakMap();
 function rimOf(run){ const d = run.d, h = up(run)[0], K = RIM.get(d); if (K && Math.hypot(K.x - h.x, K.y - h.y) < 1) return K.v; let v = null; const ok = (x, y) => seen(run, x, y) && passable(d, Math.floor(x), Math.floor(y)) && !d.bridge[at(run, x, y)];
@@ -190,6 +200,6 @@ function rimOf(run){ const d = run.d, h = up(run)[0], K = RIM.get(d); if (K && M
     const B = new Set(c.bridge), under = q => { for (const i of B) if ((hor ? i % d.W : (i/d.W) | 0) === q) return true; return false; }; let s0 = 0, s1 = -1, f = lo;      /* (its longest stretch with no bridge over it) */
     for (let q = lo; q <= hi + 1; q++) if (q > hi || under(q)){ if (q - 1 - f > s1 - s0){ s0 = f; s1 = q - 1; } f = q + 1; } if (s1 - s0 < 3) continue; const hole = []; for (let q = s0; q <= s1; q++) hole.push(hor ? [q + .5, m] : [m, q + .5]);
     /* the far rim as the camera sees it, so nobody stands between the eye and the hole */
-    const e = (hor ? y0 : x0) - .55, stand = []; for (let q = lo; q <= hi; q++){ const p = hor ? [q + .5, e] : [e, q + .5]; if (ok(...p)) stand.push(p); } const M = hole[hole.length >> 1]; stand.sort((a, b) => Math.hypot(a[0] - M[0], a[1] - M[1]) - Math.hypot(b[0] - M[0], b[1] - M[1]));
+    const e = (hor ? y0 : x0) - .55, stand = []; for (let q = lo; q <= hi; q++){ const p = hor ? [q + .5, e] : [e, q + .5]; if (ok(...p) && !(d.props || []).some(o => o.solid && near(o, ...p) < 1.05)) stand.push(p); }      /* (nor with a jar between them and the eye) */ const M = hole[hole.length >> 1]; stand.sort((a, b) => Math.hypot(a[0] - M[0], a[1] - M[1]) - Math.hypot(b[0] - M[0], b[1] - M[1]));
     if (stand.length < Math.min(4, up(run).length) || near(h, stand[0][0], stand[0][1]) > 8) continue; v = {hole, stand, out: hor ? [0, -1] : [-1, 0]}; break; }
   RIM.set(d, {x: h.x, y: h.y, v}); return v; }

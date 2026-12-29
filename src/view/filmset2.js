@@ -1,6 +1,7 @@
 /* More film moments (29 Dec; how they are filmed: view/film.js). SPOILERS: what each one holds is kept from the player, so
    nothing outside this file says more than how many there are. Each has a shape of its own: its way in, its shots, its end. */
 import { addFilm } from './film.js';
+import { folk } from './filmart.js';
 import { near, together, calm, frac, specks, smooth } from './filmset.js';
 import { DOORED, doorsOf } from './dundoors.js';
 import { isOpenAir } from '../sim/settings.js';
@@ -12,8 +13,6 @@ import { art } from './propart.js';
 const up = run => run.heroes.filter(h => h.alive !== false && !h.downed && !h.asleep), roomAt = (run, u) => run.d.roomOf[Math.floor(u.y)*run.d.W + Math.floor(u.x)];
 const known = (run, x, y) => !!run.explored[Math.floor(y)*run.d.W + Math.floor(x)];
 const dab = (g, c, x, y, w, h) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
-/* somebody there for the film alone */
-const folk = (id, look, x, y, f, pose, o) => Object.assign({id: 9000 + id, team: 2, npc: true, name: '', layers: [look], x, y, px: x, py: y, hp: 9, maxHp: 9, alive: true, downed: false, facing: f, anim: {atk: 0, hit: 0, cast: 0, walk: 0, work: pose || 0}, path: null}, o);
 const model = (F, type, v, x, y, dk) => { const A = art(type, v); return F.piece({x, y, dk, draw: (g, X, Y) => g.drawImage(A.cv, Math.round(X + A.ox), Math.round(Y + A.oy))}); };
 /* the corner of a clear stretch of floor w by h in the room somebody stands in, the nearest one to them */
 function clearing(run, u, w, h){ const d = run.d, r = roomAt(run, u), q = d.rooms[r]; if (!q) return null; let best = null, b = 1e9;
