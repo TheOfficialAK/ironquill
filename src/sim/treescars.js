@@ -5,6 +5,7 @@
    and nothing in a fight's result is read from it. The realm's note is g.realm.wild, a row a place: [x, y on the map, day,
    trees burnt, trees down, how many of the burnt were split by lightning]. */
 import { SCAR, blows, trouble } from './scars.js';
+import { kindOf } from './scarkinds.js';
 import { T } from './dungeon.js';
 
 export const WILD = {on: true, most: 4, reach: 3, heat: 4, weight: 2, keep: 8, hurt: .85, days: 84, cut: 3, stacked: 9, carted: 20, shoots: 30, near: 26};
@@ -20,7 +21,7 @@ export function treeFall(d, x, y, dx, dy){ let best = null; for (const [a, b] of
 /* what the step's blows did to the trees (sim/run.js sceneStep, last) */
 export function treeStep(run){ if (!wildRun(run)) return; const d = run.d; let Z = STATE.get(run);
   if (!Z) STATE.set(run, Z = {hard: -1e9, trees: d.props.filter(p => TREE.test(p.type)), load: new Map(), wet: WET.test((run.scene.land || {}).wx || '')}); if (trouble(run, WILD.hurt)) Z.hard = run.t; const B = run.events.length && run.t - Z.hard <= SCAR.hard ? blows(run) : null; if (!B) return; const L = run.wild || [];
-  for (const [x, y, , w, fire0, , , el] of B){ const fire = fire0 || el === 3; if (L.length >= WILD.most) return; if (fire && Z.wet) continue; let p = null, m = WILD.reach; for (const q of Z.trees){ const r = Math.hypot(q.x - x, q.y - y); if (r < m && !L.some(s => s.p === q)){ m = r; p = q; } } if (!p || !fire && w < 2) continue;
+  for (const [x, y, , w, fire0, , , mk] of B){ const el = kindOf(mk), fire = fire0 || el === 3; if (L.length >= WILD.most) return; if (fire && Z.wet) continue; let p = null, m = WILD.reach; for (const q of Z.trees){ const r = Math.hypot(q.x - x, q.y - y); if (r < m && !L.some(s => s.p === q)){ m = r; p = q; } } if (!p || !fire && w < 2) continue;
     const l = Z.load.get(p) || [0, 0]; l[fire ? 0 : 1] += w; Z.load.set(p, l); if (l[fire ? 0 : 1] < (fire ? WILD.heat : WILD.weight + 1)) continue;
     const a = p.x - x, b = p.y - y, r = Math.hypot(a, b) || 1, s = Object.assign({k: fire ? 'blaze' : 'fell', m: el || 0, p, x: Math.floor(p.x), y: Math.floor(p.y), t: run.t}, fire ? null : treeFall(d, Math.floor(p.x), Math.floor(p.y), a/r, b/r)); L.push(s); run.wild = L;
     run.events.push({type: 'scar', k: s.k, x: p.x, y: p.y, dx: s.dx || 0, dy: s.dy || 0, n: s.n || 0, m: s.m}); } }

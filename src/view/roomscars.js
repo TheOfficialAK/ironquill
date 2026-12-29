@@ -1,8 +1,8 @@
 /* What a fight broke, drawn (the user, 29 Dec: fights that wreck the room, "if 2 can be done realistically"). View only:
    which things break and for how long is sim/scars.js's; here is how each looks as it falls, as it lies, and how whoever
    holds the place puts it right in their own way (the models dx_stump and dx_shore, view/more/dun.js; the floor's marks
-   'g_scar', view/propart.js).
-   Cheap by its making: nothing is worked out or painted again till something breaks. A mark on the floor is painted once
+   'g_scar', each made by its own blow: view/blowmarks.js).
+   Cheap by its making: nothing is worked out or painted again till something breaks. A mark on the floor is painted a slice a frame, once,
    into its own piece of ground (scarKey: only the chunks it lies in), a stump is one kept picture, painted a slice a
    frame; the thing it stood for is no longer drawn, so a broken room costs no more than a whole one. */
 import { laid, scarRun } from '../sim/scars.js';
@@ -11,7 +11,8 @@ import { faced } from '../world/catalogue.js';
 import { kickShake } from './stature.js';
 import { WEIGHT } from './weight.js';
 import { art, artReady, artSteps } from './propart.js';
-import { markLook, dressArt, partCols, momentFx, waitOf } from './scarmarks.js';
+import { marksOf, patchOf, dressArt, partCols, momentFx, hiss, waitOf } from './scarmarks.js';
+import { makeMark, paintMarks, reachCells } from './blowmarks.js';
 
 export const ROOMSCARS = {fall: .85, budget: 3};
 /* who mends in which manner (view/more/dun.js dx_stump); the cold places in ice whoever lives there */
@@ -21,21 +22,22 @@ export const mannerOf = (run) => { const w = run.where || {}; if (/^(frost|rimei
 const matOf = q => q.type === 'pitprop' ? 3 : q.type === 'rootpillar' ? 4 : q.type !== 'column' ? 0 : q.v === 3 ? 2 : q.v & 1 ? 0 : 1;
 
 /* a floor's scars as the view draws them: kept until another thing breaks */
-const PLAN = new WeakMap();
-const NONE = {n: -1, decals: [], cells: new Map(), list: []};
+const PLAN = new WeakMap(), FLOORS = new WeakMap(), OWN = new WeakMap();
+const NONE = {n: -1, decals: [], list: []};
 export function scarPlan(run){ const d = run && run.d; if (!d || !scarRun(run)) return NONE; const L = laid(run); let P = PLAN.get(d); if (P && P.n === L.n) return P;
-  P = {n: L.n, decals: [], cells: new Map(), chunks: new Map(), list: L.list, mn: mannerOf(run)}; PLAN.set(d, P);
-  const mark = (x, y, look) => { for (let k = 0; k < 9; k++){ const c = x + k % 3 - 1, r = y + Math.floor(k/3) - 1; if (r < 0 || c < 0 || c >= d.W || r >= d.H || d.tiles[r*d.W + c] !== T.FLOOR) continue; P.decals.push({type: 'g_scar', c, r, v: k + 9*look}); } };
-  for (const s of L.list){ P.cells.set(s.y*d.W + s.x, s);
-    if (s.k === 'great') mark(s.x, s.y, s.st > 1 ? 7 : 6);
-    else if (s.k === 'crack') mark(s.x, s.y, s.m ? markLook(s.m, s.st, s.a) : s.st);
-    else if (s.k === 'burn') mark(s.x, s.y, markLook(s.m || 1, s.st, s.a));
-    else if (s.k === 'col' && !s.st){ mark(s.x, s.y, s.m ? markLook(s.m, 0, s.a) : 0); if (s.n > 1) mark(s.x + s.dx*s.n, s.y + s.dy*s.n, 5); }      /* (the slabs it broke, and the chips where its head came down) */
-    else if (s.k === 'wall' && !s.st){ const [x, y] = s.f ? [s.x + 1, s.y] : [s.x, s.y + 1]; mark(x + (s.f ? 1 : 0), y + (s.f ? 0 : 1), s.m ? markLook(s.m, 0, s.a) : 5); }
-    else if (s.st === 0) mark(s.x + (s.k === 'wall' && s.f ? 1 : 0), s.y + (s.k === 'wall' && !s.f ? 1 : 0), s.m ? markLook(s.m, 0, s.a) : 5); }
-  return P; }
+  let F = FLOORS.get(d); if (!F) FLOORS.set(d, F = {decals: [], done: new WeakSet(), jobs: [], gen: 0, chunks: new Map()}); P = {n: L.n, list: L.list, mn: mannerOf(run), F, get decals(){ return F.decals; }}; PLAN.set(d, P); F.jobs = jobsOf(d, L.list, F.done); return P; }
+/* marks that reach one another are painted together in the order they were made, so they meet as they would (view/blowmarks.js);
+   a cluster is painted again only when something new falls in it */
+function jobsOf(d, list, done){ const A = []; for (const s of list){ let Q = OWN.get(s); if (!Q) OWN.set(s, Q = marksOf(s).map(s => ({s, M: makeMark(s, s.age), cells: reachCells(d, s, T.FLOOR)}))); A.push(...Q.filter(q => q.cells.length)); }
+  const J = []; for (const q of A){ const own = new Set(q.cells.map(([c, r]) => r*d.W + c)), hit = J.filter(j => q.cells.some(([c, r]) => j.at.has(r*d.W + c))), j = {Q: [], at: own}; for (const o of hit){ j.Q.push(...o.Q); for (const i of o.at) j.at.add(i); J.splice(J.indexOf(o), 1); } j.Q.push(q); J.push(j); }
+  return J.filter(j => j.Q.some(q => !done.has(q))).map(j => { j.Q.sort((a, b) => A.indexOf(a) - A.indexOf(b)); return j; }); }
+/* the nearest of them first, a few thousandths of a second a frame; the ground takes it up when it is whole (scarKey) */
+function paintFloor(run, F, fx, t0){ if (!F.jobs.length) return; const d = run.d, h = run.heroes && run.heroes[0]; let j = F.jobs.find(j => j.it); if (!j){ const far = j => h ? Math.hypot(j.Q[0].M.x - h.x, j.Q[0].M.y - h.y) : 0; j = F.jobs.reduce((a, b) => far(b) < far(a) ? b : a); j.it = paintMarks(d, [...j.at].map(i => [i % d.W, Math.floor(i/d.W)]), j.Q.map(q => q.M)); }
+  while (performance.now() - t0 < ROOMSCARS.budget){ const v = j.it.next(); if (!v.done) continue; F.jobs.splice(F.jobs.indexOf(j), 1); const P = patchOf(v.value); F.gen++; F.chunks.clear(); F.decals = F.decals.filter(q => !j.at.has(q.r*d.W + q.c)); if (P) for (const [c, r, s] of v.value.cells) F.decals.push({type: 'g_scar', c, r, P: P.cv, s, gen: F.gen});
+    for (const q of j.Q) if (!F.done.has(q)){ F.done.add(q); if (fx && q.s.t != null && run.t - q.s.t < 3) hiss(q.M, j.Q.filter(o => o !== q && F.done.has(o)).map(o => o.M), fx); }
+    return; } }
 /* the marks on one piece of the ground, as a number: a chunk is painted again only when its own changes */
-export function scarKey(run, c0, r0, CH){ const P = scarPlan(run); if (!P.decals.length) return 0; const k = c0 + r0*4096; let v = P.chunks.get(k); if (v == null){ v = 0; for (const q of P.decals) if (q.c >= c0 && q.c < c0 + CH && q.r >= r0 && q.r < r0 + CH) v++; P.chunks.set(k, v); } return v; }
+export function scarKey(run, c0, r0, CH){ const F = scarPlan(run).F; if (!F || !F.decals.length) return 0; const k = c0 + r0*4096; let v = F.chunks.get(k); if (v == null){ v = 0; for (const q of F.decals) if (q.gen > v && q.c >= c0 && q.c < c0 + CH && q.r >= r0 && q.r < r0 + CH) v = q.gen; F.chunks.set(k, v); } return v; }
 /* the wall's cracks beside those it was built with (view/paving.js planFaults) */
 const WALLS = new WeakMap();
 /* a bite taken out of the top of the wall two blocks wide, cracked either side of it; built up again in fresh stone when mended */
@@ -46,7 +48,7 @@ const PAINTING = new Map();
 function pic(type, v, cond, t0){ if (artReady(type, v, cond)) return art(type, v, cond); const k = type + ':' + v + ':' + (cond || ''); let it = PAINTING.get(k); if (!it) PAINTING.set(k, it = artSteps(type, v, cond));
   while (performance.now() - t0 < ROOMSCARS.budget) if (it.next().done){ PAINTING.delete(k); break; } return artReady(type, v, cond) ? art(type, v, cond) : null; }
 /* and gone over by the skill that broke it, while it lies as it fell (view/scarmarks.js) */
-const picOf = (s, ...o) => { const A = pic(...o); return A && s.m > 1 && !s.st ? dressArt(A, s.m, s.a) : A; };
+const picOf = (s, ...o) => { const A = pic(...o); return A && s.m > 1 && !s.st ? dressArt(A, s.m, s.how) : A; };
 const FORM = {f_table: 0, f_stool: 0, f_desk: 0, f_lectern: 0, f_bookcase_l: 2, f_bookcase_r: 2, f_cage: 4, f_rack_rust: 4};      /* (what is drawn flat, and which wreck it makes: dx_smashed, view/more/dun.js) */
 /* still on its way down (the drums are painted meanwhile, and lie there once it is) */
 const falling = (run, fx, s) => s.t != null && (!FELL.has(s) && run.t - s.t < 2 || !!fx && fx.some(f => f.k === 'topple' && f.sx === s.x && f.sy === s.y && f.t < f.life*.9));
@@ -55,7 +57,7 @@ const FELL = new WeakSet(), cellOf = q => q.from ? [Math.floor(q.from.x), Math.f
 export const scarBare = (run, c, r) => scarPlan(run).list.some(s => s.k === 'wall' && (s.f ? c === s.x && (r === s.y || r === s.y - 1) : r === s.y && (c === s.x || c === s.x + 1)));
 /* the floor's standing pieces (B, main.js) with the broken ones as they now are, and what leans on a cracked wall. A column
    coming down is seen to fall (fx 'topple'): the shaft tips the way the blow drove it, the stump standing under it */
-export function scarBuildings(run, B, fx){ const P = scarPlan(run); if (!P.list.length) return B; const d = run.d, t0 = performance.now(), vis = run.explored, put = [], add = [], D3 = d._d3 || [];
+export function scarBuildings(run, B, fx){ const P = scarPlan(run); if (!P.list.length) return B; const d = run.d, t0 = performance.now(); paintFloor(run, P.F, fx, t0); const vis = run.explored, put = [], add = [], D3 = d._d3 || [];
   for (const s of P.list){ if (s.t != null && run.t - s.t < waitOf(s)) continue;      /* (a cast lands a moment after it is loosed) */ if (s.k === 'great' || s.k === 'crack' || s.st > 1 && s.k !== 'col' && s.k !== 'wall') continue;      /* (furniture made new since; only the floor remembers) */
     if (s.k === 'wall'){ for (let k = 0; k < (s.st ? 1 : 2); k++){ const x = s.x + (s.f ? 1 : k), y = s.y + (s.f ? -k : 1); if (vis && !vis[y*d.W + x]) continue; const A = picOf(s, 'dx_shore', faced(5*(s.st > 1 ? 2 + P.mn : s.st) + (s.st ? 0 : k), s.f ? 1 : 0), null, t0); if (A) add.push({x, y, B: A, a: 1, birds: 0}); } continue; }
     if (s.k === 'col' && !s.st && s.n > 1 && !falling(run, fx, s)) for (let k = 1; k <= s.n; k++){ const x = s.x + s.dx*k, y = s.y + s.dy*k; if (vis && !vis[y*d.W + x]) continue; const q = D3.find(q => { const c = cellOf(q); return c[0] === s.x && c[1] === s.y; }), A = q && picOf(s, 'dx_drum', faced(matOf(q) + 5*(k === s.n ? 2 : k - 1), s.dx > 0 ? 0 : s.dy < 0 ? 1 : s.dx < 0 ? 2 : 3), null, t0); if (A) add.push({x, y, B: A, a: 1, birds: 0}); }

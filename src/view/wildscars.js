@@ -40,7 +40,7 @@ export function drawWild(g, p, sn, x, y, now, smoke){ const W = p.wild, h = W.h 
   for (let i = 0; i < 7; i++){ const t = (now*(.5 + u(i)*.4) + u(i + 2)) % 1; g.globalAlpha = (1 - t)*left; g.fillStyle = t < .4 ? '#ffd27a' : '#e0702a'; g.fillRect(Math.round(x + (u(i)*2 - 1)*14 + Math.sin(now*3 + i)*4*t), Math.round(y - 28 - t*46), 1, 1); } g.globalAlpha = 1;
   smoke(x + 3, y - 50, u(2), 0); }
 /* one lightning struck: the trunk split from the crown to the foot and the halves fallen a little apart, charred along the split, a few flames licking there and soon out */
-function drawSplit(g, p, sn, x, y, now, open, hot, smoke, u){ const D = dressSprite(sn, p.flip, 3, p.wild.days >= 1), L = D && D.sh; if (!D){ spr(g, 'f_charred', x, y, p.flip); return; } const e = 1 - (1 - open)**3, W2 = Math.round(D.ax);
+function drawSplit(g, p, sn, x, y, now, open, hot, smoke, u){ const D = dressSprite(sn, p.flip, 3, p.wild.days >= 1, p.wild.h), L = D && D.sh; if (!D){ spr(g, 'f_charred', x, y, p.flip); return; } const e = 1 - (1 - open)**3, W2 = Math.round(D.ax);
   if (L && L.sh) g.drawImage(L.sh, Math.round(x - L.ax) - L.sp, Math.round(y - L.ay) - L.sp);
   for (const q of [-1, 1]){ g.save(); g.translate(Math.round(x), Math.round(y) - 3); g.rotate(q*.13*e); const a = q < 0 ? 0 : W2, w = q < 0 ? W2 : D.cv.width - W2; g.drawImage(D.cv, a, 0, w, D.cv.height, a - W2, 3 - D.ay, w, D.cv.height); g.restore(); }
   if (hot > 0){ glow(g, x, y - 22, 26, '255,150,70', .2*hot*(.85 + .15*Math.sin(now*9))); for (let i = 0; i < Math.ceil(4*hot); i++) spr(g, 'bflame' + Math.floor(now*(8 + i % 3) + u(i)*9) % 3, x + Math.round((u(i + 1)*2 - 1)*3), y - 9 - i*8, !!(i & 1), .7 + .4*u(i)); }

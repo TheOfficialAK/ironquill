@@ -11,7 +11,6 @@
    signs, wayside shrines, stone benches, lamp posts, hitching rails (a horse tied up), tents and pavilions; and the
    guild's gear: weapon racks, armour stands, archery targets, training dummies, banner poles, the sparring ring's
    ropes, firewood, an anvil, a grindstone and long tables. Cosmetic only. */
-import { paintMark } from './scarmarks.js';
 import { boundProps } from './bounds.js';
 import { hashSeed } from '../sim/rng.js';
 import { northProps } from './northprops.js';
@@ -4687,23 +4686,6 @@ const GROUND = {
   flowers: (x, y, h) => { const k = hh(Math.floor(x*16/2), Math.floor(y*16/2), h); return k < .35 ? ['#f25a6a', '#f2d266', '#ffffff', '#e86aa8', '#9a6ae8'][Math.floor(k*14) % 5] : k < .8 ? '#5a9a3e' : '#447a30'; },
   mound: (x, y, h) => { const dx = x - .5, dy = y - .55; return dx*dx/.06 + dy*dy/.12 < 1 ? (hh(Math.floor(x*16), Math.floor(y*16), h) < .3 ? '#6a9a46' : '#7aaa52') : null; },
   path: (x, y, h) => { const k = hh(Math.floor(x*16), Math.floor(y*16), h); return k < .5 ? '#b89a6a' : k < .8 ? '#a88a5c' : k < .86 ? '#8e744c' : null; },
-  /* what a fight leaves on a floor, over three tiles by three with its middle on the middle one (view/roomscars.js): h is the
-     tile (0 to 8) + 9 x the look: 0 a crater, 1 swept, 2 filled in; 3 a scorch, 4 worn; 5 chips flung about; 6 the great
-     scar, 7 worn. One drawing by the distance from its middle, so no tile's edge ever shows */
-  scar: (x, y, h) => { const L = Math.floor(h/9), X = x + h % 3 - 1.5, Y = y + Math.floor(h % 9/3) - 1.5, R = Math.hypot(X, Y), A = Math.atan2(Y, X), px = Math.floor((X + 2)*16), py = Math.floor((Y + 2)*16), n = hh(px, py, 7 + L), n2 = hh(px >> 1, py >> 1, 11); if (L > 7) return paintMark(L, X, Y, px, py, n, n2); const G = L > 5 ? 1.42 : 1.05, w = R/G + (n2 - .5)*.22 + .07*Math.sin(A*3 + 1);
-    if (L === 3 || L === 4){ if (w > .95 || n < w*(L === 3 ? .75 : .95) + (L === 4 ? .35 : 0)) return null; return n2 < .12 && L === 3 ? '#6a6468' : w < .5 && L === 3 ? '#1e1a1e' : '#332c30'; }
-    if (L === 5){ if (R > 1.48) return null; const at = (a, b) => { const gx = Math.floor(a/5), gy = Math.floor(b/5), q = hh(gx, gy, 21), far = Math.hypot((gx + .5)*5/16 - 2, (gy + .5)*5/16 - 2); if (q < .2 + far*.42) return 0; const w = 1.1 + hh(gx, gy, 22)*1.3*(1.5 - far*.6), u = a - gx*5 - 1.6 - hh(gx, gy, 23)*1.8, v = b - gy*5 - 1.6 - hh(gx, gy, 24)*1.8; return Math.abs(u) + Math.abs(v)*.9 < w*1.25 ? 1 + (u + v < -.4 ? 1 : u + v > 1 ? -.5 : 0) : 0; };      // stones of every size, thinning outward, each with its lit side and its shade on the floor
-      const m = at(px, py); return m >= 2 ? '#b4aeae' : m >= 1 ? '#8a848a' : m > 0 ? '#5c5660' : at(px - 1, py - 1) ? '#2c2832' : n > .965 ? '#7e787e' : null; }
-    if (L === 2) return w < .42 && n < .62 ? (n2 < .3 ? '#6a6050' : '#544c42') : null;
-    /* the floor driven down: a pit of broken stone, slabs tipped in towards it (lit on the side that faces the light, in the
-       floor's own stone: these are shades laid over it), and the cracks running on out */
-    const N = L > 5 ? 9 : 7, old = L === 1 || L === 7, AT = k => k*6.283/N + (hh((k + N) % N, 3 + L, 5) - .5)*.42, B = A + .16*Math.sin(R*5 + 2) + 6.283, f0 = Math.floor(((B % 6.283)/6.283)*N); let k = f0, off = 9;
-    for (let i = f0 - 1; i <= f0 + 2; i++){ const u = (B % 6.283) - AT(i); if (u >= 0) k = i; off = Math.min(off, Math.abs(Math.sin(u))*R); } k = (k + N) % N;
-    const b1 = G*(.3 + .14*hh(k, 4, 6)), b2 = G*(.6 + .2*hh(k, 5, 6)), reach = G*(.8 + .32*hh(k, 6, 6)), dark = old ? '#17131aa0' : '#120e16f0';
-    if (R < b1){ if (old && n < .45) return '#6e67604c'; return n2 < .34 ? '#120e16d8' : n2 < .6 ? '#2e2a34e0' : n2 < .82 ? '#5c5660e0' : '#928c92e0'; }
-    if (off < (L > 5 ? .062 : .05)*(1.3 - R/reach) && R < reach) return dark;
-    if (R < b2){ if (R - b1 < .05) return old ? '#d8d0c838' : '#e8e0d868'; if (b2 - R < .055) return dark; const lit = Math.cos(A)*.8 - Math.sin(A)*.25 + (hh(k, 8, 6) - .5)*.9, m = Math.min(1, Math.abs(lit))*(old ? .6 : 1); return (lit > 0 ? '#fff4e0' : '#0a0812') + Math.round((lit > 0 ? 64 : 150)*m).toString(16).padStart(2, '0'); }
-    return !old && w < .95 && n2 > .93 ? (n < .5 ? '#a8a2a4' : '#5c5660') : null; },
 };
 export const GROUND_KINDS = Object.keys(GROUND);
 const GD = new Map();
