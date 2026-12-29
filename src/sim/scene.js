@@ -43,6 +43,12 @@ export const CAMP_LAY = {on: true};
 /* (place6) the road scenes (every other map here) read the same way, soft */
 export const ROAD_LAY = {on: true};
 const RULE_WHY = new Set(['anchor', 'clearance', 'away', 'seat', 'doorway', 'split']);
+/* what an outcrop beside a road is made of, by its country: great stones, middling, small, and what lies loose at their feet */
+const OUTCROP = {
+  plain: {great: ['fx_tor', 'fx_erratic', 'fx_boulderfield', 'fx_boulders'], mid: ['fx_boulders', 'fx_boulderfield', 'fx_splitrock'], small: ['f_rock_moss', 'f_rocks', 'f_rubble', 'f_bracken'], floor: ['d_rubble', 'd_weeds', 'd_leaves']},
+  fen: {great: ['fx_erratic', 'fx_boulders', 'fx_boulderfield'], mid: ['fx_boulders'], small: ['f_rock_moss', 'f_rock_moss', 'f_rocks', 'f_reeds'], floor: ['d_rubble', 'd_weeds', 'd_mud']},
+  snow: {great: ['fx_tor', 'fx_erratic', 'fx_boulderfield'], mid: ['fx_snowrock', 'fx_boulders', 'fx_snowrock'], small: ['f_rock_snow', 'f_rock_snow', 'fx_snowrock', 'f_rocks'], floor: ['d_snow0', 'd_snow1', 'd_rubble']},
+  ash: {great: ['fx_basalt'], mid: ['fx_basalt'], small: ['f_rocks', 'f_rubble', 'f_deadbush'], floor: ['d_ash', 'd_rubble']}};
 export function buildArea(seed, map, land, lay){
   if (OVAL_MAPS.has(map)) return buildArena(seed, map, land);      // the Guild Tourney's oval arena at Highmoor (iq-m5-404, sim/arenamap.js)
   if (FIELD_MAPS.has(map)) return buildField(seed, map, land);      // a great beast's battlefield (iq-m5-277, sim/battlefield.js)
@@ -141,10 +147,15 @@ export function buildArea(seed, map, land, lay){
         for (const [x, y] of [[x0 - 4, yc - 3], [x0 - 5, yc - 3], [x0 - 4, yc + 2], [x0 - 5, yc + 2], [x0 - 3, yc + 2]]){ const i = at(x, y), j = at(x + 1, y); if (i < 0 || j < 0 || bank[i] < .9 || bank[j] < .9) continue; if (obj('banktimber', x, y, 0, {})) break; }
         spots.work = [x0 - .2, yc - 2.2]; spots.work2 = [x1 + 2.6, yc - 2.2]; } }
   }
-  // a layout of its own (sim/staging.js): a rock face along one side of the road for a stretch, its foot in and out, or a
-  // pool there; both off the road and its verge
-  const bankIn = (what, k) => { const c0 = mid + r.int(-5, 5), L = r.range(9, 13); for (let x = Math.max(0, Math.floor(c0 - L - 3)); x < Math.min(W, c0 + L + 3); x++){ const e = Math.max(0, 1 - Math.abs(x + .5 - c0)/L), y = ry(x), off = 6 + Math.sin(x*.8 + s0)*.9 + Math.sin(x*.31 + s0*2)*1.1 + (1 - Math.min(1, e*2.4))*5, deep = what === 'rock' ? 99 : 1.5 + e*4.2;
-      for (let yy = 0; yy < H; yy++){ const q = k < 0 ? y - yy : yy - y - 1; if (q > off && q < off + deep && Math.abs(x + .5 - c0) < L + (what === 'rock' ? Math.sin(yy*1.1 + s0*3)*1.4 + Math.sin(yy*.43 + s0)*1.6 : 0)) (what === 'rock' ? wall : water)(x, yy); } } };      // (its ends broken row by row, never one straight cut)
+  // a layout of its own (sim/staging.js), off the road and its verge: a pool, its shore in and out; or an outcrop, the
+  // country's own rocks lying as rocks do, the great ones together at its heart and smaller ones thinning out into the grass
+  // (never wall cells: cell by cell they were square blocks with hard corners)
+  const poolIn = k => { const c0 = mid + r.int(-5, 5), L = r.range(9, 13); for (let x = Math.max(0, Math.floor(c0 - L - 3)); x < Math.min(W, c0 + L + 3); x++){ const e = Math.max(0, 1 - Math.abs(x + .5 - c0)/L), y = ry(x), off = 6 + Math.sin(x*.8 + s0)*.9 + Math.sin(x*.31 + s0*2)*1.1 + (1 - Math.min(1, e*2.4))*5, deep = 1.5 + e*4.2;
+      for (let yy = 0; yy < H; yy++){ const q = k < 0 ? y - yy : yy - y - 1; if (q > off && q < off + deep && Math.abs(x + .5 - c0) < L) water(x, yy); } } };
+  const rocksIn = k => { const c0 = mid + r.int(-4, 4), R = ashy ? OUTCROP.ash : snowy ? OUTCROP.snow : fen ? OUTCROP.fen : OUTCROP.plain;
+    for (const [n, L, near, far, pool] of [[7, 5, 6.5, 10, R.great], [9, 8, 5, 11, R.mid], [34, 13, 3.6, 13, R.small]]) for (let i = 0; i < n; i++){
+      const x = Math.round(c0 + (r() + r() - 1)*L), q = Math.round(near + (far - near)*r()), y = k < 0 ? ry(Math.max(0, Math.min(W - 1, x))) - q : ry(Math.max(0, Math.min(W - 1, x))) + 1 + q, id = r.pick(pool); obj(id, x, y, id.startsWith('fx_') ? faced(0, r.int(0, 3)) : 0); }
+    for (let i = 0; i < 26; i++){ const x = Math.round(c0 + (r() + r() - 1)*14), q = 3 + r()*9; decal(r.pick(R.floor), x, Math.round(k < 0 ? ry(Math.max(0, Math.min(W - 1, x))) - q : ry(Math.max(0, Math.min(W - 1, x))) + 1 + q)); } };
   // the set piece's ground is kept for it (iq-m5-034): no tree grows in a camp's clearing, a ruined chapel or a shrine's
   // little green, and nothing stands where the scene is staged
   const keepFor = (x0, y0, x1, y1) => { const cells = []; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) cells.push([x, y]); PL.reserve(cells, 'set'); };
@@ -279,7 +290,11 @@ export function buildArea(seed, map, land, lay){
       if (q < .35) decal('d_bones', x, y); else if (q < .55) put('f_rubble', x, y); else if (q < .7) put('f_dead_looted', x, y); else if (q < .78) put('f_standard', x, y); else decal('d_weeds', x, y); }
     spots.set = [mid + .5, sideY(mid, -2)]; }
   if (map === 'woods') spots.set = [mid + .5, ry(mid) + 1];
-  if (lay && lay.bank) bankIn(lay.bank, lay.side);
+  // the sea all along one side: a beach, its tideline in and out, and what the tide leaves on it
+  const seaIn = k => { for (let x = 0; x < W; x++){ const y = ry(x), off = 7 + Math.sin(x*.27 + s0)*1.7 + Math.sin(x*.71 + s0*2)*.8, turf = 2.2 + Math.sin(x*.45 + s0*3)*1.1 + Math.sin(x*1.3 + s0)*.5;
+      for (let yy = 0; yy < H; yy++){ const q = k < 0 ? y - yy : yy - y - 1, i = at(x, yy); if (q > off) water(x, yy); else if (q > turf && !road[i]) fk[i] = SFK.sand; } }
+    for (const [id, n] of [['fx_driftwood', 3], ['f_rocks', 7], ['f_rock_moss', 3]]) for (let i = 0; i < n; i++){ const x = r.int(2, W - 4), q = r.int(4, 6), y = ry(x); obj(id, x, k < 0 ? y - q : y + 1 + q, id.startsWith('fx_') ? faced(0, r.int(0, 3)) : 0); } };
+  if (lay && lay.bank) (lay.bank === 'pool' ? poolIn : lay.bank === 'sea' ? seaIn : rocksIn)(lay.side);
   // ---- the places' own scenes (iq-m5-043): the deep seam's gallery, the Long Hunt's valley, the King's tiltyard
   // the deep seam: a gallery cut through the rock under Cinderhold, timbered every few paces, lamps on the props, an ore
   // tub on its rails by the shaft foot; the working face at the far end, and beyond it (land.open: a breakthrough) the old
@@ -327,8 +342,8 @@ export function buildArea(seed, map, land, lay){
   // the Reach) running into each other, with bushes, bracken, logs and mossy rocks between; thicker in woods, thin in the
   // pass and the fen
   const CC = map === 'bivouac' && land && land.camp ? land.camp : null;
-  const dens = CC ? CC.dens || .1 : {woods: .2, road: .12, camp: .14, shrine: .1, crossroads: .08, ford: .1, bridge: .1, ruin: .1, pass: .05, fen: .05, farm: .03, battle: .04, barn: .06}[map] ?? .1;
-  const country = CC && CC.country ? CC.country : land && land.flora ? land.flora : snowy ? 'snow' : ashy ? 'ash' : fen ? 'fen' : terrain === 'hills' ? 'hills' : region === 'heartland' ? 'field' : 'wood';      // (an epic's trek names its own: alpine, glacier, weald; iq-m5-219)
+  const shore = lay && lay.bank === 'sea', dens = CC ? CC.dens || .1 : shore ? .035 : {woods: .2, road: .12, camp: .14, shrine: .1, crossroads: .08, ford: .1, bridge: .1, ruin: .1, pass: .05, fen: .05, farm: .03, battle: .04, barn: .06}[map] ?? .1;
+  const country = CC && CC.country ? CC.country : land && land.flora ? land.flora : snowy ? 'snow' : ashy ? 'ash' : fen ? 'fen' : terrain === 'hills' ? 'hills' : shore || region === 'heartland' ? 'field' : 'wood';      // (an epic's trek names its own: alpine, glacier, weald; iq-m5-219)
   const FL = CC ? campFlora(country, CC.month) : sceneFlora(country), TR = FL.trees, UN = FL.under, UNSOFT = UN.filter(([k]) => !isSolid(k));
   const gr = rng(hashSeed('grove', seed, map)), groves = Array.from({length: 14}, () => ({x: gr.range(0, W), y: gr.range(0, H), t: gr.weighted(TR), u: gr.weighted(UN)}));
   const grove = (x, y) => { let b = groves[0], bd = 1e9; for (const g of groves){ const dd = (g.x - x)**2 + ((g.y - y)*1.4)**2; if (dd < bd){ bd = dd; b = g; } } return b; };
@@ -342,7 +357,7 @@ export function buildArea(seed, map, land, lay){
     // where the scene plays out (the middle of the road and a few cells either side) the trees stand back, so nothing in
     // it is hidden behind a trunk; further off the country is as thick as it is
     const open = Math.abs(x - mid) < 10 && d0 < 6 ? .25 : 1;
-    const q = r(); if (q < dens*open) put(tree(x, y), x, y);
+    const q = r(); if (shore && fk[i] === SFK.sand && !snowy && !ashy){ if (q < .04) put('f_tallgrass', x, y); } else if (q < dens*open) put(tree(x, y), x, y);
     else if (q < dens + lush){ let t = under(x, y, open);
       if (PL.G.zone && isSolid(t) && UNSOFT.length && RULE_WHY.has(PL.ruleWhy(t, x, y))) t = UNSOFT[hashSeed('undersoft', seed, x, y) % UNSOFT.length][0];      // (place5: a log or rock its atlas row refuses there, a fallen log with no way round it, gives way to soft growth; a hash, so the scene's dice run on as before)
       put(t, x, y); }
@@ -357,7 +372,7 @@ export function buildArea(seed, map, land, lay){
   if (isGal){ cover.length = 0; for (let y = 1; y < H - 1; y++) for (let x = mid + 10; x < W - 2; x++){ const i = at(x, y); if (i >= 0 && tiles[i] === T.FLOOR && !block[i]) cover.push([x + .5, y + .5]); } }
   r.shuffle(cover); spots.cover = cover.slice(0, 16);
   if (isGal){ sky.fill(0); wk.fill(4); }      // underground: no sky, and the walls are the dark rough rock of the deep (iq-m5-116: rock, not the crypt's brick)
-  const d = {W, H, tiles, block, fk, wk, sky, decals, props, deco: [], traps: [], gates: [], objs, low: objs.slice(), hide: null, lastFloor: false, kind: 'scene', map, under: isGal, region, terrain, coast: !!(CC && CC.loc === 'coast'), rock: isGal ? 'deep' : snowy ? 'snow' : ashy ? 'ash' : fen || map === 'woods' || terrain === 'forest' ? 'moss' : 'plain',
+  const d = {W, H, tiles, block, fk, wk, sky, decals, props, deco: [], traps: [], gates: [], objs, low: objs.slice(), hide: null, lastFloor: false, kind: 'scene', map, under: isGal, region, terrain, coast: !!(CC && CC.loc === 'coast' || lay && lay.bank === 'sea'), rock: isGal ? 'deep' : snowy ? 'snow' : ashy ? 'ash' : fen || map === 'woods' || terrain === 'forest' ? 'moss' : 'plain',
     bg: isGal ? '#0c0a10' : snowy ? '#3c4048' : ashy ? '#2a2420' : fen ? '#18241c' : '#1c2816',
     rooms: [{id: 0, x: 0, y: 0, w: W, h: H, cx: W/2, cy: H/2}], roomOf: new Int16Array(W*H), start: spots.start, stairs: null, exit: -1, spots, road,
     // how the road looks (cosmetic, view/ground.js): ry's wander unrounded, so it is drawn as a smooth band at any angle

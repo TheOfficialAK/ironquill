@@ -23,7 +23,7 @@ export const CAUSE = {ambush: FELL, wolves: ['fireside', 'rest', 'chased', 'stru
 const FROM = {rest: ['flank', 'both', 'round', 'ahead'], water: ['behind', 'round', 'ahead'], fireside: ['round', 'both', 'flank'], strung: ['behind', 'flank', 'both'], scout: ['ahead', 'flank'], offroad: ['ahead', 'both', 'behind'], chased: ['behind'], column: ['flank', 'both', 'ahead', 'behind'], vanguard: ['behind', 'flank', 'both'], pincer: ['ahead', 'round']};
 /* the grounds: which maps each suits */
 const OPEN = ['woods', 'camp', 'road', 'fen', 'ruin', 'shrine', 'battle'];
-export const LAYS = {slant: ['farm', 'pass', 'crossroads', ...OPEN], bend: ['pass', ...OPEN], tail: OPEN, glade: ['woods', 'camp', 'fen', 'battle'], rock: OPEN, pool: ['woods', 'camp', 'road', 'fen', 'ruin']};
+export const LAYS = {slant: ['farm', 'pass', 'crossroads', ...OPEN], bend: ['pass', ...OPEN], tail: OPEN, glade: ['woods', 'camp', 'fen', 'battle'], rock: OPEN, pool: ['woods', 'camp', 'road', 'fen', 'ruin'], shore: ['camp', 'road', 'ruin', 'shrine', 'battle', 'woods']};      // (shore: only where the road runs by the sea)
 const NEEDS_ROAD = new Set(['toll', 'escort', 'jointsledge', 'jointcaravan', 'highwayman', 'wreck', 'rivalblock']);      // (a chain, wagons or somebody across the road: a road to be across)
 /* a ground by its name, its numbers from the scene's seed */
 export function layOf(key, seed){ const h = k => (hashSeed('lay', seed, k) % 1000)/1000, s = h(1) < .5 ? -1 : 1, L = {key, amp: 1.3, f: .21, m: s*(.1 + h(2)*.14), H: 44, side: h(3) < .5 ? -1 : 1};
@@ -32,14 +32,16 @@ export function layOf(key, seed){ const h = k => (hashSeed('lay', seed, k) % 100
   else if (key === 'tail') L.x1 = 25 + Math.floor(h(4)*7);
   else if (key === 'glade'){ L.glade = true; L.m = 0; }
   else if (key === 'rock' || key === 'pool') L.bank = key;
+  else if (key === 'shore'){ L.bank = 'sea'; L.m = 0; }
   return L; }
 
-/* how a scene could be staged: an order of tries from its own seed, those used of late left to the last */
-export function stagesFor(o, map, recent){
+/* how a scene could be staged: an order of tries from its own seed, those used of late left to the last; sea: the road runs
+   by the sea there, and the shore comes first */
+export function stagesFor(o, map, recent, sea){
   if (!STAGE.on || !CAUSE[o.id]) return []; const R = recent || [], was = R[R.length - 1] || {}, S = o.seed >>> 0, coach = o.ride === 'coach', used = (k, v) => { const i = R.map(q => q[k]).lastIndexOf(v); return i < 0 ? 0 : i + 1; };
   const order = (L, tag, k) => L.map(v => [v, used(k, v), hashSeed(tag, S, v)]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(q => q[0]);
   const opens = order(coach ? (CAUSE[o.id].includes('parley') ? ['parley'] : ['']) : CAUSE[o.id], 'open', 'open'), out = [];
-  const lays = order(Object.keys(LAYS).filter(k => LAYS[k].includes(map) && !(coach && (k === 'bend' || k === 'tail' || k === 'glade')) && !(NEEDS_ROAD.has(o.id) && (k === 'glade' || k === 'tail'))), 'layk', 'lay'); if (!lays.length) return [];
+  const lays = order(Object.keys(LAYS).filter(k => LAYS[k].includes(map) && (k !== 'shore' || sea) && !(coach && (k === 'bend' || k === 'tail' || k === 'glade')) && !(NEEDS_ROAD.has(o.id) && (k === 'glade' || k === 'tail'))), 'layk', 'lay'); if (!lays.length) return []; if (lays.includes('shore') && was.lay !== 'shore') lays.sort((a, b) => (b === 'shore') - (a === 'shore'));
   const turns = order([0, 1, 2, 3], 'turn', 'turn');
   for (let i = 0; i < STAGE.tries; i++){ const open = opens[i % opens.length], lay = open === 'water' ? 'pool' : lays[i % lays.length]; if ((open === 'water' && !lays.includes('pool')) || (i && open === was.open && opens.length > 1)) continue;      // (never the last one again, even if nothing else fits)
     const from = FROM[open] ? FROM[open][hashSeed('from', S, i) % FROM[open].length] : null, going = ['file', 'off', 'spread'];

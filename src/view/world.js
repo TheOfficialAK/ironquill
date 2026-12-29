@@ -1024,7 +1024,7 @@ export class WorldView {
   /* what is drawn over a rigged figure (view/rig.js): the same as over the old one, the hit's flash and a monster's tint
      on the posed frame itself, the finest weapon's glow turned with the weapon arm */
   unitOver(g, run, e, foe, dead, layers, RG, bx, by, x, y, sc, fc, now){
-    if (e.downed){ g.restore(); return; }
+    if (e.downed && !e.propped){ g.restore(); return; }
     if (run.epicKit && !foe && e.team === 0 && !dead) drawKit(g, run.epicKit, e, bx, by, fc, sc, now, e === run.heroes.find(h => !h.downed));      // an epic journey's kit on the heroes (view/epickit.js, iq-m5-187)
     // hoods up in the rain (iq-m5-116; proposed in iq-m5-094): townsfolk out of doors pull a hood or a shawl over their heads
     // while it rains, each in a cloth of their own; under a roof or once it eases, down again

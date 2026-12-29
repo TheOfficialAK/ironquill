@@ -641,8 +641,10 @@ globalThis.__IQ_LEGCMP = function(){ let n = 0, bad = 0;
   return {n, bad}; };
 /* a figure's stride this frame (view/rigdata.js strideStep, strideLegs), by the ground its drawn place covers (o.wx, o.wy
    in tiles); null when it stands, is a swarm, or nothing says where it is drawn */
+/* down and lying on the ground; a wounded stranger met on the road keeps up on one knee (sim/run.js, propped) */
+const lies = e => e.downed && !e.propped;
 function strideNow(s, e, L, o, sc, moving, now, back){
-  if (!STRIDE.on || o.wx == null || L.fam === 'swarm' || e.downed || e.leapZ > 0 || e.seated || e.glide){ if (s.stride) s.stride.t = null; return null; }      // (sat, or gliding onto a seat: no steps; begun afresh when they rise)
+  if (!STRIDE.on || o.wx == null || L.fam === 'swarm' || lies(e) || e.leapZ > 0 || e.seated || e.glide){ if (s.stride) s.stride.t = null; return null; }      // (sat, or gliding onto a seat: no steps; begun afresh when they rise)
   const st = s.stride || (s.stride = {ph: (s.ph/6.3) % 1});
   const hgt = (L.box[3] - L.box[1] + 1)*sc, G = legGeom(L, back), k = Math.max(.35, Math.min(hgt/STRIDE.person*(STRIDE.fam[L.fam] || 1), L.one ? (G.sole - G.hip)*sc*(G.skirt ? .09 : .15) : 99));      // (a monster's legs as long as they are drawn: a short leg takes short steps)
   strideStep(st, o.wx, o.wy, now, moving, k, G.skirt ? STRIDE.skirt.k : 1); if (globalThis.__IQ_STRIDE) globalThis.__IQ_STRIDE(e, st);
@@ -666,12 +668,12 @@ const ST = new WeakMap(); let BYARR = new WeakMap();
 const hashId = id => { let h = 7; for (const ch of String(id)) h = (h*31 + ch.charCodeAt(0)) >>> 0; return h; };
 const ease = k => k < 0 ? 0 : k > 1 ? 1 : k*k*(3 - 2*k);
 function stateOf(e, now){
-  let s = ST.get(e); if (!s){ s = {atk: -9, cast: -9, hit: -9, down: e.downed ? -9 : null, upT: -9, n: 0, ph: (hashId(e.id) % 997)/997*6.3, view: 'front', viewT: 0, land: -9, z: 0, pa: 0, pc: 0, ph2: 0, ph3: 0, bash: 0}; ST.set(e, s); }
+  let s = ST.get(e); if (!s){ s = {atk: -9, cast: -9, hit: -9, down: lies(e) ? -9 : null, upT: -9, n: 0, ph: (hashId(e.id) % 997)/997*6.3, view: 'front', viewT: 0, land: -9, z: 0, pa: 0, pc: 0, ph2: 0, ph3: 0, bash: 0}; ST.set(e, s); }
   const A = e.anim || {};
   if ((A.atk || 0) > s.pa + .05){ s.atk = now + takeSwingDelay(e); s.n++; s.bashNow = e.bashCD != null && e.bashCD > s.bash + 1; } s.pa = A.atk || 0; if (e.bashCD != null) s.bash = e.bashCD;
   if ((A.cast || 0) > s.pc + .05){ s.cast = now; s.castDur = Math.max(.4, Math.min(1.2, A.cast)); } s.pc = A.cast || 0;
   if ((A.hit || 0) > s.ph2 + .03) s.hit = now; s.ph2 = A.hit || 0;
-  if (e.downed && s.down == null) s.down = now; if (!e.downed && s.down != null){ s.down = null; s.upT = now; }
+  if (lies(e) && s.down == null) s.down = now; if (!lies(e) && s.down != null){ s.down = null; s.upT = now; }
   const z = e.leapZ || 0; if (s.z > 0 && z <= 0) s.land = now; s.zUp = z > s.z; s.z = z;
   return s;
 }
@@ -724,8 +726,8 @@ function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
   const walkPh = ((A.walk || 0)*5.5/(2*Math.PI)) % 1, VB = L.one ? oneBody(L, view === 'back' && !!L.B && !L.gait) : null, WV = VB && VB.kind === 'belly' ? waveOf(s, L, VB, o, sc, moving, now) : null, SD = WV ? null : strideNow(s, e, L, o, sc, moving, now, view === 'back' && !L.gait);      // (the stride by the ground covered, iq-m5-154; walkPh only where nothing says where the figure is drawn)
   if (L.gait){
     const blow = ATTACKS[BEAST_ATK[layers[0].replace(/_bk$/, '')] || 'bite'], bn = BEAST_ATK[layers[0].replace(/_bk$/, '')] || 'bite', ak = (now - s.atk)/blow.dur;      // (a great beast's own blow, iq-m5-333b)
-    if (ak >= 0 && ak < 1 && !e.downed){ const i = Math.min(ATK_FRAMES - 1, Math.floor(ak*ATK_FRAMES)); P = atPose(blow, (i + .5)/ATK_FRAMES); pk = bn + i; }
-    else if (A.wind > 0 && !e.downed){ P = atPose(blow, .5/ATK_FRAMES); pk = bn + 'W'; }      // a beast gathering itself before it strikes: held at its blow's first frame (sim/blows.js, 11 Dec 2026)
+    if (ak >= 0 && ak < 1 && !lies(e)){ const i = Math.min(ATK_FRAMES - 1, Math.floor(ak*ATK_FRAMES)); P = atPose(blow, (i + .5)/ATK_FRAMES); pk = bn + i; }
+    else if (A.wind > 0 && !lies(e)){ P = atPose(blow, .5/ATK_FRAMES); pk = bn + 'W'; }      // a beast gathering itself before it strikes: held at its blow's first frame (sim/blows.js, 11 Dec 2026)
     else if (SD){ const b = L.fam === 'horse' ? 0 : SD.at.bob; P = {g: [0, -b], nolegs: 1}; pk = 'gS' + b; }      // striding: the legs drawn apart (iq-m5-154)
     else if (moving && !WV) P = cyc(speed > 3.2 ? 'run' : 'walk', 4, L.fam === 'horse' ? walkPh*1.4 : walkPh*2);      // (the tables are read, never written: no copies a draw)
     else if (L.fam === 'bird' && (A.work === 'browse' || Math.sin(now*.9 + s.ph) > .82)) P = cyc('peck', 4, (now*1.6 + s.ph) % 1);
@@ -740,7 +742,7 @@ function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
     const style = o.style || styleFor(e, L), cstyle = o.castStyle || castFor(e, L);
     const tempo = e.bt && e.bt.pace && e.team !== 1 ? blowTempo(e.bt.pace) : 1;      // a blow's timing by its weapon's base: a dirk flickers, a war axe falls slow and heavy (iq-m5-158, sim/bases.js)
     const ak = (now - s.atk)/((ATTACKS[s.bashNow ? 'bash' : style] || ATTACKS.slash).dur*(s.bashNow ? 1 : tempo)), ck = (now - s.cast)/((ATTACKS[cstyle] || ATTACKS.cast).dur*Math.max(1, (s.castDur || .5)/.6));
-    const work = WORK_POSE[!o.work && A.lone && (!A.work || A.work === 'look') ? A.lone : o.work || A.work] || (e.bound ? 'kneel' : null); if (s.wk !== work){ s.wk = work; s.wk0 = now; }
+    const work = WORK_POSE[!o.work && A.lone && (!A.work || A.work === 'look') ? A.lone : o.work || A.work] || (e.bound ? 'kneel' : e.downed && e.propped ? 'wounded' : null); if (s.wk !== work){ s.wk = work; s.wk0 = now; }
     if (e.leapZ > 0){ P = Object.assign({}, CYCLES[s.zUp && e.leapZ < .3 ? 'crouch' : 'tuck'][0]); pk = s.zUp && e.leapZ < .3 ? 'crouch' : 'tuck'; if (pk === 'tuck') P.air = 1; }
     else if (ak >= 0 && ak < 1){ const st = s.bashNow ? 'bash' : e.gear && e.gear.offhand && PAIRED[e.gear.offhand.kind] && s.n % 2 === 0 ? 'dual' : style, i = Math.min(ATK_FRAMES - 1, Math.floor(ak*ATK_FRAMES));
       P = atPose(ATTACKS[st] || ATTACKS.slash, (i + .5)/ATK_FRAMES); pk = 'a' + st + i; if (P.sq){ sq = P.sq; } }
@@ -766,30 +768,30 @@ function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
   // a blow taken: knocked back a pixel and squashed for a moment
   // (iq-m5-342: away from the one who struck it, a heavy blow staggering it and sliding it back a few pixels, view/weight.js)
   const BL = blowLook(e, now, fc); let kx = 0, ky = 0;
-  if (BL){ if (!e.downed){ kx = BL.kx; ky = BL.ky; if (BL.sq) sq = BL.sq; } }
-  else { const hk = (now - s.hit)/.26; if (hk >= 0 && hk < 1 && !e.downed){ const f = Math.sin(hk*Math.PI); sq = [1 + .08*f, 1 - .1*f]; kx = -Math.round(f*1.6*(L.nk || 1))*fc; } }
+  if (BL){ if (!lies(e)){ kx = BL.kx; ky = BL.ky; if (BL.sq) sq = BL.sq; } }
+  else { const hk = (now - s.hit)/.26; if (hk >= 0 && hk < 1 && !lies(e)){ const f = Math.sin(hk*Math.PI); sq = [1 + .08*f, 1 - .1*f]; kx = -Math.round(f*1.6*(L.nk || 1))*fc; } }
   // downed: the fall over a third of a second with a bounce, then lying; getting up again
-  if (e.downed){ const k = s.down < 0 ? 1 : Math.min(1, (now - s.down)/.36); rot = -Math.PI/2*fc*(k < .8 ? ease(k/.8) : 1 - Math.sin((k - .8)/.2*Math.PI)*.06); P = {}; pk = 'down'; view = 'front'; }
+  if (lies(e)){ const k = s.down < 0 ? 1 : Math.min(1, (now - s.down)/.36); rot = -Math.PI/2*fc*(k < .8 ? ease(k/.8) : 1 - Math.sin((k - .8)/.2*Math.PI)*.06); P = {}; pk = 'down'; view = 'front'; }
   else if (now - s.upT < .5){ const k = (now - s.upT)/.5; if (k < .5) rot = -Math.PI/2*fc*(1 - ease(k/.5))*.7; P = Object.assign({}, CYCLES.kneel[0]); pk = 'getup'; }
-  if (L.one && (e.downed || rot) && (L.gait || VB.box[2] - VB.box[0] > (VB.box[3] - VB.box[1])*.9)){ const k = Math.abs(rot)/(Math.PI/2); rot = 0; sq = [1 + .12*k, 1 - .45*k]; }      // (a beast, or a form as wide as it is tall, sinks where it stands: turned on its side it stood on its nose)
-  const side = !!L.mkS && !!s.side && !e.downed && !P.sit && !(o.fight && e.target) && pk !== 'guard' && !pk.startsWith('abash');      // (in a fight a shield is held up and shows its face, as one raised to a blow or bashed does)
+  if (L.one && (lies(e) || rot) && (L.gait || VB.box[2] - VB.box[0] > (VB.box[3] - VB.box[1])*.9)){ const k = Math.abs(rot)/(Math.PI/2); rot = 0; sq = [1 + .12*k, 1 - .45*k]; }      // (a beast, or a form as wide as it is tall, sinks where it stands: turned on its side it stood on its nose)
+  const side = !!L.mkS && !!s.side && !lies(e) && !P.sit && !(o.fight && e.target) && pk !== 'guard' && !pk.startsWith('abash');      // (in a fight a shield is held up and shows its face, as one raised to a blow or bashed does)
   const fk = L.id + view + (flip ? 'f' : '') + (side ? 's' : '') + (pk || 'x'), f0 = s.fk === fk && live(s.f) ? s.f : frame(L, view, flip, pk || 'x', P, now, side), f = f0 || (s.fL === L && s.fFlip === flip && live(s.f) ? s.f : null); if (!f) return null; if (f0){ s.fk = fk; s.f = f; s.fL = L; s.fFlip = flip; s.fView = view; s.fSide = side; s.fNo = !!(P && P.nolegs); s.fP = P; }      // (while a new pose waits for its turn to be painted, the last one is shown)      // (the same frame as last time: no lookup)
   // the shadows each layer throws (as gfx/draw.js spr), then the frame
   /* the contact shadow under its feet (o.blob, view/world.js, put off till here) and the shadows its layers throw drawn
      as one picture (iq-m5-405: two draws a figure, some eighty more a frame in a busy town); the same pixels, the contact
      shadow first */
   let BB = o.blob && !o.blob.done ? o.blob : null; const GY = L.one ? groundY(L, VB, sc) : 0;
-  if (BB && L.one && !e.downed && VB.line){ const U = underOf(L, VB, sc, flip); if (U){ o.blob.done = true; BB = {c: U.c, x: Math.round(x) + U.x, y: Math.round((o.gy != null ? o.gy : y) + GY) + U.y, done: false}; } }      // (its own shadow, under the whole of it)
-  let FIGSH = null; const ONEOK = ONE_FIG.on && crowd && !e.downed && !rot && !sq && g.globalAlpha === 1 && g.globalCompositeOperation === 'source-over';
-  if (ONE_FIG.on && crowd && !ONEOK){ const W = ONE_FIG.why, k = e.downed || rot || sq ? 'turned' : g.globalAlpha !== 1 ? 'alpha' : 'blend'; W[k] = (W[k] || 0) + 1; }
-  if (DEPTH.on && !e.downed){ const SH = shadowOf(L, flip, layers, now); if (SH){ const X = Math.round(x + SH.x*sc), Y = Math.round((o.gy != null ? o.gy : y) + GY + SH.y*sc);
+  if (BB && L.one && !lies(e) && VB.line){ const U = underOf(L, VB, sc, flip); if (U){ o.blob.done = true; BB = {c: U.c, x: Math.round(x) + U.x, y: Math.round((o.gy != null ? o.gy : y) + GY) + U.y, done: false}; } }      // (its own shadow, under the whole of it)
+  let FIGSH = null; const ONEOK = ONE_FIG.on && crowd && !lies(e) && !rot && !sq && g.globalAlpha === 1 && g.globalCompositeOperation === 'source-over';
+  if (ONE_FIG.on && crowd && !ONEOK){ const W = ONE_FIG.why, k = lies(e) || rot || sq ? 'turned' : g.globalAlpha !== 1 ? 'alpha' : 'blend'; W[k] = (W[k] || 0) + 1; }
+  if (DEPTH.on && !lies(e)){ const SH = shadowOf(L, flip, layers, now); if (SH){ const X = Math.round(x + SH.x*sc), Y = Math.round((o.gy != null ? o.gy : y) + GY + SH.y*sc);
       const C = BB && SHADOW_ONE.on ? shadowWithBlob(SH, sc, BB, X, Y, g.imageSmoothingEnabled) : null;
       if (C && ONEOK){ FIGSH = [C.c, X + C.x, Y + C.y]; BB.done = true; }      // (put off: a townsperson standing still is drawn with it as one picture, below)
       else if (C){ g.drawImage(C.c, X + C.x, Y + C.y); BB.done = true; ANIM.oneShadow = (ANIM.oneShadow || 0) + 1; }
       else { if (BB){ g.drawImage(BB.c, BB.x, BB.y); BB.done = true; } g.drawImage(SH.c, X, Y, SH.c.width*sc, SH.c.height*sc); } } }
   if (BB && !BB.done){ if (ONEOK) FIGSH = [BB.c, BB.x, BB.y]; else g.drawImage(BB.c, BB.x, BB.y); BB.done = true; }      // (no sun shadow, at night or under a roof: the contact shadow alone, put off the same way)
   if (ONEOK && !FIGSH){ const W = ONE_FIG.why; W.noshadow = (W.noshadow || 0) + 1; }
-  const ox = Math.round(x + kx), oy = Math.round(y + ky + GY - (VB && VB.fly && !e.downed ? (4 + 1.5*Math.sin(now*2.2 + s.ph))*Math.min(2, (VB.box[3] - VB.box[1])*sc/30) : 0));      // (what flies or drifts is held off the floor, rising and falling)
+  const ox = Math.round(x + kx), oy = Math.round(y + ky + GY - (VB && VB.fly && !lies(e) ? (4 + 1.5*Math.sin(now*2.2 + s.ph))*Math.min(2, (VB.box[3] - VB.box[1])*sc/30) : 0));      // (what flies or drifts is held off the floor, rising and falling)
   // the legs apart (iq-m5-154): each foot where the ground says, a pixel at a time: on the ground it keeps its place on
   // the screen while the body passes over it (x + its offset, rounded once); lifted and swung forward in between
   let LG = null; if (SD && P.nolegs){ const g0 = R(P.g), st = L.one ? 0 : Math.max(0, -g0[1]), sgn = flip ? -1 : 1;
@@ -817,7 +819,7 @@ function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
     if (one){ g.drawImage(one.c, ox + one.x, oy + one.y); ONE_FIG.laid++; } else g.drawImage(FIGSH[0], FIGSH[1], FIGSH[2]); }
   if (!one) place(g, null); ANIM.drawn++;
   const ar = P.ar || [0, 0, 0], F = L.F, gg = R(P.g), low = P.kneel ? (F && F.kneel || 3) : P.sit ? (F && F.sitDrop || 0) - 1 : P.low || 0;
-  return {hold: F && !e.downed ? holdOf(L, P, flip, ox, oy, sc) : null, tint: (q, col) => { const t = tinted(f, L.id + view + flip + (side ? 's' : '') + pk, col, now); if (t) place(q, t, col); }, arm: F ? {rot: ar[0]*fc, dx: (Math.round(ar[1] || 0) + gg[0])*fc*sc, dy: (Math.round(ar[2] || 0) + gg[1] + low - (P.up ? 1 : 0))*sc, px: ox + F.pivot[0]*fc*sc, py: oy + F.pivot[1]*sc} : null,
+  return {hold: F && !lies(e) ? holdOf(L, P, flip, ox, oy, sc) : null, tint: (q, col) => { const t = tinted(f, L.id + view + flip + (side ? 's' : '') + pk, col, now); if (t) place(q, t, col); }, arm: F ? {rot: ar[0]*fc, dx: (Math.round(ar[1] || 0) + gg[0])*fc*sc, dy: (Math.round(ar[2] || 0) + gg[1] + low - (P.up ? 1 : 0))*sc, px: ox + F.pivot[0]*fc*sc, py: oy + F.pivot[1]*sc} : null,
     gear: gearAt(L, f0 ? P : s.fP || P, f0 ? view : s.fView || view, fc, sc, ox, oy, rot, sq, place, s.fSide),
     pose: pk, view, x: ox, y: oy, rot, body: [gg[0]*fc*sc, (gg[1] + low - (P.up ? 1 : 0))*sc]};      // (body: the torso's offset this frame, its bob in the stride, for what is worn on it: view/travelkit.js, iq-m5-209)
 }

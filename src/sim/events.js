@@ -24,7 +24,7 @@ import { rng, hashSeed } from './rng.js';
 import { caravanFor, caravanDone, fireFor, fireDone } from './together.js';      // a caravan escorted together (iq-m5-291)
 import { dayNo, weatherAt, rankIndex, siteById, HOUR, DAY, NODES, along } from './realm.js';
 const ptOf = P => !P ? null : P.x != null ? [P.x, P.y] : NODES[P.node] || null;
-import { placeById, REGIONS, regionsAt } from './world.js';
+import { placeById, REGIONS, regionsAt, COAST } from './world.js';
 import { roadMult, shiftThreat } from './cult.js';
 import { HOUSES, addRep, fixHouses, repTier } from './houses.js';
 import { offerMaster } from './forge.js';
@@ -603,9 +603,11 @@ function stageScenes(g, out, c, dest, r){
    is still on its way there (main.js), so setting out holds no frame for it. What a fight settles was settled as they set
    out, by the plain scene; a staging is used only where it comes to the same end in much the same time, and is the
    view's alone: a journey nobody watches never asks for one. The last few used are kept, so none comes twice running */
+/* does the road run by the sea where this falls? (the camps' own measure, sim/campnight.js campLand) */
+const bySea = (T, e) => { const f = e.mf != null ? e.mf : e.at, p = T.path && along(T.path, T.legs && T.legs.length ? legAt(T.legs, f).l : f); return !!p && COAST.some((b, i) => { if (!i) return false; const a = COAST[i - 1], dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0])*dx + (p[1] - a[1])*dy)/(dx*dx + dy*dy || 1))); return Math.hypot(p[0] - a[0] - dx*t, p[1] - a[1] - dy*t) < 140; }); };
 const AHEAD = {e: null, L: null, S: null, s: null};
 export function stageAhead(g, dt){ const T = g && g.realm && g.realm.trip, e = T && (T.events || []).find(q => q.scene && q.scene.end && q.firedAt == null); if (!e) return false;
-  if (AHEAD.e !== e) Object.assign(AHEAD, {e, S: null, L: stagesFor(e.scene.o, e.scene.o.map || 'road', fixEvents(g).staged)});
+  if (AHEAD.e !== e) Object.assign(AHEAD, {e, S: null, L: stagesFor(e.scene.o, e.scene.o.map || 'road', fixEvents(g).staged, bySea(T, e))});
   const ms = Math.min(20, Math.max(3, (dt || 0)*150)), C = e.scene;
   try { if (!AHEAD.S){ AHEAD.s = AHEAD.L.shift(); if (!AHEAD.s){ delete C.end; return false; } AHEAD.S = sceneSteps(Object.assign({}, C.o, {stage: AHEAD.s})); }
     if (!AHEAD.S.step(ms)) return true; const R = AHEAD.S.run.result, s = AHEAD.s; AHEAD.S = null;
