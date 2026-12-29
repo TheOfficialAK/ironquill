@@ -75,3 +75,10 @@ for (const six of [false, true]){
   const sig = r => r.heroes.map(h => h.x.toFixed(4) + ',' + h.y.toFixed(4) + ',' + h.hp + ',' + (h.mood || 0).toFixed(4)).join('|') + ' ' + r.slain + ' ' + r.gold + ' ' + r.floorIdx + ' ' + JSON.stringify(r.nights || {}) + ' ' + JSON.stringify(r.supplies);
   console.log('night camp', six ? 'six' : 'four', camped ? '' : '(never camped!)', sig(a) === sig(b) ? 'same' : 'DIFFERENT', sig(a).slice(0, 50));
 }
+// a dungeon that turns (sim/films.js): the water, whoever is trapped and the way out replay exactly
+{ const { filmFor } = await import('../src/sim/films.js'), { placeWhere } = await import('../src/sim/puzzles.js'), g = {clock: 0, heroes: {}, realm: {seed: 7, films: {n: 0, since: 999, log: [], sites: {}}}};
+  let site = null, film = null, seed = 0; for (let s = 1; !film || !film.who; s++){ const L = gradeSites(3); site = L[s % L.length]; seed = s*7919 + 3; film = filmFor(g, site, seed, placeWhere(site), {out: {k: 'storm', sev: 4}, wx: 'flood', floors: 2}); }
+  const mk = () => newRun(Object.assign(realOpts(site, seed, 9), {seed, floors: 1, party: [['Brann', 'paladin'], ['Wren', 'ranger'], ['Odrin', 'mage'], ['Brynja', 'berserker']].map(([name, cls]) => ({name, cls, lv: site.level})), film, site: site.id}));
+  const a = mk(), b = mk(); for (let i = 0; i < 16000; i++){ step(a); step(b); }
+  const sig = r => r.heroes.map(h => h.x.toFixed(4) + ',' + h.y.toFixed(4) + ',' + h.hp).join('|') + ' ' + r.slain + ' ' + r.gold + ' ' + (r.flm ? r.flm.ph : '-') + ' ' + (r.qnpc ? r.qnpc.x.toFixed(4) : '-');
+  console.log('turns', a.flm && a.flm.t0 != null ? '' : '(never turned!)', sig(a) === sig(b) ? 'same' : 'DIFFERENT', sig(a).slice(0, 50)); }

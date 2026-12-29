@@ -14,7 +14,7 @@ import { denLine } from '../sim/misfit.js';
 import { guardsWatch } from '../sim/dungeoncamp.js';
 import { heatCardLine } from '../sim/heat.js';
 import { gaveWay } from '../sim/cowed.js';
-import { redLine } from './redrift.js';
+import { redLine } from './redrift.js'; import { filmLines } from '../sim/films.js';
 
 import { wxMods, doorOdds } from '../sim/run.js';
 import { whole } from '../sim/numfmt.js';
@@ -49,7 +49,8 @@ export function cardLines(run){
   if (!TWR && run.deathmarkOn && run.d && run.d.lastFloor && !run.door && !run.arena && run.finalBoss && run.heroes && masterKnown(run)){ const w = readWord(run); if (w) out.push({text: `The Steward's read on the master: ${w}`, col: 'dim', tip: 'dungeonRead'}); }
   const rl = redLine(run); if (rl) out.push({text: rl, col: 'red', tip: 'redRift'});      // a Red Rift (sim/redrift.js)
   const dl = denLine(run); if (dl) out.push({text: dl, col: 'gold', tip: 'misfit'});      // something that does not belong (sim/misfit.js)
-  const ql = questLine(run); if (ql) out.push({text: ql, col: 'gold', tip: 'dungeonQuest'});
+  for (const L of filmLines(run)) out.push(L);      // what the place is turning into, once it is (sim/films.js)
+  const ql = run.quest && run.quest.film ? null : questLine(run); if (ql) out.push({text: ql, col: 'gold', tip: 'dungeonQuest'});
   const ch = run.mon && run.mon.champion; if (ch && ch.named && !ch.slain) out.push({text: `Said to lurk here: ${ch.name}`, col: 'dim', tip: 'dungeonNamed'});
   if (run.heat && run.heat.n) out.push({text: heatCardLine(run.heat), col: 'gold', tip: run.heat.rift ? 'rift' : 'heat'});
   const wx = wxCardLine(run.weather); if (wx) out.push({text: wx, col: 'dim', tip: 'dungeonWeather'});

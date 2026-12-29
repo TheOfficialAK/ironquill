@@ -49,7 +49,7 @@ import { PUZZLES, PZ, STASH, pzKey, puzzleBegin, puzzleStep, wingCall, WING_GO, 
 import { siteById } from './realm.js';
 import { talHurt, talHeals, talFight, talFightEnd, talGuild, meterOut } from './meter.js';      // the fight's meter, read only (the owner, 14 Dec)
 import { BODY, BIG, bigBody, bodyR, hyp, stepAround, friends, RANK } from './bodies.js';
-import { filmFloor, filmTick, filmPace, filmGoal, filmMaster, filmOut, filmHurry, filmResult, WATER } from './films.js';      /* a dungeon with a story of its own (29 Dec) */
+import { filmFloor, filmTick, filmPace, filmGoal, filmMaster, filmOut, filmHurry, filmResult, WATER, filmOn } from './films.js';      /* a dungeon with a story of its own (29 Dec) */
 import { questInit, questIntro, questFloor, questGoal, questHold, questArrive, questBreak, questBusy, questTick, questChip, questResult } from './questrun.js';
 import { meetInit, meetFloor, meetTick, meetResult, meetFoe, meetEnd } from './meet.js';
 import { HIGH } from './highdungeons.js';
@@ -1101,7 +1101,7 @@ function pzApi(run){ let A = PZA.get(run); if (A) return A;
 /* the quest's api (sim/questrun.js): the puzzles' own, and a few more of the run's helpers */
 const FMA = new WeakMap();
 function fmApi(run){ let A = FMA.get(run); if (A) return A; A = Object.create(qApi(run)); A.rescue = Q => { if (!run.quest) questInit(run, {quest: Q}); };
-  A.told = k => { run.fmTold = {k, t: run.t}; }; A.won = () => { run.state = 'won'; run.endT = 3; }; FMA.set(run, A); return A; }
+  A.told = k => { run.fmTold = {k, t: run.t}; const T = run.talk; if (T){ if (T.cur && !(T.cur.id || '').startsWith('deep:x.')) T.cur.cut = true; T.next = Math.min(T.next, run.t + 1.2); } }; A.won = () => { run.state = 'won'; run.endT = 3; }; FMA.set(run, A); return A; }
 const QA = new WeakMap();
 function qApi(run){ let A = QA.get(run); if (A) return A;
   A = Object.create(pzApi(run));
@@ -3927,7 +3927,7 @@ function talkStep(run, fighting){
     tk.cur.t -= DT;
     if (tk.cur.t <= 0){
       tk.cur.i++;
-      if (tk.cur.i >= tk.cur.lines.length || tk.cur.cut || !deepHolds(run, tk.cur)){ if (tk.cur.joke && tk.cur.i >= tk.cur.lines.length) jokeSaid(run, tk.cur); tk.cur = null; tk.next = run.t + (run.ctx.some(c => c.pri >= 4) ? 1 : talkRest(run, ours(standing(run)).length)); return; }      /* (a party of two or three rests less between talks, so it talks as often as a big one: sim/talk.js TALK_REST, iq-m5-408) */
+      if (tk.cur.i >= tk.cur.lines.length || tk.cur.cut || !deepHolds(run, tk.cur)){ if (tk.cur.joke && tk.cur.i >= tk.cur.lines.length) jokeSaid(run, tk.cur); tk.cur = null; tk.next = run.t + (run.ctx.some(c => c.pri >= 4) ? 1 : filmOn(run) ? 45 + run.br()*75 : talkRest(run, ours(standing(run)).length)); return; }      /* (a party of two or three rests less between talks, so it talks as often as a big one: sim/talk.js TALK_REST, iq-m5-408) */
       speak(run);
     }
     return;

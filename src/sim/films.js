@@ -140,7 +140,7 @@ export function filmTick(run, heroes, fighting, A){
     if (best && f.post){ const a = hashSeed(f.id, best.id, 'flee') % 628/100, x = best.cx + Math.cos(a)*Math.min(2, best.w/4), y = best.cy + Math.sin(a)*Math.min(2, best.h/4), p = A.free(x, y) ? [x, y] : A.free(best.cx, best.cy) ? [best.cx, best.cy] : null; if (p){ f.post = p; f.back = true; f.backT = 0; f.dried = true; F.fled = (F.fled || 0) + 1; } } }
   // the one who is trapped: over their chest for too long and the water has them
   const C = run.qnpc, o = run.qo; if (run.quest && run.quest.film && C && C.st === 'caged' && o && o.state === 'shut'){ const at = depthAt(run, o.x, o.y); F.who = at;
-    if (at > WATER.sweep && !(run.busy && run.busy.kind === 'quest' && run.busy.ph !== 'gather')){ F.under = (F.under || 0) + 10*A.DT; if (F.under > WATER.hold){ o.state = 'missed'; run.qd.missed = true; F.swept = true; if (o.blocked){ run.d.block[Math.floor(o.y)*run.d.W + Math.floor(o.x)] = 0; o.blocked = false; } run.qnpc = null; run.goal = null;
+    if (at > WATER.sweep && !(run.busy && run.busy.kind === 'quest' && run.busy.ph !== 'gather')){ F.under = (F.under || 0) + 10*A.DT; if (F.under > WATER.hold){ o.state = 'missed'; run.qd.missed = true; F.swept = true; F.sweptT = run.t; if (o.blocked){ run.d.block[Math.floor(o.y)*run.d.W + Math.floor(o.x)] = 0; o.blocked = false; } run.qnpc = null; run.goal = null;
       A.log(`The water lifts what held ${C.name}, and takes them away down the old drain before anyone can get there.`, 'bad'); run.events.push({type: 'film', k: 'water', ph: 'swept', x: o.x, y: o.y}); A.told('swept'); } } }
 }
 /* the lamps the water reaches, one after another: a brazier at its bowl, candles at their foot, a wall's torch by the spray
@@ -155,12 +155,38 @@ export function filmOut(run, A){ const F = run.flm; F.ph = 'done'; const C = run
 export function filmResult(run){ const f = run.film; if (!f) return undefined; const F = run.flm, C = run.qnpc, Q = run.quest && run.quest.film ? run.quest : null;
   return {k: f.k, why: f.why, met: !!(F && F.t0 != null), turns: {from: f.from, end: f.end, at: f.at}, who: Q ? {name: Q.npc.name, role: Q.npc.role} : null, saved: !!(Q && run.qd.freed), hurt: !!(C && (C.downed || C.hp < .5)), swept: !!(F && F.swept), top: F && F.t0 != null ? Math.round(Math.max(F.fallL || 0, waterLevel(run))*100)/100 : 0}; }
 
+/* ---------------------------------------------------------------- what they say of it (cosmetic: the talk's own stream) */
+export const FILM_WORD = /^x\.(now|sign|water(\.(sign|in|wade|deep|surge|who|safe|gone|out|drain|sea|rain|fen|thaw|works))?)$/;
+export const filmOn = run => { const F = run.flm; return !!F && F.floor === run.floorIdx && F.t0 != null && F.ph !== 'done' && !(F.end === 'still' && F.t0 != null && run.t - F.t0 > F.rise); };
+/* the words true now, for the dungeon's own conversations (sim/deeptalk.js): the last thing that happened first */
+export function filmWords(run){ const f = run.film, F = run.flm; if (!f || run.scene) return []; if (!F || F.floor !== run.floorIdx) return run.floorIdx === run.floors - 2 ? [f.k + '.sign'] : []; if (!filmOn(run)) return [];
+  const T = run.fmTold, W = ['now', f.k, `${f.k}.${f.why}`], C = run.qnpc, q = run.quest && run.quest.film; if (F.swept && run.t - F.sweptT < 70) W.push(`${f.k}.gone`); else if (F.ph === 'out') W.push(`${f.k}.${F.fall != null ? 'drain' : 'out'}`); else if (T && T.k !== 'swept') W.push(`${f.k}.${T.k}`);
+  if (q && C && C.st === 'caged') W.push(`${f.k}.who`); if (q && run.qd && run.qd.freed) W.push(`${f.k}.safe`); return W; }
+/* lately, for the hall and the towns (view/lifetalk.js): w.water, w.water.saved, .swept or .alone */
+export const FILM_SAID = /^w\.(water)(?:\.(saved|swept|alone))?$/;
+export const filmSaid = (g, k, how) => { const L = ((g.realm && g.realm.films) || {}).log || [], e = L[L.length - 1]; return !!e && e.k === k && dayOf(g) - e.day <= 5 && (!how || e.o === how); };
+
+/* the dungeon's card (view/dungeoncard.js), only once it is happening: never a word before */
+export function filmLines(run){ const F = run.flm; if (!F || F.k !== 'water' || F.floor !== run.floorIdx || F.t0 == null) return []; const L = waterLevel(run), out = [], q = run.quest && run.quest.film ? run.quest : null;
+  const deep = L > .92 ? 'chest deep' : L > .55 ? 'waist deep' : L > .25 ? 'over their boots' : 'at the floor';
+  out.push({text: F.ph === 'done' ? 'Out of the water' : F.fall != null ? `The water is going down: ${deep} in the low rooms` : F.end === 'still' && run.t - F.t0 >= F.rise ? `The water has stopped: ${deep} in the low rooms` : `The water is rising: ${deep} in the low rooms`, col: F.fall != null || F.ph === 'done' ? 'dim' : 'red', tip: 'filmWater'});
+  if (F.ph === 'out' && F.fall == null) out.push({text: 'The master is down: now to get out', col: 'gold', tip: 'filmWater'});
+  if (q) out.push({text: `${q.npc.name}, ${q.npc.role}: ${F.swept ? 'swept away' : run.qd && run.qd.freed ? 'with them' : run.qd && run.qd.missed ? 'not reached' : 'trapped down here'}`, col: F.swept ? 'red' : 'gold', tip: 'filmTrapped'});
+  return out; }
+export const FILM_TIPS = {
+  filmDungeon: {title: 'A dungeon that turns', what: 'Now and then a dungeon turns into something else while the Company is inside it: the place itself changes room by room, and what they came to do changes with it.',
+    forWhat: 'It pays what the contract pays, no more and no less. Whoever is brought home is remembered: the nearest town thinks better of the guild.', how: 'Only the Company meets one, and nothing says so beforehand. Most dungeons stay as they are. Watch it under COMPANY; the dungeon\'s card says how things stand once it has begun.', page: 'turning'},
+  filmWater: {title: 'The water is rising', what: 'Water has broken in and climbs from the lowest room. Deep water slows anyone standing in it, the Company and the monsters alike, puts out the lamps and floats what is light.',
+    forWhat: 'It sets how long the Company has. With the master down they may have to come back out through it.', how: 'Nothing to do: the Company hurries by itself, goes first to anyone trapped, and helps the hurt along. The place dries out within days and bears the marks for some weeks.', page: 'turning'},
+  filmTrapped: {title: 'Trapped down here', what: 'Somebody who was working or sheltering here when it began, and cannot get out alone.', forWhat: 'Brought out, they go home, and the nearest town thinks better of the guild.',
+    how: 'The Company goes to them before the master. The water may get there first: then it carries them off by the old drains, and they are found alive further down.', page: 'turning'}};
+
 /* ---------------------------------------------------------------- afterwards */
 /* the Company's contract settled (sim/guild.js): counted; one that had a story kept, the next wait drawn */
 export function filmAfter(g, run, site){
   if (!run || run.squadName || (run.result && run.result.summary)) return null; const F = fixFilms(g); if (!F) return null; F.since++; F.seen = (F.seen || 0) + 1;
   const M = run.result && run.result.film; if (!M || !M.met) return null; const day = dayOf(g);
-  F.n++; F.since = 0; F.log.push({k: M.k, site: run.site, day, at: F.seen, turns: M.turns}); if (F.log.length > FILM.keep) F.log.splice(0, F.log.length - FILM.keep);
+  F.n++; F.since = 0; F.log.push({k: M.k, site: run.site, day, at: F.seen, turns: M.turns, o: M.saved ? 'saved' : M.swept ? 'swept' : 'alone'}); if (F.log.length > FILM.keep) F.log.splice(0, F.log.length - FILM.keep);
   F.sites[run.site] = {k: M.k, day, top: M.top}; for (const id of Object.keys(F.sites)) if (day - F.sites[id].day > FILM.place) delete F.sites[id];
   if (M.who){ const P = site ? nearestPlace([site.x, site.y]) : null, near = P && {name: P.name, rec: g.life && g.life.places && g.life.places[P.id]}, at = near ? ` at ${near.name}` : '', R = g.realm; R.feed = R.feed || [];
     R.feed.push({day, text: M.saved ? `${M.who.name}, ${M.who.role}, is home${at}${M.hurt ? ', and mending' : ''}: the Company brought them up out of the water under ${run.name}.` : M.swept ? `${M.who.name}, ${M.who.role}, was found alive downstream of ${run.name}, half drowned, and is mending${at}.` : `${M.who.name}, ${M.who.role}, climbed out of ${run.name} by an old shaft after the Company had gone.`}); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80);

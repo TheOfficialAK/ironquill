@@ -495,3 +495,5 @@ ROAD-CHOICES | Choices on the road with results seen afterwards, each undone unt
 ROAD-CHANGES | The road changing with the season, the war and what the guild has done | the journeys plan, 28 Dec | missing | world-growth/journeys/plan.md, build 4 | later
 ROAD-REASONS | More reasons to set out | the journeys plan, 28 Dec | missing | world-growth/journeys/plan.md, build 5 | later
 ROAD-SQUADS | Walk with a squad | the journeys plan, 28 Dec | missing | world-growth/journeys/plan.md, build 6 | later
+TURN-FIRST | Dungeons that turn, the first kind: the place changes room by room as you watch, rare and never announced, most dungeons ordinary | the user, 29 Dec: "the dungeons itself will visually change based on the scenario right", "these are some only right, NOT ALL" | built | sim/films.js, view/films.js, tools/police/films460.mjs, on claude/project-thread-j91wzz, not on main | later
+TURN-MORE | Dungeons that turn, the other kinds, one small batch at a time, each his to say yes to | the user, 29 Dec: "ok 1 and 2" | missing | world-growth/film-dungeons/plan.md | later

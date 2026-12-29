@@ -11,13 +11,13 @@
    of them; a fact they have not got leaves the line out. To add lines: another file in FILES; to add something to speak
    about: a row in WORLD, ONE or SLOT. View only: reads the guild, writes nothing, never draws from the sim's streams */
 import l1 from '../sim/talklines/life1.js'; import l2 from '../sim/talklines/life2.js'; import l3 from '../sim/talklines/life3.js'; import l4 from '../sim/talklines/life4.js';
-import l5 from '../sim/talklines/life5.js'; import l6 from '../sim/talklines/life6.js'; import l7 from '../sim/talklines/life7.js'; import l8 from '../sim/talklines/life8.js'; import l9 from '../sim/talklines/life9.js'; import l10 from '../sim/talklines/life10.js'; import l11 from '../sim/talklines/life11.js';
+import { FILM_SAID, filmSaid } from '../sim/films.js'; import l5 from '../sim/talklines/life5.js'; import l6 from '../sim/talklines/life6.js'; import l7 from '../sim/talklines/life7.js'; import l8 from '../sim/talklines/life8.js'; import l9 from '../sim/talklines/life9.js'; import l10 from '../sim/talklines/life10.js'; import l11 from '../sim/talklines/life11.js'; import l12 from '../sim/talklines/life12.js';
 import { FOUNDER_PART } from '../sim/classes.js'; import { voiceFor } from '../sim/voices.js'; import { runsOfHero } from '../sim/runcards.js';
 import { ctxOf } from '../sim/everyday.js'; import { weatherAt } from '../sim/realm.js'; import { companyHome, squadsOut, falseClaim } from '../sim/talktruth.js'; import { factsOf, parseTalk, first, CRITTER, NEVER_WED } from '../sim/lifefacts.js';
 import { jokeLibrary, JOKE } from '../sim/jokes.js'; import { warmth, mateOf as mateIn } from '../sim/fellows.js';
 import { mid } from '../sim/squadnames.js'; import { ranWith } from '../sim/newtalk.js'; import { GT } from '../sim/guildname.js';
 export { factsOf };
-const FILES = [l1, l2, l3, l4, l5, l6, l7, l8, l9, l10, l11], DAY = 1800, HOUR = 75;
+const FILES = [l1, l2, l3, l4, l5, l6, l7, l8, l9, l10, l11, l12], DAY = 1800, HOUR = 75;
 export const LIFE = {max: 84, tries: 14, lately: 2, joke: .06, w: {now: 3, sky: 1.2, place: 1.6, plain: 1}};
 /* ---------------------------------------------------------------- the conditions */
 const hourOf = g => ((g.clock || 0) % DAY)/HOUR, dayOf = g => Math.floor((g.clock || 0)/DAY) + 1, H = p => p.h || null, warmOf = (g, a, b) => warmth(g, a.name, b.name);
@@ -54,6 +54,7 @@ const TESTS = new Map();
 export function condition(tok){ let T = TESTS.get(tok); if (T !== undefined) return T; const not = tok[0] === '!', k = not ? tok.slice(1) : tok; let m; T = null;
   if (WORLD[k]) T = WORLD[k]; else if (PAIR[k]) T = PAIR[k]; else if ((m = PAIRING.exec(k))){ const [x, y] = [m[1], m[2]]; T = X => (x === 'x' ? !/[frm]/.test(KIND(X.a)) : KIND(X.a) === x) && KIND(X.b) === y; }
   else if ((m = /^did\.([\w.]+)$/.exec(k))) T = X => didTalk(X, m[1]);
+  else if ((m = FILM_SAID.exec(k))) T = X => filmSaid(X.g, m[1], m[2]);      /* (a dungeon that turned into something else round the Company lately, sim/films.js) */
   else if ((m = /^([abc])\.fear:(\w+)$/.exec(k))) T = X => !!X[m[1]] && (X.F[m[1]].fear || '').endsWith(m[2]);
   else if ((m = /^([abc])\.([tvcnr]|act)\.(\w+)$/.exec(k))) T = X => !!X[m[1]] && VALUED[m[2]](X, X[m[1]], X.F[m[1]], m[3]);
   else if ((m = /^([abc])\.(\w+)$/.exec(k)) && ONE[m[2]]) T = X => !!X[m[1]] && ONE[m[2]](X, X[m[1]], X.F[m[1]]);
