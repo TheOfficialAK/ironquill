@@ -70,7 +70,7 @@ export const BLIND = {save: NOP, restore: NOP, translate: NOP, scale: NOP, rotat
    there is no room */
 export function cornerButtons(h, g, W, H, B, direct){
   const x = 6, ht = 16; let y = H - (h.bottom || 0) - 8; for (const b of B) if (b.y > H*.4 && b.x < 120 && b.y < y) y = b.y;
-  y -= ht + 6; for (const z of h.hits) if (z.fn && z.x < 110 && z.w < 160 && z.h < 60 && z.y > y - 4 && z.y < y + ht + 4) y = z.y - ht - 4;      /* (a plate at the foot is tapped a little over its top: clear of that too) */
+  y -= ht + 6; for (const z of h.hits.filter(z => z.fn && z.x < 110 && z.h < 90).sort((a, b) => b.y - a.y)) if (z.y > H*.4 && z.y < y + ht + 4 && z.y + z.h > y - 4) y = z.y - ht - 4;      /* (a plate or a WATCH chip at the foot, tapped a little over its top: clear of those too) */
   if (y < H*.4) return null;
   let w = chip(h, g, x, y, 'HIDE', () => h.setClean(true), null, ht); h.hits[h.hits.length - 1].tip = 'cleanScreen';
   if (direct){ w += 8 + chip(h, g, x + w + 8, y, 'DIRECTOR', () => h.setDirect(true), null, ht); h.hits[h.hits.length - 1].tip = 'director'; }
