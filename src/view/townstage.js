@@ -31,7 +31,7 @@ import { HOUSES, gathering } from '../sim/houses.js';
 import { T } from '../sim/dungeon.js';
 import { faced, footOf, rotToward, frontOf, DIRS } from '../world/catalogue.js';
 import { thirdBatch, FESTOON3 } from './townstage3.js';
-import { northBatch } from './townstage4.js'; import { shortGuild } from './outtags.js'; import { tagColOf } from '../sim/parties.js';
+import { northBatch } from './townstage4.js'; import { soundBatch } from './soundstage.js'; import { shortGuild } from './outtags.js'; import { tagColOf } from '../sim/parties.js';
 import { beastNear, fallenNear, movedOn } from './beastlife.js';
 import { massBegin, massStep, massEnd, settled, wetBy, bankBy, crowdAt, drawIn } from './eventcrowd.js';
 
@@ -206,7 +206,7 @@ export class TownStage {
   /* release everyone to their day: townsfolk go back to what they were doing, strangers leave by the door they came */
   release(A, w){ if (!w || w.cast !== A.key) return; w.cast = null; w.downed = false; w.lift = 0; w.lead = false; w.hold = w._hold || null; w.speed = w._sp || w.speed; w.look = null; w.goal = null; w.wait = .5 + rnd()*2; w.carried = null;
     if (w.temp){ const ex = w.exit || this.entry(w.x, w.y); this.go(w, ex[0], ex[1], w._sp || 1.4); this.leaving.add(w); w.cast = 'leaving'; } }
-  end(A){ const S = STAGE[A.kind]; if (S.end) try { S.end(this, A); } catch (e) {} for (const w of A.all) this.release(A, w); A.all.clear(); }
+  end(A){ const S = STAGE[A.kind]; if (S.end) try { S.end(this, A); } catch (e) {} if (A.close) A.close(); for (const w of A.all) this.release(A, w); A.all.clear(); }
   begin(g, q, key){
     const kind = q.kind || pieceOf(q); if (!STAGE[kind]) return null; const an = this.anchor(q);
     const A = {q, key, kind, ev: q.ev, k: 0, t: 0, all: new Set(), temps: [], b: an.b, spot: an.spot, draws: [], ground: [], lights: [], objs: [], ready: false, pace: 1, g};
@@ -1094,6 +1094,7 @@ const FESTOON = {games: {R: 8, poles: 6, crowd: 6, full: true}, harvest: {R: 5},
   tourney: {R: 6, poles: 4, band: false}, stiltraces: {R: 5}, anviltrial: {R: 5, band: false}, prizering: {R: 4}, lists: {R: 6, band: false}, nightmarket: {R: 4, lanterns: true, band: false}, courtday: {R: 4, band: false, poles: 3}};
 // the third batch's set pieces (iq-m5-189, view/townstage3.js), with the helpers they share; dressed as the others are
 northBatch(CROWD, {gather, placeProp, inside, doorOf, pick, rnd, holdLantern, holdHammer, holdSack, holdStick, rider});      // the north's set pieces (M6.7, iq-m5-352, view/townstage4.js)
+soundBatch(CROWD, {gather, inside, doorOf, nearWater, waterRun, pick, holdLantern, holdHammer, holdSack, holdStick, holdFiddle});      /* (the Grey Sound's, view/soundstage.js) */
 thirdBatch(CROWD, {gather, placeProp, inside, doorOf, nearWater, waterRun, stringDraw, stageDraw, notesDraw, fireAt, tongue, plume, pick, rnd, clamp, FRONT, MEN, WATER_T: T.WATER,
   holdLantern, holdSpear, holdHammer, holdShovel, holdSack, holdStick, holdSword, holdBanner, holdDrum, holdFiddle, holdCup, holdBell, rider, houseOf, rotToward, faced, footOf});
 // the houses' seats' feast days (iq-m5-189, sim/houseseats.js): the house's great hall full, the lord at the high table,
@@ -1107,7 +1108,7 @@ CROWD.loafmass = seatFeast(['Bless the new flour.', 'Break the bread, all of you
 CROWD.roadfeast = seatFeast(['Sit, travellers, sit.', 'The road remembers.', 'No one leaves Ashcombe hungry.']);
 CROWD.holdnight = seatFeast(['To all who held the north!', 'Fill the horns.', 'We hold the north.']);
 Object.assign(FESTOON, {loafmass: {R: 4, band: false}, roadfeast: {R: 4, lanterns: true}, holdnight: {R: 4, band: false, lanterns: true}});
-Object.assign(FESTOON, FESTOON3, {flockfair: {R: 6}});
+Object.assign(FESTOON, FESTOON3, {flockfair: {R: 6}, luggerday: {R: 5}});
 for (const [k, o] of Object.entries(FESTOON)){ const f = CROWD[k]; if (!f) continue;
   CROWD[k] = (S, A, g, x, y) => { f(S, A, g, x, y); if (A.dead) return; const at = A.focus || [x, y]; try { festoon(S, A, at[0], at[1], o);
       if (o.full){ const fp = S.clear(at[0] + o.R - 3, at[1] + 2, 3); if (fp){ const f0 = placeProp(S, A, 'firepit', 0, Math.floor(fp[0]), Math.floor(fp[1]), 1, 1, 2); if (f0){ A.draws.push(spitDraw(f0.x + .5, f0.y + .5)); A.lights.push({x: f0.x + .5, y: f0.y + .5, z: 10, r: 30, c: '255,150,70', a: .75, flick: .8}); placeProp(S, A, 'barrelstack', 1, f0.x + 2, f0.y + 1, 1, 1, 2); } } } } catch (e) {} }; }
