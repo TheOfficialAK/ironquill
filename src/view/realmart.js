@@ -1282,14 +1282,6 @@ const SIGHT_ART = {
       put(rock, -3, -3, {d: -8});
       const fall = cv(7, 24), fg = fall.getContext('2d'); for (let y = 0; y < 24; y++) for (let x = 0; x < 7; x++){ const e = Math.abs(x - 3) - 1.4 - y*.07; if (e > .9) continue; fg.fillStyle = hh(x + v, Math.floor(y/3)) > .62 ? '#b4d2dc' : '#f0f7f8'; fg.fillRect(x, y, 1, 1); } put(S(fall, 3, 23), 1.2, 1.2, {d: 3, sh: false}); /* (drawlint: a sprite of 7 by 24 painted once and kept with the picture) */
       put(tree(1, 0, v + 3), -8, 9, {d: 1}); put(tree(1, 0, v + 5), 10, -7, {d: 3}); light(2, 2, 4, 5, '200,226,236', 'glow'); meta.flag = [-4, -4, 20]; }); },
-  /* the Whitecrown Pools: a white hill in steps with the blue standing in every one, and the pools at its foot */
-  terraces({v}){ const E = 20;
-    return siteScene(E, ({put, ground, light, meta}) => {
-      ground((g, Q) => { ellipseQ(g, Q, 0, 0, E - 1, '#8a948e', .9); sprinkle(g, Q, 5, E - 1, 80, ['#dfe6e8', '#b8c2c0', '#6f7c70'], v); ellipseQ(g, Q, 1, 1, 13, '#dfe2de', .95); sprinkle(g, Q, 3, 14, 40, ['#f4f4ee', '#c4c8c6', '#d8b984'], v + 2);
-        for (const [x, y, R] of [[7, 5, 4.4], [1, 12, 3], [12, -1, 2.8]]){ ellipseQ(g, Q, x, y, R, '#c98a48', 1); ellipseQ(g, Q, x, y, R*.8, '#8fc09a', 1); ellipseQ(g, Q, x, y, R*.62, '#3f9cb4', 1); ellipseQ(g, Q, x, y, R*.34, '#23608e', 1); } });
-      const W = [[128, 134, 146], [178, 182, 188], [220, 222, 218], [250, 249, 242]], O = [[134, 92, 56], [178, 130, 78], [214, 176, 118], [238, 214, 168]];
-      const mound = relief(`sgp${v}`, 11, 11, 16, (x, y) => { const R = Math.hypot(x, y)*(1 + .07*Math.sin(Math.atan2(y, x)*7 + v)), t = 15 - R*1.55; return t <= 0 ? 0 : Math.floor(t/2.7)*2.7 + 1.4; }, (x, y, z, lt) => { const R = Math.hypot(x, y)*(1 + .07*Math.sin(Math.atan2(y, x)*7 + v)), f = (15 - R*1.55)/2.7, k = f - Math.floor(f); return k > .3 && k < .82 && lt > .5 ? [88, 178, 190] : toneOf(hh(Math.round(Math.atan2(y, x)*5), v) > .66 ? O : W, lt, x, y, .24); });
-      put(mound, -5, -5, {d: -5}); put(tree(1, 0, v + 3), -12, 10, {d: 1}); light(5, 4, 5, 7, '190,232,236', 'glow'); meta.flag = [-5, -5, 18]; }); },
   /* the Whale Strand: a scoop of pale beach with the sea in it, the old ribs standing, and a tail going down offshore */
   strandwhale({v}){ const E = 20;
     return siteScene(E, ({put, ground, light, meta}) => {

@@ -280,23 +280,6 @@ function eyreforce(seed){
   s.cover = [s.bank.slice(), s.west.slice(), s.lip.slice(), s.lipW.slice()];
   return G.done({spots: s, terrain: 'hills', region: 'fells', crossing: null, bg: null, sight: {k: 'force', cam: uv(31.4, 0)}}); }
 
-/* THE WHITECROWN POOLS: a mound of white stone the hot water has built, tier over tier, and on the shelf below it the pools
-   people use. The big one has a drain in it as old as the town; its sluice is up under the mound. */
-export const WHITE = {foot: v => 34.4 - .055*v*v, pools: [[39.6, 0, 2.1, 2.6], [36.7, -5.9, 1.1, 1.6], [37.2, 5.8, 1, 1.5], [44, 4.4, 1.1, 1.5], [44.3, -4, 1.2, 1.7]],
-  rad: (u, v, q, i) => { const a = Math.atan2((v - q[1])/q[3], (u - q[0])/q[2]); return Math.hypot((u - q[0])/q[2], (v - q[1])/q[3]) + .05*Math.sin(3*a + i*2) + .035*Math.sin(5*a + i) + .02*Math.sin(11*a + i*3); }};
-function whitepools(seed){
-  const G = open(seed, 'whitepools', SFK.grass), {r, tiles, fk, used, block, set, PL, keepAt} = G, s = {}, spot = (k, u, v, R) => { s[k] = uv(u, v); keepAt(s[k], R); }, near = (u, v) => Math.min(...WHITE.pools.map((q, i) => WHITE.rad(u, v, q, i)));
-  each(G, (x, y, u, v, i) => { if (Math.abs(v) < 6.6 && u < WHITE.foot(v)){ used[i] = 1; block[i] = 1; return; }
-    if (near(u, v) < .76){ tiles[i] = T.WATER; used[i] = 1; } });  /* the water is drawn a little wider than it stops a foot, so whoever sits round it has their feet in */
-  spot('camp', 47.4, 2.6); spot('campW', 47.6, 1); spot('n', 37.8, .1); spot('nw', 38.2, -1.7); spot('ne', 38.2, 1.7); spot('w', 39.7, -2.4); spot('e', 39.7, 2.4); spot('sw', 41.1, -1.6); spot('se', 41.1, 1.6); spot('s', 41.6, .1); spot('drain', 36.6, .4); spot('sluice', 35.8, 1.2); spot('slabE', 36.2, 2.6); spot('slabW', 36.2, -.6);
-  spot('trail', 35.2, 7.9); spot('trailW', 35, -8); spot('look', 41.2, -6); spot('fire', 46.4, 1.9, 0); spot('lie', 46.6, 3.4); s.start = s.camp.slice(); s.end = s.trailW.slice(); spot('south', 49, -.6); s.north = s.trail.slice(); s.west = s.look.slice(); s.east = s.trail.slice(); s.mid = s.s.slice(); s.set = s.n.slice();
-  for (let a = 0; a < 6.3; a += .2) for (const k of [1.24, 1.42]) keepAt(uv(39.6 + 2.1*k*Math.cos(a), 2.6*k*Math.sin(a)), 0);
-  for (let u = 42; u < 50; u += .5) for (const v of [0, .8, 1.6]) keepAt(uv(u, v), 0); for (let q = 0; q <= 1; q += .08) for (const k of [-1, 1]) keepAt(uv(35.2 + 3.6*q, k*(7.9 - 4.2*q)), 0);
-  for (const [t, u, v, f] of [['firepit', 46.4, 1.9], ['lavvu', 48, 5.6], ['sledge', 49.4, 3.4, 1], ['furbale', 46.2, 5.4], ['hiderack', 49.8, -2.4, 1], ['fx_waycairn', 33.2, 8.9], ['fx_snowrock', 40.6, 8.6], ['fx_outcrop', 34.4, -10], ['fx_snowrock', 47, -7], ['f_rock_snow', 42.4, 7.4], ['f_birch_snow', 38.6, 9.4], ['f_birch_snow', 45.6, -8.2], ['f_birch_snow', 31.6, -9.4]]) set(t, u, v, f || 0, {}, 18);
-  each(G, (x, y, u, v, i) => { const q = r(), R = Math.hypot((u - 39.5)/1.2, v); if (R > 14 || !G.clear(i) || Math.hypot((u - 39.5)/7.8, v/8.9) < 1 || u < 30 && Math.abs(v) < 8) return; if (q < .05) PL.put(r.pick(['f_birch_snow', 'f_rock_snow', 'fx_snowrock']), x, y, 0); else if (q < .12) PL.put('f_tallgrass', x, y, 0); });
-  s.cover = [s.w.slice(), s.e.slice(), s.sw.slice(), s.se.slice()];
-  return G.done({spots: s, terrain: 'peaks', region: 'rimefields', crossing: null, bg: null, sight: {k: 'whitepools', cam: uv(39, 0)}}); }
-
 /* THE WHALE STRAND: dunes above, the sea below, and at the tide's edge a whale the tide has left. The old whalers' slip runs
    down to the same place under the sand, because whales have always come in here. */
 export const STRAND = {sea: v => 42.6 + .9*Math.sin(v*.42 + .6) + .4*Math.sin(v*1.1), whale: [40.2, 0], half: 3.5};
@@ -312,7 +295,7 @@ function whalestrand(seed){
   s.cover = [s.high.slice(), s.highW.slice(), s.trench.slice(), s.head.slice()];
   return G.done({spots: s, terrain: 'coast', region: 'skerry', crossing: null, bg: null, sight: {k: 'whalestrand', cam: uv(38.6, 0)}}); }
 
-export const SIGHT_MAPS = {st_gullhole: gullhole, st_ninemaids: ninemaids, st_blacksands: blacksands, st_wykehall: wykehall, st_ashlow: ashlow, st_whitehorse: whitehorse, st_beaconhill: beaconhill, st_drownedtower: drownedtower, st_gulllighthouse: gulllighthouse, st_stbrede: stbrede, st_kellwood: kellwood, st_slaggiant: slaggiant, st_eyreforce: eyreforce, st_whitepools: whitepools, st_whalestrand: whalestrand};
+export const SIGHT_MAPS = {st_gullhole: gullhole, st_ninemaids: ninemaids, st_blacksands: blacksands, st_wykehall: wykehall, st_ashlow: ashlow, st_whitehorse: whitehorse, st_beaconhill: beaconhill, st_drownedtower: drownedtower, st_gulllighthouse: gulllighthouse, st_stbrede: stbrede, st_kellwood: kellwood, st_slaggiant: slaggiant, st_eyreforce: eyreforce, st_whalestrand: whalestrand};
 /* what grows wild there is kept apart from the props: each is drawn on its own (view/wildplants.js), and nothing stands in anybody's way */
 const WILD_PROP = /^f_(tallgrass|weeds2?|fern|bracken|bush|reeds|flowers|rocks|rock_moss|rock_snow)$/;
 export const sightMap = (seed, map) => { const d = SIGHT_MAPS[map](seed); d.wild = d.props.filter(p => WILD_PROP.test(p.type)); d.props = d.props.filter(p => !WILD_PROP.test(p.type)); return d; };

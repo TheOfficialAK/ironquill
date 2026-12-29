@@ -1,7 +1,7 @@
 /* The north's roadside places drawn (sim/sightmap.js lays them): the painters view/sightview.js hands a place to by its
    d.sight.k. Everything solid here is painted once and kept; only water, steam and living things move. View only. */
 import { hh, TAU, speck, since, did, puff, KEPT, WETTING, gull, sheep, art, faced, dayK, groundSnowKey } from './sightview.js';
-import { FORCE, WHITE, STRAND } from '../sim/sightmap.js';
+import { FORCE, STRAND } from '../sim/sightmap.js';
 import { withSceneLap } from './waterlap.js';
 
 const uv = (u, v) => [u + v, u - v];
@@ -12,6 +12,8 @@ const canvas = (w, h) => { const c = document.createElement('canvas'); c.width =
 function painted(w, h, px){ const c = canvas(w, h), g = c.getContext('2d'), im = g.createImageData(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ const q = px(x, y); if (!q) continue; const i = (y*w + x)*4; im.data[i] = q[0]; im.data[i + 1] = q[1]; im.data[i + 2] = q[2]; im.data[i + 3] = q[3] == null ? 255 : q[3]; } g.putImageData(im, 0, 0); return c; }
 const ramp = (R, k) => R[Math.max(0, Math.min(R.length - 1, Math.round(k*(R.length - 1))))];
 const SLATE = [[30, 35, 44], [42, 49, 59], [57, 66, 77], [75, 86, 97], [97, 108, 117], [122, 133, 139], [152, 161, 163]], WETMOSS = [[24, 34, 34], [34, 48, 40], [46, 64, 48], [62, 82, 54], [82, 102, 64], [106, 126, 80], [134, 150, 104]], FELL = [[58, 74, 44], [72, 90, 52], [86, 106, 60], [102, 122, 70], [122, 140, 84]], SNOWY = [[158, 174, 196], [186, 200, 216], [210, 221, 232], [230, 237, 243], [246, 249, 252]];
+
+const mixc = (a, b, t) => [a[0] + (b[0] - a[0])*t, a[1] + (b[1] - a[1])*t, a[2] + (b[2] - a[2])*t].map(Math.round);
 
 /* EYRE FORCE. The cliff: beds of slate a hand thick, split into blocks, standing out in buttresses, black and mossy by the
    water, the turf hanging over its lip and the beck coming to it; worn back into a hollow at the foot, with the cut door */
@@ -100,98 +102,6 @@ export function force(F, sr, d, h, sky, now){ const C = KEPT.get(d) || (KEPT.set
     if (P) for (let i = 0; i < 9; i++){ const w = 190 + 90*hh(i, 161), x = ((hh(i, 162)*620 + now*(2 + 3*hh(i, 163))) % 620) - 310; g.globalAlpha = a0*(.16 + .1*hh(i, 164))*day; g.drawImage(P, Math.round(X + x - w/2), Math.round(Y - FH - 78 - 70*hh(i, 165)), Math.round(w), Math.round(w*.34)); }
     if (snow){ g.fillStyle = '#dff0fa'; for (let i = 0; i < 24; i++){ const x = -98 + i*8.4 + 3*hh(i, 60), l = 6 + 15*hh(i, 61); if (Math.abs(x) < 40) continue; g.globalAlpha = a0*.85*day; const y = by - archTop(x) + 1; g.fillRect(Math.round(X + x), Math.round(y), 2, Math.round(l*.6)); g.fillRect(Math.round(X + x), Math.round(y), 1, Math.round(l)); } }
     if (C.g0 === undefined) C.g0 = hh(ax, 3)*9; if (k > .5 && !wet) for (let i = 0; i < 2; i++){ const t = now*.05 + i*.5 + C.g0, p = t % 1; g.globalAlpha = a0; gull(g, X - 190 + 380*p, Y - 176 + 22*Math.sin(t*9) - i*20, now + i, true); }
-    g.globalAlpha = a0; };
-  return F; }
-
-/* THE WHITECROWN POOLS. The mound: basin over basin of white stone the water has laid down a skin at a time, every lip
-   scalloped and hung with stone drips, the hottest runs chalk white and the cooler ones yellow, orange and rust; the shelf
-   below it ripples out in low rims, and the pools go from orange at the edge through green to a deep blue */
-const PW = 560, PH = 520, PX = 280, PY = 250, PU = 34.4;
-const CHALK = [[96, 104, 122], [128, 137, 152], [160, 168, 178], [189, 194, 198], [212, 215, 213], [231, 231, 225], [246, 244, 236]], OCHRE = [[84, 56, 44], [118, 78, 50], [152, 102, 56], [184, 130, 66], [208, 160, 86], [226, 190, 122], [238, 212, 160]];
-const BASIN = [[196, 128, 66], [214, 166, 84], [206, 196, 116], [142, 190, 142], [88, 178, 172], [54, 152, 176], [38, 118, 160], [30, 92, 142]];
-const mixc = (a, b, t) => [a[0] + (b[0] - a[0])*t, a[1] + (b[1] - a[1])*t, a[2] + (b[2] - a[2])*t].map(Math.round);
-function tierAt(n, x){      /* the lip of basin row n over x: scallops with their bellies to us, the row bowed over the mound */
-  const W = 206 - n*21, c = 8*Math.sin(n*2.1), q = (x - c)/W; if (Math.abs(q) >= 1) return null; const wl = 58 - n*4.2, a = (x - c)/wl + .37*n + .16*sm(x/30, 100 + n) + .85*sm(x/64 + 40, 107 + n), l = (a - Math.floor(a))*2 - 1, cell = Math.floor(a), rise = 11 + n*20.5 + 15*(hh(cell, n + 101) - .3);
-  return {lip: PY + 6 - rise*Math.pow(1 - q*q*q*q, .8) + 9*(1 - l*l) - (WHITE.foot(0) - WHITE.foot(x/32))*16*.6, l, cell, pool: 7*(1 - l*l)*(1 - q*q), q}; }
-function whiteArt(level){ /* (drawlint: made once, kept in WHITES) */
-  return painted(PW, PH, (px, y) => { const x = px - PX, v = x/32, u = PU + (y - PY)/16, n = hh(px, y + 11);
-    /* the mound, front rows first */
-    if (y < PY + 14) for (let t = 0; t < 7; t++){ const T = tierAt(t, x); if (!T) continue; if (y > PY + 4 + 5*sm(x/7, 104) - (WHITE.foot(0) - WHITE.foot(v))*16) break;
-      const hot = sm(x/21 + 30, 105 + t) - .16 + .05*t, run = sm(x/5 + 50, 112 + (t >> 1));
-      if (y > T.lip){ const down = (y - T.lip)/24, flute = sm(x/1.7 + 9*T.cell, 120 + t), fall = sm(x/3.4, 128 + t); let k = .93 - .2*(T.l + .25) - .58*Math.min(1, down*(1.05 - .3*fall)) + .2*(flute - .5) + .06*(n - .5); if (y - T.lip < 1.6) k += .16; if (Math.abs(T.l) > .93) k -= .24;
-        const stain = Math.max(0, Math.min(1, (.62 - hot)*2.3))*(.45 + .55*run)*(.4 + .6*Math.min(1, down*2.2)); return mixc(ramp(CHALK, k), ramp(OCHRE, k*.96), Math.min(.92, stain)); }
-      if (y > T.lip - T.pool && T.pool > 1.5){ const e = (T.lip - y)/T.pool; if (e > .82) return ramp(CHALK, .3); return mixc(BASIN[e < .16 ? 3 : e < .5 ? 5 : 4], [236, 246, 246], sm(x/4, 140 + t) > .74 ? .5 : 0); } }
-    if (u < WHITE.foot(v) - .1) return null;
-    /* the pools */
-    let R = 9, who = 0; WHITE.pools.forEach((q, i) => { const a = WHITE.rad(u, v, q, i); if (a < R){ R = a; who = i; } }); const Q = WHITE.pools[who], lit = (v - Q[1])/Q[3]*.5 + (u - Q[0])/Q[2]*.86;
-    if (R < 1){ if (level && who === 0) return null; if (lit < -.35 && R > .9 + .02*Math.sin(x*.7)) return ramp(CHALK, .42 + .1*n); const dp = (1 - R)*(who ? 5.6 : 8.4) + .5*(sm2(x/9, y/5, 150) - .5) + .24*(n - .5); return BASIN[Math.max(0, Math.min(who ? 5 : 7, Math.floor(dp)))]; }
-    const far = Math.hypot((u - 39.5)/7.1, v/8.1) + .2*(sm2(x/26, y/13, 160) - .5) + .1*(sm2(x/7, y/4, 170) - .5);
-    if (far > 1) return null; if (far > .93 && n > (1 - far)*14) return null;
-    if (R < 1.13) return ramp(CHALK, (lit > 0 ? 1 : .8) - (R > 1.09 ? .22 : 0) + .1*(n - .5));
-    /* the shelf: low rims one inside the next, wet and stained where a pool runs over */
-    const f = sm2(x/34, y/17, 180)*1.5 + sm2(x/11, y/6, 190)*.42 + R*.5, bd = f*6.5, in1 = bd - Math.floor(bd); let k = .7 + .1*(sm2(x/20, y/10, 200) - .5) + .07*(n - .5); if (in1 < .13) k += .24; else if (in1 < .27) k -= .2;
-    const spill = Math.max(0, 1 - (R - 1.1)*2.4)*(sm2(x/9, y/9, 210) > .5 ? .55 : .1); return mixc(ramp(CHALK, k), ramp(OCHRE, k), spill); }); }
-/* the big pool let down: the stained sides, a stair along one of them, and the arch of the old drain */
-function drainArt(){ /* (drawlint: made once, kept in DRAINED) */
-  return painted(196, 96, (px, y) => { const x = px - 98, v = x/32, q = WHITE.pools[0], u = q[0] + (y - 48)/16, R = WHITE.rad(u, v, q, 0), n = hh(px, y + 3); if (R >= 1) return null;
-    const lit = v/q[3]*.5 + (u - q[0])/q[2]*.86, d = Math.min(1, (1 - R)*2.6), ring = Math.floor((1 - R)*17 + .8*sm(x/8 + y/5, 220));
-    const ax = x - 10, up = y < 24 ? Math.hypot(ax, (y - 24)*1.15) : Math.abs(ax); /* the arch, dressed stone round a dark mouth, water still running to it */
-    if (y > 4 && y < 40 && up < 19){ if (up < 13) return y > 36 ? [70, 122, 138] : y > 33 ? [34, 52, 66] : [12, 14, 20]; const st = y < 24 ? Math.floor(Math.atan2(y - 24, ax)*4.2 + 20) : Math.floor(y/6), e = y < 24 ? Math.atan2(y - 24, ax)*4.2 + 20 - st : y/6 - st; return e < .13 || up < 14 ? [72, 74, 82] : up > 17.6 ? [206, 206, 200] : st % 2 ? [172, 174, 174] : [148, 152, 156]; }
-    const sx = x + 52 - (y - 18)*.35; if (y > 16 && y < 66 && Math.abs(sx) < 17){ const st = Math.floor((y - 16)/8), in8 = (y - 16) - st*8; return in8 < 1.2 ? [232, 230, 220] : in8 < 4.6 ? (n > .85 ? [172, 168, 158] : [192, 188, 178]) : in8 < 6 ? [122, 116, 110] : [92, 84, 80]; }
-    if (R < .45 && n > .12) return sm2(x/8, y/4, 230) > .62 ? [96, 148, 158] : [66, 112, 130];
-    return mixc(ramp(OCHRE, .52 - .3*lit - .12*d + (ring % 2 ? .06 : -.03) + .08*(n - .5)), ramp(CHALK, .5 - .3*lit), .25 + .3*d); }); }
-/* and cold: a skin of grey ice over it, cracked, with snow blown on */
-function iceArt(){ /* (drawlint: made once, kept in ICED) */
-  return painted(196, 96, (px, y) => { const x = px - 98, q = WHITE.pools[0], R = WHITE.rad(q[0] + (y - 48)/16, x/32, q, 0), n = hh(px, y + 5); if (R >= .985) return null; const c = Math.abs(sm2(x/16, y/9, 240) - .5), c2 = Math.abs(sm2(x/7, y/4, 250) - .5), sn = sm2(x/19, y/8, 260);
-    if (sn > .64) return n > .4 ? [232, 240, 246] : [214, 226, 236]; if (c < .02) return [226, 240, 246]; if (c2 < .025) return [150, 178, 194]; return n > .8 ? [142, 170, 186] : R > .85 ? [168, 190, 202] : [118, 150, 170]; }); }
-let WHITES = null, DRAINED = null, ICED = null;
-/* a reindeer loose on the snow: deep body, the neck low and forward with its pale ruff, a white rump and stockings, antlers that go back and come up */
-const HIDE = [['#4a3f38', '#6a5a4e', '#8a7868'], ['#5c5248', '#7e7264', '#a09484'], ['#3c3430', '#564a42', '#74665a']];
-export function reindeer(g, x, y, t, o){ x = Math.round(x); y = Math.round(y); const f = o.f || 1, H = HIDE[(o.c || 0) % 3], R = (a, b, w, h, c) => { g.fillStyle = c; g.fillRect(f > 0 ? x + a : x - a - w + 1, y + b, w, h); }, st = o.mv ? t*7 + o.s : 0, br = Math.sin(t*1.5 + o.s) > .4 ? 1 : 0, hd = o.graze ? 9 + (Math.sin(t*2.2 + o.s) > 0 ? 1 : 0) : (Math.sin(t*.6 + o.s*3) > .86 ? 1 : 0);
-  for (const [a, ph, c] of [[-8, 0, 0], [-5, 2.2, 1], [5, 3.1, 0], [8, 5.2, 1]]){ const k = o.mv ? Math.round(2.6*Math.sin(st + ph)) : 0, up = o.mv && Math.cos(st + ph) > .5 ? 1 : 0; R(a, -10, 2, 5, H[c]); R(a + Math.round(k/2), -6, 2, 3, H[c]); R(a + k, -4 - up, 2, 4, c ? '#d8d2c6' : '#b0a89c'); R(a + k, -1 - up, 3, 1, '#231d1a'); }
-  R(-11, -18, 21, 8, H[1]); R(-10, -19 + br, 18, 1, H[2]); R(-10, -18, 17, 2, H[2]); R(-9, -10, 17, 2, H[0]); R(-12, -17, 2, 5, H[1]); R(-13, -17, 3, 4, '#e6e0d4'); R(-12, -13, 2, 3, '#d8d0c2'); R(-3, -11, 9, 1, '#a89c8c');
-  R(8, -19 + (hd >> 2), 5, 7, '#cfc6b6'); R(9, -17 + (hd >> 2), 5, 7 + (hd >> 2), '#e2dacb'); R(10, -13 + (hd >> 2), 3, 4, '#b8ae9e');
-  const hy = -22 + hd, hx = 12 + (hd > 4 ? 2 : 0); R(hx, hy, 5, 5, H[1]); R(hx, hy, 5, 1, H[2]); R(hx + 4, hy + 2, 4, 3, H[1]); R(hx + 7, hy + 2, 2, 3, '#d9d1c4'); R(hx + 3, hy + 2, 1, 1, '#14100e'); R(hx - 2, hy, 2, 1, H[2]);
-  const an = '#b9a58a', ad = '#8a7760'; R(hx, hy - 3, 1, 3, ad); R(hx - 2, hy - 5, 2, 3, an); R(hx - 4, hy - 8, 2, 4, an); R(hx - 5, hy - 12, 1, 5, an); R(hx - 3, hy - 13, 1, 3, ad); R(hx - 7, hy - 10, 1, 3, ad); R(hx + 1, hy - 4, 4, 1, an); R(hx + 4, hy - 6, 1, 2, ad); R(hx - 1, hy - 9, 1, 4, ad); R(hx, hy - 11, 1, 3, an); }
-
-/* where the camp fire really stands on this map */
-const fireAt = d => { const f = (d.objs || []).find(o => o.type === 'firepit'); return f ? [f.x + .5, f.y + .5] : uv(46.4, 1.9); };
-let EMBER = null;
-function emberPuff(P){ /* (drawlint: made once, kept in EMBER) */ const c = canvas(P.width, P.height), g = c.getContext('2d'); g.drawImage(P, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#ffb070'; g.fillRect(0, 0, c.width, c.height); return c; }
-/* a kettle on its three poles over the camp fire, swinging a little, black with use and boiling */
-function kettle(g, X, Y, now){ X = Math.round(X); Y = Math.round(Y); const L = (x0, y0, x1, y1, c, w) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(X + x0, Y + y0); g.lineTo(X + x1, Y + y1); g.stroke(); }, sw = Math.round(1.1*Math.sin(now*.8)), R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(X + sw + x, Y + y, w, h); };
-  L(1, -36, -3, -4, '#4a3426', 2); L(-1, -36, -15, 3, '#3a281e', 3); L(-1.5, -36, -15.5, 3, '#8a6748', 1); L(1, -36, 14, 4, '#33231b', 3); L(.5, -36, 13.5, 4, '#74553c', 1); R(-3 - sw, -35, 6, 2, '#a88e62'); R(0, -33, 1, 11, '#1c1e24');
-  R(-4, -23, 1, 4, '#30343c'); R(4, -23, 1, 4, '#30343c'); R(-3, -24, 7, 1, '#30343c'); R(-5, -19, 11, 2, '#4b525c'); R(-6, -17, 13, 5, '#2a2e36'); R(-5, -12, 11, 2, '#1c1f26'); R(-3, -10, 7, 1, '#7a3c22'); R(-4, -17, 2, 4, '#66707c'); R(0, -21, 1, 2, '#8c96a0'); R(7, -18, 2, 2, '#3a404a'); R(8, -20, 2, 2, '#4b525c'); }
-export function whitepools(F, sr, d, h, sky, now){ if (typeof document === 'undefined') return F; const k = dayK(h), S0 = sr.scene, st = [], wet = WETTING.has(sky.k), q0 = WHITE.pools[0], b = S0.branch;
-  if (!WHITES) WHITES = whiteArt(); if (b === 'bathers' && !DRAINED) DRAINED = drainArt(); if (b === 'soak' && !ICED) ICED = iceArt();
-  const down = did(S0, 'drain') ? Math.min(1, since(sr, 'drain')/3.4) : 0, warm = b !== 'soak' ? 1 : did(S0, 'free') ? Math.min(1, since(sr, 'free')/4) : 0, slab = did(S0, 'slab') ? Math.min(1, since(sr, 'slab')/1.1) : 0;
-  F.stageLights = k < .8 ? [{x: fireAt(d)[0], y: fireAt(d)[1], z: 8, r: 92, c: '255,176,96', a: .7*(1 - k*.8), flick: 1}, {x: uv(q0[0], 0)[0], y: uv(q0[0], 0)[1], z: 4, r: 96, c: '120,206,214', a: .26*(1 - k)*warm, flick: 0}, {x: uv(33, 0)[0], y: uv(33, 0)[1], z: 60, r: 130, c: '206,222,238', a: .22*(1 - k), flick: 0}] : [];
-  /* the slab over the sluice, then on its back beside it */
-  if (b === 'soak'){ const [x, y] = uv(35.9 + .3*slab, 1.1 + 1.1*slab); st.push({x, y, dk: -.1, draw: (g, X, Y) => { X = Math.round(X); Y = Math.round(Y); const t = 1 - slab, w = 15, hgt = Math.round(5 + 13*t); for (let i = 0; i < hgt; i++){ const s = Math.round((hgt - i)*.28*t); g.fillStyle = i < 2 ? '#e8ece8' : i < hgt - 4 ? '#b6bcc0' : '#7e8890'; g.fillRect(X - w + s, Y - hgt + i, 2*w - (i % 5 ? 2 : 4), 1); } g.fillStyle = '#6a747e'; g.fillRect(X - 6, Y - hgt + 3, 1, hgt - 6); g.fillRect(X + 5, Y - hgt + 5, 1, hgt - 7); }}); }
-  /* the herd: on the far side of the snow until it is quiet, then down among the pools */
-  const come = did(S0, 'herd') ? since(sr, 'herd') : -1, D = [[44.6, 7.4, 46.5, 13, 1], [41.4, 6.6, 42.6, 13.6, 0], [46, 6.6, 49, 12.2, 2], [38.6, 7.6, 38.4, 13.4, 1], [41.6, -6.8, 43.4, -13, 0], [45.8, -6.6, 48, -12.4, 1]];
-  D.forEach(([u1, v1, u0, v0, c], i) => { const t = come < 0 ? 0 : Math.max(0, Math.min(1, (come - i*.5)/8.5)), e = t*t*(3 - 2*t), u = u0 + (u1 - u0)*e, v = v0 + (v1 - v0)*e + .2*Math.sin(now*.13 + i*2), [x, y] = uv(u, v), mv = t > 0 && t < 1; if (come < 0 && b === 'bathers' && i > 3) return;
-    st.push({x, y, draw: (g, X, Y) => { g.fillStyle = 'rgba(20,24,40,.26)'; g.beginPath(); g.ellipse(X, Y, 14, 4, 0, 0, TAU); g.fill(); reindeer(g, X, Y, now, {f: v1 > 0 ? -1 : 1, c, mv, s: i*1.7, graze: !mv && Math.sin(now*.21 + i*2.4) > -.1}); }}); });
-  { const [x, y] = fireAt(d); st.push({x, y, dk: .35, draw: (g, X, Y) => kettle(g, X, Y, now)}); }
-  F.stage = st;
-  F.stageGround = [(g, t, H) => { const [X0, Y0] = H.S(...uv(PU, 0)), X = Math.round(X0), Y = Math.round(Y0), a0 = g.globalAlpha; g.drawImage(WHITES, X - PX, Y - PY);
-    const [cx, cy] = H.S(...uv(q0[0], q0[1])).map(Math.round);
-    if (down > 0 && DRAINED){ g.globalAlpha = a0*down; g.drawImage(DRAINED, cx - 98, cy - 48); g.globalAlpha = a0; }
-    if (warm < 1 && ICED){ g.globalAlpha = a0*(1 - warm); g.drawImage(ICED, cx - 98, cy - 48); g.globalAlpha = a0; }
-    /* water never still: a glint, bubbles strung up from the bottom, and the runs shining down the mound */
-    g.fillStyle = '#e8f8f6'; for (let i = 0; i < 44; i++){ const Q = WHITE.pools[i % 7 < 3 ? 0 : 1 + i % 4], first = Q === q0; if (first && (down > .6 || warm < .6)) continue; const p = (now*(.2 + .2*hh(i, 270)) + hh(i, 271)) % 1, an = hh(i, 272)*TAU, m = .82*Math.sqrt(hh(i, 273)), [x, y] = H.S(...uv(Q[0] + Q[2]*m*Math.sin(an), Q[1] + Q[3]*m*Math.cos(an))); g.globalAlpha = a0*.6*Math.sin(p*Math.PI); g.fillRect(Math.round(x), Math.round(y), 2 + i % 4, 1); }
-    for (let i = 0; i < 60; i++){ const x = -170 + 340*hh(i, 274), n = Math.floor(6*hh(i, 275)), T = tierAt(n, x); if (!T) continue; const p = (now*(.5 + .4*hh(i, 276)) + hh(i, 277)) % 1; g.globalAlpha = a0*.75*(1 - p)*(b === 'soak' ? .3 + .7*warm : 1); g.fillRect(X + Math.round(x), Y - PY + Math.round(T.lip + 1 + p*15), 1, 2 + i % 3); }
-    if (down > 0 && down < 1){ for (let i = 0; i < 26; i++){ const an = i*.5 + now*5, R = 40*(1 - down)*(i/26); g.globalAlpha = a0*.8; g.fillRect(Math.round(cx + Math.cos(an)*R*1.5), Math.round(cy + Math.sin(an)*R*.6), 3, 1); } }
-    g.globalAlpha = a0; }];
-  /* steam: off every pool and every basin, thick before the drain is found, leaning with the wind */
-  F.overlay = (g, S) => { const P = puff(), a0 = g.globalAlpha, day = .62 + .38*k, wind = 16 + 8*Math.sin(now*.17); if (!P) return; const veil = b === 'bathers' ? 1.7 - 1.05*down : .75;
-    /* rolling off each pool: low banks that hug the water, then taller wisps that lean away, stretch and come apart */
-    for (let i = 0; i < 64; i++){ const hill = i % 5 === 4, low = i % 3 === 0, Q = WHITE.pools[i % 5 < 2 ? 0 : 1 + i % 4], p = (now*(low ? .03 + .02*hh(i, 280) : .05 + .04*hh(i, 280)) + hh(i, 281)) % 1, heat = Q === q0 || hill ? Q === q0 && down > .5 && !hill ? .3 : .15 + .85*warm : .8, [x, y] = hill ? S(...uv(34 - 7*hh(i, 282), 10*(hh(i, 283) - .5))) : S(...uv(Q[0] + Q[2]*1.3*(hh(i, 284) - .5), Q[1] + Q[3]*1.6*(hh(i, 285) - .5))), w = (low ? 70 : 34)*(.8 + .5*hh(i, 286)) + (low ? 60 : 84)*p, tall = low ? .34 : .62 + .5*p;
-      g.globalAlpha = a0*Math.min(.6, (low ? .34 : .4)*veil)*Math.sin(p*Math.PI)*day*heat*(hill ? .6 : 1)*(wet ? 1.2 : 1); g.drawImage(P, Math.round(x + (low ? 2.4 : 1.7)*wind*p + 7*Math.sin(now*.5 + i + p*4) - w/2), Math.round(y - (low ? 14 : 84)*p - w*tall*.5), Math.round(w), Math.round(w*tall)); }
-    /* the fire catches what blows past it, and the kettle has its own */
-    const [hx, hy] = S(...fireAt(d)).map(Math.round), lick = .75 + .25*Math.sin(now*7.3)*Math.sin(now*4.1); if (EMBER === null) EMBER = emberPuff(P);
-    for (let i = 0; i < 9; i++){ const p = (now*(.1 + .05*hh(i, 290)) + hh(i, 291)) % 1, w = 34 + 70*p; g.globalAlpha = a0*(.1 + .24*(1 - k))*Math.sin(p*Math.PI)*lick; g.drawImage(EMBER, Math.round(hx - 34 + 68*hh(i, 292) + wind*p - w/2), Math.round(hy - 12 - 62*p - w*.25), Math.round(w), Math.round(w*.55)); }
-    for (let i = 0; i < 4; i++){ const p = (now*.45 + i/4) % 1, w = 7 + 16*p; g.globalAlpha = a0*.6*(1 - p)*day; g.drawImage(P, Math.round(hx + 9 + 7*p - w/2), Math.round(hy - 21 - 24*p), Math.round(w), Math.round(w*.8)); }
     g.globalAlpha = a0; };
   return F; }
 
