@@ -11,7 +11,7 @@
 import { hashSeed } from '../sim/rng.js';
 import { keepClear } from './crowd.js';
 
-export const SQUIRE_LOOK = {scale: .84, lag: 1.1, side: .3, ease: 4.5};
+export const SQUIRE_LOOK = {scale: .84, lag: 1.1, side: .3, ease: 4.5, ahead: 1.1};
 export const SQUIRE_SPRITES = ['hs_squire', 'hs_squire_b'];
 /* the squires of the masters shown (the walkers drawn this frame), placed and moved for this frame */
 export function squiresFor(map, shown, g, now, any){      /* any: a camp's heroes by name, not the towns' h_ walkers (iq-m5-297) */
@@ -25,14 +25,18 @@ export function squiresFor(map, shown, g, now, any){      /* any: a camp's heroe
       x: w.x, y: w.y + .9, px: w.x, py: w.y + .9, facing: w.facing || 1, alive: true, downed: false, hp: 1, maxHp: 1, anim: {walk: 0, work: null, atk: 0, hit: 0, cast: 0}, hx: 0, hy: 1}; F.set(id, s); }
     // the way the master is heading while it walks (kept while it stands), the squire a step behind and to its side
     const mx = w.x - (w.px != null ? w.px : w.x), my = w.y - (w.py != null ? w.py : w.y), L = Math.hypot(mx, my);
-    if (L > .002){ s.hx = mx/L; s.hy = my/L; }
+    const away = L < .02 && map.sqTrail && map.sqRun;      /* stood at bay, the squire is kept on the far side of its master */
+    if (away){ const ax = w.x - away.x, ay = w.y - away.y, l = Math.hypot(ax, ay) || 1; s.hx = ax/l; s.hy = ay/l; }
+    else if (L > .002){ s.hx = mx/L; s.hy = my/L; }
     let tx = w.x - s.hx*SQUIRE_LOOK.lag - s.hy*SQUIRE_LOOK.side, ty = w.y - s.hy*SQUIRE_LOOK.lag + s.hx*SQUIRE_LOOK.side;
     /* in a dungeon (iq-m5-298, the user: "yes" to squires inside): a step behind along the master's own footsteps, so
        never through a wall's corner; in a fight it hangs back where it is, out of the way, until the fight is done */
     if (map.sqTrail){ const T = s.tr || (s.tr = [[w.x, w.y]]), L0 = T[T.length - 1]; if (Math.hypot(w.x - L0[0], w.y - L0[1]) > .2){ T.push([w.x, w.y]); if (T.length > 24) T.shift(); }
       let need = SQUIRE_LOOK.lag + .3, px = w.x, py = w.y; tx = px; ty = py;
       for (let i = T.length - 1; i >= 0 && need > 0; i--){ const dd = Math.hypot(T[i][0] - px, T[i][1] - py); if (dd >= need){ const k = need/dd; tx = px + (T[i][0] - px)*k; ty = py + (T[i][1] - py)*k; need = 0; } else { need -= dd; px = tx = T[i][0]; py = ty = T[i][1]; } }
-      if (map.sqHold){ tx = s.x; ty = s.y; } }
+      if (map.sqRun){ const ok = (x, y) => { const d = map.sqD; return d && x > 0 && y > 0 && x < d.W && y < d.H && !!d.tiles[Math.floor(y)*d.W + Math.floor(x)]; }; tx = w.x; ty = w.y;      /* run for it: sent on ahead of the master, never left behind */
+        for (const k of [SQUIRE_LOOK.ahead, .5]){ const x = w.x + s.hx*k - s.hy*SQUIRE_LOOK.side*1.6, y = w.y + s.hy*k + s.hx*SQUIRE_LOOK.side*1.6; if (ok(x, y) && ok(w.x + s.hx*k, w.y + s.hy*k)){ tx = x; ty = y; break; } } }
+      else if (map.sqHold){ tx = s.x; ty = s.y; } }
     s.px = s.x; s.py = s.y;
     // sat with the master (iq-m5-068, "squires where it fits"): a free seat beside the master's, taken while the master
     // sits (map.seats, view/seating.js); up again when the master stands
@@ -41,7 +45,7 @@ export function squiresFor(map, shown, g, now, any){      /* any: a camp's heroe
       if (s.seated){ out.push(s); continue; } }
     else if (s.seated){ if (SB) SB.free(s.id); s.x = s.px = s.seated.ap[0]; s.y = s.py = s.seated.ap[1]; s.seated = null; s.seatView = null; s.dk = 0; s.anim.work = null; }
     if (Math.hypot(tx - s.x, ty - s.y) > 4){ s.x = tx; s.y = ty; s.px = tx; s.py = ty; }      // (the master came out of a door or round a corner: the squire is with them)
-    else { const k = Math.min(1, dt*SQUIRE_LOOK.ease); s.x += (tx - s.x)*k; s.y += (ty - s.y)*k; }
+    else { const k = Math.min(1, dt*SQUIRE_LOOK.ease*(map.sqRun ? 2.4 : 1)); s.x += (tx - s.x)*k; s.y += (ty - s.y)*k; }
     keepClear(s, shown, map.sqD || (map.L && map.L.d));      // a body among bodies: it steps round its master and anyone near (iq-m5-065b)
     const dx = s.x - s.px, dy = s.y - s.py;
     if (Math.hypot(dx, dy) > .002){ s.anim.walk += Math.hypot(dx, dy)*1.6; s.facing = dx - dy >= 0 ? 1 : -1; } else s.facing = w.facing || s.facing;

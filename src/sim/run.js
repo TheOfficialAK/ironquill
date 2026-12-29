@@ -49,7 +49,7 @@ import { PUZZLES, PZ, STASH, pzKey, puzzleBegin, puzzleStep, wingCall, WING_GO, 
 import { siteById } from './realm.js';
 import { talHurt, talHeals, talFight, talFightEnd, talGuild, meterOut } from './meter.js';      // the fight's meter, read only (the owner, 14 Dec)
 import { BODY, BIG, bigBody, bodyR, hyp, stepAround, friends, RANK } from './bodies.js';
-import { filmFloor, filmTick, filmPace, filmGoal, filmMaster, filmOut, filmHurry, filmResult, WATER, filmOn } from './films.js';      /* a dungeon with a story of its own (29 Dec) */
+import { filmFloor, filmTick, filmPace, filmGoal, filmMaster, filmOut, filmHurry, filmBrisk, filmResult, filmOn } from './films.js';      /* a dungeon with a story of its own (29 Dec) */
 import { questInit, questIntro, questFloor, questGoal, questHold, questArrive, questBreak, questBusy, questTick, questChip, questResult } from './questrun.js';
 import { meetInit, meetFloor, meetTick, meetResult, meetFoe, meetEnd } from './meet.js';
 import { HIGH } from './highdungeons.js';
@@ -1249,7 +1249,7 @@ function puzzleGoal(run, L, any){
 
 /* ------------------------------------------------------------------ deciding when this floor is done */
 function decide(run, force){
-  if (run.descending || run.engaging || run.door || run.toDoor || run.walkOut || (run.flm && run.flm.ph === 'out')) return;
+  if (run.descending || run.engaging || run.door || run.toDoor || run.walkOut || (run.flm && (run.flm.ph === 'out' || run.flm.ph === 'stir'))) return;
   const d = run.d, known = d.lastFloor ? run.arenaSeen : run.stairsSeen;
   if (!known && (!run.sprawl || run.pushOn)) return;      // (on a contract's floor the end is left till last: the party may decide before it has seen it, iq-m5-142)
   if (d.lastFloor && run.quest && questHold(run, qApi(run), force)) return;      // the lair waits until the quest's aim is met (or cannot be)
@@ -4196,7 +4196,7 @@ function walkStep(run, heroes){
   else if (run.goal && (pace > 0 || walker(run, L).v > .05)){
     if (pace === 0) walker(run, L).v = Math.max(0, walker(run, L).v - walker(run, L).acc*1.6*DT);
     const x0 = L.x, y0 = L.y;
-    const lw = walker(run, L), lv = CLASSES[L.cls].speed*WALK*pace*(d.large && L.path && L.path.length > BRISK.far ? BRISK.k : 1)*(run.flm && filmHurry(run) ? WATER.brisk : 1);      /* (a long way back through seen halls taken briskly, so a large floor is no dull walk, 438) */      // (iq-m5-070) the leader eases into and out of a pace, and turns gradually
+    const lw = walker(run, L), lv = CLASSES[L.cls].speed*WALK*pace*(d.large && L.path && L.path.length > BRISK.far ? BRISK.k : 1)*(run.flm && filmHurry(run) ? filmBrisk(run) : 1);      /* (a long way back through seen halls taken briskly, so a large floor is no dull walk, 438) */      // (iq-m5-070) the leader eases into and out of a pace, and turns gradually
     lw.v += Math.max(-lw.acc*1.6*DT, Math.min(lw.acc*DT, lv - lw.v));
     moveToward(run, L, run.goal.x, run.goal.y, Math.max(.15, lw.v), {near: (run.goal.near || .6)*.7, steer: lw});
     const mx = L.x - x0, my = L.y - y0, ml = Math.hypot(mx, my);
@@ -4388,8 +4388,9 @@ function trailBack(run, L, h){
 }
 /* the slots set along the trail one by one in order, each kept GAP from those before (in a narrow place that makes
    single file or two abreast) and never ahead of the one before; a slow sway and breathing in each (still: without) */
+const STRUNG = Object.assign({}, WALK_TUNE, {gap: 1.75});      /* (running for it: strung out along the way, never in a knot; sim/filmchase.js) */
 function place(run, L, rows, still){
-  const T = WALK_TUNE, out = new Map(), placed = [{b: 0, l: 0, x: L.x, y: L.y}]; let prev = 0;
+  const T = run.flm && run.flm.k === 'chase' && run.flm.ph === 'out' ? STRUNG : WALK_TUNE, out = new Map(), placed = [{b: 0, l: 0, x: L.x, y: L.y}]; let prev = 0;
   for (const {s, b: b0, side, l: l0} of rows){ const w = s.w;
     let b = Math.max(b0 + (still ? 0 : T.breathe*Math.sin(run.t*w.br + w.bph)), prev + .1), l = 0, pt = null;
     for (let k = 0; k < 24; k++){ pt = trailPt(run, L, b);

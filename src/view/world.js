@@ -5,7 +5,7 @@ import { phoenixFx } from './phoenixfx.js';      // the Phoenix Ember (iq-m5-353
 import { USE_POSE } from '../sim/itemuse.js';      // the pose of a thing used (iq-m5-333)
 import { sideOf } from '../sim/meter.js';      /* (whose side a unit stands on: the own-guild ring and names, 417) */
 import { drawMarks, shakeNow, kickShake } from './stature.js';
-import { filmFrame, drawFilmGround, drawFilmGlow, filmPieces, inWater, pieceIn, solidIn, drownedLights, deadFire, drawFilmMark, markPieces } from './films.js';      // a dungeon that changes while they are in it: the water (460)
+import { filmFrame, drawFilmGround, drawFilmGlow, filmPieces, inWater, pieceIn, solidIn, drownedLights, deadFire, drawFilmMark, markPieces } from './films.js'; import { chaseFrame, chaseGround, chasePieces, chaseTipped, chaseAir, chaseGlow, chaseEvent, chaseMark, chaseMarkPieces, chasePose, tornWall, chaseHides } from './filmchase.js';      // a dungeon that changes while they are in it: the water (460)
 import { drawRedRift } from './redrift.js';      // a Red Rift's look (sim/redrift.js)
 import { grandFrame, drawGrandFloor, drawGrandGlow } from './grandfx.js';      // the great casts' room, marks and their glow (view/grandfx.js)      // grander casts: the floor's dimming and scars, the small shake (GR, iq-m5-308)
 import { squiresFor } from './squireview.js';
@@ -743,6 +743,7 @@ export class WorldView {
         if (same){ same.ids = same.ids || [same.id]; if (!same.ids.includes(e.id)) same.ids.push(e.id); } else this.nums.push({id: e.id, lv: e.lv, x: 0, y: 0, t: 0, n: 'LEVEL ' + e.lv, gold: true, lvl: true, dx: 0, dy: 26, follow: true, life: 2.2}); this.fx.push({k: 'heal', id: e.id, t: 0, life: 1.6}); this.fx.push({k: 'ward', id: e.id, t: 0, life: .8}); }
       else if (e.type === 'heal') { healNum(this.nums, e, run, {}); this.fx.push({k: 'heal', id: e.id, t: 0, life: 1.1}); }      // (view/foefx.js takes every heal first)
       else if (e.type === 'gleam') hitFx(this.fx, {n: 1, x: e.x, y: e.y, team: 1});      /* (a bolt of light on the yard's dummy, view/hallmap.js) */
+      else if (e.type === 'film' && e.k === 'chase') chaseEvent(run, e, this.wNow || 0, this.cam);
       else if (e.type === 'burst') this.fx.push({k: 'burst', x: e.x, y: e.y, t: 0, life: .45});
       else if (e.type === 'chain' || e.type === 'pull' || e.type === 'auramend') this.fx.push({k: e.type, x: e.x, y: e.y, tx: e.tx, ty: e.ty, t: 0, life: e.type === 'chain' ? .35 : e.type === 'pull' ? .5 : .6, seed: Math.random()*9});      // the unlock ladder (iq-m5-077)
       else if (e.type === 'shrine') this.fx.push({k: 'shrinefx', x: e.x, y: e.y, ok: e.ok, t: 0, life: 1.4});
@@ -1421,7 +1422,7 @@ export class WorldView {
         while (A.todo.length && performance.now() < deadline){ const [, c0, r0, u0, v0, cw, chh, sig] = A.todo[A.todo.length - 1]; if (!groundChunk(d, c0, r0, CH, u0, v0, cw, chh, sig, deadline)) break; A.todo.pop(); } }
     } else paintFloor(g, cells, S, decalsOf(d, run).filter(dc => { if (!exp[dc.r*d.W + dc.c]) return false; const [x, y] = S(dc.c, dc.r); return !(x < -40 || x > W + 40 || y < -30 || y > H + 30); }));
     drawGroundWeather(g, run, cells, now, isFloor, S);      // standing water, puddles under drips, rime (view/weather.js)
-    const FILM = run.flm ? filmFrame(run, now) : null; if (run.filmMark) drawFilmMark(g, run, cells, isFloor);      /* (the water rising, or what it left: view/films.js) */
+    const FILM = run.flm ? filmFrame(run, now) : null; const CHS = run.flm ? chaseFrame(run, now) : null; if (CHS) chaseGround(g, CHS, cells, isFloor, S, W, H); if (run.filmMark){ drawFilmMark(g, run, cells, isFloor); chaseMark(run, g, cells, isFloor); }      /* (the water rising, or what it left: view/films.js) */
     // under the open sky: what is outside (the sky mask, or out of doors by the floor's kind; a ruin under the open sky is all
     // outside) and what is a building's inside open to view; the wet ground's puddles on the floor under everyone, lit with
     // it (iq-m5-094: they were drawn over the people's feet, after the light)
@@ -1528,6 +1529,7 @@ export class WorldView {
       if (!front && !behind && !seenFloor(c + 1, r - 1) && !seenFloor(c - 1, r + 1)) continue;
       const hw = d.wk ? d.wk[r*d.W + c] : 0, tall = (LK && LK.tall) || ['iw_', 'hw_', 'hwr_', 'dw_mine_'][hw] || 'iw_', low = (LK && LK.low) || ['iws_', 'hws_', 'hwsr_', 'dws_mine_'][hw] || 'iws_';   // crypt, dressed or weathered stone, a mining town's cliff (iq-m5-085); or the setting's own (iq-m5-067)
       const bk = d.back && d.back[r*d.W + c];      // a guild building's back wall, standing (iq-m5-073: only the front walls are lowered)
+      if (CHS && CHS.out && CHS.M.torn.has(r*d.W + c)){ const up = front && !behind; add(c + r + 1, () => tornWall(g, CHS, c, r, x, y, WST ? wallPic(c, r, true) : null, up), up ? boxOf('iw_0', x, y - 20) : null); continue; }      /* (a wall it has come through: view/filmchase.js) */
       const st = d.stand && d.stand.get(r*d.W + c);      // the old seat's standing corner: tall, broken along its top (view/hallmap.js)
       if (hw === CANVAS_WK && !LK){ const v = (c*7 + r*3) % 4, cut = (d.cut && d.cut[r*d.W + c]) || (OPEN && LK.cut[r*d.W + c]);      // a tent: canvas, never stone (R10); walls down, its cloth stands low
         if (bk || (front && !behind && !cut)) add(c + r + 1, () => { drawCanvasWall(g, x, y, true, v); if (!bk) drawGuyRope(g, x, y, v); }, boxOf('iw_0', x, y - WALL)); else add(c + r + 1, () => drawCanvasWall(g, x, y, false, v), null, {ob: [x - 16, y - 24, x + 16, y + 16]}); }
@@ -1552,7 +1554,7 @@ export class WorldView {
       if (dc.k === 'wd'){ dc.shown = true; const [x, y] = S(c, r); if (!this.offScr(x, y, 96)) add(c + r + (dc.span || 1) + .01 + (dc.dk || 0), () => drawWallPiece(g, dc, x, y, now)); continue; }      // (a piece two cells long is drawn after its second cell's wall, iq-m5-191: the wall had hidden its far half)      // the hall's own wall pieces drawn by hand (view/walldeco.js, iq-m5-073)
       if (dc.cut){ if (dc.type !== 'itorch') continue; dc.shown = true; const [x, y] = S(c, r), [fx] = torchCup(dc, x, y); if (!dc.off) add(c + r + 1.01, () => cresset(g, fx, y + 8)); continue; }      // walls down: a torch's flame in a cresset on the capstone, the banners and shelves down with the wall
       dc.shown = true;
-      const [x, y] = S(c, r); if (this.offScr(x, y, 96)) continue; const tall = META[dc.type] && META[dc.type][3] > 30;
+      const [x, y] = S(c, r); if (this.offScr(x, y, 96) || CHS && CHS.M.torn.has(r*d.W + c)) continue; const tall = META[dc.type] && META[dc.type][3] > 30;
       if (dc.face === 'L') add(c + r + 1.01, () => blit(g, dc.type, x - 14, y - WALL + 18 + (dc.type === 'itorch' ? 6 : 0) - (tall ? 10 : 0)));
       else add(c + r + 1.01, () => blit(g, dc.type, x + 2, y - WALL + 18 + (dc.type === 'itorch' ? 6 : 0) - (tall ? 18 : 0)));
     }
@@ -1569,10 +1571,11 @@ export class WorldView {
       else add(c + r + .9, () => drawCache(g, x, y, o.state === 'open', now, o.front[0] < o.x), bb); } }
     if (d.elev) for (const [c, r, x, y] of cells){ const i = r*d.W + c; if (!d.elev[i] || !isFloor(c, r)) continue;
       add(c + r - .45, () => { spr(g, `${fp(c, r)}_${c % 4}_${r % 4}`, x, y - EL); drawDaisFaces(g, x, y, !d.elev[i + d.W], !d.elev[i + 1]); }); }
-    if (FILM){ filmPieces(FILM, cells, isFloor, S, add, g, (c, r) => exp[r*d.W + c]); drownedLights(FILM, S, (k, fn) => add(k, () => fn(g)), (x, y, ph, age) => this.wisp(g, x, y, ph, now, age)); } if (run.filmMark) markPieces(run, cells, isFloor, add, g);
+    if (FILM){ filmPieces(FILM, cells, isFloor, S, add, g, (c, r) => exp[r*d.W + c]); drownedLights(FILM, S, (k, fn) => add(k, () => fn(g)), (x, y, ph, age) => this.wisp(g, x, y, ph, now, age)); } if (CHS) chasePieces(CHS, cells, isFloor, S, add, g, (c, r) => exp[r*d.W + c]); if (run.filmMark){ markPieces(run, cells, isFloor, add, g); chaseMarkPieces(run, cells, isFloor, add, g); }
     const liftAt = (px, py) => d.elev && d.elev[Math.floor(py)*d.W + Math.floor(px)] ? EL : 0, flames = [], add0 = add;
     for (const p of propsOf(d, run)){ const add = FILM ? pieceIn(FILM, p, S, add0, g) : add0; const ci = Math.floor(p.y)*d.W + Math.floor(p.x); if (!exp[ci] || hid && hid[ci] || p.r3 || p === run.chestTook || RING && offGap(RING, p.type, p.x, p.y)) continue;      // (with the dungeon's view-only dressing, iq-m5-195: view/dundress.js)
       { const u = (p.x - p.y)*TW + ox, v = (p.x + p.y)*TH + oy; if (u < -PROP_CULL || u > W + PROP_CULL || v < -PROP_CULL/2 || v > H + PROP_CULL*2) continue; }      /* (a piece off the screen is not drawn, nor its shadow: the Guild Quarter's grounds drew some 1,300 a frame, iq-m5-287) */
+      if (CHS && CHS.out && chaseTipped(CHS, p, S, add, g)) continue;      /* (gone through, and lying in pieces: view/filmchase.js) */
       if (p.type.startsWith('pz_')){ const [x, y0] = S(p.x, p.y), y = y0 - liftAt(p.x, p.y);
         add(p.x + p.y, () => p.type === 'pz_lever' ? drawLever(g, x, y, p.pulled || 0, now) : p.type === 'pz_sluice' ? drawSluice(g, x, y, (p.pulled || 0)*7) : p.type === 'pz_lamp' ? drawFloorLamp(g, x, y, p.pulled || 0, now) : p.type === 'pz_weight' ? drawWeight(g, x, y, p.pulled || 0) : drawStash(g, x, y, p.type === 'pz_stash_open'), [x - 10, y - 28, x + 10, y + 2]); continue; }      // (the epics' lamps and counterweights, E4)      // r3: drawn as its 3D model (src/world/catalogue.js as3d)
       // a pedestal shows its key only while the key is on it (the user's point 22, 31 Oct): a taken vault key leaves the
@@ -1736,7 +1739,7 @@ export class WorldView {
       const WP = foe && !dead && (waiting(run, e) || e.openT > run.t || (run.scene || run.raid) && (e.great || e.master || e.boss)) ? waitPose(run, e, now, {props: d.props, gait: GAITS.includes(familyOf(foe && !e.gear && !e.layers ? OLD_LOOK[e.sprite] || [e.sprite] : heroLayers(e)))}) : null;
       const CP = !WP && !foe && run.busy && run.busy.kind === 'night' ? campPose(run, e, now) : null;      /* (of an evening in camp, and on the watch: view/campset.js) */
       const QP = cowed ? cowPose(run, e, now, GAITS.includes(familyOf(!e.gear && !e.layers ? OLD_LOOK[e.sprite] || [e.sprite] : heroLayers(e)))) : null; if (QP && QP.face) fc = waitFacing(e, QP.face, now);      /* (one who will not fight: sim/cowed.js) */
-      const WN = !WP && !CP && !foe && run.state === 'won' ? wonPose(run, e) : null; if (WN && WN.face) fc = WN.face;      /* (what each does once the master is down: view/lairlife.js, 446) */
+      const WN = !WP && !CP && !foe && run.state === 'won' ? wonPose(run, e) : !WP && !CP && !foe && CHS && CHS.F.over ? chasePose(run, e) : null; if (WN && WN.face) fc = WN.face;      /* (what each does once the master is down: view/lairlife.js, 446) */
       if ((CP || WP) && (CP || WP).face) fc = waitFacing(e, (CP || WP).face, now);
       const IFE = !foe && !WN ? feltInside(run, e, CP && CP.work) : null; if (IFE && IFE.face && Math.hypot(e.x - e.px, e.y - e.py) < .004) fc = IFE.face;      /* (a laugh, a nod, a hand on a shoulder: view/bodytalk.js) */
       const key0 = kx + ky + (inBed ? (inBed.after != null ? inBed.after : BED_LAY.after) : e.dk || 0), key = inBed || onSeat ? key0 + ((e.id != null ? String(e.id).length : 0) % 7)*1e-4 : HM && !e.art ? useKey(e, kx, ky, depthOf(e, key0)) : e.art ? key0 : depthOf(e, key0);      /* (in a bed or on a seat: exactly its order against the bed or the seat, never the walker's slack: the bed's base, the sleeper, then the blanket drawn with them; the seat, then whoever sits on it, iq-m5-285) */      /* (a dungeon's people kept steady in the order too, as a town's: the anti-flicker probe, iq-m5-215) */      // (at a piece of furniture: never behind what they stand in front of, view/steady.js useKey, iq-m5-161)      // (a figure's depth followed with a little slack, a tie by who it is: view/steady.js)
@@ -1772,7 +1775,7 @@ export class WorldView {
           const kit = TRV && !foe && wearsKit(e, TRV, run); if (kit){ flushB(); packUnder(g, e, bx, by, fc, sc); }      // (from the front, the pack behind the body)
           const UZ = !foe && !moving && this.usesBy && this.usesBy.get(e.id), UP = UZ && run.t - UZ.t >= 0 && run.t - UZ.t < USE_FX.pose ? USE_POSE[UZ.k] : null;      /* (the pose of a thing just used, iq-m5-333) */
           if (e.mirror) flushB(); if (e.mirror && !dead) g.globalAlpha *= .88 + Math.sin(now*3 + e.id)*.08;      /* (the Other Company, R10: shimmering) */
-          const RG = rigDraw(g, e, layers, bx, by, fc, e.mirror ? 1.1 : sp, moving ? now : poseNow(e, now), {blob: BLOB, moving: moving && !stoop, work: stoop ? 'rummage' : UP || (WP && WP.work) || (QP && QP.work) || (IFE && !moving && IFE.work) || (CP && !moving && CP.work) || (WN && !moving && WN.work) || undefined, dx: e.x - e.px, dy: e.y - e.py, wx: x0, wy: y0, fight: !!run.inFight, carrying: (run.qd && run.qd.carrier === e.id && run.qnpc && run.qnpc.downed) || (!foe && bearsNow(run, e))});
+          const RG = rigDraw(g, e, layers, bx, by, fc, e.mirror ? 1.1 : sp, moving ? now : poseNow(e, now), {lean: CHS && CHS.out && e.team !== 2 ? 8 : 0, blob: BLOB, moving: moving && !stoop, work: stoop ? 'rummage' : UP || (WP && WP.work) || (QP && QP.work) || (IFE && !moving && IFE.work) || (CP && !moving && CP.work) || (WN && !moving && WN.work) || undefined, dx: e.x - e.px, dy: e.y - e.py, wx: x0, wy: y0, fight: !!run.inFight, carrying: (run.qd && run.qd.carrier === e.id && run.qnpc && run.qnpc.downed) || (!foe && bearsNow(run, e))});
           if (!RG) flushB();      // (not rigged after all: its contact shadow before the figure drawn the old way)
           if (kit && RG) packOver(g, e, bx, by, fc, sc, RG);
           if (RG && !foe && isCaptain(e)) captainOver(g, e, RG, fc, sc);      // a squad's captain: the sash and the plume (iq-m5-324a)
@@ -1817,10 +1820,10 @@ export class WorldView {
     };
     for (const h of run.heroes) if (!h.gone) unit(h, false);      /* (gone: Alastair, home to his bed, sim/run.js emGoing) */
     /* each hero's squire a step behind inside the dungeon too (iq-m5-298; view only: main.js sets run.squireOf) */
-    if (grandHere(run)){ for (const f of campFollowers(run)) unit(f, false); }      /* a grand dungeon's camp followers, at the way in by day and the camp by night (view/grandcamp.js, the user, 1 Dec) */
-    else if (run.d && run.squireOf && !run.raid && !run.home){ this.sqTrail = true; this.sqD = run.d; this.sqHold = !!run.inFight;
+    if (grandHere(run) && !(CHS && CHS.fled)){ for (const f of campFollowers(run)) unit(f, false); }      /* a grand dungeon's camp followers, at the way in by day and the camp by night (view/grandcamp.js, the user, 1 Dec) */
+    else if (run.d && run.squireOf && !run.raid && !run.home){ this.sqTrail = true; this.sqD = run.d; this.sqHold = !!run.inFight; this.sqRun = CHS && CHS.out ? CHS.T : null;
       const gq = {heroes: {}}; for (const h of run.heroes) gq.heroes[h.name] = {squire: run.squireOf(h.name)};
-      for (const s of squiresFor(this, run.heroes.filter(h => h.alive && !h.downed && !h.asleep && !h.carried), gq, now, true)) unit(s, false); }
+      for (const s of squiresFor(this, run.heroes.filter(h => h.alive && !h.downed && !h.asleep && !h.carried), gq, now*1000, true)) unit(s, false); }
     if (run.qnpc && !(run.turning && !run.explored[Math.floor(run.qnpc.y)*run.d.W + Math.floor(run.qnpc.x)])){ const e = run.qnpc; unit(e, false); if (!e.downed){ const x0 = lerp(e, 'x'), y0 = lerp(e, 'y'), [x, y] = S(x0, y0); add(x0 + y0 + .02, () => drawNpcBar(g, x, Math.round(y - 36 + headDrop()), Math.max(0, e.hp/e.maxHp))); } }      // a captive or escort (sim/questrun.js), with their health
     for (const e of run.strangers || []){ if (!e.alive) continue; const ci = Math.floor(e.y)*d.W + Math.floor(e.x); if (vis[ci] || exp[ci]) unit(e, false); }      // others at work on the floor: in the party's light, or in the dark of halls it has seen (the fog of war kept; sim/others.js, iq-m5-110)      // others met on the floor (sim/meet.js, iq-m5-067)
     for (const f of run.foes) if (foeOn(f)) unit(f, true);
@@ -1839,7 +1842,7 @@ export class WorldView {
     const torchLit = (run.torchT || 0) > run.t;
     if (!open){ // the party's light (dungeons and raids): carried by whoever lit the torch (sim/run.js torchStep), else by the first of them standing
       const bearer = soft ? st.find(h => h.id === this.bearerId) || null : null, lx = bearer ? lerp(bearer, 'x') : cx, ly = bearer ? lerp(bearer, 'y') : cy, H = bearer && this.heldPrev.get(bearer.id);
-      const [x0, y0] = S(lx, ly), [x, y] = H && H.src ? H.src : [x0, y0 - 8], f = fire(7.7, .35)*(torchLit ? 1.15 : 1); light(lx, ly, x, y, 240*f, 240, '255,214,160', Math.min(1, .94*f), null, .3, bearer ? bearer.id : null);      // from the torch's flame or the lantern's pane in the bearer's hand (iq-m5-082); a lit torch reaches a little further
+      const [x0, y0] = S(lx, ly), [x, y] = H && H.src ? H.src : [x0, y0 - 8], f = fire(7.7, .35)*(torchLit ? 1.15 : 1); light(lx, ly, x, y, (CHS && CHS.out ? 204 : 240)*f, CHS && CHS.out ? 204 : 240, '255,214,160', Math.min(1, (CHS && CHS.out ? .84 : .94)*f), null, .3, bearer ? bearer.id : null);      // from the torch's flame or the lantern's pane in the bearer's hand (iq-m5-082); a lit torch reaches a little further
       if (bearer) this.heldLights.push({id: bearer.id, kind: H && H.kind || 'none', light: [x, y], src: H && H.src || null}); }
     // every light where the catalogue puts its flame (src/world/catalogue.js): a candelabra's candles, a cluster on the floor,
     // a lamp, a hearth, a fire; the 3D lamps, lamp posts, shrine candles and ovens too (d.olights, iq-m5-034)
@@ -2012,6 +2015,7 @@ export class WorldView {
       if (lo && !lit){ const m = 2*lq, ax = Math.max(0, Math.floor((rx - m)/lq)), ay = Math.max(0, Math.floor((ry - m)/lq)), bx = Math.min(lo.width, Math.ceil((rx + rw + m)/lq)), by = Math.min(lo.height, Math.ceil((ry + rh + m)/lq));
         L.globalCompositeOperation = 'source-over'; L.clearRect(ax*lq, ay*lq, (bx - ax)*lq, (by - ay)*lq); L.imageSmoothingEnabled = true; L.imageSmoothingQuality = 'low'; L.drawImage(lo, ax, ay, bx - ax, by - ay, ax*lq, ay*lq, (bx - ax)*lq, (by - ay)*lq); }
       L.globalCompositeOperation = 'source-over'; L.drawImage(UL.M, rx, ry, rw, rh, rx, ry, rw, rh); }
+    if (CHS) chaseAir(g, CHS, cells, isFloor, S, W, H);
     if (!(LITDBG && LITDBG.nomul)){ g.save(); g.globalCompositeOperation = 'multiply';
       if (lo && !lit){ g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'low';
         if (ULR){ const [rx, ry, rw, rh] = ULR; for (const [x0, y0, w0, h0] of [[0, 0, W, ry], [0, ry + rh, W, H - ry - rh], [0, ry, rx, rh], [rx + rw, ry, W - rx - rw, rh]]){ if (w0 <= 0 || h0 <= 0) continue; g.save(); g.beginPath(); g.rect(x0, y0, w0, h0); g.clip(); g.drawImage(lo, 0, 0, lo.width*lq, lo.height*lq); g.restore(); }      // (four plain rectangles round them: cheaper than one clip with a hole)
@@ -2024,7 +2028,7 @@ export class WorldView {
     gmark('weather');
     // the floor seen before but out of the party's sight now lies dimmer, softly (view/unseen.js, iq-m5-424); where all is in sight (the hall, towns, camps, raids) there is none
     // (under the mist and the fog, whose banks lie over the edge of the floor: laid over them it would cut them off there)
-    const misty = run.weather && /^(fog|mist)$/.test(run.weather.k), unseen = () => { if (run.sightR) drawUnseen(g, this.LC, cells, isFloor, run.heroes.filter(h => h.alive && !h.downed && !h.safe).map(h => [h.id, ...S(lerp(h, 'x'), lerp(h, 'y'))]).concat(LAIRLIT.filter(q => q[3]).map(([f]) => ['lair' + f.id, ...S(f.x, f.y)])), run.sightR, RSEC ? .28 : .5, now, this._unseen || (this._unseen = {}), d, W, H); };      /* (the Unending's round hall lit through by its band's light, R10: only a little dimmer) */
+    const misty = run.weather && /^(fog|mist)$/.test(run.weather.k), unseen = () => { if (run.sightR) drawUnseen(g, this.LC, cells, isFloor, run.heroes.filter(h => h.alive && !h.downed && !h.safe).map(h => [h.id, ...S(lerp(h, 'x'), lerp(h, 'y'))]).concat(LAIRLIT.filter(q => q[3]).map(([f]) => ['lair' + f.id, ...S(f.x, f.y)]), CHS ? CHS.eyes.map(([k, x, y]) => [k, ...S(x, y)]) : []), run.sightR, RSEC ? .28 : .5, now, this._unseen || (this._unseen = {}), d, W, H); };      /* (the Unending's round hall lit through by its band's light, R10: only a little dimmer) */
     if (misty) unseen();
     drawWeather(g, run, W, H, now, S(cx, cy), ox, oy, cells, isFloor, S, overFloor);
     towerAbove(g, run, S, now); drawAshRise(g, run, W, H, now);      // the Oathstair's ash rising in a wave (view/towerfx.js)      // the visit's weather, as felt underground (view/weather.js)
@@ -2074,9 +2078,11 @@ export class WorldView {
       candleFlame(g, sx, sy, ww, now, sx + F.seed); glow(g, tx, sy - 2, 5, '255,190,90', .55); }
     if (camp){ const [x, y] = S(camp.x, camp.y), f = fire(camp.x + camp.y, 1.3); glow(g, x, y - 6, 18*f, '255,150,60', .4*f); this.ember(x, y - 8, 2); }
     drawCampGlow(run, S, g, now, (x, y, n) => this.ember(x, y, n));
+    if (CHS) chaseGlow(g, CHS, S, W, H);
     if (FILM && FILM.on){ const L = []; let i = 0; for (const dc of d.deco){ i++; if (dc.type !== 'itorch' || !dc.shown || dc.off) continue; const X = dc.c + (dc.face === 'L' ? .5 : 1.2), Y = dc.r + (dc.face === 'L' ? 1.2 : .5), [x, y] = S(X, Y); L.push([X, Y, x, y, fire(dc.c*2.3 + dc.r*5.1)*.9, i]); }
       for (const p of d.props) if (p.light && p.light !== 'day' && !p.off && exp[Math.floor(p.y)*d.W + Math.floor(p.x)]){ const [x, y] = S(p.x, p.y); L.push([p.x, p.y, x, y + 5, fire(p.x*1.7 + p.y*3.3)*(p.light === 'candle' ? .5 : 1), 100 + i++]); } drawFilmGlow(g, FILM, S, L, coveredAfter); }      /* (what still burns, broken up in the water: view/films.js) */
     for (const dc of d.deco) if (dc.type === 'itorch' && dc.shown && !dc.off){ const [x, y] = S(dc.c, dc.r), [fx, fy] = torchCup(dc, x, y);
+      if (CHS && (CHS.M.torn.has(dc.r*d.W + dc.c) || chaseHides(CHS, dc.c + dc.r + 1.02, fx, fy - 4, S))) continue;
       if (personAfter(dc.c + dc.r + 1.02, fx, fy - 4)) continue;      /* (a wall torch's flame behind someone standing in front of it stays hidden, 13 Nov) */
       const f = fire(dc.c*2.3 + dc.r*5.1), lean = run.weather && /^(draft|wind)$/.test(run.weather.k) ? -1 - (Math.sin(now*2.6 + dc.c) > .3 ? 1 : 0) : 0;      // a draft bends the flame
       spr(g, 'flame' + (Math.floor(now*(6 + (dc.c % 4)) + dc.c) & 1), fx + lean + (f > 1.08 ? 1 : f < .93 ? -1 : 0), fy - (f > 1.04 ? 1 : 0)); glow(g, fx, fy - 3, 9*f, '255,170,80', .5*f); this.ember(fx, fy - 5, .5); }
@@ -2177,6 +2183,6 @@ export class WorldView {
     if (this._late && this._late.length){ this._late = this._late.filter(L => L.left > 0 && !L.gone && !(run.sayTrue && !run.sayTrue(L)));      /* (and one no longer true is not said, 24 Dec: sim/talktruth.js) */
       for (const L of this._late){ if (talking.has(L.id)) continue; const h = spk(L.id); if (!h || h.downed && !h.talks){ L.gone = true; continue; } const [x, y] = S(lerp(h, 'x'), lerp(h, 'y'));
         this.labels.push({kind: 'bubble', x, y: y - 38 + headDrop(), text: L.text, t: L.left, hy: h.y, who: h.id, late: L}); } }
-    for (const b of followerSays(run)){ const [x, y] = S(lerp(b.f, 'x'), lerp(b.f, 'y')); this.labels.push({kind: 'bubble', x, y: y - 34 + headDrop(), text: b.text, t: b.t, hy: b.f.y, who: 'f:' + (b.f.id != null ? b.f.id : b.f.name)}); }      /* a camp follower's own words (view/grandcamp.js) */
+    if (!(CHS && CHS.out)) for (const b of followerSays(run)){ const [x, y] = S(lerp(b.f, 'x'), lerp(b.f, 'y')); this.labels.push({kind: 'bubble', x, y: y - 34 + headDrop(), text: b.text, t: b.t, hy: b.f.y, who: 'f:' + (b.f.id != null ? b.f.id : b.f.name)}); }      /* a camp follower's own words (view/grandcamp.js) */
   }
 }

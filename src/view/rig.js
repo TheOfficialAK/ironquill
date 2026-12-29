@@ -673,10 +673,10 @@ function strideNow(s, e, L, o, sc, moving, now, back){
 function waveOf(s, L, B, o, sc, moving, now){ const w = s.wave || (s.wave = {d: s.ph, m: 0, t: now}), dt = Math.max(0, Math.min(.2, now - w.t)); w.t = now;
   if (o.wx != null){ const X = (o.wx - o.wy)*16, Y = (o.wx + o.wy)*8; if (w.x != null){ const d = Math.hypot(X - w.x, (Y - w.y)*1.4); if (d < 30) w.d += d/(Math.max(12, (B.box[2] - B.box[0] + 1)*.62)*sc); } w.x = X; w.y = Y; } else if (moving) w.d += dt;
   w.m += ((moving ? 1 : 0) - w.m)*Math.min(1, dt*5); w.d += dt*(B.go === 'trail' ? .45 : .22)*(1 - w.m); const i = ((Math.floor(w.d*8) % 8) + 8) % 8, big = w.m > .4; return [i/8, big ? 1 : .6, 'v' + i + (big ? 'm' : '')]; }
-function strideBody(SD, crowd){
+function strideBody(SD, crowd, lean = 0){
   const A = SD.at, run = A.gait === 'run', sw = crowd ? (A.arm >= 0 ? 1 : -1) : A.arm, G = STRIDE[A.gait];
   const P = run ? {g: [A.lean, -A.bob], hd: [1, 0], ar: [.25*sw, -sw, 0], bk: [G.arm*sw, 0]} : {g: [0, -A.bob], ar: [.12*sw, -sw, 0], bk: [sw, 0]};
-  P.nolegs = 1; return [P, 'S' + (run ? 'r' : 'w') + A.bob + sw];
+  P.nolegs = 1; if (run && lean) P.lean = lean; return [P, 'S' + (run ? 'r' : 'w') + A.bob + sw + (run && lean ? 'n' + lean : '')];      /* (lean: bent into it, running for their lives, view/filmchase.js) */
 }
 
 /* ------------------------------------------------------------------ the unit's own clock */
@@ -773,7 +773,7 @@ function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
     else if (work && !moving) P = (cyc(work, 0, ONCE[work] ? Math.min(.999, (now - s.wk0)*WORK_RATE[work]) : (now*(WORK_RATE[work] || .8) + s.ph) % 1));      // (each work at its own pace, iq-m5-083; a yawn or a stretch once, from its start: iq-m5-431)
     else if (e.dance > 0 && !moving){ const i = Math.floor(now*3.2 + s.ph) % 4; P = CYCLES.dance[i]; pk = 'dance' + i; }      // a country dance, each dancer on their own beat (iq-m5-076)
     if (!P && WALK_HOLD[A.work]){ P = CYCLES[WALK_HOLD[A.work]][0]; pk = A.work; }      // a barmaid's tankard carried walking too; a sack on the shoulder (iq-m5-083)
-    if (SD && !(P && (P.kneel || P.sit || P.low || P.air))){ if (!P){ [P, pk] = strideBody(SD, crowd); if (A.low && !crowd && SD.at.gait !== 'run'){ P.hd = [1, 1]; pk += 'l'; }      /* (low in spirits: the head down as they go, view/bodytalk.js) */ } else { P = Object.assign({}, P, {nolegs: 1}); if (!P.g) P.g = [0, -SD.at.bob]; pk += '~' + SD.at.bob; } }      // striding: the body as posed, its legs drawn apart by the ground covered (iq-m5-154)
+    if (SD && !(P && (P.kneel || P.sit || P.low || P.air))){ if (!P){ [P, pk] = strideBody(SD, crowd, o.lean); if (A.low && !crowd && SD.at.gait !== 'run'){ P.hd = [1, 1]; pk += 'l'; }      /* (low in spirits: the head down as they go, view/bodytalk.js) */ } else { P = Object.assign({}, P, {nolegs: 1}); if (!P.g) P.g = [0, -SD.at.bob]; pk += '~' + SD.at.bob; } }      // striding: the body as posed, its legs drawn apart by the ground covered (iq-m5-154)
     else if (moving){ const W = cyc(speed > 3.2 && !crowd ? 'run' : 'walk', 6, walkPh); if (!P) P = W; else { P = Object.assign({}, P, {la: W.la, lb: W.lb}); if (!P.g) P.g = W.g; } }
     if (!P) P = cyc('idle', 4, (now*.42 + s.ph/6.3) % 1);
     if (WV && !(ak >= 0 && ak < 1) && !SD && moving && !work) P = {}, pk = 'go';
