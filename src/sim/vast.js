@@ -80,6 +80,6 @@ export function vastMarks(d, P){
   /* the stair climbs towards the hall: flights of steps with a landing between; 1 a step's edge, 2 its tread, 3 a landing */
   const st = P.ways.find(w => w.kind === 'stair'), [ux, uy] = P.up, len = ux ? st.w : st.h;
   for (let y = st.y; y < st.y + st.h; y++) for (let x = st.x; x < st.x + st.w; x++){ const k = ux ? (ux > 0 ? x - st.x : st.x + st.w - 1 - x) : (uy > 0 ? y - st.y : st.y + st.h - 1 - y), f = k % 11; tread[y*d.W + x] = f >= 8 || k >= len - 1 ? 3 : 1 + (f & 1); }
-  Object.assign(d, {vast: {hall: P.hall, up: P.up, ahead: P.ahead, stair: [st.x, st.y, st.w, st.h], cols: P.cols.map(c => [c.x, c.y])}, tread, chasm, bridge, thin, chasms: [{room: P.near, band, bridge: br, ends: [a, b], across: Math.max(S.w, S.h)}]});
+  Object.assign(d, {vast: {hall: P.hall, from: P.from, up: P.up, ahead: P.ahead, stair: [st.x, st.y, st.w, st.h], cols: P.cols.map(c => [c.x, c.y])}, tread, chasm, bridge, thin, chasms: [{room: P.near, band, bridge: br, ends: [a, b], across: Math.max(S.w, S.h)}]});
   return d;
 }

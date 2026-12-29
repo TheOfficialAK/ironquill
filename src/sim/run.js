@@ -1022,7 +1022,7 @@ function reveal(run){
     }
     const rm = cellRoom(run, h.x, h.y);
     if (rm >= 0 && !run.roomSeen[rm]){
-      run.roomSeen[rm] = 1; const R2 = d.rooms[rm]; run.stats.rooms++; earn(run, XPW.room*(run.roomShare || 1));
+      run.roomSeen[rm] = 1; const R2 = d.rooms[rm]; if (d.vast && rm === d.vast.from && run.host && !run.drum){ run.drum = true; logLine(run, 'Far off in the dark a drum starts up, slow and steady.', 'warn'); openSay(run, h, 'drumHeard', 'drumReady'); }      // (sim/vast.js) run.stats.rooms++; earn(run, XPW.room*(run.roomShare || 1));
       if (!(d.vast && R2.court)) for (let y = R2.y - 1; y <= R2.y + R2.h; y++) for (let x = R2.x - 1; x <= R2.x + R2.w; x++) if (!(d.hidden && d.hidden[y*d.W + x])) run.explored[y*d.W + x] = 1;
       if (R2.type === 'secret') logLine(run, 'A hidden chamber, dry and untouched.', 'gold');
       if (R2.type === 'key') logLine(run, keyRoomLine(run));
@@ -4391,7 +4391,7 @@ function place(run, L, rows, still){
     let b = Math.max(b0 + (still ? 0 : T.breathe*Math.sin(run.t*w.br + w.bph)), prev + .1), l = 0, pt = null;
     for (let k = 0; k < 24; k++){ pt = trailPt(run, L, b);
       const nx = -pt.dy, ny = pt.dx, R = sideRoom(run, pt.x, pt.y, nx, ny, 2.6), Lf = sideRoom(run, pt.x, pt.y, -nx, -ny, 2.6);
-      const want = l0*side + (still ? 0 : T.sway*Math.sin(run.t*w.sw + w.sph)), lo = -Lf + T.margin, hi = R - T.margin;
+      const want = l0*(run.d.vast && R + Lf > 4.4 ? 1.7 : 1)*side + (still ? 0 : T.sway*Math.sin(run.t*w.sw + w.sph)), lo = -Lf + T.margin, hi = R - T.margin;
       l = lo > hi ? (R - Lf)/2 : Math.max(lo, Math.min(hi, want));
       const x = pt.x - pt.dy*l, y = pt.y + pt.dx*l;
       if (placed.every(q => Math.hypot(q.b - b, q.l - l) >= T.gap && Math.hypot(q.x - x, q.y - y) >= T.gap)) break;

@@ -1032,13 +1032,18 @@ const zoomT = {}, zoomC = {}, zoomFree = {};      /* (zoomFree: a tool's shot pa
 /* TOWN VIEW: CLOSE on a phone (iq-m5-404, SETTINGS): a town rests at 1x and pulls back no further, for fewer pixels a frame */
 const closeTown = mode => mode === 'town' && guild && settingsOf(guild).tclose && isPhone();
 const zLo = mode => closeTown(mode) ? Math.max(1, ZOOM[mode][0]) : ZOOM[mode][0], zDef = mode => closeTown(mode) ? Math.max(1, ZOOM[mode][2]) : ZOOM[mode][2];
+/* in a vast hall the dungeon's view eases back to a half so its size is seen, and comes in again past it; a zoom of the
+   player's own is left alone (sim/vast.js) */
+let wideOn = false; const WIDE_Z = .5;
+function wideView(){ const d = run && run.d, h = d && d.vast && run.heroes.find(q => q.alive && !q.down), i = h ? Math.floor(h.y)*d.W + Math.floor(h.x) : 0, big = !!(h && (d.roomOf[i] === d.vast.hall || d.bridge && d.bridge[i])); ZOOM.run[0] = d && d.vast ? WIDE_Z : .6;
+  if (big !== wideOn){ if (Math.abs(zoomT.run - (wideOn ? WIDE_Z : ZOOM.run[2])) < .01) zoomT.run = big ? WIDE_Z : ZOOM.run[2]; wideOn = big; } }
 const clampZ = (mode, z) => Math.max(zLo(mode), Math.min(ZOOM[mode][1], z));
 /* zoom in quarter steps (iq-m5-333, the user): let go of a pinch and the zoom eases to the nearest quarter (0.5,
    0.75, 1, 1.25 ...) inside the scene's limits, or to the scene's own default when that is nearer; every view alike */
 const ZSTEP = .25;
 const quarterZ = (mode, z) => clampZ(mode, Math.max(ZSTEP, Math.round(z / ZSTEP) * ZSTEP));
 const crispZ = (mode, z) => { const c = quarterZ(mode, z), d0 = zDef(mode); return Math.abs(z - d0) < Math.abs(z - c) ? d0 : c; };
-function sceneScale(mode, dt){
+function sceneScale(mode, dt){ if (mode === 'run') wideView();
   if ((!pinch || pinch.mode !== mode) && !zoomFree[mode]) zoomT[mode] = crispZ(mode, zoomT[mode]);
   const d = zoomT[mode] - zoomC[mode];
   if (d){ const f = focus[mode] || [dev.W/2, dev.H/2]; zoomAbout(mode, Math.abs(d) < .002 ? zoomT[mode] : zoomC[mode] + d*Math.min(1, dt*14), f[0], f[1]); }
