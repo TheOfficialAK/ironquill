@@ -1,2 +1,14 @@
-// temporary (463: the whole UI audit on one phone). Taken out before the freeze
-const r = require('child_process').spawnSync('node', ['tools/uiaudit.cjs', '/tmp/ua'], {stdio: 'inherit', env: Object.assign({}, process.env, {PHONE: 'iPhone 17 Pro'}), timeout: 27*60000}); console.log('AUDIT EXIT', r.status, 'iPhone 17 Pro');
+const AT = (m, h) => `{ const D = await import('/src/sim/realm.js'), c = q.guild; let day = Math.floor(c.clock/D.DAY) + 1; while (Math.floor(day/28) % 12 !== ${m}) day++; c.clock = day*D.DAY + ${h}*D.HOUR; c.realm.lastHour = Math.floor(c.clock/D.HOUR); c.realm.lastDay = day; }`;
+const ROAD = (a, b) => `{ const g = q.guild, D = await import('/src/sim/realm.js'), C = await import('/src/sim/company.js'); g.realm.next = null; const path = C.pathBetween('${a}', '${b}', g), sp = path.hours*D.HOUR; g.realm.trip = {phase: 'out', kind: 'move', from: '${a}', dest: '${b}', party: g.company.members.slice(0, 6), carry: [], stand: {}, start: g.clock - sp*.5, end: g.clock + sp*.5, events: [], mods: {}, path, legs: [{t0: 0, t1: 1, l0: 0, l1: 1, mode: 'foot'}], why: null}; q.hud.companyView(); }`;
+// temporary (463: picture memory with the redrawn trees, in woods and in the hall in winter). Taken out before the freeze
+const fs = require('fs'), path = require('path'), ROOT = path.join(__dirname, '../..');
+const src = fs.readFileSync(path.join(ROOT, 'tools/memsize419.cjs'), 'utf8');
+const add = {winterhall: AT(10, 12) + "q.guild.realm.trip = null; q.hud.open({k: 'hallmap'}); q.zoom(null, 'hall');", winterestate: AT(10, 12) + "q.guild.realm.trip = null; q.hud.open({k: 'hallmap'}); await wait(500); q.zoom(.45, 'hall');",
+  winterroad: AT(10, 12) + ROAD('hrimgard', 'coldwater'), autumnroad: AT(7, 12) + ROAD('greywater', 'highmoor'),
+  winterwood: AT(10, 13) + "const t = await q.testScene('wolves', 1, null, null, {terrain: 'woods', region: 'weald'}, null, {seed: 7262}); if (t == null) throw new Error('no scene'); q.hud.watchScene = true;",
+  autumnwood: AT(7, 13) + "const t = await q.testScene('ambush', 1, null, null, {terrain: 'woods', region: 'heartland'}, null, {seed: 8179}); if (t == null) throw new Error('no scene'); q.hud.watchScene = true;",
+  wintertown: AT(10, 12) + "q.hud.open({k: 'town', place: 'highmoor'}); for (let i = 0; i < 360 && !(q.town && q.town.ready && q.town.place === 'highmoor' && q.hud.arriving == null); i++) await wait(250);"};
+const mode = {winterhall: 'hall', winterestate: 'hall', winterroad: 'road', autumnroad: 'road', winterwood: 'scene', autumnwood: 'scene', wintertown: 'town'};
+let out = src.replace('raidlong: () => SHOW.raid(), ', () => Object.entries(add).map(([k, v]) => `${k}: () => CLEAR + ${JSON.stringify(v)}, `).join('') + 'raidlong: () => SHOW.raid(), ').replace("const MODE = {", "const MODE = {" + Object.entries(mode).map(([k, v]) => `${k}: '${v}', `).join(''));
+if (out.length < src.length + 500) throw new Error('not laid in'); fs.writeFileSync(path.join(ROOT, 'tools/_mem463.cjs'), out);
+const r = require('child_process').spawnSync('node', ['tools/_mem463.cjs', process.argv[2] || '8765'], {stdio: 'inherit', timeout: 27*60000, env: Object.assign({}, process.env, {ROUNDS: '2', SCENES: 'winterwood,winterhall,winterestate,winterroad,autumnwood,autumnroad,wintertown,winterhall'})}); console.log('MEM EXIT', r.status);
