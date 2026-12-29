@@ -17,6 +17,9 @@ const T0 = new WeakMap(), h01 = (a, b, c) => ((Math.imul(a + 1, 73856093) ^ Math
 const INK = new Map(), STEPS = 16;
 const ink = (col, a) => { let R = INK.get(col); if (!R) INK.set(col, R = Array.from({length: STEPS + 1}, (_, i) => `rgba(${col},${(i/STEPS).toFixed(3)})`)); return R[Math.max(0, Math.min(STEPS, Math.round(a*STEPS)))]; };
 const EMBER = Array.from({length: 9}, (_, i) => `255,${168 - i*4},${84 - i*4}`);
+/* many small marks of a few colours: on the chip one after another (they go in one batch), else each colour's as one shape */
+const DOT = new Map(), dot = (col, x, y, w, h) => { let R = DOT.get(col); if (!R) DOT.set(col, R = []); R.push(x, y, w, h); };
+function dots(g){ for (const [col, R] of DOT){ if (!R.length) continue; g.fillStyle = col; if (g.specks) for (let i = 0; i < R.length; i += 4) g.fillRect(R[i], R[i + 1], R[i + 2], R[i + 3]); else { g.beginPath(); for (let i = 0; i < R.length; i += 4) g.rect(R[i], R[i + 1], R[i + 2], R[i + 3]); g.fill(); } R.length = 0; } }
 const walkish = t => t >= 1 && t <= 5;
 const vn = (x, y, s, q) => { x /= s; y /= s; const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, e = t => t*t*(3 - 2*t), a = h01(i, j, q), b = h01(i + 1, j, q), c = h01(i, j + 1, q), d = h01(i + 1, j + 1, q), p = a + (b - a)*e(u); return p + (c + (d - c)*e(u) - p)*e(v) - .5; };
 
@@ -54,28 +57,28 @@ function shapeAt(M, c, r, lv, b){ const key = (r*M.W + c)*4 + b; if (M.shape.has
       polys.push(o); if (X.length === 4) lines.push(X); }
     out = {polys, lines}; }
   M.shape.set(key, out); return out; }
-const poly = (g, x, y, P) => { g.beginPath(); g.moveTo(x + P[0], y + P[1]); for (let i = 2; i < P.length; i += 2) g.lineTo(x + P[i], y + P[i + 1]); g.closePath(); g.fill(); };
+const trace = (g, x, y, P) => { g.moveTo(x + P[0], y + P[1]); for (let i = 2; i < P.length; i += 2) g.lineTo(x + P[i], y + P[i + 1]); g.closePath(); }, poly = (g, x, y, P) => { g.beginPath(); trace(g, x, y, P); g.fill(); };
 
 /* the water itself, under everyone (after the ground): its bands, its edge, what moves on it */
 export function drawFilmGround(g, W0, cells, isFloor){
   const {M, L, now, run} = W0; if (!W0.on) return; const st = Math.round(L*WET.step); if (M.key !== st){ M.key = st; M.shape.clear(); } const lv = st/WET.step, [body, light] = W0.hue, EV = run.d.elev, rise = run.flm.ph === 'rise' || run.flm.ph === 'out';
   const wet = []; for (const q of cells) if (isFloor(q[0], q[1]) && M.Z[q[1]*M.W + q[0]] >= 0) wet.push(EV && EV[q[1]*M.W + q[0]] ? [q[0], q[1], q[2], q[3] - EL] : q);
-  WET.bands.forEach(([at, a], b) => { if (lv - at <= 0) return; g.fillStyle = ink(body, a); const rows = new Map();
-    for (const [c, r, x, y] of wet){ const s = shapeAt(M, c, r, lv - at, b); if (!s) continue; if (s === FULL){ let R = rows.get(r); if (!R) rows.set(r, R = []); R.push([c, x, y]); continue; } for (const P of s.polys) poly(g, x, y, P); }
-    for (const R of rows.values()){ R.sort((p, q) => p[0] - q[0]); for (let i = 0; i < R.length;){ let j = i; while (j + 1 < R.length && R[j + 1][0] === R[j][0] + 1 && R[j + 1][2] === R[j][2] + 8) j++; const [, x, y] = R[i], k = j - i + 1; poly(g, x, y, [0, 0, 16*k, 8*k, 16*k - 16, 8*k + 8, -16, 8]); i = j + 1; } } });      /* (whole cells beside one another laid as one piece) */
+  WET.bands.forEach(([at, a], b) => { if (lv - at <= 0) return; g.fillStyle = ink(body, a); const rows = new Map(), one = !g.specks, lay = one ? trace : poly; if (one) g.beginPath();
+    for (const [c, r, x, y] of wet){ const s = shapeAt(M, c, r, lv - at, b); if (!s) continue; if (s === FULL){ let R = rows.get(r); if (!R) rows.set(r, R = []); R.push([c, x, y]); continue; } for (const P of s.polys) lay(g, x, y, P); }
+    for (const R of rows.values()){ R.sort((p, q) => p[0] - q[0]); for (let i = 0; i < R.length;){ let j = i; while (j + 1 < R.length && R[j + 1][0] === R[j][0] + 1 && R[j + 1][2] === R[j][2] + 8) j++; const [, x, y] = R[i], k = j - i + 1; lay(g, x, y, [0, 0, 16*k, 8*k, 16*k - 16, 8*k + 8, -16, 8]); i = j + 1; } } if (one) g.fill(); });      /* (whole cells beside one another laid as one piece) */
   // its edge: the soaked stone past it, then the light along it
   const lap = .42 + .14*Math.sin(now*1.3); for (const [w, col] of [[4, 'rgba(12,18,24,.26)'], [1, ink(light, lap)]]){ g.strokeStyle = col; g.lineWidth = w; g.beginPath(); let any = false; for (const [c, r, x, y] of wet){ const s = M.shape.get((r*M.W + c)*4); if (!s || s === FULL) continue; for (const l of s.lines){ g.moveTo(x + l[0], y + l[1]); g.lineTo(x + l[2], y + l[3]); any = true; } } if (any) g.stroke(); }
   // light sliding over it, the way it runs: quick where it is thin and coming, slow where it lies deep
   for (const [c, r, x, y] of wet){ const z = M.Z[r*M.W + c], dp = lv - z; if (dp <= .02) continue; const gx = zAt(M, c + 1.5, r + .5) - zAt(M, c - .5, r + .5), gy = zAt(M, c + .5, r + 1.5) - zAt(M, c + .5, r - .5), sl = Math.hypot(gx, gy), h = dp*WET.px, v = rise ? .35 + sl*9 : .22, ph = h01(c, r, M.seed); let ux = 1, uy = .5; if (sl > .004){ ux = (gx - gy)/sl; uy = (gx + gy)/sl*.5; }
-    for (let i = 0; i < 2; i++){ const t = (now*v + ph + i*.5) % 1, k = 1 - Math.abs(t - .5)*2, X = x + ux*(t - .5)*18 + (i ? 5 : -4), Y = y + 8 + uy*(t - .5)*18 - h + (i ? 3 : -2) + Math.round(Math.sin(now*1.4 + c*1.7 + i)); g.fillStyle = ink(light, (dp < .3 && sl > .01 ? .5 : .3)*k); g.fillRect(Math.round(X), Math.round(Y), dp < .3 ? 4 : 3, 1); }
-    if (sl > .02 && dp < .5 && rise && ph < .7){ const t = (now*1.7 + ph*3) % 1; g.fillStyle = ink('236,244,246', .5*(1 - t)); g.fillRect(Math.round(x + ux*t*12 + ph*8 - 4), Math.round(y + 6 + uy*t*12 + ph*5 - h), 2, 1); g.fillRect(Math.round(x + ux*t*9 - ph*9), Math.round(y + 9 + uy*t*9 - h), 1, 1); } }      /* (foam where it pours from one level to the next) */
-}
+    for (let i = 0; i < 2; i++){ const t = (now*v + ph + i*.5) % 1, k = 1 - Math.abs(t - .5)*2, X = x + ux*(t - .5)*18 + (i ? 5 : -4), Y = y + 8 + uy*(t - .5)*18 - h + (i ? 3 : -2) + Math.round(Math.sin(now*1.4 + c*1.7 + i)); dot(ink(light, (dp < .3 && sl > .01 ? .5 : .3)*k), Math.round(X), Math.round(Y), dp < .3 ? 4 : 3, 1); }
+    if (sl > .02 && dp < .5 && rise && ph < .7){ const t = (now*1.7 + ph*3) % 1, col = ink('236,244,246', .5*(1 - t)); dot(col, Math.round(x + ux*t*12 + ph*8 - 4), Math.round(y + 6 + uy*t*12 + ph*5 - h), 2, 1); dot(col, Math.round(x + ux*t*9 - ph*9), Math.round(y + 9 + uy*t*9 - h), 1, 1); } }      /* (foam where it pours from one level to the next) */
+  dots(g); }
 
 /* over the dark, once the light is laid: each lamp still burning by the water broken up in it, and the glints round it */
 export function drawFilmGlow(g, W0, S, lamps, hid){ if (!W0.on) return; const {now} = W0; g.save(); g.globalCompositeOperation = 'lighter';
-  for (const [X, Y, x, y, k, id] of lamps){ const dp = W0.depth(X, Y); if (dp < .1) continue; const a = Math.min(1, dp*3)*k; for (let i = 0; i < 9; i++){ const w = Math.sin(now*(2.1 + (i % 3)*.5) + i*1.9 + id), Yi = y + 2 + i*3 - W0.px(X, Y); if (hid(X + Y + .3, x, Yi)) continue; const n = 7 - i*.55 + w*1.6; g.fillStyle = ink(EMBER[i], a*(.44 - i*.04)*(.75 + .25*w)); g.fillRect(Math.round(x - n/2 + Math.sin(now*1.3 + i*1.3 + id)*(1 + i*.35)), Math.round(Yi), Math.max(1, Math.round(n)), 1); }
-    for (let i = 0; i < 7; i++){ const t = (now*.45 + h01(i, id, 1)) % 1, q = Math.floor(now*.45 + h01(i, id, 1)), U = X + (h01(i, q, id) - .5)*4.4, V = Y + (h01(q, i, id + 3) - .5)*4.4, dq = W0.depth(U, V); if (dq < .1 || !walkish(W0.run.d.tiles[Math.floor(V)*W0.M.W + Math.floor(U)])) continue; const [sx, sy] = S(U, V); g.fillStyle = ink('255,216,160', .42*Math.sin(t*3.14)); g.fillRect(Math.round(sx), Math.round(sy - dq*WET.px), 2 + (i & 1)*2, 1); } }
-  g.restore(); }
+  for (const [X, Y, x, y, k, id] of lamps){ const dp = W0.depth(X, Y); if (dp < .1) continue; const a = Math.min(1, dp*3)*k; for (let i = 0; i < 9; i++){ const w = Math.sin(now*(2.1 + (i % 3)*.5) + i*1.9 + id), Yi = y + 2 + i*3 - W0.px(X, Y); if (hid(X + Y + .3, x, Yi)) continue; const n = 7 - i*.55 + w*1.6; dot(ink(EMBER[i], a*(.44 - i*.04)*(.75 + .25*w)), Math.round(x - n/2 + Math.sin(now*1.3 + i*1.3 + id)*(1 + i*.35)), Math.round(Yi), Math.max(1, Math.round(n)), 1); }
+    for (let i = 0; i < 7; i++){ const t = (now*.45 + h01(i, id, 1)) % 1, q = Math.floor(now*.45 + h01(i, id, 1)), U = X + (h01(i, q, id) - .5)*4.4, V = Y + (h01(q, i, id + 3) - .5)*4.4, dq = W0.depth(U, V); if (dq < .1 || !walkish(W0.run.d.tiles[Math.floor(V)*W0.M.W + Math.floor(U)])) continue; const [sx, sy] = S(U, V); dot(ink('255,216,160', .42*Math.sin(t*3.14)), Math.round(sx), Math.round(sy - dq*WET.px), 2 + (i & 1)*2, 1); } }
+  dots(g); g.restore(); }
 
 /* the water up the walls, the wet line above it, the breaks it comes in by and what it carries: each in the depth order */
 export function filmPieces(W0, cells, isFloor, S, add, g, explored){
@@ -83,7 +86,7 @@ export function filmPieces(W0, cells, isFloor, S, add, g, explored){
   const face = (c, r, x, y, side) => { const s = side === 'r' ? 1 : -1, h0 = W0.px(c + .01, r + .01), h1 = side === 'r' ? W0.px(c + .99, r + .01) : W0.px(c + .01, r + .99), t0 = Math.max(h0, (Math.min(1.05, M.top - zAt(M, c, r)))*WET.px), t1 = Math.max(h1, t0 + h1 - h0);
     if (t0 <= .4 && t1 <= .4) return; add(c + r + .006, () => { const j0 = h01(c, r, 5)*2, j1 = h01(c + (s > 0 ? 1 : 0), r + (s > 0 ? 0 : 1), 5)*2;
       g.fillStyle = 'rgba(10,16,20,.34)'; poly(g, x, y, [0, 0, 16*s, 8, 16*s, 8 - t1 - WET.stain - j1, 0, -t0 - WET.stain - j0]);
-      if (h0 > .4 || h1 > .4){ g.fillStyle = ink(body, .62); poly(g, x, y, [0, 0, 16*s, 8, 16*s, 8 - h1, 0, -h0]); g.fillStyle = ink(light, .42); const w = Math.sin(now*1.5 + c + r); for (let i = 0; i < 16; i += 4){ const k = i/16; g.fillRect(Math.round(x + (s > 0 ? i : -i - 4)), Math.round(y + k*8 - (h0 + (h1 - h0)*k) + ((i >> 2) % 2 ? w*.6 : 0)), 4, 1); } }
+      if (h0 > .4 || h1 > .4){ g.fillStyle = ink(body, .62); poly(g, x, y, [0, 0, 16*s, 8, 16*s, 8 - h1, 0, -h0]); const w = Math.sin(now*1.5 + c + r); for (let i = 0; i < 16; i += 4){ const k = i/16; dot(ink(light, .42), Math.round(x + (s > 0 ? i : -i - 4)), Math.round(y + k*8 - (h0 + (h1 - h0)*k) + ((i >> 2) % 2 ? w*.6 : 0)), 4, 1); } dots(g); }
       else { g.fillStyle = ink(silt, .4); poly(g, x, y, [0, -t0, 16*s, 8 - t1, 16*s, 7 - t1, 0, -t0 - 1]); } }); };
   if (M.top > 0) for (const [c, r, x, y] of cells){ const i = r*M.W + c; if (!isFloor(c, r) || !(M.Z[i] >= 0) || M.top <= M.Z[i]) continue; if (r > 0 && !walkish(d.tiles[i - M.W])) face(c, r, x, y, 'r'); if (c > 0 && !walkish(d.tiles[i - 1])) face(c, r, x, y, 'c'); }
   // where it comes in: the great break, and the seams of the other rooms, weeping first and then pouring
@@ -95,16 +98,17 @@ export function filmPieces(W0, cells, isFloor, S, add, g, explored){
         for (let i = -16; i <= 16; i += 4){ const q = edge(i), u = top - q*.6 + slant(i); g.fillStyle = i < 0 === s > 0 ? '#8b9088' : '#5d625c'; g.fillRect(bx + i - 1, Math.round(u - 2), 4, 2); g.fillStyle = '#2c302c'; g.fillRect(bx + i - 1, Math.round(u), 4, 1); }
         for (let i = 0; i < 7; i++){ const a = h01(i, c, 41), X = bx + Math.round((a - .5)*40) + 5*(i & 1), Y = by + 3 + Math.round(h01(i, r, 42)*9 + (a - .5)*20*s*.5), w = 4 + Math.round(h01(i, r, 43)*4); if (dp > 7) continue; g.fillStyle = '#23272a'; g.fillRect(X, Y - 1, w + 1, 4); g.fillStyle = '#5d625c'; g.fillRect(X, Y - 3, w, 3); g.fillStyle = '#8b9088'; g.fillRect(X, Y - 3, w - 1, 1); } }
       const fall = by - dp + 3 - top; for (let i = -Math.ceil(wd); i <= Math.ceil(wd); i++){ const e = Math.abs(i)/wd, j = slant(i), y0 = Math.round(top + j - (small ? 0 : 3)), len = Math.round(fall + (1 - e)*(small ? 1 : 5));
-        g.fillStyle = ink(body, small ? .7 : .9); g.fillRect(bx + i, y0, 1, len); const m = h01(i + 30, 7, 2); if (m > .3){ g.fillStyle = ink(light, .2 + m*.3); g.fillRect(bx + i, y0, 1, len); }      /* (its strands, some pale, some dark, and the quick bright lengths sliding down them) */
-        for (let q = 0; q < (small ? 2 : 3); q++){ const t = (now*(1.4 + h01(i + 30, q, 1)*.8) + h01(i + 30, q, 8)) % 1; g.fillStyle = ink('240,248,250', .8 - t*.4); g.fillRect(bx + i, Math.round(y0 + t*t*(len - 4)), 1, small ? 3 : 6); } }
-      if (!small) for (let k2 = 0; k2 < 3; k2++){ const t = (now*.7 + k2/3) % 1, R = 10 + t*26; g.fillStyle = ink(light, .5*(1 - t)); for (let a = 0; a < 14; a++){ const q = a/14*6.28 + k2; g.fillRect(Math.round(bx + Math.cos(q)*R), Math.round(by - dp + 5 + Math.sin(q)*R*.5), 3, 1); } }
-      const n = small ? 5 : 26; for (let i = 0; i < n; i++){ const t = (now*(1.1 + h01(i, c, 6)*.8) + h01(i, r, 7)) % 1, a = h01(i, c + r, 9)*6.28, R = (small ? 5 : 24)*t; g.fillStyle = ink('238,246,248', .75*(1 - t)); g.fillRect(Math.round(bx + Math.cos(a)*R), Math.round(by - dp + 4 + Math.abs(Math.sin(a))*R*.5 - (1 - t)*t*(small ? 6 : 24)), t < .5 ? 2 : 1, 1); } });
+        dot(ink(body, small ? .7 : .9), bx + i, y0, 1, len); const m = h01(i + 30, 7, 2); if (m > .3) dot(ink(light, .2 + m*.3), bx + i, y0, 1, len);      /* (its strands, some pale, some dark, and the quick bright lengths sliding down them) */
+        for (let q = 0; q < (small ? 2 : 3); q++){ const t = (now*(1.4 + h01(i + 30, q, 1)*.8) + h01(i + 30, q, 8)) % 1; dot(ink('240,248,250', .8 - t*.4), bx + i, Math.round(y0 + t*t*(len - 4)), 1, small ? 3 : 6); } }
+      if (!small) for (let k2 = 0; k2 < 3; k2++){ const t = (now*.7 + k2/3) % 1, R = 10 + t*26; const col = ink(light, .5*(1 - t)); for (let a = 0; a < 14; a++){ const q = a/14*6.28 + k2; dot(col, Math.round(bx + Math.cos(q)*R), Math.round(by - dp + 5 + Math.sin(q)*R*.5), 3, 1); } }
+      const n = small ? 5 : 26; for (let i = 0; i < n; i++){ const t = (now*(1.1 + h01(i, c, 6)*.8) + h01(i, r, 7)) % 1, a = h01(i, c + r, 9)*6.28, R = (small ? 5 : 24)*t; dot(ink('238,246,248', .75*(1 - t)), Math.round(bx + Math.cos(a)*R), Math.round(by - dp + 4 + Math.abs(Math.sin(a))*R*.5 - (1 - t)*t*(small ? 6 : 24)), t < .5 ? 2 : 1, 1); } dots(g); });
   }
   // what it has picked up off the floor: splinters, a lid, straw, a bottle, a page, a boot
   if (L > .1) for (const q of M.drift){ const a = now*.12*q.w + q.p, X = q.x + Math.cos(a)*.5, Y = q.y + Math.sin(a*1.3)*.4; const dp = W0.depth(X, Y); if (dp < .16) continue; const ci = Math.floor(Y)*M.W + Math.floor(X); if (!walkish(d.tiles[ci]) || !explored(Math.floor(X), Math.floor(Y))) continue; const [x0, y0] = S(X, Y), x = Math.round(x0), y = Math.round(y0 - dp*WET.px + Math.sin(now*1.6 + q.p)*.8); add(X + Y - .02, () => flotsam(g, q.k, x, y, Math.sin(a*2) > 0, light)); }
 }
 const FLOT = [[['#3a2a1c', -5, 0, 11, 2], ['#7a5a38', -5, -1, 11, 1], ['#96744a', -3, -1, 4, 1]], [['#2e2218', -4, 0, 8, 2], ['#6b4d30', -3, -2, 6, 2], ['#8a6a42', -2, -2, 3, 1], ['#4a5058', -4, -1, 8, 1]], [['#8a7440', -3, 0, 4, 1], ['#b49a58', 0, -1, 4, 1], ['#a08848', -1, 1, 3, 1]], [['#2c4a3a', -2, -1, 4, 2], ['#7fb090', -1, -1, 1, 1], ['#3c2c1c', 2, -1, 1, 1]], [['#b8ae92', -3, -1, 6, 2], ['#e2dac0', -2, -1, 4, 1], ['#6e6650', -1, 0, 2, 1]], [['#241a14', -3, 0, 6, 1], ['#4e3826', -3, -2, 3, 2], ['#6a4e34', -3, -2, 2, 1]]];
-function flotsam(g, k, x, y, flip, light){ for (const [col, dx, dy, w, h] of FLOT[k]){ g.fillStyle = col; g.fillRect(x + (flip ? -dx - w : dx), y + dy, w, h); } g.fillStyle = ink(light, .4); g.fillRect(x - 6, y + 2, 4, 1); g.fillRect(x + 3, y + 2, 3, 1); }
+const FLOTS = new Map();
+function flotsam(g, k, x, y, flip, light){ const q = k*2 + (flip ? 1 : 0); let c = FLOTS.get(light); if (!c) FLOTS.set(light, c = []); if (!c[q]){ const o = c[q] = document.createElement('canvas'), p = o.getContext('2d'); o.width = 16; o.height = 5; for (const [col, dx, dy, w, h] of FLOT[k]){ p.fillStyle = col; p.fillRect(8 + (flip ? -dx - w : dx), 2 + dy, w, h); } p.fillStyle = ink(light, .4); p.fillRect(2, 4, 4, 1); p.fillRect(11, 4, 3, 1); } g.drawImage(c[q], x - 8, y - 2); }      /* (twelve pictures of sixteen pixels by five, each drawn once) */
 
 /* a picture drawn in two parts at the waterline (cy, on the screen): whole above it, faint and swaying under it */
 export function sunk(g, cy, sway, dy, fn){
@@ -113,8 +117,8 @@ export function sunk(g, cy, sway, dy, fn){
     y += dy; if (y + H <= cy || !(H > 0) || !(W > 0)){ lay(im, sx, sy, sw, sh, x, y, W, H); return; } const up = Math.max(0, cy - y), k = up/H*sh, A = g.globalAlpha; if (up > 0) lay(im, sx, sy, sw, k, x, y, W, up); g.globalAlpha = A*WET.under; lay(im, sx, sy + k, sw, sh - k, x + sway, y + up, W, H - up); g.globalAlpha = A; };
   try { fn(); } finally { delete g.drawImage; if (g.drawImage !== own) g.drawImage = own; } }
 /* the ring of broken light round whatever stands in it */
-function collar(g, x, y, w, now, ph, light, stir){ for (let i = 0; i < 5; i++){ const a = -.5 + (i + .5)/5*4.14, t = .55 + .45*Math.sin(now*(stir ? 7 : 2.2) + i*1.7 + ph), X = Math.cos(a)*w, Y = Math.sin(a)*w*.42; g.fillStyle = ink(light, .62*t); g.fillRect(Math.round(x + X - 1.5), Math.round(y + Y), 3, 1); }
-  if (stir){ const t = (now*1.6 + ph) % 1; g.fillStyle = ink('236,244,246', .6*(1 - t)); g.fillRect(Math.round(x - w - t*6), Math.round(y + 1), 2, 1); g.fillRect(Math.round(x + w + t*6 - 1), Math.round(y + 2), 2, 1); } }
+function collar(g, x, y, w, now, ph, light, stir){ for (let i = 0; i < 5; i++){ const a = -.5 + (i + .5)/5*4.14, t = .55 + .45*Math.sin(now*(stir ? 7 : 2.2) + i*1.7 + ph), X = Math.cos(a)*w, Y = Math.sin(a)*w*.42; dot(ink(light, .62*Math.round(t*3)/3), Math.round(x + X - 1.5), Math.round(y + Y), 3, 1); }
+  if (stir){ const t = (now*1.6 + ph) % 1; const col = ink('236,244,246', .6*(1 - t)); dot(col, Math.round(x - w - t*6), Math.round(y + 1), 2, 1); dot(col, Math.round(x + w + t*6 - 1), Math.round(y + 2), 2, 1); } dots(g); }
 /* a person or a beast in it: X, Y where they stand (tiles), x, y the same on the screen, wide their width against a person's */
 export function inWater(W0, g, X, Y, x, y, wide, lying, moving, fn){
   const h = W0 ? W0.px(X, Y) : 0; if (h < 1.2){ fn(); return; } const now = W0.now, ph = (X*7 + Y*13) % 6.28;
