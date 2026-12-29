@@ -540,14 +540,15 @@ function buildFloor(seed, floor, opts, attempt){
   function setPiece(rm, doors){
     const cx = Math.floor(rm.cx), cy = Math.floor(rm.cy), N = rm.y, Wc = rm.x, E = rm.x + rm.w - 1, S2 = rm.y + rm.h - 1, corners = [[Wc, N], [E, N], [Wc, S2], [E, S2]];
     switch (rm.set){
-      case 'row': {      // the Long Row: a covered street. Lamps down its middle, washing hung across it, the pump, what was left out on the setts; the terrace itself is the wall's (view/karnstreet.js)
+      case 'row': {      // the Long Row: a street cut along the mountain's inside. Fires down its middle, washing hung across it, the pump, what was left out on the setts; the terrace itself is the wall's (view/karnstreet.js)
         const along = rm.w >= rm.h, L = along ? rm.w : rm.h, M = along ? rm.h : rm.w, cell = (a, b) => along ? [Wc + a, N + b] : [Wc + b, N + a], rot = along ? 0 : 1; let k = 0;
         const LR = Math.max(1, Math.round((M - 11)/10));      // the lamps in rows about ten apart, each row's standing between the last one's
         for (let q = 0; q <= LR; q++) for (let a = 5 + (q & 1)*6; a < L - 4; a += 12){ const [x, y] = cell(a, 6 + Math.round(q*(M - 11)/LR)); bigPut(rm, doors, 'ipillar', x, y, 'kx_lamp', k, 0); k++; }
         /* what people own stands by their own step, out of the way (b from the terrace's foot); the pump is where the street meets, its tubs and lines round it */
-        const YARD = [['kx_garden', 2], ['kx_coal', 1], ['kx_pigeons', 2], ['kx_pram', 2], ['kx_garden', 2], ['kx_tub', 1], ['kx_coal', 1]], PUMP = [['kx_pump', 0, 0], ['kx_tub', 2, 1], ['kx_washline', -3, 3], ['kx_washline', 3, 4], ['kx_tub', -2, 0]];
+        const YARD = [['kx_shift', 1], ['kx_coal', 1], ['kx_pigeons', 2], ['kx_pram', 2], ['kx_bell', 3], ['kx_coal', 1], ['kx_garden', 2]], PUMP = [['kx_pump', 0, 0], ['kx_tub', 2, 1], ['kx_washline', -3, 3], ['kx_washline', 3, 4], ['kx_tub', -2, 0]];
         const lay = (id, a, b, v, slack) => { for (const [da, db] of slack){ const [x, y] = cell(a + da, Math.max(1, Math.min(M - 3, b + db))); if (bigPut(rm, doors, 'ipillar', x, y, id, v, rot)) return true; } return false; };
         YARD.forEach(([id, b], i) => lay(id, 4 + Math.round(i*(L - 9)/YARD.length) + r.int(0, 3), b, i + r.int(0, 2)*16, [[0, 0], [1, 0], [-1, 0], [2, 0], [0, 1]]));
+        for (let a = 9 + r.int(0, 3), i = 0; a < L - 6; a += 13 + r.int(0, 6), i++) lay('kx_cart', a, 4, i*3 + r.int(0, 2)*16, [[0, 0], [2, 0], [-2, 0]]);      // (ore tubs left standing on the line, view/paving.js street)
         [[.27, 11], [.72, 15]].forEach(([u, b], n) => { const a0 = Math.round(L*u) + r.int(-2, 2); PUMP.forEach(([id, da, db], i) => { if (n && i === 4) return; lay(id, a0 + (n ? -da : da), b + db, n*7 + i + r.int(0, 2)*16, [[0, 0], [1, 1], [-1, 1], [0, 2]]); }); });
         scatter(rm, [['d_puddle', 2], ['d_ash', 3], ['d_crack', 1]], .04); break; }
       case 'court': {      // the great hall of a truly large floor: two rows of tall columns down its length, its far side raised above a long flight of steps, fires far apart between the columns, what fell from the roof in its corners

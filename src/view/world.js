@@ -2040,13 +2040,13 @@ export class WorldView {
     gmark('glows');
     if (!misty) unseen();
     drawVastDark(g, d, exp, ox, oy);
-    drawFarFires(g, d, exp, ox, oy, now, W, H, KSK && KSK.any ? farWindows : null);
+    drawFarFires(g, d, exp, ox, oy, now, W, H, KSK ? farWindows : null);
     drawRedRift(g, run, d, vis, isFloor, S, now, W, H);      // a Red Rift: the red air, the floor's fissures and the swollen foes' haze, after the light (view/redrift.js)
 
     // ---------------- emissive on top
     if (run.overlay) run.overlay(g, S, now, W, H);      // a scene's own sky and small lights over everything (the Company's camp, view/campwatch.js)
     for (const e of run.strangers || []){ if (!e.alive || !e.torch || e.downed || run.home) continue; const ci = Math.floor(e.y)*d.W + Math.floor(e.x), H = this.held.get(e.id); if (exp[ci] && !vis[ci] && H && H.src) glow(g, H.src[0], H.src[1], 7, '255,190,110', .55); }      // another party's torch seen in the dark of a hall the party has left (iq-m5-110)
-    for (const q of d.olights || []){ const ci = Math.floor(q.y)*d.W + Math.floor(q.x); if (q.off || q.light === 'day' || !exp[ci] || hid && hid[ci]) continue; const [x, y] = S(q.x, q.y); if (this.offScr(x, y - q.z, 24)) continue;
+    for (const q of d.olights || []){ const ci = Math.floor(q.y)*d.W + Math.floor(q.x); if (q.off || q.plain || q.light === 'day' || !exp[ci] || hid && hid[ci]) continue; const [x, y] = S(q.x, q.y); if (this.offScr(x, y - q.z, 24)) continue;
       glow(g, x, y - q.z - 3, q.light === 'hearth' ? 12 : 7, q.light === 'hearth' ? '255,150,60' : '255,210,130', q.light === 'candle' ? .4 : .6); }
     const covers = (bx, x, y) => x >= bx[0] && x < bx[2] && y >= bx[1] && y < bx[3];
     const bodyOver = (m, x, y) => !!(m && m.u && !m.u.art && x >= m.x - 8 && x < m.x + 8 && y >= m.y - 36 && y < m.y + 2);      /* (a person in front of a flame hides it: their body, not their reach, 13 Nov) */

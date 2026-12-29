@@ -3,6 +3,7 @@
    (view/rockart.js lays its rock only where there is rock), and the lit floor sinks into it over a few paces, so no edge
    of what has been seen is ever cut along the cells. View only. */
 import { drawStairNight } from './vaststair.js';
+import { gulfSeen } from './karngulf.js';
 const TW = 16, TH = 8;
 export const VDARK = {reach: 5.5, rgb: [7, 6, 10], far: .8};      // (over how many cells the lit floor sinks into the dark)
 /* open ground of a vast floor the party has not lit */
@@ -55,16 +56,16 @@ function farEdges(g, d, exp, seen, at, W, H){ const pit = seen.has(d.vast.ahead)
   g.restore(); }
 /* the setts under a lamp nobody has come to yet: only their lit tops, thinning out into the dark (four of them, painted once) */
 const SETTS = [];
-function setts(n){ if (SETTS[n]) return SETTS[n]; const w = 172, h = 86, cv = document.createElement('canvas') /* (drawlint: made four times at most, in SETTS) */; cv.width = w; cv.height = h; const im = new ImageData(w, h), px = im.data, rnd = (a, b) => { const q = Math.sin(a*127.1 + b*311.7 + n*74.7)*43758.5453; return q - Math.floor(q); };
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ const X = x - w/2, Y = (y - h/2)*2, D = Math.hypot(X, Y)/82; if (D > 1) continue; const u = (X + Y)/11, v = (Y - X)/9, cu = Math.floor(u), cv0 = Math.floor(v); let d1 = 9, d2 = 9, id = 0;      // (each stone the ground nearest its own middle, a dark joint where two are as near)
+function setts(n){ if (SETTS[n]) return SETTS[n]; const w = 252, h = 126, cv = document.createElement('canvas') /* (drawlint: made four times at most, in SETTS) */; cv.width = w; cv.height = h; const im = new ImageData(w, h), px = im.data, rnd = (a, b) => { const q = Math.sin(a*127.1 + b*311.7 + n*74.7)*43758.5453; return q - Math.floor(q); };
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ const X = x - w/2, Y = (y - h/2)*2, D = Math.hypot(X, Y)/122; if (D > 1) continue; const u = (X + Y)/19, v = (Y - X)/16, cu = Math.floor(u), cv0 = Math.floor(v); let d1 = 9, d2 = 9, id = 0;      // (each stone the ground nearest its own middle, a dark joint where two are as near)
       for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++){ const p = cu + a, q = cv0 + b, e = Math.hypot(p + .2 + .6*rnd(p, q) - u, q + .2 + .6*rnd(q + 40, p) - v); if (e < d1){ d2 = d1; d1 = e; id = rnd(p + 9, q); } else if (e < d2) d2 = e; }
-      const k = Math.pow(1 - D, 1.5)*(d2 - d1 < .12 ? .12 : .55 + .45*id)*(1 + (vn(x/9 + n*5, y/5) - .5)*.5), i = (y*w + x)*4; px[i] = 186; px[i + 1] = 146; px[i + 2] = 116; px[i + 3] = Math.max(0, Math.min(255, k*170)); }
+      const k = Math.pow(1 - D, 2.1)*(d2 - d1 < .12 ? .12 : .55 + .45*id)*(1 + (vn(x/9 + n*5, y/5) - .5)*.5), i = (y*w + x)*4; px[i] = 186; px[i + 1] = 146; px[i + 2] = 116; px[i + 3] = Math.max(0, Math.min(255, k*170)); }
   cv.getContext('2d').putImageData(im, 0, 0); return SETTS[n] = cv; }
 /* the hall's far fires (its braziers nobody has come to yet) seen through the dark as points of light, each with a faint
    pool on the floor and the columns by it touched down one side: the only sign of how far the hall goes. Shown once the
    party has set foot in that room */
 export function drawFarFires(g, d, exp, ox, oy, now, W, H, far){ if (!d.vast) return; darkMask(d, exp); const K = KEPT.get(d);
-  if (K.firesAt !== K.n){ K.firesAt = K.n; const seen = new Set(); for (let i = 0; i < exp.length; i++) if (exp[i]){ if (d.roomOf[i] >= 0) seen.add(d.roomOf[i]); else if (d.tread[i]) seen.add(d.vast.hall).add(d.vast.from), K.stair = true; if (d.bridge[i] || d.chasm[i]) seen.add(d.vast.hall).add(d.vast.ahead); }
+  gulfSeen(d, K.n); if (K.firesAt !== K.n){ K.firesAt = K.n; const seen = new Set(); for (let i = 0; i < exp.length; i++) if (exp[i]){ if (d.roomOf[i] >= 0) seen.add(d.roomOf[i]); else if (d.tread[i]) seen.add(d.vast.hall).add(d.vast.from), K.stair = true; if (d.bridge[i] || d.chasm[i]) seen.add(d.vast.hall).add(d.vast.ahead); }
     K.seen = seen;
     K.fires = d.props.filter(p => (p.type === 'f_brazier_stone' || p.big === 'kx_lamp') && !d.tread[(p.y | 0)*d.W + (p.x | 0)] && !exp[(p.y | 0)*d.W + (p.x | 0)] && seen.has(d.roomOf[(p.y | 0)*d.W + (p.x | 0)])).map(p => ({c: p.x, r: p.y, lamp: p.big === 'kx_lamp', near: d.vast.cols.filter(q => Math.hypot(q[0] + 1.5 - p.x, q[1] + 1.5 - p.y) < 9).map(q => [q[0] + 1.5, q[1] + 1.5])})); }
   const at = (c, r) => [ox + (c - r)*TW, oy + (c + r)*TH];
@@ -75,7 +76,7 @@ export function drawFarFires(g, d, exp, ox, oy, now, W, H, far){ if (!d.vast) re
     g.globalCompositeOperation = 'lighter';
     g.save(); g.translate(x, y); g.scale(1, .5); let gr = g.createRadialGradient(0, 0, 0, 0, 0, 74); gr.addColorStop(0, `rgba(150,84,34,${.26*fl})`); gr.addColorStop(.4, `rgba(96,52,26,${.12*fl})`); gr.addColorStop(1, 'rgba(60,30,18,0)'); g.fillStyle = gr; g.fillRect(-74, -74, 148, 148); g.restore(); if (f.lamp){ const S = setts(Math.round(f.c*7 + f.r*13) & 3); g.globalAlpha = .8 + .2*fl; g.drawImage(S, Math.round(x) - S.width/2, Math.round(y) - S.height/2); g.globalAlpha = 1; }
     for (const [c, r] of f.near){ const [cx, cy] = at(c, r), side = x < cx ? -1 : 1, k = 1 - Math.hypot(c - f.c, r - f.r)/9; gr = g.createLinearGradient(0, cy - 74, 0, cy); gr.addColorStop(0, 'rgba(110,64,34,0)'); gr.addColorStop(.78, `rgba(120,70,36,${.3*k*fl})`); gr.addColorStop(1, 'rgba(90,50,30,0)'); g.fillStyle = gr; g.fillRect(Math.round(cx + side*9 - 4), Math.round(cy - 74), 8, 74); g.fillRect(Math.round(cx + side*12 - 1), Math.round(cy - 74), 2, 74); }
-    if (f.lamp){ const X = Math.round(x), Y = Math.round(y) - 47; gr = g.createRadialGradient(X, Y, 0, X, Y, 20); gr.addColorStop(0, `rgba(255,196,110,${.42*fl})`); gr.addColorStop(1, 'rgba(120,70,30,0)'); g.fillStyle = gr; g.fillRect(X - 20, Y - 20, 40, 40); g.globalCompositeOperation = 'source-over'; g.fillStyle = '#1a1c28'; g.fillRect(X - 1, Y - 6, 3, 2); g.fillRect(X - 3, Y - 4, 7, 1); g.fillStyle = '#f2b860'; g.fillRect(X - 2, Y - 3, 5, 6); g.fillStyle = '#fff0b8'; g.fillRect(X - 1, Y - 2, 2, 4); g.fillStyle = '#1a1c28'; g.fillRect(X + 1, Y - 3, 1, 6); g.fillStyle = '#1a1c28'; g.fillRect(X - 2, Y + 3, 5, 1); g.fillRect(X, Y + 4, 1, 40); continue; }      // (a street lamp: its light up on its post)
+    if (f.lamp){ const X = Math.round(x), Y = Math.round(y) - 24; gr = g.createRadialGradient(X, Y, 0, X, Y, 20); gr.addColorStop(0, `rgba(255,196,110,${.42*fl})`); gr.addColorStop(1, 'rgba(120,70,30,0)'); g.fillStyle = gr; g.fillRect(X - 20, Y - 20, 40, 40); g.globalCompositeOperation = 'source-over'; const h = 4 + Math.round(fl*4); for (const [w, q, col] of [[9, .8, '#c8481c'], [6, 1.2, '#f08a30'], [3, 1.7, '#ffd890']]){ g.fillStyle = col; g.fillRect(X - (w >> 1), Y - Math.round(h*q), w, Math.round(h*q)); } g.fillStyle = '#1c1a24'; g.fillRect(X - 5, Y, 11, 2); g.fillRect(X - 4, Y + 2, 9, 3); for (let k = 0; k < 18; k++){ g.fillRect(X - 3 - (k >> 2), Y + 5 + k, 1, 1); g.fillRect(X + 3 + (k >> 2), Y + 5 + k, 1, 1); } g.fillRect(X, Y + 5, 1, 21); continue; }      // (a fire basket on its legs)
     g.globalCompositeOperation = 'source-over';
     const h = 5 + Math.round(fl*3), X = Math.round(x), Y = Math.round(y) - 13; for (const [w, q, col] of [[2, 1.5, '#a8481e'], [6, .8, '#a8481e'], [4, .9, '#e07a2c'], [2, .7, '#ffd98a']]) g.fillStyle = col, g.fillRect(X - w/2, Y - Math.round(h*q), w, Math.round(h*q)); g.fillStyle = '#2b2430'; g.fillRect(X - 4, Y, 8, 3); }
   g.restore(); }

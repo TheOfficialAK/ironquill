@@ -17,7 +17,7 @@ This step's been scrubbed. / When? / It's not dry.
 [a.t.greedy] That's good brass, that bell. / It's somebody's bell. / I said it was good. I didn't say I'd have it.
 Is that washing dry? / You're not taking a shirt. / Mine's got a hole in it! / So has that one. They've sewn round it.
 [a.n.Brann b.n.Brynja] That lad held the door for me. / He tried to brain you with a poker. / After that. First he held the door.
-[a.kin] We had one of those prams at home. All of us went through it. / What's in this one? / Coal. / Oh, good. / It's been tucked in.
+[a.kin] We had one of those cradles at home. All of us went through it. / What's in this one? / Coal. / Oh, good. / It's been tucked in.
 [a.t.bookish] They've written on the slate. The same line, right to the bottom. / What line? / I must not ask when. / When what? / That's the lot.
 [a.n.Odrin b.n.Wren] Sixty letters, and not one of them opened. / Can't they read? / They are all in the same hand, Wren. / Whose? / The office's.
 # karn.rooms p.tenement !first
@@ -43,7 +43,7 @@ Next landing. Three. / Four. One's sitting down. / Is that one tired? / That one
 Don't step in the light. / Which light? / The one that's walking.
 # karn.solo p.tenement solo !near
 Left at the pump. Left at the pump. Which pump?
-Excuse me. Sorry. ...I'm talking to a mangle.
+Excuse me. Sorry. ...I'm talking to a linen press.
 # karn.chapel p.tenement supper
 You've stopped reading. / I've got as far as M. / And? / There's a lot of M.
 ~Somebody tried the door. / Wind. / Down here? / Then somebody polite.
