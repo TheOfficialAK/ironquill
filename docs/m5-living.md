@@ -8190,3 +8190,18 @@ The user, 28 Dec: "a major inadequacy is instances where people walk from left t
 - **Saves:** an event without `o.stage` plays as it did (compared with 456, 38 scenes, the same to the last figure).
 - **The camera** frames the Company and whoever waits there from the first moment, then holds as before.
 - **Check:** `tools/police/staging459.mjs` and its canary.
+## Walk with them: the Company on the road (28 Dec)
+- **Why:** the user: "i want the game to feel ALIVE. instead of just the heroes marching place to place". In 209 journeys on two seeds an ordinary journey ran about 11 game hours: about 7 with only small figures on the map, about 4 a camp; 125 happenings were told only in the feed, 34 fights shown.
+- **What:** COMPANY while they travel by road opens the road itself (`view/roadwalk.js`), laid by `view/roadstrip.js` from the journey the sim already keeps: nine stretches of 46 cells as one map, each in the country, season and weather of the leg, laid on again before they reach its end. Where they are is read from the clock, so watching changes nothing and leaving loses nothing.
+- **On it:** each hero at a pace of their own, stopping to look and catching up; the pack horse, the wagon or the coach the guild has, the hurt aboard, squires behind; carters, farm folk, pedlars, pilgrims and the watch by the hour and the country; talk only when somebody is beside them (`heroExchange`, `lifeTalk`, `isTrue`).
+- **Met on the way:** an event with no fight is its own scene (settled at departure, `events.js stageScenes`) played where it stands by `newScene` with `o.area`, in step with the clock, and ends as settled. A fight takes over as before and comes back to the road. The 16 Nov rule is amended for it.
+- **Hand-overs:** dusk to the camp (`viewNext`: between two frames, never within one), the struck camp back to the road, the end to the town, the hall or the dungeon.
+- **Settled:** nothing in the save; time away as before; the hall's warnings lie over the road as on the map; the Company called home turns on a new leg and the road is laid for it; BACK TO MAP, the MAP tab and tapping the Company's card go to the map as before. By boat the map stays.
+- **Sim touched only to be read:** `scene.js buildArea` takes the road's phase, `run.js newScene` an area already laid; without them every scene is as it was (determinism the same).
+- **Check:** `tools/police/roadwalk.mjs` and its canary.
+
+## Talk that belongs to one place (29 Dec)
+- The user: "please ensure more unique, creative and naturally crafted conversations and dialogue is done for the new instances and places of visit etc. and then some." The words are private: counts and kinds only here.
+- Inside the seven roadside places' scenes: 377 conversations on 59 topics (the way in, at work, after, the way out), two to nine turns, ours with each other, ours with the people there, the people there among themselves. In the towns near them, on the road and back at the hall: 187 on 47 topics.
+- `src/sim/placetalk.js` picks by who is there (calling, traits, voice, age in the guild), the hour and weather, what the scene has done, and an earlier visit there, won or lost. A pair says a conversation once; quiet is allowed; no timer.
+- It draws from a stream of its own and is a run's only: nothing in the save, the same ends with and without it (`tools/police/placetalk.mjs`, 48 scenes both ways, and its canary).

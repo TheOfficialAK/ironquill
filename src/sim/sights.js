@@ -295,7 +295,7 @@ export function sightFire(g, T, e){
     if (!lost){ const coins = X.coins[0] + Math.floor(r()*(X.coins[1] - X.coins[0] + 1)); earn(g, coins, 'other'); extra.push(`A cache in the ruin: ${coins} gold in old coin.`);
       if (S.keep && !owned(g, S.keep) && !extra.some(t => /cabinet/.test(t)) && r() < .5){ const c = findCurioId(g, S.keep, S.near, hero, `Found at ${S.name.replace(/^The /, 'the ')} by ${hero || 'the Company'}`); if (c) extra.push(`${c.name.replace(/^./, m => m.toUpperCase())} goes in the Company's pack for the cabinet.`); } }
     else for (const n of party){ const h = g.heroes[n]; h.mood = clamp((h.mood || 0) - .05, -1, 1); } }
-  S0.last[S.id] = dayNo(g); S0.log.push({id: S.id, day: dayNo(g), to: dest, hero, ...(asked ? {ask: e.branch, won: !lost} : {})}); if (S0.log.length > SIGHT.log) S0.log.splice(0, S0.log.length - SIGHT.log);
+  S0.last[S.id] = dayNo(g); S0.log.push({id: S.id, day: dayNo(g), to: dest, hero, who: party, br: e.branch || null, ...(asked ? {ask: e.branch, won: !lost} : lost ? {won: false} : {})}); if (S0.log.length > SIGHT.log) S0.log.splice(0, S0.log.length - SIGHT.log);
   if (e.hpOf){ T.mods = T.mods || {}; const H = T.mods.hpOf = T.mods.hpOf || {}; for (const [n, f] of Object.entries(e.hpOf)) H[n] = Math.min(H[n] ?? 1, f); }      // hurt there, they carry it to the dungeon (as sim/events.js fireRoad)
   R.feed.push({day: dayNo(g), text: [text, ...extra].join(' '), good: true, sight: S.id}); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80);
   T.lastEvent = {text: `At ${S.name.replace(/^The /, 'the ')}`, at: g.clock};
