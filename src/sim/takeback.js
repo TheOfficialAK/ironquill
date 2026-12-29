@@ -5,6 +5,7 @@
    back and what isn't (shown under the button before he taps, view/takeback.js), go() to do it.
    The rules: nothing paid is lost while nothing was used of it; whoever is on the road turns where they stand and walks;
    nothing is gained by tapping on and off; the Steward does not make the same choice again by himself. */
+import { wordAhead, giveWord } from './roadword.js';
 import { HOUR, dayNo, siteById } from './realm.js';
 import { placeById } from './world.js';
 import { placeName } from './company.js';
@@ -230,3 +231,6 @@ export function workBack(g, k, id, sub){ const R = g.realm, T = fixTreasury(g), 
   const why = r.help ? 'The Company has worked on it already.' : now(g) >= B.until ? (k === 'study' ? 'The scholars are well into it.' : k === 'survey' ? 'The cartographer is well on the way.' : 'The builders are at work: the stone and timber are bought.') : null, kept = k === 'chapter' && r.paidDay > Math.floor(r.bought/24) + 1;
   return {why, say: `All ${whole(r.cost)} gold comes back${kept ? ', but not the keep paid since' : ''}. Only until ${k === 'survey' ? 'half a day on the road' : 'half a day into the work'}.${feeWords(g, B.at, B.fee, 'The letter\'s fee')}`,
     go(){ if (why) return why; undo(); treRefund(g, r.cost + (fresh(g, B.at) ? B.fee : 0), item, `${name} called off`); leaveBe(g, key); feed(g, `${name} is called off before the work began in earnest: the ${whole(r.cost)} gold comes back.`); return null; }}; }
+
+/* his word on what the Company comes to on the road (sim/roadword.js): back to the Steward's choice, until they are almost there */
+export function wordBack(g){ const A = wordAhead(g); if (!A || A.by !== 'you') return null; const o = A.opts.find(q => q.k === A.own); return {why: A.left <= 0 ? 'They are almost there.' : null, say: `The Steward decides again${o ? ': ' + o.label.toLowerCase() : ''}.`, go: () => giveWord(g, null)}; }

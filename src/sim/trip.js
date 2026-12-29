@@ -12,6 +12,7 @@ import { epicStep, epicStarts, epicBegin, fixEpics, EPICS } from './epic.js';   
 import { lacking, fills } from './classes.js';
 import { setOut, fareWithWrits } from './pastimes.js';
 import { arcSites, storyTagAt } from './arcs.js';
+import { wordDone } from './roadword.js';      // his word on the road, and what the road remembers
 import { roadEvents, folkOnWay, fireRoad, fitScenes, pinRides } from './events.js';
 import { gainBook } from './skills.js';
 import { rng, hashSeed } from './rng.js';
@@ -687,7 +688,7 @@ export function mendTrip(g, place, hurt){
 }
 /* what happens on the road */
 /* a road event happening part way along: the Events and Quest Engine settles it (sim/events.js) */
-function roadEvent(g, T, e){ if (e.sight) return sightFire(g, T, e); fireRoad(g, T, e); }      // (a sight on the way: sim/sights.js)
+function roadEvent(g, T, e){ if (e.sight) return sightFire(g, T, e); fireRoad(g, T, e); wordDone(g, T, e); }      // (a sight on the way: sim/sights.js)
 const listNames = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0] || 'nobody';
 function note(g, text){ g.notes = g.notes || []; g.notes.push({t: Date.now(), text}); if (g.notes.length > 20) g.notes.shift(); }
 
