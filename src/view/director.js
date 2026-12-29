@@ -70,10 +70,11 @@ export const BLIND = {save: NOP, restore: NOP, translate: NOP, scale: NOP, rotat
    there is no room */
 export function cornerButtons(h, g, W, H, B, direct){
   const x = 6, ht = 16; let y = H - (h.bottom || 0) - 8; for (const b of B) if (b.y > H*.4 && b.x < 120 && b.y < y) y = b.y;
-  y -= ht + 6; for (const z of h.hits.filter(z => z.fn && z.x < 110 && z.h < 90).sort((a, b) => b.y - a.y)) if (z.y > H*.4 && z.y < y + ht + 4 && z.y + z.h > y - 4) y = z.y - ht - 4;      /* (a plate or a WATCH chip at the foot, tapped a little over its top: clear of those too) */
+  y -= ht + 6; for (const z of h.hits.filter(z => z.fn && !z.fig && z.x < 110 && z.h < 90).sort((a, b) => b.y - a.y)) if (z.y > H*.4 && z.y < y + ht + 4 && z.y + z.h > y - 4) y = z.y - ht - 4;      /* (a plate or a WATCH chip at the foot, tapped a little over its top: clear of those too, never of the map's own, which pass by) */
   if (y < H*.4) return null;
-  let w = chip(h, g, x, y, 'HIDE', () => h.setClean(true), null, ht); h.hits[h.hits.length - 1].tip = 'cleanScreen';
+  const n0 = h.hits.length; let w = chip(h, g, x, y, 'HIDE', () => h.setClean(true), null, ht); h.hits[h.hits.length - 1].tip = 'cleanScreen';
   if (direct){ w += 8 + chip(h, g, x + w + 8, y, 'DIRECTOR', () => h.setDirect(true), null, ht); h.hits[h.hits.length - 1].tip = 'director'; }
+  h.hits.unshift(...h.hits.splice(n0));      /* (over the map's figures and names, which move under them: the button takes the tap) */
   return {n: 'the watching buttons', x: 0, y: y - 4, w: x + w + 6, h: ht + 8}; }
 
 /* over the clean screen: where this is and who, for a moment after each move; how to get the buttons back, once a launch */

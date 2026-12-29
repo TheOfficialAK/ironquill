@@ -8329,3 +8329,4 @@ He said that scenes begin with people walking "from left to right to start the e
 - Left as they were: junipers and dwarf pines, the storm, bone and giant trees, the map's forest masses, ferns and reeds.
 - Where trees stand, what they block and who is hidden by them: as before. The needle litter under evergreens no longer reads as brick (`src/view/openland.js`).
 - Check `tools/police/trees462.mjs` (world) and its canary, a flat triangle on a post.
+- **460 and 461 go live together**: 460's own full run found HIDE and DIRECTOR standing over cards, a set's moment and map names; its mend is joined here and the two builds take one run. The screen audit also reads a guild at a rank's gate (`tools/uiaudit.cjs` `rank-gate*`: the Guild screen, the guild's own page, the feed, the Company's card and NEXT STOP).
