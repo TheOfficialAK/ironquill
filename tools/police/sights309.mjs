@@ -78,6 +78,13 @@ export async function data(){
   // their talk (the language engine reads the lines; here only that each is there)
   { const TB = await imp('src/sim/talkbank.js'), ids2 = TB.TOPICS.map(t => t.id); for (const k of ['sight', 'hamlet']) if (!ids2.includes(k)) out.push(F('error', 'language', `No talk for ${k === 'sight' ? 'the sights' : 'the hamlets'}.`, 'src/sim/talkbank.js'));
     if (!((TB.FEATURES['iq-m5-309'] || {}).topics || []).includes('sight')) out.push(F('error', 'language', 'The talk bank does not answer iq-m5-309 for the sights.', 'src/sim/talkbank.js FEATURES')); }
+  // the talk on a visit: every moment a scene calls for is there, with something anybody could say, and nothing longer than a bubble
+  { const V = await imp('src/sim/visittalk.js'), SC = (await imp('src/sim/sightscenes.js')).SIGHT_SCENES, used = new Set(), at = 'src/sim/visittalk.js', talks = L => L.flatMap(b => b[0] === 'if' ? talks([b[2]]) : b[0] === 'talk' ? [b] : []);
+    for (const X of Object.values(SC)) for (const [k, L] of Object.entries(X.beats)) for (const [, s, m] of talks(L)){ used.add(s + '.' + m);
+      if (((V.VISIT_TALK[s] || {})[m] || []).filter(c => c.every(t => /^[abcn]$/.test(t[0]))).length < 1) out.push(F('error', 'language', `Nobody has anything to say at ${s}, ${m} (${k}).`, at)); }
+    for (const [s, M] of Object.entries(V.VISIT_TALK)) for (const [m, L] of Object.entries(M)){ if (!used.has(s + '.' + m)) out.push(F('error', 'language', `The talk at ${s}, ${m} is never called for.`, at));
+      if (L.length < 3) out.push(F('error', 'language', `Fewer than three conversations at ${s}, ${m}.`, at));
+      for (const c of L) for (const [w, t] of c) if (!w || !t || t.length > 84 || /undefined|[{}]/.test(t)) out.push(F('error', 'language', `A line at ${s}, ${m} is longer than a bubble holds, or has nobody to say it.`, at)); } }
   if (!out.length) out.push(F('info', 'sights', `${S.SIGHTS.length} sights and ${HM.HAMLET_PLACES.length} hamlets placed, drawn, tipped and talked of.`, AT));
   return out; }
 

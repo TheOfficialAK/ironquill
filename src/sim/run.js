@@ -88,6 +88,7 @@ import { noteUse, BREAD, ROPE_ANTI, packPlan, PLAN_ORDER, findFor, SELL, darkFlo
 import { EMB, EM_SKILLS, EM_TALK, emGear } from './emeritus.js';      // Alastair in battle (1 Dec)
 import { fmTick, fmSave, fmDealt, fmCrit, fmDowned, fmRead, FM_SAY, FM_ANSWER, fmFoeX, FM_FOE } from './founders.js';      // the founders' moments (1 Dec)
 import { BLOW, blowReady, blowLead, blowRate, blowLong, blowStay, blowGap, guarded, mendMark, mendCut, mendRise } from './blows.js';      // blows with a body, and fights that last (11 Dec 2026)
+import { visitTalk } from './visittalk.js';      /* conversations on a visit to a sight */
 import { OPEN, openKind, foeBeat, heroBeat, partySees, OPEN_TALK } from './opening.js';      // fights start as fights do: a beat to spot, ready and close (iq-m5-327)      // the path's higher form at level 40 (iq-m5-319)
 export const CHARTER = {temperament: 'Steady', purse: 'Arm', care: 'Balanced', edicts: []};
 
@@ -5498,11 +5499,11 @@ function sceneWho(run, w){ const V = run.scene.vars, H = run.heroes.filter(h => 
   if (w === 'yield') return run.foes.find(f => f.yielded && f.alive) || null;      // a foe who gave up and knelt (iq-m5-064)
   return any; }
 const fillV = (run, s) => s.replace(/\{(\w+)\}/g, (m, k) => run.scene.vars[k] != null ? String(run.scene.vars[k]) : m);
-function sceneSay(run, e, text){ if (!e) return 0; if (Array.isArray(text)) text = text[Math.floor(run.br()*text.length)]; text = fillV(run, text);
+function sceneSay(run, e, text, own){ if (!e) return 0; if (Array.isArray(text)) text = text[Math.floor(run.br()*text.length)]; text = fillV(run, text);
   // at the Company's camp a sleeper only murmurs, and nobody speaks to or of a sleeper as if awake (iq-m5-144, sim/awake.js)
   const asleep = run.camp ? run.heroes.filter(h => h.sleep).map(h => h.name) : null;
   if (asleep && e.team === 0 && e.sleep) text = MURMURS[Math.floor(run.br()*MURMURS.length)];
-  else if (e.team === 0){ text = voiceLine(run, e, text); if (asleep && asleep.length && talkFault(text, e.name, run.heroes.filter(h => !h.sleep).map(h => h.name), asleep)){ (run.unsaid || (run.unsaid = [])).push(text); return .1; } }
+  else if (e.team === 0){ if (!own) text = voiceLine(run, e, text); /* (own: a conversation written for its speakers, said as written) */ if (asleep && asleep.length && talkFault(text, e.name, run.heroes.filter(h => !h.sleep).map(h => h.name), asleep)){ (run.unsaid || (run.unsaid = [])).push(text); return .1; } }
   const t = Math.min(5.5, Math.max(2.2, 1.6 + text.length*.055)); bubble(run, e, text, t);
   logLine(run, e.name ? `${e.name}: "${text}"` : `"${text}"`); return t*.75 + .35; }
 /* walk the Company (in a loose knot) toward a spot; true when they are there. Where people already stand at the spot,
@@ -5557,6 +5558,9 @@ function beatStep(run){
   if (k === 'walk'){ S.walkT = (S.walkT || 0) + DT; if (sceneWalk(run, sceneSpot(run, a1)) || S.walkT > 14){ S.walkT = 0; S.bi++; untangle(run); } return; }
   if (k === 'split'){ if (splitBeat(run, S, b)) S.bi++; return; }
   if (k === 'busy'){ const w = run.npcs[a1]; if (w){ w.busy = a2 || null; if (!a2) w.anim.work = 0; } S.bi++; return; }      // what one of the scene's people goes on doing while the rest goes on round them
+  /* a whole conversation cast from who is there (sim/visittalk.js): its turns take the beat's place, each turning to the other */
+  if (k === 'talk'){ S.beats = S.beats.slice(); S.beats.splice(S.bi, 1, ...visitTalk(run, a1, a2, a3).map(([e, t, to]) => ['turn', e, t, to])); return; }
+  if (k === 'turn'){ if (!a1.downed && a3 && a3 !== a1){ const f = a3.x > a1.x ? 1 : -1; a1.facing = f; if (!a3.downed) a3.facing = -f; } S.wait = a1.downed ? .1 : sceneSay(run, a1, a2, true) || .1; return; }
   if (k === 'say'){ S.wait = sceneSay(run, sceneWho(run, a1), a2) || .1; return; }
   if (k === 'act'){ const who = a1 === 'all' ? standing(run) : [sceneWho(run, a1)]; for (const h of who){ if (!h) continue; if (a2 === 'pray'){ h.anim.cast = a3; run.events.push({type: 'pray', id: h.id}); } else if (a2 === 'dance') h.dance = a3; else { h.anim.work = a2; h.workT = a3; }
       // the closing's actions (iq-m5-064): a foe bound where they knelt, a bandaged traveller on their feet, a purse handed over
@@ -5571,7 +5575,7 @@ function beatStep(run){
   if (k === 'npcs' || k === 'rouse' || k === 'takeup' || k === 'bear'){ if (carryBeat(run, S, b)) S.bi++; return; }      // a carry-out's beats (iq-m5-289)
   if (k === 'flee'){ const w = run.npcs[a1]; if (w){ w.goal = [run.d.W - 1, 1]; w.leaving = true; } S.bi++; return; }
   if (k === 'wait'){ S.wait = a1; return; }
-  if (k === 'fx'){ const [x, y] = sceneSpot(run, a2); (S.fxDone = S.fxDone || {})[a1] = 1;      /* (what has happened here, for the place's own painter: view/sightview.js did) */
+  if (k === 'fx'){ const [x, y] = sceneSpot(run, a2); (S.fxDone = S.fxDone || {})[a1] = run.t || .01;      /* (what has happened here, for the place's own painter: view/sightview.js did) */
     if (a1 === 'gold') run.events.push({type: 'gold', x, y, n: Math.round(40*run.gs)});
     else if (a1 === 'heal') run.events.push({type: 'heal', x, y, n: 0, id: (run.npcs[0] || {}).id});
     else if (a1 === 'rocks'){ for (let i = 0; i < 6; i++) run.events.push({type: 'dust', x: x + run.br.range(-2, 2), y: y + run.br.range(-2, 2)}); run.events.push({type: 'slam', x, y}); }
