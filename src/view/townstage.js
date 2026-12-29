@@ -21,6 +21,7 @@
              rats round the granary
    Cosmetic only: reads the guild, never changes it (Math.random like the rest of the town). Light on a phone: people
    walk cell by cell only near the camera, and nothing heavy is done each frame. */
+import { boatNow, wayOf } from './boats.js';
 import { flagAt } from './bannerart.js';
 import { guildCols, heraldryOf } from '../sim/livery.js';
 import { pieceOf, happenNow, happenTitle, happenKey } from '../sim/happen.js';
@@ -785,14 +786,15 @@ const CROWD = {
     // a great port launches down its own slipway (view/citymap.js harbour): from the head of the ways out into the water
     const d = yard ? [yard.x + 1.5, yard.y + yard.h/2] : d0, wat = yard ? [yard.x + yard.w - 3.2, yard.y + yard.h/2] : wat0; A.focus = (wat ? [(d[0] + wat[0])/2, (d[1] + wat[1])/2] : d).slice();
     A.wrights = []; for (let i = 0; i < 3; i++){ const w = S.spawn(A, i === 1 ? 'tf_smith' : 'tf_man_b', d0.slice(), {extra: true}); w.exit = d0.slice(); w.hold = holdHammer; A.wrights.push(w); }
-    if (wat){ const dx = wat[0] - d[0], dy = wat[1] - d[1], L0 = Math.hypot(dx, dy) || 1, rot = rotToward('hull', 0, -dx, -dy, [0, 1, 2, 3]), v = faced(0, rot), [fw, fh] = footOf('hull', v);
-      const s0 = yard ? [d[0] + 1.5, d[1]] : S.near(d[0] + dx/L0*1.5, d[1] + dy/L0*1.5, 2, true) || d; A.hull = {type: 'hull', v, x: s0[0] - fw/2, y: s0[1] - fh/2, w: fw, h: fh, x0: s0[0] - fw/2, y0: s0[1] - fh/2, x1: wat[0] + dx/L0*1.2 - fw/2, y1: wat[1] + dy/L0*1.2 - fh/2}; A.float = [A.hull];
+    if (wat){ const dx = wat[0] - d[0], dy = wat[1] - d[1], L0 = Math.hypot(dx, dy) || 1, rot = rotToward('hull', 0, -dx, -dy, [0, 1, 2, 3]), v = faced(2, rot), [fw, fh] = footOf('hull', v);
+      const s0 = yard ? [d[0] + 1.5, d[1]] : S.near(d[0] + dx/L0*1.5, d[1] + dy/L0*1.5, 2, true) || d; A.hull = {type: 'hull', v, rot, x: s0[0] - fw/2, y: s0[1] - fh/2, w: fw, h: fh, x0: s0[0] - fw/2, y0: s0[1] - fh/2, x1: wat[0] + dx/L0*1.2 - fw/2, y1: wat[1] + dy/L0*1.2 - fh/2}; A.float = [A.hull];
+      { const F = S.c.fleet; for (let k = 0; F && k < 14; k += .5){ const X = wat[0] + dx/L0*k, Y = wat[1] + dy/L0*k; if ([-.4, -.2, 0, .2, .4].every(u => F.sea.round(X + dx/L0*u*Math.max(fw, fh), Y + dy/L0*u*Math.max(fw, fh), .9, 'slip'))){ A.hull.x1 = X - fw/2; A.hull.y1 = Y - fh/2; break; } } }      // (clear of the staging, afloat)
       A.wrights.forEach((w, i) => { const p = S.near(s0[0] - dy/L0*(1.6 - i*1.6) - dx/L0*.6, s0[1] + dx/L0*(1.6 - i*1.6) - dy/L0*.6, 2, true) || s0; S.go(w, p[0], p[1], 1.2); }); }
     else A.wrights.forEach((w, i) => S.go(w, ...(S.near(d[0] + i - 1, d[1] + 1.4, 1, true) || d), 1.2));
     gather(S, A, 10, A.focus[0], A.focus[1], 3, null);
     A.talk = [[() => pick(A.wrights), ['Knock out the props!', 'Mind your feet!', 'Grease on the ways!', 'Last one now!'], 2], [() => pick(A.crowd), ['There she goes!', 'Look at her!', 'What will they call her?', 'Three cheers for the shipwrights!', 'Huzzah!'], 3]];
     A.tick = (dt) => { for (const w of A.wrights) if (w.cast === A.key && S.there(w, 1) && A.k < .42 && rnd() < dt*1.4){ w.anim.atk = .3; S.moved.add(w); }
-      const H0 = A.hull; if (H0){ const f = clamp((A.k - .36)/.12, 0, 1), e = f*f*(3 - 2*f); H0.x = H0.x0 + (H0.x1 - H0.x0)*e; H0.y = H0.y0 + (H0.y1 - H0.y0)*e; if (f >= 1 && !A.splashed){ A.splashed = A.t; } } };
+      const H0 = A.hull; if (H0){ const f = clamp((A.k - .36)/.12, 0, 1), e = f*f*(3 - 2*f); H0.x = H0.x0 + (H0.x1 - H0.x0)*e; H0.y = H0.y0 + (H0.y1 - H0.y0)*e; H0.afloat = f > .8; H0.v = faced(H0.afloat ? 0 : 2, H0.rot); if (f >= 1 && !A.splashed){ A.splashed = A.t; } } };
     A.dyn = list => { if (A.splashed == null || !A.hull || A.t - A.splashed > 3) return; const k = A.t - A.splashed, cx = A.hull.x + A.hull.w/2, cy = A.hull.y + A.hull.h/2;
       list.push({x: cx, y: cy, dk: .4, draw: (g2, sx, sy) => { for (let i = 0; i < 16; i++){ const a = i/16*Math.PI*2, r = 6 + k*22; g2.fillStyle = i % 2 ? '#e8f6ff' : '#a8d8ff'; g2.fillRect(Math.round(sx + Math.cos(a)*r), Math.round(sy + Math.sin(a)*r*.5 - Math.max(0, 1.2 - k)*10), 2, 1); } }}); };
     A.centre = A.focus.slice(); A.ready = true; },
@@ -824,15 +826,14 @@ const CROWD = {
     A.dyn = list => { if (!A.splash || A.t - A.splash[2] > 1.4) return; const [sx0, sy0, t0] = A.splash, k = A.t - t0; list.push({x: sx0, y: sy0, dk: .2, draw: (g2, sx, sy) => { for (let i = 0; i < 10; i++){ const a = -1.2 - i*.08, r = k*30*(1 + (i % 3)*.2); g2.fillStyle = i % 2 ? '#a8d8ff' : '#e8f6ff'; g2.fillRect(Math.round(sx + Math.cos(a + i*.6)*r*.6), Math.round(sy - 6 + Math.sin(a)*r*.5 + k*k*30), 1, 1); } }}); };
     A.centre = at.slice(); A.ready = true; },
   // the Grey regatta: three boats racing down the river, the guild's flying its pennant, the banks lined with people
-  regatta(S, A, g, x, y){ const d = doorOf(A) || [x, y], run = waterRun(S, d[0], d[1], 18); A.focus = (run ? run.m : d).slice(); A.float = [];
-    if (run){ const rot = rotToward('skiff', 0, run.dx, run.dy, [0, 1, 2, 3]); for (let i = 0; i < 3; i++){ const v = faced([2, 0, 3][i], rot), [fw, fh] = footOf('skiff', v), off = (i - 1)*.9;
-        A.float.push({type: 'skiff', v, x: run.a[0] - fw/2 - run.dy*off, y: run.a[1] - fh/2 + run.dx*off, w: fw, h: fh, off, sp: .9 + i*.06, guild: i === 0}); } }
+  regatta(S, A, g, x, y){ const d = doorOf(A) || [x, y], run = roomRun(S, d[0], d[1], 30, [2, 1.6, 1.1, .7], 18), F = S.c.fleet; A.focus = (run ? run.m : d).slice(); A.racers = [];
+    /* three abreast where the river is broad enough; on a narrow one in file, each after the boat in front, as such rivers are raced */
+    if (run) for (const wide of [true, false]){ if (A.racers.length > 2) break; for (const q of A.racers) q.st = 'gone'; F.boats = F.boats.filter(q => q.st !== 'gone'); A.racers = [];
+      for (let i = 0; i < 3; i++){ const th = run.dx ? 0 : Math.PI/2, off = wide ? (i - 1)*1.35 : 0, back = wide ? 0 : (2 - i)*3.9, q = F.guest(A, 'row', [3, 1, 6][i], run.a[0] + run.dx*(1.6 + back) - run.dy*off, run.a[1] + run.dy*(1.6 + back) + run.dx*off, th, {end: [run.b[0] - run.dx*(9.4 - back) - run.dy*off, run.b[1] - run.dy*(9.4 - back) + run.dx*off], sp: 1.15 + (wide ? i*.05 : 0)}); if (wide && q) q.end = [run.b[0] - run.dx - run.dy*off, run.b[1] - run.dy + run.dx*off]; if (q){ q.guild = !A.racers.length; A.racers.push(q); } } }
     const bank = S.near(A.focus[0], A.focus[1], 5, true) || d; gather(S, A, 12, bank[0], bank[1], 2.4, null);
     A.talk = [[() => pick(A.crowd), ['Stroke! Stroke!', 'Come on, the guild!', 'The millers are catching up!', 'Pull together!', 'Faster!', 'Look at them go!'], 3]];
-    A.tick = () => { if (!run) return; const f = clamp((A.k - .08)/.8, 0, 1); for (const o of A.float){ const t = clamp(f*o.sp, 0, 1); o.x = run.a[0] + (run.b[0] - run.a[0])*t - o.w/2 - run.dy*o.off; o.y = run.a[1] + (run.b[1] - run.a[1])*t - o.h/2 + run.dx*o.off; }
-      A.focus = [A.float[0].x + A.float[0].w/2, A.float[0].y + A.float[0].h/2]; };
-    A.dyn = list => { for (const o of A.float){ const cx = o.x + o.w/2, cy = o.y + o.h/2; list.push({x: cx, y: cy, dk: .5, draw: (g2, sx, sy, now) => { g2.fillStyle = 'rgba(220,235,245,.55)'; for (let k = 0; k < 3; k++) g2.fillRect(Math.round(sx - 10 - k*5), Math.round(sy + 2 + (k % 2)), 4, 1);
-        if (o.guild){ g2.fillStyle = '#3a2a1a'; g2.fillRect(Math.round(sx), Math.round(sy) - 22, 1, 12); g2.fillStyle = '#3a6ab8'; g2.fillRect(Math.round(sx) + 1, Math.round(sy) - 22, 6, 4); g2.fillStyle = '#f2d266'; g2.fillRect(Math.round(sx) + 2, Math.round(sy) - 21, 3, 1); } }}); } };
+    A.tick = dt => { for (const q of A.racers) if (A.t > 6) F.go(q, q.end[0], q.end[1], q.sp, dt); if (A.racers[0]) A.focus = [A.racers[0].x, A.racers[0].y]; };
+    A.dyn = list => { for (const o of A.racers) if (o.guild) list.push({x: o.x, y: o.y, dk: .9, draw: (g2, sx, sy, now) => { const X = Math.round(sx - Math.cos(o.th)*22 + Math.sin(o.th)*22), Y = Math.round(sy - (Math.cos(o.th) + Math.sin(o.th))*11 - F.ride(o, now, -1)) - 6; g2.fillStyle = '#3a2a1a'; g2.fillRect(X, Y - 16, 1, 16); for (let k = 0; k < 7; k++){ const w = Math.round(Math.sin(now*5 + k)*.7); g2.fillStyle = '#3a6ab8'; g2.fillRect(X + 1 + k, Y - 16 + w, 1, 4); if (k > 1 && k < 5){ g2.fillStyle = '#f2d266'; g2.fillRect(X + 1 + k, Y - 15 + w, 1, 1); } } }}); };      /* (drawlint: a pennant's pole and seven strips, a few boats, one event) */
     A.centre = bank.slice(); A.ready = true; },
   // the barrow watch: the watchman's lantern going out to the barrows, and now and then a light where no light should be
   barrowwatch(S, A, g, x, y){ const d = doorOf(A) || [x, y], bw = (S.c.L.objs || []).filter(o => o.type === 'barrowmound').sort((p, q) => Math.abs(p.x - d[0]) + Math.abs(p.y - d[1]) - Math.abs(q.x - d[0]) - Math.abs(q.y - d[1]))[0];
@@ -875,14 +876,15 @@ const CROWD = {
         g2.fillStyle = '#4a3a2a'; g2.fillRect(X - 3, Y - 2, 1, 2); g2.fillRect(X + 1, Y - 2, 1, 2); g2.fillRect(X + 3, Y - 10, 1, 2); g2.fillRect(X + 5, Y - 10, 1, 2); g2.fillStyle = '#2a2026'; g2.fillRect(X + 4, Y - 7, 1, 1); }}); } };
     A.centre = d.slice(); A.ready = true; },
   // the lifeboat: the boat out of its house and through the surf to a ship breaking up on the rocks, the cove watching
-  lifeboat(S, A, g, x, y){ const d = doorOf(A) || [x, y], run = waterRun(S, d[0], d[1], 16); A.focus = (run ? run.m : d).slice(); A.float = [];
-    if (run){ const rot = rotToward('skiff', 1, run.dx, run.dy, [0, 1, 2, 3]), v = faced(1, rot), [fw, fh] = footOf('skiff', v); A.boat = {type: 'skiff', v, x: run.a[0] - fw/2, y: run.a[1] - fh/2, w: fw, h: fh}; A.float.push(A.boat); A.run = run; }
+  lifeboat(S, A, g, x, y){ const d = doorOf(A) || [x, y], run = roomRun(S, d[0], d[1], 30, [1.6, 1], 15), F = S.c.fleet; A.focus = (run ? run.m : d).slice();
+    if (run){ if (Math.hypot(run.b[0] - d[0], run.b[1] - d[1]) < Math.hypot(run.a[0] - d[0], run.a[1] - d[1])) [run.a, run.b, run.dx, run.dy] = [run.b, run.a, -run.dx, -run.dy]; const L = Math.min(run.n, 17), th = Math.atan2(run.dy, run.dx); run.w = [run.a[0] + run.dx*(L - 1), run.a[1] + run.dy*(L - 1)]; A.boat = F.guest(A, 'coble', 4, run.a[0] + run.dx*1.8, run.a[1] + run.dy*1.8, th); A.run = run; F.also = [['coaster', 5, 0, wayOf(th + 2.2)]]; }
     const shore = S.near(d[0] + 1, d[1] + 1, 4, true) || d; gather(S, A, 8, shore[0], shore[1], 2, null); A.crowd.forEach((w, i) => { if (i % 2) w.hold = holdLantern; });
     A.talk = [[() => pick(A.crowd), ['Pull! Pull for your lives!', 'She is breaking up!', 'There! In the water!', 'God keep them.', 'They have reached her!'], 3]];
-    A.tick = () => { if (!A.boat || !A.run) return; const f = A.k < .5 ? clamp(A.k/.4, 0, 1) : clamp(1 - (A.k - .55)/.35, 0, 1), R0 = A.run; A.boat.x = R0.a[0] + (R0.b[0] - R0.a[0])*f*.85 - A.boat.w/2; A.boat.y = R0.a[1] + (R0.b[1] - R0.a[1])*f*.85 - A.boat.h/2; A.focus = [A.boat.x + A.boat.w/2, A.boat.y + A.boat.h/2]; };
-    A.dyn = list => { if (!A.run) return; const [wx, wy] = A.run.b; list.push({x: wx, y: wy, dk: .6, draw: (g2, sx, sy, now) => { const X = Math.round(sx), Y = Math.round(sy), tilt = Math.round(Math.sin(now*.9)*1.5);
-        g2.fillStyle = '#2a2026'; g2.fillRect(X - 14, Y - 6 + tilt, 26, 6); g2.fillStyle = '#4a3a2a'; g2.fillRect(X - 12, Y - 8 + tilt, 20, 2); g2.fillStyle = '#3a2a1a'; g2.fillRect(X - 2, Y - 30, 2, 24); g2.fillRect(X - 2 + 6, Y - 22, 1, 14);
-        g2.fillStyle = 'rgba(220,214,200,.85)'; g2.fillRect(X, Y - 28, 7, 8); g2.fillStyle = 'rgba(232,246,255,.8)'; for (let k = 0; k < 6; k++){ const t = (now*.9 + k/6) % 1; g2.fillRect(X - 16 + k*6, Y - Math.round(t*10), 3, 1); } }}); };
+    /* out to her, lying off while they are got across, and home */
+    A.tick = dt => { const q = A.boat, R0 = A.run; if (!q) return; const by = [R0.w[0] - R0.dx*6, R0.w[1] - R0.dy*6]; if (!A.met){ if (F.go(q, by[0], by[1], 1.25, dt) < .3) A.met = A.t; } else if (A.t - A.met > 12) F.go(q, q.home[0], q.home[1], 1.05, dt); else F.go(q, by[0], by[1], .2, dt); A.focus = [q.x, q.y]; };
+    /* the ship on the rocks: down by the stern, a mast gone, the seas breaking over her */
+    A.dyn = list => { if (!A.run) return; const P = boatNow('coaster', 5, 0, wayOf(Math.atan2(A.run.dy, A.run.dx) + 2.2)), [wx, wy] = A.run.w; list.push({x: wx, y: wy, dk: 1.4, draw: (g2, sx, sy, now) => { if (P) for (let k = 0; k < P.cv.width; k += 2){ const lift = Math.round((k/P.cv.width - .5)*20 + Math.sin(now*.9)*1.2); g2.drawImage(P.cv, k, 0, 2, P.cv.height, Math.round(sx) + P.ox + k, Math.round(sy - P.mid*16) + P.oy + lift, 2, P.cv.height); }
+        for (let k = 0; k < 90; k++){ const t = (now*.5 + (k*37 % 90)/90) % 1, a = k*2.4, R1 = 40 + (k % 7)*5; g2.globalAlpha = 1 - t; g2.fillStyle = k % 3 ? '#e4f1f2' : '#a9ccd4'; g2.fillRect(Math.round(sx + Math.cos(a)*R1), Math.round(sy + Math.sin(a)*R1*.42 + 2 - Math.sin(t*3.1)*(5 + k % 5*4)), 4 - k % 3, 1 + (k % 4 === 0)); } g2.globalAlpha = 1; }}); };
     A.centre = shore.slice(); A.ready = true; },
   // the village wake: the saint's banner carried from the church house, the village after it, then a tug of war on the green
   wake(S, A, g, x, y){ const c = S.c, d = doorOf(A) || [x, y], sh = (c.bySvc.shrine || [])[0], sq = S.near(c.L.square[0], c.L.square[1], 6, true) || d, to = sh && sh.out && sh.out[0] ? sh.out[0].slice() : sq.slice(); A.focus = d.slice();
@@ -907,11 +909,16 @@ const CROWD = {
 const holdStilts = (g, x, y, e) => { const L = e.lift || 0; if (!L) return; g.fillStyle = '#8a6238'; g.fillRect(x - 3, y - 3, 1, L + 3); g.fillRect(x + 2, y - 3, 1, L + 3); g.fillStyle = '#5a3a20'; g.fillRect(x - 4, y - 1, 2, 1); g.fillRect(x + 2, y - 1, 2, 1); g.fillStyle = 'rgba(30,24,20,.35)'; g.fillRect(x - 4, y + L, 9, 1); };
 /* the nearest open water to (x, y) within R cells: its cell's middle, or null */
 function nearWater(S, x, y, R){ const d = S.c.L.d; for (let r = 1; r <= R; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++){ if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const X = Math.floor(x) + dx, Y = Math.floor(y) + dy; if (X < 0 || Y < 0 || X >= d.W || Y >= d.H) continue; if (d.tiles[Y*d.W + X] === T.WATER) return [X + .5, Y + .5]; } return null; }
-/* the longest straight run of open water through the nearest water to (x, y): {a, b (its ends), m (its middle), dx, dy (along it)} */
-function waterRun(S, x, y, R){ const w0 = nearWater(S, x, y, R); if (!w0) return null; const d = S.c.L.d, wet = (X, Y) => X >= 0 && Y >= 0 && X < d.W && Y < d.H && d.tiles[Y*d.W + X] === T.WATER; let best = null;
-  for (const [ux, uy] of [[1, 0], [0, 1]]){ let a = 0, b = 0; const X0 = Math.floor(w0[0]), Y0 = Math.floor(w0[1]); while (a < 24 && wet(X0 - ux*(a + 1), Y0 - uy*(a + 1))) a++; while (b < 24 && wet(X0 + ux*(b + 1), Y0 + uy*(b + 1))) b++;
-    if (!best || a + b > best.n) best = {n: a + b, a: [X0 - ux*a + .5, Y0 - uy*a + .5], b: [X0 + ux*b + .5, Y0 + uy*b + .5], dx: ux, dy: uy}; }
+/* the longest straight run of open water through the nearest water to (x, y): {a, b (its ends), m (its middle), dx, dy (along it)}.
+   `r`: room for a boat with this much clear water either side, off the piers and out of the berths (view/fleet.js) */
+function waterRun(S, x, y, R, r){ const d = S.c.L.d, sea = r && S.c.fleet && S.c.fleet.sea; if (r && !sea) return null; const wet = (X, Y) => X >= 0 && Y >= 0 && X < d.W && Y < d.H && d.tiles[Y*d.W + X] === T.WATER && (!r || sea.round(X + .5, Y + .5, r)); let best = null;
+  const from = (X0, Y0, n = 24) => { for (const [ux, uy] of [[1, 0], [0, 1]]){ let a = 0, b = 0; while (a < n && wet(X0 - ux*(a + 1), Y0 - uy*(a + 1))) a++; while (b < n && wet(X0 + ux*(b + 1), Y0 + uy*(b + 1))) b++;
+    if (!best || a + b > best.n) best = {n: a + b, a: [X0 - ux*a + .5, Y0 - uy*a + .5], b: [X0 + ux*b + .5, Y0 + uy*b + .5], dx: ux, dy: uy}; } };
+  if (!r){ const w0 = nearWater(S, x, y, R); if (!w0) return null; from(Math.floor(w0[0]), Math.floor(w0[1])); }
+  else for (let k = 1, X = Math.floor(x), Y = Math.floor(y); k <= R && !(best && best.n > 15); k++) for (let dy = -k; dy <= k; dy++) for (let dx = -k; dx <= k; dx += Math.abs(dy) === k ? 1 : 2*k) if (wet(X + dx, Y + dy)) from(X + dx, Y + dy, 14);
   if (!best || best.n < 3) return null; best.m = [(best.a[0] + best.b[0])/2, (best.a[1] + best.b[1])/2]; return best; }
+/* the widest of these with a run this long, else the longest there is */
+function roomRun(S, x, y, R, rs, min){ const L = []; for (const r of rs){ const q = waterRun(S, x, y, R, r); if (q && q.n >= min) return q; if (q) L.push(q); } return L.sort((a, b) => b.n - a.n)[0] || null; }
 STAGE.crowd = {
   begin(S, A, g){ const [x, y] = A.spot, C = CROWD[A.ev === 'preacher' ? 'preacher' : A.ev]; if (!C){ A.dead = true; return; } C(S, A, g, x, y); drawIn(S, A, g); if (A.waitFor) A.ready = false; A.cgap = 2; },
   step(S, A, dt, g){ if (A.dead) return; A.dt = dt; if (A.tick) A.tick(dt); massStep(S, A, dt, g || A.g);

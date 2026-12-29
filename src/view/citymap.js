@@ -62,6 +62,7 @@ import { snowNow } from './snowlie.js';
 import { TownStage, holdLantern, rider } from './townstage.js';
 import { mootPitches } from '../sim/moot.js';
 import { FootLife, whoIsHere, companyUp } from './footlife.js';
+import { Fleet, FLEET } from './fleet.js';
 import { LiftBridge } from './liftbridge.js';
 import { breachOf, digOf, cultMood } from '../sim/newplaces.js';
 import { squiresFor } from './squireview.js'; import { outTags } from './outtags.js';
@@ -348,13 +349,12 @@ function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
   const PLG = {eye: i => i >= 0 && sky[i] !== 1, zone: TOWN_RULES.on ? 'town' : null, ruleSoft: true, preferClean: TOWN_RULES.prefer !== false ? (i => i >= 0 && sky[i] === 1) : null, W, H, tiles, used, block, props, objs, view: 'city', lane: i => street[i] > 0 && tiles[i] === T.FLOOR, soil: i => { if (tiles[i] === T.WATER){ const x = i % W; for (let dy = 0; dy <= 2; dy++) for (let dx = 0; dx <= 2; dx++){ if (!dx && !dy || dx > x) continue; const j = i - dy*W - dx; if (j >= 0 && tiles[j] === T.FLOOR && fk[j] === FK.plank) return false; } return true; } return fk[i] !== FK.plank || !sky[i]; }}, PL = placer(PLG);      // (a reed in the water within two cells in front of a deck would poke up through its planks)      // lane: what a thing with a front faces (src/world/place.js)
   const put = (type, x, y, o) => PL.put(type, x, y, 0, o);
   const nearPut = (type, x, y, v, o, R) => PL.near(type, x, y, v, o, R || 2);
-  const putOn = (type, x, y) => PL.put(type, x, y, 0, {water: true});      // on water: a boat, a ship
   /* a boat moored at (x, y) (iq-m5-195, the lushness pass: depth at the water's edge): a rowing boat in 3D lying along
      the water, its bow (east) on a line to whatever is nearest north of it: a post put on a soft bank (post: a mooring
-     post, through the placer, never on a street), a ring in a quay's face or a cleat at a deck's edge; the old flat boat
-     where the 3D one has no room */
+     post, through the placer, never on a street), a ring in a quay's face or a cleat at a deck's edge; none
+     where she has no room */
   const allWet = (type, x, y, v) => { const [w, h] = footOf(type, v); for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++){ const i = at(xx, yy); if (i < 0 || tiles[i] !== T.WATER) return false; } return true; };      // (a boat afloat lies wholly on the water, never half on a deck, iq-m5-195)
-  const moorBoat = (x, y, k, post) => { const v = faced(k & 3, 0); const b = allWet('skiff', x, y, v) ? PL.put('skiff', x, y, v, {water: true}) : null; if (!b) return putOn('f_boat', x, y);
+  const moorBoat = (x, y, k, post) => { const v = faced(k & 3, 0); const b = allWet('skiff', x, y, v) ? PL.put('skiff', x, y, v, {water: true}) : null; if (!b) return null;
     for (let yy = y - 1; yy >= y - 4; yy--){ const i = at(x + 1, yy); if (i < 0) break; if (tiles[i] === T.WATER) continue; if (tiles[i] !== T.FLOOR) break;
       if (fk[i] === FK.grass || fk[i] === FK.sand){ if (post && !street[i] && y - yy <= 3 && PL.put('mooring', x + 1, yy, (x + yy) & 1 && fk[i] === FK.sand ? 1 : 0)) moor.push([[x + 1.5, yy + .5, 11], [x + 1.85, y + .5, 7]]); }
       else moor.push([[x + 1.85, yy + .97, 2], [x + 1.85, y + .5, 7]]);
@@ -362,7 +362,7 @@ function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
     return b; };
   /* a boat lying alongside a pier, a mole or a landing whose edge runs along the line y = ey (north or south of it): its
      line to the cleat on that edge */
-  const moorTo = (x, y, ey) => { const b = allWet('skiff', x, y, 0) ? PL.put('skiff', x, y, faced((x + y) & 3, 0), {water: true}) : null; if (!b) return putOn('f_boat', x, y);
+  const moorTo = (x, y, ey) => { const b = allWet('skiff', x, y, 0) ? PL.put('skiff', x, y, faced((x + y) & 3, 0), {water: true}) : null; if (!b) return null;
     const ay = ey + (ey > y ? .03 : -.03); if (Math.abs(y + .5 - ey) <= 3) for (const ax of [x + 1.85, x + .2]){ const i = at(Math.floor(ax), Math.floor(ay)); if (i >= 0 && tiles[i] === T.FLOOR){ moor.push([[ax, ay, 2], [ax, y + .5, 7]]); break; } }      // (bow or stern, whichever lies off the deck)
     return b; };
   /* (iq-m5-086, the audit: "dark puddles on dry ground"): no standing mud or puddle laid for good under the sky: puddles
@@ -1663,16 +1663,13 @@ function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
       let longest = null; const piers = [];
       for (let y = cy0 + (BIG ? BIG.piers0 : 3); y < y1 - (BIG ? 9 : 2); y += r.int(8, 12)){ const len = r.int(7, 13); for (let x = shore; x < shore + len; x++) for (let t = 0; t < 2; t++) open(x, y + t, FK.plank, true);
         put('f_bollard', shore + len - 1, y); if (!longest || len > longest.len) longest = {y, len}; piers.push({y, len});
-        for (let k = 0; k < 2; k++){ const bx = shore + r.int(1, len - 1), byy = y + (k ? 3 : -2); if (inB(bx, byy) && tiles[at(bx, byy)] === T.WATER){ moorTo(bx, byy, k ? y + 2 : y); } }
+        for (let k = 0; k < 2; k++){ r.int(1, len - 1); }      /* (kept so that all after it is laid as it was) */
         nearPut('creels', shore - 1, y + 3, (y >> 1) % 3, null, 1); }
       if (P.id === 'hawsermouth'){ // the harbour's own things: the rope being laid down the quay, the tide clock everyone sets dinner by, the signal mast, the capstan and the hawsers' coils, a table for the candle sale, luggers lying off
         const S = {why: 'structure'}, my = Math.floor((cy0 + y1)/2), lay = nearPut('px_ropelayer', qx0 + 1, my - 26, faced(0, 1), S, 6), mast = nearPut('px_signalmast', qx0 + 1, my - 16, 0, S, 5); nearPut('px_tideclock', qx0 + 1, my - 6, 0, S, 5); nearPut('px_harbourcap', qx0 + 1, my + 16, 0, S, 6); nearPut('px_candlesale', qx0 + 1, my + 26, 0, S, 5);
         for (const [d, v] of [[-21, 0], [12, 1], [22, 0], [34, 1]]) nearPut('px_hawsercoil', qx0 + 1, my + d, v, S, 5);
-        for (const q of piers) if (q !== longest && hashSeed('lug', q.y) % 3) for (const [dx, dy] of [[q.len + 1, -1], [4, -5], [6, 4], [q.len + 3, 2]]) if (allWet('px_lugger', shore + dx, q.y + dy, 0) && PL.put('px_lugger', shore + dx, q.y + dy, 0, {water: true})) break;
         downs = {k: 'quay', by: [qx0 + 2, my - 22], face: lay ? [lay.x + 1, lay.y + 2] : [qx0 + 2, my], walk: [[qx0 - .6, my - 24], [qx0 - .6, my - 19], [qx0 - .6, my - 13], [qx0 - .6, my - 4], [qx0 - .6, my + 19], [qx0 - .6, my + 28]],
           folk: [[['tf_docker'], 'ropewalker'], [['tf_man_d'], 'pilot'], [['tf_woman_a'], 'ropewalker']], acts: [['haul', 'wipe', 'haul'], ['look', 'point', 'look'], ['wipe', 'tap', 'look']]}; }
-      if (longest) putOn('f_ship', shore + longest.len + 3, longest.y + 1);
-      { const mid = (cy0 + y1)/2, pm = piers.filter(q => q !== longest).sort((a, b) => Math.abs(a.y - mid) - Math.abs(b.y - mid))[0]; if (pm) putOn('f_ship', shore + pm.len + 2, pm.y + 3); }      // (iq-m5-086, the audit: "no moored ship": one lying alongside a pier in the middle of the quays, by the fish market)
       for (let y = cy0 + (BIG ? BIG.piers0 : 4), n = 0; y < y1 - 4; y += r.int(11, 15), n++) obj('crane', shore - 2, y, n);
       for (let y = cy0; y < y1; y += 2) if (r() < .32){ const cx2 = qx0 + 1 + r.int(0, 1), cv = r.int(0, 3), ck = hashSeed('cg', P.id, y) % 5; ck === 1 ? obj('barrelstack', cx2, y, cv % 2) || obj('cargo', cx2, y, cv) : ck === 2 ? obj('cratestack', cx2, y, cv % 2) || obj('cargo', cx2, y, cv) : obj('cargo', cx2, y, cv); }
       for (let y = cy0 + 6; y < y1 - 2; y += 12) obj('lamppost', qx0, y, 1);
@@ -1687,7 +1684,6 @@ function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
       const sy0 = cy0 + 2, sw = 4, sl = 10;
       for (let y = sy0; y < sy0 + sw; y++) for (let x = shore - 1; x < shore + sl; x++){ open(x, y, FK.plank, true); street[at(x, y)] = Math.max(street[at(x, y)], 1); }
       for (let x = shore + 1; x < shore + sl - 1; x += 3) for (const y of [sy0, sy0 + sw - 1]) obj('scaffold', x, y, (x + y) & 1);
-      putOn('f_ship', shore + sl + 2, sy0 + 1);
       for (let k = 0; k < 3; k++) obj('woodstack', qx0 + 1 + k, sy0 + sw + 1, 4) || put('f_woodpile', qx0 + 1 + k, sy0 + sw + 1);
       obj('cratestack', qx0 + 4, sy0 + sw + 3, 1);
       openRoom('shipyard', shore - 1, sy0, sl + 1, sw, 'The shipyard'); plan.shipyard = true; plan.landmarks.push('shipyard');
@@ -3751,6 +3747,8 @@ export class CityMap {
     this.fewer = thinOn(g); this.stage.tick(g, dt);      // the town's happenings: after everyone has moved, so those it moves itself walk too
     crowdStep(this.L.d, thinOn(g) ? [...this.walkers.values()].filter(q => !thinned(q, this)) : this.walkers.values(), dt, this._crowd || (this._crowd = {skip: w => w._far, near: (x, y, m) => this.inWin(x, y, CROWD.pad + (m || 0))}));      // bodies: nobody walks through anyone (iq-m5-065b, view/crowd.js)
     if (this.lift === undefined){ const b = (this.L.bridges || []).find(q => q.lift); this.lift = b ? new LiftBridge(this, b) : null; }
+    if (this.fleet === undefined || this.fleet && this.fleet.slow) this.fleet = FLEET.on && this.L.d.tiles.includes(T.WATER) ? new Fleet(this) : null;
+    if (this.fleet) this.fleet.tick(g, dt, hour);      /* the boats (view/fleet.js) */
     if (this.lift) this.lift.tick(dt); if (this.foot) this.foot.tick(g, dt);
     if (this.L.dig) this.L.dig.v = digOf(g).stage;
     if (this.L.breach) this.L.breach.v = breachOf(g).stage;      /* (the breach by as much as has been laid) */
@@ -3938,6 +3936,7 @@ export class CityMap {
       for (const o of (L.objs || []).concat(L.r3 || [])) if (this.inWinRect(o.x, o.y, o.w, o.h, 4)){ const look = this.thingLook(o, season); once(o, look, () => artSteps(o.type, o.v, null, look)); }      // (a big thing painted a slice at a time)
       for (const o of L.d.low || []) if (this.inWin(o.x, o.y, 4)) once(o, 'low', () => artSteps(o.type, o.v, null, L.d.cinder ? 'cinder' : null));
       if (L.d.waterside) todo.push(() => { bankLine(L.d); });      // the lap's line along the soft banks, worked out before the first frame (iq-m5-209, view/waterlap.js)
+      if (this.fleet === undefined && FLEET.on && L.d.tiles.includes(T.WATER)) todo.push(() => { const f = this.fleet = new Fleet(this, true); f.slow = true; return (function*(){ yield* f.work; f.slow = false; })(); });      // (where her boats lie, view/fleet.js)
       this.warmList = todo; this.warmI = 0; }
     while (this.warmI < this.warmList.length && performance.now() - t0 < ms){ const t = this.warmList[this.warmI];
       if (typeof t === 'function'){ const q = t(); if (q && typeof q.next === 'function') this.warmList[this.warmI] = q; else this.warmI++; }
@@ -4001,10 +4000,10 @@ export class CityMap {
     const all3Near = NG ? nearIn(this._ng3 && this._ng3.list === all3 ? this._ng3 : (this._ng3 = nearGrid(all3)), this.win, 2).map(i => all3[i]) : all3;      // (NEAR GRID)
     const LB = this.lift;
     for (const o of all3Near){ if (o.low || o.gone || o.in && o.in.hidden || LB && LB.hides(o)) continue; if (!this.inWinRect(o.x, o.y, o.w, o.h, 2)) continue;
-      const cond = burnt && !burnt.renewed && burnt.objs.has(o) ? 'burned' : null, sea = !o.in ? o.season || season : null;
+      const cond = burnt && !burnt.renewed && burnt.objs.has(o) ? 'burned' : floats.has(o) || o.afloat ? 'afloat' : null, sea = !o.in ? o.season || season : null;
       const look = this.thingLook(o, season);      // (the season's; the Cinder Reach's things in its dark stone, iq-m5-085; a lamp put out by day, an oven cold at night: view/propart.js unlit, iq-m5-086)
       if (!artReady(o.type, o.v, cond, look) && performance.now() - t0 > budget + 3){ this.skipped = true; continue; }
-      if (cond) burning.push({x: o.x + o.w/2, y: o.y + o.h/2, k: 'stall', ph: (o.x*7 + o.y*13) % 97/97});
+      if (cond === 'burned') burning.push({x: o.x + o.w/2, y: o.y + o.h/2, k: 'stall', ph: (o.x*7 + o.y*13) % 97/97});
       if (o.moot != null){ const Q = this.mootAt(g, o.moot); if (!Q) continue; const v = o.v + Q.look; if (!artReady(o.type, v, null, look) && performance.now() - t0 > budget + 3){ this.skipped = true; continue; } buildings.push({x: o.x, y: o.y, B: liveryCloth(art(o.type, v, null, look), Q.cols), a: 1, birds: 0, baked: false, bob: null}); continue; }      /* (The Guildmoot's pitches: whose tent stands there now, in their colours) */
       const CQ = o.climber != null && g ? footClimbers(g)[o.climber] : null, B0 = art(CQ && o.type === 'pavilion' ? CQ.tent : o.type, !CQ && o.v0 != null ? o.v0 : o.v, cond, look), B = o.guild && g && !cond ? guildPole(B0, heraldryOf(g), guildCols(g)) : CQ ? (o.type === 'pavilion' || o.type === 'tent' ? liveryCloth(B0, CQ.cols) : guildPole(B0, {div: 'plain', em: CQ.em}, CQ.cols)) : B0;      // (a great work's pole flies the guild's banner, iq-m5-341; the Foot's plots a climbing guild's, R10 U6)
       buildings.push({x: o.x, y: o.y, B, a: 1, birds: cond ? 0 : o.birds || 0, baked: !o.in && !o.from && !cond && !sea && !o.guild && o.climber == null, bob: floats.has(o) ? o : null}); }      // (bob: a boat afloat rides the water, view/waterlap.js boatBob, iq-m5-209)
@@ -4025,6 +4024,7 @@ export class CityMap {
     let liftG = null; if (this.foot) SV.stage = SV.stage.concat(this.foot.view(buildings));
     const thin = thinOn(g); THIN.n = 0;      // (TOWN CROWDS: FEWER, iq-m5-406)
     const heroes = []; for (const w of this.walkers.values()) if (!w.away && this.inWin(w.x, w.y, w.cart ? 3 : 1) && !this.inside(w)){ if (thin && thinned(w, this)){ THIN.n++; continue; } heroes.push(w); }
+    if (this.fleet){ const fg = [], fs = []; this.fleet.view(fg, fs, heroes); if (fs.length) SV.stage = SV.stage.concat(fs); if (fg.length) SV.ground = fg.concat(SV.ground || []); }
     if (LB){ LB.view(buildings, liftG = [], heroes); if (liftG.length) SV.ground = liftG.concat(SV.ground || []); }      /* the lifting bridge and its barge (view/liftbridge.js) */
     outTags(this, heroes, w => w.rival && !w.cast ? {guild: w.rival, cols: w.banner} : null);      // other guilds' people (view/outtags.js); those in a happening keep its own tags
     heroes.push(...squiresFor(this, heroes, g));      // each hero's squire a step behind (round 6; view only)

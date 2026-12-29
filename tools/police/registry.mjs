@@ -270,6 +270,7 @@ import * as WR from './wholeroad.mjs';      // everyone walks the whole road, at
 import * as H435 from './hall435.mjs';      // the hall lives: own hours, own beds, a quiet redress, the masons' road (iq-m5-435)
 import * as T437 from './tables437.mjs';      // tables that read as tables, eating rooms with what belongs in them, a midday in the mess hall (437)
 import * as W436 from './towns436.mjs';      // the towns live: own hours, own doors, errands by day, the square's cap (iq-m5-436)
+import * as B461 from './boats461.mjs';      // boats lie and move as boats do, in every town with water (29 Dec)
 import * as E443 from './events443.mjs';      // the first big events: real crowds, the lanterns on the river (iq-m5-443)
 import * as C445 from './camps445.mjs';      // the camps live: own hours, meals by the fire, guests by the road (iq-m5-445)
 import * as Q168 from './quarter168.mjs';      // life in the Guild Quarter: everyone's day (iq-m5-168)
@@ -532,6 +533,7 @@ export function registry(o = {}){
     ['live', 'everyone walks the whole road: a horde of many waves (27 Dec)', () => WR.raids({}, 'strong')], ['sim', 'everyone walks the whole road: rival halls, and raids watched again (27 Dec)', () => WR.away()],
     ['data', 'the hall lives: no sleeper drawn before their bed (iq-m5-435)', () => H435.data()], ['live', 'the hall lives: own hours, own beds, a redress nobody drops their work for (iq-m5-435)', () => H435.live()], ['data', 'leaving together: words and paces', () => LV200.data()], ['live', 'leaving together: gathered, then out by the entrance', () => LV200.live()], ['live', 'leaving the Quarter: never stuck at the gate, every stage (iq-m5-336g)', () => LV200.quarter()], ['live', 'the gate by squads: in turn, spread out, none left waiting (iq-m5-410)', () => LV200.arrive()], ['live', 'walkers keep to the ways: the grass costed, guards on the lanes (15 Dec)', () => LV200.ways()], ['live', 'allies at the hall: in up the road, out together after the raid (15 Dec)', () => LV200.allies()],
   ['live', 'the towns live: own hours, own doors, errands by day, the square never past its cap (iq-m5-436)', () => W436.live()],
+  ['live', 'boats: never through a jetty, a bank or each other, never sideways, never empty (461)', () => B461.boats()],
   ['live', 'the big events: a crowd that comes, stands and goes home, never past its cap (iq-m5-443)', () => E443.live()],
   ['live', 'the other events: a crowd by what each draws, a procession lined along its way (iq-m5-444)', () => E443.others()],
   ['live', 'the camps live: own hours, meals by the fire, guests by the road, nobody leaps into bed (iq-m5-445)', () => C445.live()],

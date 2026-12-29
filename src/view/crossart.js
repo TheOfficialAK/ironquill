@@ -78,6 +78,7 @@ export function crossStage(sr, sky, vt){
   bellStage(sr, stage, stageGround);
   // the boat, just behind whoever stands in it
   stage.push({x: ox, y: oy, dk: F.len/2 + 1 - 1.2, draw: (g, x, y, now) => { g.drawImage(A.cv, Math.round(x + A.ox), Math.round(y + A.oy) + bob(now)); }});
+  if (A.near) stage.push({x: ox, y: oy, dk: F.len/2 + 2.1, draw: (g, x, y, now) => { g.drawImage(A.near, Math.round(x + A.ox), Math.round(y + A.oy) + bob(now)); }});      // her near side, over whoever sits in her
   // the rope: post to ring to post, sagging, upstream of the boat (drawn before anyone on the water)
   const [pa, pb] = F.posts, top = F.rope + 5;
   if (!sail) stage.push({x: pa[0], y: pa[1], dk: -.4, draw: (g, x, y, now, H) => { const S = H.S, r = ringPt(now);
@@ -98,8 +99,8 @@ export function crossStage(sr, sky, vt){
       g.strokeStyle = FOAM + a + ')'; g.lineWidth = 1; g.setLineDash(dash); g.lineDashOffset = -now*6; g.beginPath(); P.forEach(([x, y], i) => i ? g.lineTo(Math.round(x) + .5, Math.round(y) + .5) : g.moveTo(Math.round(x) + .5, Math.round(y) + .5)); g.closePath(); g.stroke(); g.setLineDash([]); };
     ring(.06, .55, [5, 2, 2, 3]);
     for (let k = 0; k < 2; k++){ const t = ((now*.35 + k*.5) % 1); ring(.12 + t*.55, (.32*(1 - t)).toFixed(3), [3, 4]); }
-    if (crossing){ for (let k = 0; k < 6; k++){ const t = ((now*.8 + k/6) % 1), u = B.x - dir*(F.len/2 + .2 + t*2.2), w = .35 + t*.9, a = (.38*(1 - t)).toFixed(3);
-        for (const sg of [-1, 1]){ const [x, y] = S(u, B.y + sg*w); g.fillStyle = FOAM + a + ')'; g.fillRect(Math.round(x) - 1, Math.round(y), 3, 1); } } }
+    if (crossing) for (let k = 0; k < (sail ? 64 : 26); k++){ const h = n => { const v = Math.sin(k*127.1 + n*311.7)*43758.5453; return v - Math.floor(v); }, t = (now*(sail ? .3 : .22) + h(1)) % 1, sg = k & 1 ? 1 : -1, bow = k % 3 === 0;      // the churned water astern, and the two arms that spread from her bow
+        const far = bow ? t*(F.len + (sail ? 3.4 : 1.4)) : 0, u = bow ? B.x + dir*(F.len/2 - .1 - far) : B.x - dir*(F.len/2 + .1 + t*(sail ? 4.6 : 2.4)), w = bow ? .22 + Math.min(.62, far*.7) + far*.2 : h(2)*(.35 + t*.7), [x, y] = S(u, B.y + sg*w); g.fillStyle = FOAM + ((bow ? .6 : .55)*(1 - t)).toFixed(3) + ')'; g.fillRect(Math.round(x) - 1, Math.round(y), 2 + Math.round(h(3)*3), 1); }
     if (man && poling && !sail){ const ph = (now*.55) % 1; if (ph < .7){ const push = ph/.7, [x, y] = S(man.x - dir*(.35 + push*.75), man.y + .55), r = 2 + push*5; g.strokeStyle = FOAM + (.5*(1 - push)).toFixed(3) + ')'; g.beginPath(); g.ellipse(x, y + 2, r, r/2, 0, 0, 7); g.stroke(); } }
     // the rope's shadow on the water, faint, cast along the sun
     if (sail) return;
