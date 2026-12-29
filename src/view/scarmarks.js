@@ -27,7 +27,8 @@ export function marksOf(s){ const how = s.how || readHow(0, s.v || 0), at = (x, 
   const L = [at(s.x, s.y, s.m || 0)]; if (s.k === 'col' && s.n > 1) L.push(at(s.x + s.dx*Math.floor(s.n), s.y + s.dy*Math.floor(s.n), 0, {how: {dir: Math.atan2(s.dy, s.dx), pow: .2 + .3*H(how.seed, 3, 4), shape: 1, seed: 1 + how.seed*7 % 1023}})); return L; }
 /* what paintMarks made, as a picture: a slot a cell (sixteen across), or whole (one piece, to be laid over the floor in one go) */
 export function patchOf(R, whole){ const n = R ? R.cells.length : 0; if (!n) return null; let u = 0, v = 0, w = 512, h = Math.ceil(R.slots.length/16)*16; if (whole){ u = Math.min(...R.cells.map(([c, r]) => c - r))*16 - 16; v = Math.min(...R.cells.map(([c, r]) => c + r))*8; w = Math.max(...R.cells.map(([c, r]) => c - r))*16 + 16 - u; h = Math.max(...R.cells.map(([c, r]) => c + r))*8 + 16 - v; }
-  const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d'), im = g.createImageData(w, h), D = new Uint32Array(im.data.buffer); for (const [c, r, k] of R.cells){ const x = whole ? (c - r)*16 - 16 - u : k % 16*32, y = whole ? (c + r)*8 - v : (k >> 4)*16, S = R.slots[k]; for (let i = 0; i < 512; i++) if (S[i]) D[(y + (i >> 5))*w + x + (i & 31)] = S[i]; }
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;      // (drawlint: once a mark, when it is made; whoever asked holds it with the mark: roomscars.js, bloodart.js, lightMarks here)
+  const g = cv.getContext('2d'), im = g.createImageData(w, h), D = new Uint32Array(im.data.buffer); for (const [c, r, k] of R.cells){ const x = whole ? (c - r)*16 - 16 - u : k % 16*32, y = whole ? (c + r)*8 - v : (k >> 4)*16, S = R.slots[k]; for (let i = 0; i < 512; i++) if (S[i]) D[(y + (i >> 5))*w + x + (i & 31)] = S[i]; }
   g.putImageData(im, 0, 0); return {cv, u, v}; }
 
 /* ------------------------------------------------------------------ what it does to the thing it broke */
