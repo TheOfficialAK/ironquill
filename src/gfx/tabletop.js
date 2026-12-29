@@ -40,6 +40,7 @@ export function lowerRows(px, w, h, n){
    small canvas of its own, each named in META as page 2 (gfx/draw.js pageImg). The first page stays the image it was loaded
    as: a copy of it on a canvas held some 33 MB more, and a phone may drop what a canvas holds (view/heal.js), which an
    image is read again for. null when there is no canvas */
+const SNOWED = ['f_log', 'f_stump'];
 export const LOOK_ROWS = 914;      // (400 rows of it the trees')
 export function paintedSheet(img, META){
   if (typeof document === 'undefined') return null;
@@ -50,6 +51,12 @@ export function paintedSheet(img, META){
     for (const k of ['sring', 'bring']){ const m = META[k + '_epi']; if (m && !m[6]){ const [sx, sy, w, h] = m; q.drawImage(img, sx, sy, w, h, x, 0, w, h); const D = q.getImageData(x, 0, w, h), d = D.data, R = [[82, 28, 52], [168, 58, 94], [240, 112, 143], [255, 214, 222]];      /* an exalted piece's rings, small and large: the epic ones in rose (453) */
       for (let i = 0; i < d.length; i += 4) if (d[i + 3]){ const l = (d[i]*.3 + d[i + 1]*.59 + d[i + 2]*.11)/255, C = R[Math.min(3, Math.floor(l*4.6))]; d[i] = C[0]; d[i + 1] = C[1]; d[i + 2] = C[2]; }
       q.putImageData(D, x, 0); META[k + '_exa'] = [x, 0, w, h, m[4], m[5], 2]; x += w + 1; c.spare = Math.max(c.spare, h + 1); } }
+    /* a fallen log and a stump with the snow lying along their tops, ragged, and a little at the foot (view/treesway.js) */
+    for (const n of SNOWED){ const m = META[n]; if (!m || m[6]) continue; const [sx, sy, w, h] = m; q.drawImage(img, sx, sy, w, h, x, 0, w, h); const D = q.getImageData(x, 0, w, h), d = D.data, W = [[246, 250, 253], [221, 232, 242], [188, 205, 224]];
+      for (let i = 0; i < w; i++){ let t = 0, b = h - 1; while (t < h && d[(t*w + i)*4 + 3] < 200) t++; if (t === h) continue; while (d[(b*w + i)*4 + 3] < 200) b--;
+        const r = (i*7 + (i >> 1)*5) % 6, deep = Math.min(3 + (r > 1) + (r > 3), (b - t) >> 1), lay = (y, C) => { const o = (y*w + i)*4; d[o] = C[0]; d[o + 1] = C[1]; d[o + 2] = C[2]; };
+        for (let k = 0; k <= deep; k++) lay(t + k, W[k === 0 ? 1 : k < deep - 1 ? 0 : k < deep ? 1 : 2]); if (r % 2) lay(b, W[1]); if (r === 3) lay(b - 1, W[2]); }
+      q.putImageData(D, x, 0); META[n + '_sn'] = [x, 0, w, h, m[4], m[5], 2]; x += w + 1; c.spare = Math.max(c.spare, h + 1); }
     /* the firs, spruces and pines (gfx/firart.js), bare and under snow */
     for (let s = 0, x = 0, y = c.spare; s < 2; s++) for (let k = 0; k < FIRS.length; k++, x += FIR_W + 1){ const F = paintFir(k, !!s), P = cropped(F.px, F.w, F.h, F.ax, F.ay), D = q.createImageData(P.w, P.h); D.data.set(P.px); q.putImageData(D, x, y); META[firName(k, !!s)] = [x, y, P.w, P.h, P.ax, P.ay, 2]; c.spare = Math.max(c.spare, y + P.h + 1); }
     /* and every other tree (gfx/leafart.js), row under row */
