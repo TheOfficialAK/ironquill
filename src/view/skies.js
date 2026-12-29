@@ -72,10 +72,14 @@ export function drawStars(g, M, W, H, now){ fall(M, W, H, now);
 /* curtains of green, teal and rose rippling slowly over the land on the realm map, under the clouds; lk how strong (M6.7,
    iq-m5-352) */
 const COLS = ['rgb(96,232,160)', 'rgb(80,210,210)', 'rgb(214,120,196)'];
+/* one ray of a curtain, painted once a colour: its foot bright and soft, its light thinning upward to nothing */
+/* (drawlint: one a colour, kept in RAYS) */ const RAYS = []; const ray = k => { if (RAYS[k]) return RAYS[k]; const c = document.createElement('canvas'); c.width = 2; c.height = 64; const g = c.getContext('2d'), G = g.createLinearGradient(0, 0, 0, 64); g.fillStyle = COLS[k]; g.fillRect(0, 0, 2, 64); g.globalCompositeOperation = 'destination-in';
+  for (const [p, a] of [[0, 0], [.35, .16], [.62, .5], [.8, 1], [.88, .8], [1, 0]]) G.addColorStop(p, `rgba(0,0,0,${a})`); g.fillStyle = G; g.fillRect(0, 0, 2, 64); return RAYS[k] = c; };
+/* folds within folds by the width of what is seen, so a curtain hangs in folds however near the map is looked at */
 export function drawNorth(c, vw, vh, t, lk){ if (!(lk > .05)) return; const sc = Math.max(1, Math.round(vh/440));
-  for (let k = 0; k < 3; k++){ const base = vh*(.1 + k*.07), amp = 18 + k*6, ph = t*.12*(1 + k*.3) + k*2.1; c.fillStyle = COLS[k];
-    for (let x = 0; x < vw; x += 2*sc){ const w = Math.sin(x/(110 + k*30) + ph) + .5*Math.sin(x/47 - ph*1.7), yy = Math.round(base + w*amp), hh = Math.round((40 + 30*Math.sin(x/70 + ph*.8 + k))*sc), pulse = .55 + .45*Math.sin(x/160 - ph*2.3);
-      if (hh <= 2) continue; c.globalAlpha = lk*.21*pulse; c.fillRect(x, yy, 2*sc, hh); c.globalAlpha = lk*.36*pulse; c.fillRect(x, yy + hh - 3*sc, 2*sc, 3*sc); } }
+  for (let k = 0; k < 3; k++){ const base = vh*(.2 + k*.13), ph = t*.1*(1 + k*.3) + k*2.1, R = ray(k);
+    for (let x = 0; x < vw; x += 2*sc){ const u = x/vw, v = u + .05*Math.sin(u*19 + ph*1.3), yy = base + vh*(.05*Math.sin(v*5.1 + ph) + .028*Math.sin(v*13 - ph*1.6) + .011*Math.sin(v*31 + ph*2.2)), hh = vh*(.15 + .05*Math.sin(v*8 + ph*.7 + k) + .03*Math.sin(x*.9 + ph*3)*Math.sin(x*.23 - ph)), glow = (.45 + .55*Math.sin(v*4.3 - ph*1.9 + k))*(.74 + .26*Math.sin(x*.57 + ph*2.7)*Math.sin(x*.19 - ph*1.1));
+      if (glow < .06) continue; c.globalAlpha = Math.min(1, lk*.62*glow); c.drawImage(R, x, Math.round(yy - hh), 2*sc, Math.round(hh)); } }
   c.globalAlpha = 1; }
 
 /* ---- in a street, a yard, a camp ----

@@ -117,7 +117,7 @@ const offPt = ([x, y], dx, dy) => [x + dy + dx/2, y + dy - dx/2], CO_CAMP = [-14
 const SHADOWS = new WeakMap();
 const castOn = (c, sp, x, y) => { const sh = shadowOf(sp); if (!sh) return; c.globalAlpha = sh.a; c.drawImage(sh.c, Math.round(x - sp.ax + sh.dx), Math.round(y - sp.ay + sh.dy)); c.globalAlpha = 1; };
 export function shadowOf(s){
-  if (!s || !s.c) return null; let o = SHADOWS.get(s); if (o) return o;
+  if (!s || !s.c || s.low) return null; let o = SHADOWS.get(s); if (o) return o;
   const w = s.c.width, h = s.c.height, ay = s.ay, k = 1, q = .4;
   if (h < 5) { SHADOWS.set(s, o = null); return o; }
   const X = (x, y) => x + k*(ay - y), Y = (x, y) => ay + q*(ay - y), xs = [X(0, 0), X(w, 0), X(0, h), X(w, h)], ys = [Y(0, 0), Y(0, h)];
@@ -708,10 +708,13 @@ export class World {
       : st === 'snow' ? (s < 1 && hsh(Math.floor(x), Math.floor(y), 33) < .45 ? RGB.plough[2] : RGB.snow[k3 > 1 ? 2 : 1]) : RGB.plough[s < 1 ? 0 : s < 2 ? 2 : 1];
     // relief: each ground has its own roll (farmland gentle, hills and peaks steep), blurred across borders, shaded by a
     // light from the upper left of the screen so slopes facing it brighten and the far sides darken (28 Oct: not flat)
+    /* the Hoarfast's outcrops (463): their edge and their rise read from the noise itself, smoothly, not from the 4-pixel
+       cells: a small one had stood as a diamond, its lit side and its shade ruled square round it */
+    const cragN = has('peaks') && Y0 < -900 && rAt(X0 + CH/2, Y0 + CH/2) === 9 ? gridL((x, y) => n(x/90 + 33, y/90 + 8, 3) + (n2(x/11 + 4, y/11 + 9, 2) - .5)*.05) : null;
     const AMP = {sea: 0, sand: .15, marsh: .1, farm: .35, wood: .5, hills: 1.1, pines: 1.3, ash: .8, peaks: 1.8, rime: .35, glass: .9, tundra: .3}, ampG = new Float32Array(GN*GN);
-    for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++){ let a = 0, c0 = 0; for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++){ const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= GN || jj >= GN) continue; a += AMP[this.KINDS[kinds[jj*GN + ii]]] || 0; c0++; } ampG[j*GN + i] = a/c0; }
+    for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++){ let a = 0, c0 = 0; for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++){ const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= GN || jj >= GN) continue; const kd = this.KINDS[kinds[jj*GN + ii]]; a += AMP[cragN && kd === 'peaks' ? 'tundra' : kd] || 0; c0++; } ampG[j*GN + i] = a/c0; }
     const ampAt = (x, y) => ampG[Math.max(0, Math.min(GN - 1, Math.round((y - Y0)/G) + 1))*GN + Math.max(0, Math.min(GN - 1, Math.round((x - X0)/G) + 1))];
-    const hG = grid((x, y) => { const a = ampAt(x, y); return a*(n(x/70 + 11, y/70, 3) + .25*n2(x/24, y/24 + 7, 2)); });
+    const hG = grid((x, y) => { let a = ampAt(x, y); if (cragN && kAt(x, y) !== 'rime'){ const q = Math.max(0, Math.min(1, (cragN(x, y) - .68)/.2)); a += 1.1*q*q*(3 - 2*q); } return a*(n(x/70 + 11, y/70, 3) + .25*n2(x/24, y/24 + 7, 2)); });
     /* (place7, the atlas: standing stones "on a visible rise", a windmill "on exposed high ground") how far a spot stands above
        the ground about it, 24 map pixels round: above 0 a rise */
     const riseAt = (x, y) => { let m = 0; for (let a = 0; a < 8; a++) m += hG(x + RISE_DIRS[a][0], y + RISE_DIRS[a][1]); return hG(x, y) - m/8; };
@@ -748,7 +751,7 @@ export class World {
       for (let px = pxLo; px <= pxHi; px++){
       const a = minIX + px + .5, x = a/2 + b, y = b - a/2; if (x < X0 || x >= X0 + CH || y < Y0 || y >= Y0 + CH) continue;
       const i4 = (py*W + px)*4, t = tex[((py + ci*7) & 63)*64 + ((px + cj*13) & 63)], k3 = t < .38 ? 0 : t < .5 ? 1 : t < .63 ? 2 : 3;
-      const jx = x + (tex[((py*3 + 17) & 63)*64 + ((px*5 + 3) & 63)] - .5)*4, jy = y + (tex[((px*3 + 29) & 63)*64 + ((py*7 + 11) & 63)] - .5)*4; let kind = kAt(jx, jy);
+      const jx = x + (tex[((py*3 + 17) & 63)*64 + ((px*5 + 3) & 63)] - .5)*4, jy = y + (tex[((px*3 + 29) & 63)*64 + ((py*7 + 11) & 63)] - .5)*4; let kind = kAt(jx, jy); if (cragN && (kind === 'peaks' || kind === 'tundra')) kind = cragN(x, y) + (t - .5)*.012 > .78 ? 'peaks' : 'tundra';
       // the sea, its depth and its surf
       if (kind === 'sea'){ put(i4, seaCol(x, y, jx, jy, px, py, t)); continue; }
       // lakes and fen pools
@@ -1107,7 +1110,7 @@ export class World {
         else if (lowz > .5 && h < .1) place(x, y, NA.scrub(v));
         else if (h < .02) place(x, y, h3 < .35 ? NA.shard(v) : NA.scree(v), x + y - 8); }
       else if (kind === 'tundra'){ const sn = this.snowCover(x, y);      // the Hoarfast (M6.7): tussocks and heath, boulders the ice left, a cairn on the ways
-        if (h < .22 && d > .4) place(x, y, NA.tussock(v, sn)); else if (h < .012) place(x, y, A.crag(h3 < .5 ? 0 : 1, v, 'frost')); else if (h < .016 && SN.grass !== 'winter') place(x, y, A.bush(4, v)); }      // the Rimefields: a rimed pine wood here and there, a rock out of the snow
+        if (d > .58 ? h < .3 : h < .025) place(x, y, NA.tussock(v, sn, Math.floor(h3*3))); else if (h < .012) place(x, y, A.crag(h3 < .5 ? 0 : 1, v, 'frost')); else if (h < .016 && SN.grass !== 'winter') place(x, y, A.bush(4, v)); }      // the Rimefields: a rimed pine wood here and there, a rock out of the snow
     }
     // mountains, on a coarser grid, biggest where the ground is highest
     const Gm = 38;
@@ -1155,10 +1158,12 @@ export class World {
     for (const it of items){ const s = it.noShadow || it.s.run ? it.s : litOf(it.s), X = Math.round(IX(it.x, it.y) - ox - s.ax), Y = Math.round(IY(it.x, it.y) - oy - s.ay); if (s.sx != null) sg.drawImage(s.c, s.sx, s.sy, s.w, s.h, X, Y, s.w, s.h); else sg.drawImage(s.c, X, Y); }      // (a mass's band: its box on the sheet, 412)
     // the tall things (trees, rocks, houses, mountains) kept so a unit walking behind one is hidden by it (occlude)
     const tall = items.filter(it => !it.noShadow && it.s && it.s.c && it.s.c.height >= 12).map(it => ({ix: IX(it.x, it.y), iy: IY(it.x, it.y), s: litOf(it.s)}));
+    /* the low things (hedges, bushes, boulders): nothing grazes standing on one (hid) */
+    const low = []; for (const it of items) if (!it.noShadow && it.s && it.s.c && it.s.c.height >= 4){ const l = IX(it.x, it.y) - it.s.ax, u = IY(it.x, it.y) - it.s.ay; low.push(l, u, l + it.s.c.width, u + it.s.c.height); }
     if (MC) for (const b of MC.bands) if (b.h >= 6) tall.push({ix: ox + b.x, iy: b.front/2, s: {c: b.c, sx: b.sx, sy: b.sy, w: b.w, h: b.h, ax: 0, ay: b.front/2 - (oy + b.y)}});      // (a traveller behind a wood or a range is hidden by it)
     if (TB){ const tb3 = performance.now(); TB.ground = (TB.ground || 0) + tb1 - tb0; TB.place = (TB.place || 0) + tb2 - tb1; TB.paint = (TB.paint || 0) + tb3 - tb2; TB.n = (TB.n || 0) + 1; if (MC){ TB.mass = (TB.mass || 0) + MC.ms; TB.bands = (TB.bands || 0) + MC.bands.length; } TB.items = (TB.items || 0) + items.length; }
     const probe = globalThis.__IQ_LUSHPROBE ? {items: items.filter(it => !it.mass).map(it => [it.x, it.y]).concat(MC ? MC.probe : []), depth: items.filter(it => !it.mass).map(it => [it.noShadow || 0, it.s && it.s.c ? it.s.c.height : 0, !!(it.s && it.s.run), it.s && it.s.own || null]), steads: steads.length, kAt, field: (x, y) => !!this.field(x, y).k, roads, rivers, hG, wetAt, stead: steads.map(q => q.slice()), tracks} : null;      // (the policing's eyes: tools/police/lush191realm.mjs)
-    return {g: gc, s: sc, gx: minIX, gy: minIY, sx: ox, sy: oy, tall, wins, smokes, beasts, X0, Y0, lush, game, mills, probe, mass: MC ? {sheen: MC.sheen, bands: MC.bands.length, crowns: MC.crowns, ms: MC.ms} : null};
+    return {g: gc, s: sc, gx: minIX, gy: minIY, sx: ox, sy: oy, tall, low, wins, smokes, beasts, X0, Y0, lush, game, mills, probe, mass: MC ? {sheen: MC.sheen, bands: MC.bands.length, crowns: MC.crowns, ms: MC.ms} : null};
   }
   /* a chunk let go, and all of them (412): one kept on the graphics chip gives its two layers back to the chip at once
      (nothing else lets go of a layer: dropped from the map alone they stayed on the chip for the session) */
@@ -1243,6 +1248,7 @@ const faceOf = (dx, dy) => { const sx = dx - dy, sy = (dx + dy)/2; return Math.a
 const strHash = s => { let h = 7; for (let i = 0; i < s.length; i++) h = (h*31 + s.charCodeAt(i)) >>> 0; return h; };
 /* a hero's look: the class, the colours they wear (the guild's or a rival's), a variant from the name */
 const heroLook = (cls, name, cols) => `${cls}|${cols ? cols[0] : A.GUILD[0]}|${cols ? cols[1] : A.GUILD[1]}|${strHash(name || cls) % 6}`;
+const onLow = (c, a, b) => { for (let q = 0, L = c.low; q < L.length; q += 4) if (L[q] < a + 7 && L[q + 2] > a - 7 && L[q + 1] < b && L[q + 3] > b - 3) return true; return false; };
 let TRACK = null;      // while the moving things are drawn: where each stands on screen, for occlude()
 /* a colt's coat (sim/pastimes.js COATS) as the map's horse palette */
 const COLT_COAT = [4, 0, 2, 1];
@@ -1490,6 +1496,11 @@ export class RealmMap {
      towns and roads (m: how much room), the season, everybody on the roads and the great beasts */
   wildWorld(g, Wd, cam, hour){ const W = this._ww || (this._ww = {wet: (x, y) => { const w = this.world, k = w.kindAt(x, y); return k === 'sea' || (k === 'marsh' && w.n2(x/22, y/22, 2) > .545) || w.lakeAt(x, y) < 1.15 || w.onRiver(x, y, 5); },
       free: (x, y, m) => { const w = this.world; if (W.wet(x, y)) return false; for (const z of w.places.zones) if (Math.hypot(x - z.x, y - z.y) < z.r + 22 + m) return false; for (const [x1, y1, x2, y2] of w.roads) if (segDist(x, y, x1, y1, x2, y2) < 15 + m) return false; for (const q of SITES) if (Math.abs(x - q.x) < 24 + m && Math.abs(y - q.y) < 24 + m) return false; return true; },
+      /* its feet on a hedge, a bush or a boulder */
+      on: (x, y) => { const a = IX(x, y), b = IY(x, y); for (const c of this.world.chunks.values()) if (c && c.low && x >= c.X0 - 4 && y >= c.Y0 - 4 && a > c.gx - 40 && a < c.gx + c.g.width + 40 && b > c.gy - 40 && b < c.gy + c.g.height + 40 && onLow(c, a, b)) return true; return false; },
+      /* does a tree or a hedge stand before it (null while that ground is unpainted) */
+      hid: (x, y) => { const a = IX(x, y), b = IY(x, y); let seen = null; for (const c of this.world.chunks.values()){ if (!c || !c.tall || x < c.X0 - 4 || y < c.Y0 - 4 || a < c.gx - 40 || a > c.gx + c.g.width + 40 || b < c.gy - 40 || b > c.gy + c.g.height + 40) continue; seen = seen || false; if (onLow(c, a, b)) return true;
+        for (const t of c.tall){ const w = t.s.w ?? t.s.c.width, h = t.s.h ?? t.s.c.height, l = t.ix - t.s.ax, u = t.iy - t.s.ay; if (t.iy > b - 3 && l < a + 9 && l + w > a - 9 && u < b - 3 && u + h > b - 12) return true; } } return seen; },
       kind: (x, y) => this.world.kindAt(x, y), reg: (x, y) => this.world.regionAt(x, y), sea: (x, y) => [[0, 0], [90, 0], [-90, 0], [0, 90], [0, -90]].some(([a, b]) => this.world.kindAt(x + a, y + b) === 'sea'), snow: (x, y) => this.world.snowCover(x, y), shy: shyOf,
       inView: (x, y) => { const a = IX(x, y), b = IY(x, y), [a0, b0, a1, b1] = this.viewBox; return a > a0 - 24 && a < a1 + 24 && b > b0 - 24 && b < b1 + 24; }});
     const d = today(g); W.cam = cam; W.hour = hour; W.night = nightK(hour) > .5; W.month = seasonAt(d).month; W.sum = .5 + .5*Math.cos(((d - 1) % 336 - 126)/336*2*Math.PI); W.foul = ((this.sky || {}).rain || 0) > .35 || ((this.sky || {}).fog || 0) > .5;

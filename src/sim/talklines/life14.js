@@ -16,7 +16,7 @@ They've come down off the tops early. / Which means what? / Wood. It means more 
 The rooks all go home at the same time. Have you seen it? / Every evening. / Who tells them?
 Did you hear the stags? / I thought it was somebody being ill. / So did my wife. She sent me out with a lamp.
 I like it when the birds go. / Why? It's the sad part. / It's the part where nobody expects anything of the garden.
-There's a cloud of starlings over the reeds, evenings. You should walk out. / What do they do? / Turn. / That's all? / Go and look, and then say "that's all" to me.
+The rooks go home over the roof as the light goes. You could set a bell by them. / Do you? / We did, one autumn. / And? / We were early for everything and nobody thanked us.
 # weather.wolves winter any plain
 Tracks by the far hedge. / Dog? / Dog walks about. This one was going somewhere.
 How many in a pack? / My uncle said thirty. / How many did he see? / One. From behind a door.
