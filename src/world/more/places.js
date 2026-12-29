@@ -84,5 +84,10 @@ export const PLACES_MORE = {
   px_blackhold: {g: 'set', foot: [4, 4], turns: 0, cm: [340, 470], front: [0, 'free'], zones: Z, exempt: 'the black ship\'s hold, looked into'},
   px_wykestack: {g: 'set', foot: [3, 2], turns: 0, cm: [820, 940], front: [0, 'free'], zones: Z, exempt: 'Wyke Hall\'s chimney stack, a cold hearth looked up'},
   px_wykestair: {g: 'set', foot: [3, 4], turns: 0, cm: [250, 330], front: [0, 'free'], zones: Z, exempt: 'Wyke Hall\'s stair to nowhere, looked up'},
-  px_wykecellar: {g: 'set', foot: [3, 2], turns: 0, cm: [80, 150], front: [0, 'free'], zones: Z, exempt: 'Wyke Hall\'s cellar doors, looked into'}
+  px_wykecellar: {g: 'set', foot: [3, 2], turns: 0, cm: [80, 150], front: [0, 'free'], zones: Z, exempt: 'Wyke Hall\'s cellar doors, looked into'},
+  px_ashmound: {g: 'set', foot: [5, 3], turns: 2, cm: [90, 190], front: [1, 0], zones: Z, exempt: 'one of Ashlow\'s grave mounds, its marker stone read'},
+  px_ashstandard: {g: 'set', foot: [2, 2], turns: 0, cm: [330, 470], front: [0, 'free'], zones: Z, exempt: 'the broken standard on Ashlow field, looked up at'},
+  px_chalkdrop: {g: 'set', foot: [3, 2], turns: 0, cm: [15, 80], front: [0, 'free'], zones: Z, exempt: 'the turf fallen in at the White Horse\'s hoof, looked into'},
+  px_beaconhearth: {g: 'set', foot: [4, 4], turns: 0, cm: [90, 230], front: [0, 'free'], zones: Z, exempt: 'the march\'s old beacon hearth, a signal fire stood back from'},
+  px_beacontrap: {g: 'set', foot: [2, 2], turns: 0, cm: [15, 80], front: [0, 'free'], zones: Z, exempt: 'the beacon\'s cellar steps, looked into'}
 };

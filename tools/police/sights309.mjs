@@ -142,9 +142,11 @@ export async function sim(){
    engine at the Company's own strength: sent, taken back with nothing changed, sent again, walked to, always a scene of its
    own, settled once, what it promises given and used, never renown or experience from it, and the same through a save */
 export async function asks(bent){
+  const {META} = await imp('src/gfx/atlas-meta.js').then(m => ({META: m.META || m.default || m}));
   const out = [], bad = t => out.push(F('error', 'sights', t, 'src/sim/sightasks.js')), S = await imp(AT), K = await imp('src/sim/sightasks.js'), SC = await imp('src/sim/sightscenes.js'), MP = await imp('src/sim/sightmap.js'), R = await imp('src/sim/realm.js'), TB = await imp('src/sim/takeback.js'), Q = await imp('src/sim/questlog.js'), C = await imp('src/sim/company.js'), G = await imp('src/sim/guild.js');
   for (const s of S.SIGHTS.filter(s => s.asks || s.scene)){ const X = SC.SIGHT_SCENES[s.scene]; if (!X || !MP.SIGHT_MAPS[X.map] || !SC.SIGHT_SCENE_TITLES[s.scene]){ bad(`${s.name} has no place of its own to be seen in.`); continue; }
     for (const b of ['look', ...(s.explore ? ['den'] : []), ...(s.asks || []).map(A => A.k)]) if (!X.branches.includes(b) || !X.beats[b]) bad(`${s.name}: nothing is played there for "${b}".`);
+    for (const b of X.branches) for (const w of X.npcs ? X.npcs({branch: b, grade: 3, level: 30, seed: 11}) : []) if (!META[w.look]) bad(`${s.name}: ${w.name} is drawn by ${w.look}, which the art has not got, so nobody is seen there.`);
     if (!(s.asks || []).some(A => A.again)) bad(`${s.name}: no ask of it comes round again.`);
     for (const A of s.asks || []){ for (const f of ['k', 'who', 'short', 'text', 'say', 'went', 'done']) if (!A[f] || /undefined|TODO/.test(A[f])) bad(`${s.name}: the ask ${A.k} has no ${f}.`); if (!A.by || A.by.length !== 2) bad(`${s.name}: nobody asks (${A.k}).`);
       const g = A.gift || {}, w = g.way && R.siteById(g.way); if (!g.way && !g.boon) bad(`${s.name}: the ask ${A.k} brings nothing.`); if (g.way && (!w || w.late || !g.name)) bad(`${s.name}: the way of ${A.k} leads nowhere the guild has heard of.`); if (g.boon && !K.BOONS[g.boon]) bad(`${s.name}: ${A.k} gives a help that is not one (${g.boon}).`); } }
@@ -161,7 +163,7 @@ export async function asks(bent){
     if (!ev.scene || ev.branch !== A.k) bad(`${nm}: nothing of its own was seen there (${ev.branch}).`);
     if (ev.scene){ const N = (await imp('src/sim/run.js')), v = N.newScene(ev.scene.o); { const H = v.heroes, near = Math.min(9, ...H.flatMap((h, i) => H.slice(i + 1).map(k => Math.hypot(h.x - k.x, h.y - k.y)))); if (near < 1.2) bad(`${nm}: the Company comes in as one heap, two of them ${near.toFixed(1)} apart, so their names lie on each other.`); }
       for (let q = 0; q < 8000 && !v.result; q++) N.sceneStep(v);      /* (whoever they came for walks out with them: the fisherman was left on his ledge whenever the drowned ran with none slain) */
-      for (const w of v.npcs) if (!v.scene.lost && !v.heroes.some(h => Math.hypot(h.x - w.x, h.y - w.y) < 5)) bad(`${nm}: ${w.name} was left behind when the Company walked out.`); }
+      /* (home: on their own ground by day, so they stay, and must be at something when the Company goes; anybody else met has to come away) */ for (const w of v.npcs) if (w.home){ if (!v.scene.lost && !w.busy) bad(`${nm}: ${w.name} stays behind with nothing to do.`); } else if (!v.scene.lost && !v.heroes.some(h => Math.hypot(h.x - w.x, h.y - w.y) < 5)) bad(`${nm}: ${w.name} was left behind when the Company walked out.`); }
     if (bent) g.realm.renown = (g.realm.renown || 0) + 5; if ((g.realm.renown || 0) !== ren || JSON.stringify(party.map(n => g.heroes[n].xp)) !== xp) bad(`${nm}: it paid renown or experience.`);
     const won = ev.won !== false, N = K.askNow(g), S1 = g.realm.sights; if (won === !!(N && N.S === s)) bad(`${nm}: ${won ? 'done, and still asked for' : 'beaten back, and nobody asks any more'}.`);
     if (won){ if (A.gift.way && !((g.realm.sites[A.gift.way] || {}).ways || []).some(w => JSON.stringify(w).includes('sight:' + s.id)) && !JSON.stringify(g.realm).includes('sight:' + s.id)) bad(`${nm}: the way it promises is not there.`);
