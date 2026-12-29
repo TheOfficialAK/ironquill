@@ -19,7 +19,8 @@
 export const NUMS = {merge: .45, span: 1.1, small: .05, big: .15, cap: 8, word: .7, life: {small: .55, normal: .85, big: 1.2}, jitter: 12, skillNear: 2.5, skillFor: .6,
   /* a raid of squads: whatever lands on one person within a moment is one number, small or large by what it adds up to */
   raid: {merge: 1, span: 2.4, word: 3, cap: 5}};
-const N_ = run => run && run.raid && run.raid.cap ? NUMS.raid : NUMS;
+export const squadRaid = run => !!(run && (run.siege || run).raid && (run.siege || run).raid.cap);
+const N_ = run => squadRaid(run) ? NUMS.raid : NUMS;
 
 /* the one hit: its target by where it landed (the event says where, not who: the nearest of its side within a pace) */
 export function unitAt(run, e){
@@ -67,7 +68,7 @@ function wordAt(nums, e, u, text, team, W = NUMS){
 const WORDED = new WeakMap();
 export function dmgNum(nums, e, run, skill, kill){ const W = N_(run); if (W !== NUMS) skill = false; e.at = run.t;
   const u = unitAt(run, e);
-  if (W !== NUMS && !(e.n > 0 && !e.blocked) && !(u && run.raid.cap[u.team === 1 ? 1 : 0].squads.some(q => q.lead === u.id))) return;      /* (a word only over a captain) */
+  if (W !== NUMS && !(e.n > 0 && !e.blocked)) return;      /* (in a crowd a blow turned aside is seen in the shield and the step back, not read) */
   if (e.immune) return wordAt(nums, e, u, 'IMMUNE', undefined, W);
   if (e.image) return wordAt(nums, e, u, 'DODGED', undefined, W);
   if (!(e.n > 0)) return e.blocked ? wordAt(nums, e, u, 'BLOCK', e.team, W) : undefined;      // (soaked up whole by a ward: nothing to show)

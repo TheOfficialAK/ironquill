@@ -10,14 +10,14 @@ import { drawUp, fronts, answers } from './fronts.js';
 
 export const CAP = {
   size: 5,                    // people to a squad, a sixth where the numbers ask for it
-  on: {blade: 3, shot: 3, great: 5},      // how many of a side go for one foe: blades round it, shooters at it, and on a master or lieutenant
+  on: {blade: 2, shot: 3, great: 5},      // how many of a side go for one foe: blades round it, shooters at it, and on a master or lieutenant
   close: 2,                   // a foe this near and on them is always theirs to answer
   knot: 3, knotR: 3,          // foes together that are worth a blast, within so many paces
   patience: [2.5, 9],         // seconds a big skill is held without a reason, by a green hand and by a seasoned one
   open: 2.6,                  // seconds after a squad meets the enemy before any big skill: shields first
-  gap: 1.7, turn: 3.2,        // seconds between two big ones at one place, whoever's; after ours the others have theirs first, for so long
+  gap: 2.4, turn: 4.4,        // seconds between two big ones at one place, whoever's; after ours the others have theirs first, for so long
   all: .9,                    // and between two of a side's, wherever
-  small: 1.5,                 // seconds between two of a squad's lesser skills
+  small: 2.4,                 // seconds between two of a squad's lesser skills
   same: 1.6,                  // seconds before a second big one goes at the same foe
   see: 14,                    // how far from its captain a squad goes for the enemy; past it, it goes on with what it came for
   lag: 3, lead: 2.2, slow: .6, hurry: 1.12,      // a squad moves as one: who has fallen this far behind steps out, who is this far ahead waits for the rest

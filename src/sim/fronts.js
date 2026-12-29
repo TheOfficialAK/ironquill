@@ -8,10 +8,11 @@
 import { isFront, isBack, isHealer, isTank } from './classes.js';
 
 export const FRONT = {
-  most: 3, apart: 10, deep: 9,      // places fought at at once; how far one is from the next; how far inside the gate
+  most: 3, apart: 12, deep: 11,      // places fought at at once; how far one is from the next; how far inside the gate
   touch: 2, side: 3.6,            // between two front ranks that have met; how far round its side a second squad comes in
-  col: 1.3, row: [0, 1.2, 3.4, 4.7],      // the ranks: shields, blades, the ranged, whoever heals
-  hold: 4.6,                        // how far from their place the blades go for anybody
+  col: 1.9, row: [0, 1.5, 4, 5.4],      // the ranks: shields, blades, the ranged, whoever heals
+  hold: 5.2,                        // how far from their place the blades go for anybody
+  across: 2.7,                      // a blade takes whoever stands this near across from its own spot before anybody else
   loose: 9.5,                       // the word to the archers, with the enemy this near
   behind: 8,                        // where a squad waits its turn
   tired: .55, fresh: .6,            // a squad this spent is relieved by one this sound
@@ -72,4 +73,5 @@ export function fronts(run, side, s, o, live, foes, U, V, order){
 export function answers(run, u, L, q, o){
   if (!q || u.own || !L.length) return L; if (!q.at) return q.job === 'flank' && q.leg < 2 ? L.filter(f => hyp(f.x - u.x, f.y - u.y) < 3) : L; const a = q.at, theirs = f => f.sq == null || f.sq === q.foe || (o.squads[f.sq] || {}).foe === q.i || hyp(f.x - a[0], f.y - a[1]) < 3;
   if (shot(u)) return L.filter(f => hyp(f.x - u.x, f.y - u.y) < 3 || q.loose && theirs(f));
-  return L.filter(f => hyp(f.x - u.x, f.y - u.y) < 1.7 && f.target === u || hyp(f.x - a[0], f.y - a[1]) < FRONT.hold && theirs(f)); }
+  const A = L.filter(f => hyp(f.x - u.x, f.y - u.y) < 1.7 && f.target === u || hyp(f.x - a[0], f.y - a[1]) < FRONT.hold && theirs(f)), S = u.slot, B = S && A.length > 1 ? A.filter(f => hyp(f.x - S[0], f.y - S[1]) < FRONT.across) : [];      /* (each man his own across the line, so it stays a line) */
+  return B.length ? B : A; }
