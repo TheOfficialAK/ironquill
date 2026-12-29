@@ -35,6 +35,7 @@ import { withNights, legAt, reversePath, hourOfClock } from './travel.js';
 import { findQuest, joinPath, timeAtLen, taskHours, settleQuest, takeLine, endLine, questWhere } from './squadquests.js';      // their own quests (iq-m5-071)
 import { along } from './realm.js';
 import { placePt, placeName } from './company.js';
+import { nightHour, nightTrip, payK, noteNight, NIGHT } from './nightorders.js';      // orders for the night (28 Dec)
 import { raidCall, raidCallHour } from './raidcall.js';      // the Steward calls just enough squads home for a raid (iq-m5-197)
 import { noteSquadRun, heroBefore, tagFeed, runsList } from './runcards.js';      // the run's summary card, written once it is settled (iq-m5-290)
 import { poss } from './warband.js';
@@ -263,6 +264,8 @@ function candidates(g, q, withCo){
   const busy = new Set(fixSquads(g).list.filter(z => z.trip && z.trip.site).map(z => z.trip.site)); if (T && T.site && !withCo) busy.add(T.site);      // (a squad following the Company may go where it went, iq-m5-173)
   return SITES.filter(s => !blocked(g, s) && (isRift(s) ? squadRift(g, s) : !GRADES[s.grade].deathmark) && !busy.has(s.id) && !s.quest && siteLevel(g, s) <= lv + 2);      // (a Hollow Rift from rank C, unless the Charter says NEVER: sim/rifts.js)
 }
+/* the contract nearest its level, what it would take on an ordinary day (the pay of a night's order goes by it) */
+export const squadNearest = (g, q) => { const lv = squadLv(g, q); return candidates(g, q).sort((a, b) => Math.abs(siteLevel(g, a) - lv + 1) - Math.abs(siteLevel(g, b) - lv + 1) || (a.id < b.id ? -1 : 1))[0] || null; };
 /* what a site has for the Bestiary: 1 when its families are new to the guild, 0 when the guild has finished them */
 const bestNeed = (g, s) => { const F = famsOf(s).filter(f => FAMILIES[f]); if (!F.length) return 0;
   return F.reduce((a, f) => { const P = familyProgress(g, f); return a + (((g.bestiary || {}).done || {})[f] ? 0 : 1 - Math.min(1, (P.kills || 0)/3000)); }, 0) / F.length; };
@@ -389,6 +392,7 @@ export function squadsHour(g, know){
   // then every squad on its outward road turned back, and none called in time from anywhere else); the call ends after
   // the raid and its two days of protection
   { const P = R.raids && R.raids.plan; if (P && !P.read && (g.clock || 0) < P.at) raidCall(g, P, recall); raidCallHour(g); }
+  nightHour(g, know);
   for (const q of S.list){
     const T = q.trip;
     if (T){
@@ -416,11 +420,11 @@ export function squadsHour(g, know){
     if (q.members.some(n => g.heroes[n] && !wc.has(n) && !fit.includes(n))) continue;
     fit = healedParty(g, q, fit); if (gearHold(g, fit)){ if (globalThis.__IQ_GEARSKIP) globalThis.__IQ_GEARSKIP.n++; continue; }      // worn gear mended before the next contract (sim/wear.js; the dice drawn first, so a squad's stream is as it was)
     if ((g.stash || []).length) stewardEquip(g, true);      // what the stash holds for them goes on before they leave (453; the user: "so many of my guild members wearing uncommon or below")
-    let site = mark ? pickNear(g, q, mark.at, r) : pickFor(g, q, r, order); if (!site) continue;
-    const urg = order === 'contracts' ? urgentFor(g, q) : null; if (urg) site = urg; const cq = order === 'contracts' && !urg ? campQuestFor(g, q) : null; if (cq) site = cq; const lt = order === 'contracts' && !urg && !cq ? lootForSquad(g, candidates(g, q)) : null; if (lt) site = lt;      // (a town quest the Company left for them, 24 Dec) an urgent notice taken up on purpose (iq-m5-327)
+    let site = mark ? pickNear(g, q, mark.at, r) : pickFor(g, q, r, order); const nt = nightTrip(g, q); if (!site && !nt) continue;
+    const urg = order === 'contracts' ? urgentFor(g, q) : null; if (urg) site = urg; if (nt && !urg) site = nt.site; const cq = order === 'contracts' && !urg && !nt ? campQuestFor(g, q) : null; if (cq) site = cq; const lt = order === 'contracts' && !urg && !cq && !nt ? lootForSquad(g, candidates(g, q)) : null; if (lt) site = lt;      // (a town quest the Company left for them, 24 Dec) an urgent notice taken up on purpose (iq-m5-327)
     // or work of their own from a town's notice board (iq-m5-071): on its own stream, so the contracts' dice are as they were;
     // working the roads takes only that work, escorts and bounties, and a contract only when the boards have none (iq-m5-173)
-    if (!cq && !lt && (order === 'contracts' || order === 'roads')){ const qr = rng(hashSeed('squadq', q.id, hr, R.seed));
+    if (!cq && !lt && !nt && (order === 'contracts' || order === 'roads')){ const qr = rng(hashSeed('squadq', q.id, hr, R.seed));
       const Q = findQuest(g, q, squadLv(g, q), candidates(g, q), (a, b) => legHours(g, pathBetween(a, b, g)), qr, order === 'roads' ? {force: true, kinds: ['bounty', 'bounty', 'escort']} : null);
       if (Q){ r.int(0, entrances(site).length - 1); startQuest(g, q, fit, Q, qr); q.trip.order = order; continue; } }      // (the entrance's die drawn as for a contract)
     // squads keep the road's hours like everyone travelling (the user, 31 Oct): by day, camped by the road at night,
@@ -429,6 +433,7 @@ export function squadsHour(g, know){
     const arrive = t0 + hours*HOUR, done = arrive + G.floors*.8*HOUR, back = withNights(reversePath(raw), hourOfClock(done)), bh = legHours(g, back);
     if (!riftInTime(site, done)) continue;      /* (a Rift that would close before they are out: they stay home, sim/rifts.js riftInTime) */
     q.trip = {site: site.id, ent: e.k, party: fit, seed: hashSeed('squad', q.id, t0 | 0, R.seed) >>> 0, start: t0, arrive, done, end: done + bh*HOUR, path, legs: path.legs || null, legsB: back.legs || null, order};
+    if (nt && !urg){ const K = payK(g, q, site); Object.assign(q.trip, {night: nt.night, rnK: K.rn, xpK: K.xp}); feed(g, `${says(q.name, 'sets out')} for ${site.name}, on your orders for the night.`, {squad: q.id, site: site.id}); }
     if (mark) Object.assign(q.trip, {behind: mark.since, near: mark.at});
     if (cq){ q.trip.forCo = true; feed(g, `${says(q.name, 'sets out')} for ${cq.name}: a quest wants it cleared, and the Company is busy at its forward camp.`, {squad: q.id}); }
     if (lt) feed(g, `${says(q.name, 'sets out')} for ${lt.name}, to win back what the horde dragged off.`, {squad: q.id, site: lt.id});
@@ -467,8 +472,8 @@ function settleSquad(g, q, know, forQuest){
   // contract four times in five, settled for the pool's sliver, and the Company met its own nemeses a third as often as
   // before G2 (measured: the gap of a sixth in renown was almost all of it). Many squads now meet them as often as one
   // did; the rest wait for the Company's next contract
-  opts.monsters = squadMonsters(opts.monsters, T.seed, k);
-  const res = resolveContract(gs, opts, T.seed, know); res.ropts = opts; res.squad = q.id; res.squadName = q.name; res.renownShare = SQ_TUNE.renown*k; res.poolK = k;
+  opts.monsters = squadMonsters(opts.monsters, T.seed, k); if (T.night){ gs.sure = NIGHT.bar; for (const p of gs.party) p.xk = (p.xk || 1)*(T.xpK || 1); }      /* (on the night's orders: weighed, never drawn, and paid the renown and XP of ordinary work, sim/nightorders.js) */
+  const res = resolveContract(gs, opts, T.seed, know); res.ropts = opts; res.squad = q.id; res.squadName = q.name; res.renownShare = SQ_TUNE.renown*k*(T.night ? T.rnK || 1 : 1); res.poolK = k;
   // a squad's kills count half towards the Bestiary: the chapters are the Company's to earn (and the pool shares them)
   const M = res.result.monsters; if (M && M.kills) for (const f in M.kills) M.kills[f] = Math.round(M.kills[f] / 2 * k);
   const R = g.realm, before = new Set(R.feed), applied = g.applied, gold0 = g.gold, rn0 = R.renown, was = heroBefore(g, names);      /* (who went as they were, for the run's card: iq-m5-290) */
@@ -487,7 +492,7 @@ function settleSquad(g, q, know, forQuest){
   // it open it (a line of its own when the settling wrote none naming the squad)
   { const fresh = R.feed.filter(e => !before.has(e)), id = noteSquadRun(g, {q, site, res, before: was, gold: g.gold - gold0, keep: kept, renown: R.renown - rn0});
     const named = fresh.filter(e => String(e.text || '').includes(q.name)); if (id != null && !named.length){ feed(g, `${q.name} ${won ? 'cleared' : 'came back beaten from'} ${site.name}.`, {good: !!won, bad: !won}); named.push(R.feed[R.feed.length - 1]); }
-    tagFeed(named, id); }
+    tagFeed(named, id); if (T.night) noteNight(g, q, T, won, id); }
   const BN = noteBeyond(g, {kind: 'squad', seed: T.seed >>> 0, party: snapParty(g, names), lv: opts.level, grade: site.grade, fam: ((opts.monsters || {}).list || [{}])[0].fam || 'undead', won, land: {terrain: site.terrain}, where: site.name, sub: `${q.name} at ${site.name}`, line: `${q.name} ${won ? 'cleared' : 'fell back from'} ${site.name}.`, site: site.id, gold: Math.max(0, q.last.gold || 0), ...noticeOf});
   if (BN) for (const f of R.feed) if (!before.has(f) && String(f.text || '').includes(q.name)) f.beyond = BN.id;      // its feed line: WATCH (view/hud.js feedSheet, the owner 15 Dec)
   hookNow(g, forQuest ? (won ? 'squad:lairwon' : 'squad:lairlost') : won ? 'squad:won' : 'squad:lost', {who: names});      /* the squad tells its own day when home (TK6) */
@@ -503,7 +508,8 @@ export const squadDaily = (g, q, wage) => q.members.reduce((a, n) => a + (g.hero
 function restIfPoor(g, q){ if ((q.purse || 0) < PURSE.low*squadDaily(g, q, heroWage)){ if (!q.resting) feed(g, `${says(q.name, 'comes')} home to rest: ${its(q.name)} purse is near empty, and ${its(q.name)} heroes draw half a wage meanwhile.`); q.resting = true; } }
 /* a squad at home on a standing order that keeps it there (iq-m5-173): guarding, a quiet watch's XP as a guard's (sim/
    hall.js tickHall); training, the training yard's XP as a hero on its job, a little without one. An hour a call */
-function atHome(g, q, order){ if (q.resting) return; const days = 1/24, yard = roomT(g, 'yard'), f = 1 + .25*((g.perks || {}).yard || 0), wc = withCompany(g);
+function atHome(g, q, order){ if (q.night === 'rest') for (const n of q.members){ const h = g.heroes[n]; if (!h) continue; if ((h.injuredUntil || 0) > (g.clock || 0) && !((h.graveUntil || 0) > (g.clock || 0))) h.injuredUntil -= NIGHT.mend*HOUR; if (h.stress > 0) h.stress = Math.max(0, Math.round((h.stress - NIGHT.calm)*1000)/1000); }      /* (a night given to rest: the hurt mend a quarter sooner, and strain eases) */
+  if (q.resting || q.night === 'build') return; const days = 1/24, yard = roomT(g, 'yard'), f = 1 + .25*((g.perks || {}).yard || 0), wc = withCompany(g);
   for (const n of q.members){ const h = g.heroes[n]; if (!h || injured(g, h) || wc.has(n)) continue; const lv = h.lv || 1;
     const k = order === 'guard' ? .015*(1 + touchK(g, 'guardXp')) : yard ? yardFx(yard).xp*f*(1 + touchK(g, 'trainXp')) : .008;      // (the barracks' weapon rack, the yard's straw targets: sim/touches.js)
     if (gainXp(h, n, k*days*xpNeed(lv)/perLevel(lv), g)) feed(g, `${n} of ${mid(q.name)} reaches level ${h.lv} ${order === 'guard' ? 'on the hall\'s watch' : 'drilling at the hall'}.`); } }
@@ -532,7 +538,7 @@ export function stewardOrders(g){
 /* the squad roster as the HUD shows it */
 export function squadLine(g, q){
   const A = squadAt(g, q), s = q.trip && (siteById(q.trip.site) || {name: q.trip.dest ? placeName(q.trip.dest) : 'the road', grade: 1});      /* (13 Dec) a trip with no site of its own (the UI audit's frame failure in the muster sheet) */
-  if (!A) return injuredCount(g, q) ? `At the hall, waiting for ${and(q.members.filter(n => injured(g, g.heroes[n])).map(n => n.split(' ')[0]))} to mend (the squad sets out together)` : (g.clock || 0) < (q.readyAt || 0) ? 'Resting at the hall' : 'At the hall, ready';
+  if (!A) return injuredCount(g, q) ? `At the hall, waiting for ${and(q.members.filter(n => injured(g, g.heroes[n])).map(n => n.split(' ')[0]))} to mend (the squad sets out together)` : (g.clock || 0) < (q.readyAt || 0) ? 'Resting at the hall' : q.night === 'build' && !q.order && g.project ? 'At the hall, helping with the building' : q.night === 'rest' && !q.order ? 'At the hall, resting and drilling' : 'At the hall, ready';
   if (q.trip.recalled) return 'Turning back for the hall';
   if (q.trip.call != null) return callLine(g, q, A);      // an ally's call (sim/callsquads.js)
   if (q.trip.raid != null){ const nm = (((g.realm.rivals || {}).list || []).find(z => z.id === q.trip.raid) || {}).name || 'a rival guild';      // with the warband on a rival's hall (iq-m5-276)

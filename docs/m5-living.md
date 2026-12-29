@@ -8193,3 +8193,61 @@ The user, 28 Dec: "remove bonds entirely its a pointless stat to effect anything
 - **Settled:** nothing in the save; time away as before; the hall's warnings lie over the road as on the map; the Company called home turns on a new leg and the road is laid for it; BACK TO MAP, the MAP tab and tapping the Company's card go to the map as before. By boat the map stays.
 - **Sim touched only to be read:** `scene.js buildArea` takes the road's phase, `run.js newScene` an area already laid; without them every scene is as it was (determinism the same).
 - **Check:** `tools/police/roadwalk.mjs` and its canary.
+
+## While you were gone (457 or after)
+
+The user, 28 Dec: "i like 1, 8, 4, 3"; 8 was a one-minute reel of the best scenes since he last looked. View only.
+- **Where:** SINCE YOU LEFT begins with WATCH THE BEST OF IT when something happened (`view/hud.js awaySheet`); it never plays by itself. It ends back on that page, whose button then reads WATCH WHAT IS ON NOW (the director) with AGAIN beside it.
+- **What** (`view/gonereel.js goneList`): only what came after the mark kept as the game went away (`goneMark`), scored; at most `GONE.clips` moments, two of a kind while there are others, the oldest first; each the last `GONE.secs` seconds of its fight, about a minute in all.
+- **True:** a fight the sim fought is played from its own note; a contract settled by numbers while he was away is staged as WATCH stages a squad's (those who went, in their gear, against the place's master) and must end as it ended (`tries().ok`), else it is left out. No two running stand on the same ground.
+- **Cost:** a moment is made ready in `GONE.ms` milliseconds a frame while he reads the page or the one before plays; one scene is held beside the one on screen.
+- **On screen** (`main.js goneStep`, `goneCam`): near, on those in the fight, his own zoom put back after; no party panel, table or chronicle over it; SKIP goes to the next, 2x and pause as ever.
+- **A raid on the hall** is long and kept whole, so it is no clip: its line on the page has WATCH (the replay, `main.js watchRaid(at, back)`), with BACK TO SINCE YOU LEFT at its foot, and it comes back there by itself when it ends (`raidOver`).
+- **Where it plays:** a contract shown again, here or from its WATCH, plays in that dungeon's own halls (`sim/delvemap.js`): one real room of a floor laid for the place, with its passages, its walls, floor, furniture and light; the sites under the open sky by day and weather. Only the road home after a loss is out of doors.
+- **Check:** `tools/police/gonereel457.mjs` and its canary (a reel that forgets when he left).
+
+## Big moments (457 or after)
+
+The user, 28 Dec: "i like 1, 8, 4, 3"; 3 was the view slowing and leaning in for a boss's last blow or a narrow rescue. View only.
+- **When** (`view/bigmoment.js bigSee`, read off the step just played): a master, a great beast or a horde's master falls; somebody nearly gone is given up a good part of their health with a foe on them, or is brought back up while the fight goes on; the last one standing ends it, or a raid's last raider falls; a lieutenant falls, shorter. All but the first and the last standing have a gap before they come again (`BIG.kinds[].gap`), so it stays rare.
+- **What:** the fight and the realm's clock with it slow to `BIG.k` (`FIGHT.big`, read by `view/fightpace.js fightK`), then ease back; the picture is drawn nearer over his own zoom and towards the one it is about (`bigZ`, `view/world.js lean`), then back to exactly where it was. A scene's and a raid's people are drawn between two steps meanwhile (`bigGlide`), so nothing jerks.
+- **Where:** a dungeon, a watched scene or hunt, a raid at our hall or theirs, live or again; only the fight on the screen, never under a page, a waiting card or the screensaver. It takes the place of the slowed last moment of masters (11 Dec).
+- **His:** a finger on the screen has his own view back at once; SETTINGS › BIG MOMENTS turns it off (SLOW AND CLOSE is the usual). Paused, it waits.
+- **Check:** `tools/police/bigmoment457.mjs` and its canary (a view that does not give way to a finger).
+
+## The director and the clean screen (457 or after)
+
+The user, 28 Dec, of ideas to make this a game to watch: "i like 1, 8, 4, 3". This is 1 and 4. View only; nothing saved, off at each launch.
+- **HIDE** (`view/hud.js setClean`, `cleanDraw`): two buttons stand over the foot of every world view, lower left (`view/director.js cornerButtons`). HIDE draws none of the interface and takes no tap but the one that brings it back; names, bubbles and numbers stay, the signs over rooms go (`WorldView.bare`); drags and pinches as ever.
+- **A card that waits:** four times a second the screen is laid out on a context that draws nothing (`BLIND`); while one of its cards waits for him, or a contract's summary is up, it is drawn as ever, then the clean screen goes on. A page opened ends it.
+- **DIRECTOR** (`main.js directTick`, `directPlaces`): what can be shown now, scored; a fight or a scene is cut to within `DIRECT.calm` seconds and never left before its end, a quiet place held `DIRECT.stay` seconds and tired of after. A town only once it is laid out (it warms while the hall or the map is shown). In the hall and towns it follows one person at a time (`rate`, `pickShot`), in a dungeon it leans in (`fitFight`: those at the fight in the middle of the screen, as near as they and the words over them allow, `DIRECT.lean`; `view.aim` holds the camera there); his own zoom comes back at the end.
+- **It never takes the view from him:** it begins only at his tap; any touch ends it where it stands and does nothing else (`press`). Paused it waits; under the screensaver, a watched replay or a party riding out (`ridenote.js rideOn`) it stands aside.
+- **Check:** `tools/police/director457.mjs` and its canary (a director that never holds a view).
+
+## Orders for the night (28 Dec)
+- **What it is:** the Guild screen's ORDERS FOR THE NIGHT. One order at a time for three days of the realm (a day away): go deep, clear one dungeon, all hands to the building, rest and drill. Never asked for; with none the guild goes on to the last figure as before.
+- **Who it touches:** squads left to the Steward. One with an order of its own keeps it, the Company, its next stop, the build queue and the hall's defence are never touched, a squad called home for a raid comes home. Dungeons kept back: the story's, a quest's, the proving ones and where the Company is bound.
+- **Weighed, not drawn:** `away.js` with `gs.sure` multiplies what each guardian takes out of the party, by levels, seats, skills, what they know of the masters and the gear they set out in; under `NIGHT.bar` .7 they are turned back. The page reads the same reckoning. Go deep reaches three levels over the squad, so poor gear, no healer or nobody in front is turned back.
+- **The climb:** renown and XP are an ordinary contract's (`payK`). Seed 4100, forty days with each order against none: see the ledger row.
+- **The reel:** `g.realm.night.last` {k, site, at, end, back, runs [{card, squad, name, siteName, grade, won, gold, purse, hurt, grave, finds, best}], met, mended, levels, room}.
+- **Checks:** `sim:orders for the night`, `data:orders for the night drawn`, the canary, the two taken-back checks. UI audit states `night-orders`, `night-one`, `night-on`.
+
+## Body language (28 Dec 2026, built on 457; the user: "i like 1, 8, 4, 3. 19, 20 21 to 24")
+
+- **What is seen:** whoever hears a joke laughs (head back, then doubled over), a grumpy one hardly; bad news bows the head, and somebody near puts a hand on a shoulder or, if close, holds them; a quarrel has arms flung up and folded; plain talk has a nod or a shake of the head now and then. Sat at table all but the standing ones are done sitting.
+- **By mood:** a hero low in spirits hangs their head on their own and as they walk; one in high spirits bounces on their toes.
+- **Coming home:** a close friend at their ease leaves what they were at, walks over and holds them (`hallmap.js welcome`), once a homecoming, never in hard rain or a raid.
+- **In a dungeon:** the party by its own talk, in lulls and stood still (`bodytalk.js inside`), and after a win, two stood close hold each other (`lairlife.js wonPose`).
+- **Arms free:** whoever hugs has their weapon slung behind them (`sl` in the pose) and their shield set down at the heel (`ob`), stood far enough apart (`HUG.side`) that both outlines are seen at the usual zoom.
+- **Sulking:** the back turned on whoever it was, the head down, the arms folded over the chest (`fold`, drawn in `rig.js` in the wearer's own sleeve and hand colours), a foot swung at a pebble now and then (`peb`); after cross words, and now and then in a low mood.
+- **What it touches:** the view alone. No stat, no bond, nothing in the save, no words; who is close is read from `sim/fellows.js` as the talk reads it. Two to four frames a pose, `lean` bending a figure at the hip row by row.
+- **Check:** `tools/police/bodytalk460.mjs` (each scene by name: `node tools/police/bodytalk460.mjs 100 supper`) and its canary.
+
+## Mishaps at the hall (28 Dec 2026, built on body language; the user's pick 20)
+- **Of a cause, never by a clock** (`view/mishaps.js`): one at a time, two or three in a day at most, likelier where he is looking; none in a raid, after a hall raid lost, on the wounded, the low, sleepers or Alastair's family.
+- **Burnt dinner:** a cook called off the pot (the mess, the tavern hearth) with a meal coming may find it has caught: smoke, a run back, a cloth flapped at it, the pot scraped; those at table in that room wait, then have bread and cheese carried round. The meal is late, never missed.
+- **Prank:** somebody with mischief in them fetches a pail out of doors on a mild dry day, a snowball where snow lies, or flour by a hearth, creeps up behind a friend at their ease and lets go; they laugh, sulk or give chase by who they are, then dry off by the fire.
+- **Lost bet:** a game of cards done, the poorer head for cards sweeps while the winner looks on, mug in hand. No gold changes hands.
+- **Talk:** the rest of that day it is what people talk about (`talklines/life12.js`, conditions `mis.*`, slots `{mis}`, `{misto}`).
+- **Hall only.** View only: no gold, stats, renown, pace or save.
+- **Check:** `tools/police/mishaps461.mjs` (one by name: `node tools/police/mishaps461.mjs prank`) and its canary.

@@ -238,7 +238,7 @@ export class CampMap {
       // who is awake and who asleep (sim/awake.js): a sleeper only murmurs now and then; a line put to someone needs
       // someone awake to hear it, and nobody speaks to or of a sleeper as if awake (iq-m5-144, the user's point 10)
       const up = q => !q.animal && !q.away && !q.inTent && !q.lying, mur = this.night && Math.random() < dt*.022;
-      idleLife(this, dt, this.walkers.values(), this.night, w => up(w) && !this.bubbles.some(b => b.id === w.id));      // on their own: a yawn, a stretch, a look about
+      idleLife(this, dt, this.walkers.values(), this.night, w => up(w) && !this.bubbles.some(b => b.id === w.id), g);      // on their own: a yawn, a stretch, a look about
       /* a word to somebody by them, never to nobody (iq-m5-431, view/chatter.js remark): most round the fire, seldom from the keepers at their work, next to none at night */
       const sl = mur ? [...this.walkers.values()].filter(q => q.hero && q.lying && !this.bubbles.some(b => b.id === q.id)) : [];
       const R = sl.length ? null : remark(this, dt, () => [...this.walkers.values()].filter(w => up(w) && !this.bubbles.some(b => b.id === w.id)).map(w => ({w, k: this.talky(w)}))), w = R && R.w; if (!sl.length && !w) return;

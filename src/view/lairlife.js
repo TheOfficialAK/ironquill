@@ -82,14 +82,17 @@ export function greatPose(run, f, now, gait){
   const m = manner(f, now, gait); return {work: m.work, face: m.r < .5 ? 1 : -1, why: 'master'}; }
 
 /* after the win each does something of their own, for the seconds before the contract closes (the sim has them all cheer):
-   one sees to the worst hurt, one searches where the master fell, the hurt go down on a knee, the rest as they are */
+   one sees to the worst hurt, one searches where the master fell, two stood close hold each other, the hurt go down on a knee, the rest as they are */
 const WON = new WeakMap();
 export function wonPose(run, h){
   if (run.state !== 'won' || run.scene || run.raid || run.home || h.downed || !h.alive) return null;
   let W = WON.get(run); if (!W){ W = new Map(); WON.set(run, W); const Q = run.heroes.filter(q => q.alive && !q.downed), low = q => q.hp/q.maxHp, dead = run.foes.filter(f => !f.alive && f.boss).pop();
     const hurt = run.heroes.filter(q => q.alive && (q.downed || low(q) < .6)).sort((a, b) => (b.downed ? 1 : 0) - (a.downed ? 1 : 0) || low(a) - low(b))[0], by = (p, r, not) => p && Q.filter(q => q !== p && !W.has(q.id) && q !== not && Math.hypot(q.x - p.x, q.y - p.y) < r).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
     const aid = by(hurt, 2.4); if (aid) W.set(aid.id, {work: 'bandage', face: toward(aid, hurt)}); const look = by(dead, 3.2, hurt); if (look) W.set(look.id, {work: 'rummage', face: toward(look, dead)});
-    const REST = ['cheer', 'salute', 'look', 'stretch', 'cheer']; let i = Math.floor(hashOf(run.seed, 'won')*REST.length); for (const q of Q) if (!W.has(q.id)) W.set(q.id, {work: low(q) < .45 ? 'kneel' : REST[i++ % REST.length], face: 0}); }
+    /* two of them stood close: held in each other's arms where the two outlines stay apart, else a hand on a shoulder (28 Dec, view/bodytalk.js) */
+    const free = Q.filter(q => !W.has(q.id) && low(q) >= .45); let pr = null, pd = 1.3; for (const a of free) for (const b of free){ const r = Math.hypot(a.x - b.x, a.y - b.y), sx = Math.abs(a.x - b.x - (a.y - b.y)); if (a !== b && r < pd && sx > .35){ pr = [a, b, sx > .9 && sx < 1.35]; pd = r; } }
+    if (pr){ const [a, b, near] = pr; W.set(a.id, {work: near ? 'hug' : 'pat', face: toward(a, b)}); if (near) W.set(b.id, {work: 'hug', face: toward(b, a)}); }
+    const REST = ['cheer', 'laugh', 'look', 'stretch', 'cheer', 'salute', 'laugh']; let i = Math.floor(hashOf(run.seed, 'won')*REST.length); for (const q of Q) if (!W.has(q.id)) W.set(q.id, {work: low(q) < .45 ? 'kneel' : REST[i++ % REST.length], face: 0}); }
   return W.get(h.id) || null; }
 
 /* the lair's own air: a few soft motes about its master, of a kind with it. Rising while it lives, quick for a moment as it
