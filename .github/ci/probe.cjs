@@ -1,0 +1,27 @@
+// temporary (461: a frame's work and drawing beside 460, still and while the view moves: the capital by day, the hall and its grounds with 55 at home, a big raid; the memory gate's own measure). Taken out before the freeze
+const pw = require('playwright'), fs = require('fs'), path = require('path'), zlib = require('zlib'), cp = require('child_process');
+const PORT = +(process.argv[2] || 8765), ROOT = path.join(__dirname, '../..');
+const T0 = Date.now(), log = s => console.log(`[${Math.round((Date.now() - T0)/1000)}s] ${s}`), wait = ms => new Promise(r => setTimeout(r, ms));
+const src = fs.readFileSync(path.join(ROOT, 'tools/memsize419.cjs'), 'utf8'), cut = (a, b) => src.slice(src.indexOf(a), src.indexOf(b));
+const [GROW, SHOW] = new Function(cut('const GROW = ', 'const MODE = ') + '; return [GROW, SHOW];')();
+const dir = path.join(ROOT, 'tools/savecorpus'), bd = fs.readdirSync(dir).sort((a, c) => a.localeCompare(c, undefined, {numeric: true})).reverse().find(d => fs.existsSync(path.join(dir, d, 'veteran.json.br')));
+const keys = JSON.parse(zlib.brotliDecompressSync(fs.readFileSync(path.join(dir, bd, 'veteran.json.br'))).toString()).keys;
+const DAY = `{ const D = await import('/src/sim/realm.js'), c = q.guild; c.clock = (Math.floor(c.clock/D.DAY) + 1)*D.DAY + 11*D.HOUR; c.realm.lastHour = Math.floor(c.clock/D.HOUR); c.realm.lastDay = Math.floor(c.clock/D.DAY); }`;
+async function page(b, port){ const c = await b.newContext({viewport: {width: 402, height: 874}, deviceScaleFactor: 3, hasTouch: true, isMobile: true, serviceWorkers: 'block'});
+  await c.addInitScript(K => { localStorage.clear(); for (const [k, v] of Object.entries(K)) localStorage.setItem(k, v); }, keys); const p = await c.newPage(); p.setDefaultTimeout(400000); p.on('pageerror', e => log(`PAGE ERROR ${port} ${String(e.stack || e).slice(0, 500)}`));
+  await p.goto(`http://localhost:${port}/?dev=1&glhw=1`); await p.waitForFunction(() => window.__iq && window.__iq.guild); await wait(2500);
+  for (let i = 0; i < 30 && await p.evaluate(() => window.__iq.start && window.__iq.start.on); i++){ await p.keyboard.press('Enter'); await wait(1000); }
+  p.js = s => p.evaluate(`(async () => { const q = window.__iq, wait = ms => new Promise(r => setTimeout(r, ms)); ${s} })()`);
+  await p.js(`q.guild.realm.welcomed = true; q.hud.ladderNoteCard = (g, W, H, y) => y;`); log(await p.evaluate(GROW) + ' ' + await p.evaluate(() => window.APP_VERSION)); return p; }
+const READ = async secs => { const FT = (globalThis.__IQ_FM || {}).times, Q = [], B = [], T = []; if (FT) FT.reset(); let l = performance.now(); const t0 = l; while (performance.now() - t0 < secs*1000){ await new Promise(r => requestAnimationFrame(r)); const t = performance.now(); T.push(t - l); l = t; const G = globalThis.__IQ_GL; if (G && G.on && G.last){ Q.push(G.last.quads || 0); B.push(G.last.batches || G.last.calls || 0); } }
+  const m = A => A.sort((a, b) => a - b)[A.length >> 1] || 0, q = window.__iq, M = q.hud.mode === 'town' ? q.town : q.hall; return `frame p50 ${m(T).toFixed(0)} ms, quads ${m(Q)}, batches ${m(B)}, last ${JSON.stringify((globalThis.__IQ_GL || {}).last || null).slice(0, 260)}, people ${M && M.walkers ? M.walkers.size : '?'}, times ${JSON.stringify(FT ? FT.stats() : null).slice(0, 420)}`; };
+const sweep = async (p, secs) => { const t = Date.now(); while (Date.now() - t < secs*1000) for (const s of [1, -1]){ await p.mouse.move(200, 420); await p.mouse.down(); for (let i = 1; i <= 14; i++){ await p.mouse.move(200 + s*i*9, 420 + s*i*6); await wait(35); } await p.mouse.up(); } };
+async function frames(b){ cp.execSync(`git fetch -q --depth 1 origin cdb1590e0ebc6b4b473789c87f36da7e374e422c && git worktree add -q --detach /tmp/iqbase FETCH_HEAD`, {cwd: ROOT, stdio: 'inherit'}); cp.spawn('python3', ['-m', 'http.server', '8766'], {cwd: '/tmp/iqbase', stdio: 'ignore'}); await wait(1500);
+  const A = await page(b, 8766), B = await page(b, PORT);
+  for (const [k, js, ms] of [['town by day', DAY + SHOW.town('highmoor'), 9000], ['great hall, 55 home', DAY + SHOW.hall(), 12000], ['the grounds', DAY + SHOW.estate(), 9000], ['raid', SHOW.raid(), 2500]]) for (const r of [1, 2]) for (const [n, p, o] of [['460', A, B], ['461', B, A]]) try {
+    await o.js('q.setSpeed(0); q.hud.modal = {k: "handbook"};'); await p.bringToFront(); await p.js(js); await wait(ms); log(`${k} ${n} round ${r}: ${await p.evaluate(READ, 7)}`);
+    const R = p.evaluate(READ, 6); await sweep(p, 6); log(`${k} ${n} round ${r} MOVING: ${await R}`); } catch (e){ log(`${k} ${n} FAILED ${String(e).slice(0, 300)}`); } }
+const tool = (args, env, mins) => new Promise(ok => { let o = ''; const r = cp.spawn('node', args, {cwd: ROOT, env: Object.assign({}, process.env, env)}), k = setTimeout(() => r.kill(), mins*60000); r.stdout.on('data', d => o += d); r.stderr.on('data', d => o += d); r.on('close', c => { clearTimeout(k); console.log(`== ${args.join(' ')} exit ${c}\n${o.slice(-14000)}`); ok(); }); });
+(async () => { fs.writeFileSync(path.join(ROOT, 'tools/tmpmem461.cjs'), src.replace("g.realm.trip = null; if (g.squads)", "(await import('/src/sim/changes.js')).syncDyn(g); g.realm.trip = null; if (g.squads)"));
+  const b = await pw.chromium.launch(); try { await frames(b); } catch (e){ log('FRAMES FAILED ' + (e.stack || e)); } await b.close();
+  await tool(['tools/tmpmem461.cjs', String(PORT)], {ROUNDS: '1', DWELL: '8', TOP: '8', SCENES: 'hall,estate,realm,town:highmoor,raid,town:chalkminster,realm'}, 11); log('end'); process.exit(0); })();
