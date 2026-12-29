@@ -1448,10 +1448,10 @@ export function hallModels(MODELS, MAT, P){
   // the pells (3x1): three oak posts set in a strip of sand to be hacked at with blunt swords, their faces notched and
   // their tops split ragged by the blows
   MODELS.hx_pellrow = (lk, sd) => { const s = []; for (let k = 0; k < 10; k++) s.push(ell(.18 + k*.29, .5 + (hh(sd, k, 7) - .5)*.12, .05, .2 + .07*hh(sd, k, 8), .22 + .08*hh(sd, k, 9), .35, 'hx_sand', NL));      // the strip of sand, scuffed ragged
-    for (let k = 0; k < 3; k++){ const x = .5 + k, h = 21 + 3*hh(sd, k, 1);
+    for (let k = 0; k < 3; k++){ const x = .5 + k, low = lk === 1, h = low ? 15 + 2*hh(sd, k, 1) : 21 + 3*hh(sd, k, 1);      /* (look 1, by the sparring ring: chest high) */
       s.push(box(x - .12, .38, 0, x + .12, .62, h, 'oak'));
       for (let j = 0; j < 3; j++){ const dx = (j - 1)*.08; s.push(box(x + dx - .04, .4, h, x + dx + .04, .6, h + .6 + 1.6*hh(sd, k, j + 2), 'oak', NL)); }
-      for (let j = 0; j < 6; j++){ const z = 6 + j*2.4 + hh(sd, k, j + 6); s.push(box(x - .1, .61, z, x + .1, .63, z + .3, 'newwood', NN)); }
+      for (let j = 0; j < (low ? 3 : 6); j++){ const z = 6 + j*2.4 + hh(sd, k, j + 6); s.push(box(x - .1, .61, z, x + .1, .63, z + .3, 'newwood', NN)); }
       s.push(cyl(x, .5, .16, 0, 1.4, 'hx_sand', NL)); }
     return {w: 3, h: 1, solids: s}; };
   // the lifting stones (2x1): rounded stones of five weights for the strongest, set out from least to greatest on a worn

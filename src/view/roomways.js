@@ -3,6 +3,7 @@
    at it their timber and trestles stand in the room. View only: a raid's ground (sim/hallgrid.js) never knows. */
 import { WAY_ROOMS, WAYS, wayOf, wayPending } from '../sim/roomways.js';
 import { hxDress } from './hallrooms.js';
+import { faced } from '../world/catalogue.js';
 
 /* [piece, 'wall' or 'free'], the first laid first; 'front': out on the open floor nearest the eye, no table before it */
 export const WAY_PIECES = {
@@ -29,8 +30,9 @@ export function wayCloths(L, d, objs){ for (const [r, e] of Object.entries(L.way
 export const wayPlate = (L, id) => { const e = (L.ways || {})[id]; return e && e.k && WAYS[id] ? WAYS[id][e.k].name.toUpperCase() : null; };
 /* ordinary pieces that give up their place to a path's, so many of each: a cot or two of the infirmary's back wall, the forge's crates and the other trade's racks */
 const GIVE = {forge: {a: {armourstand: 1, icrate: 1, crate: 1, sacks: 1}, b: {weaponrack: 1, f_rack: 1, icrate: 1, crate: 1, sacks: 1}}, infirmary: {a: {cot: 3, f_cot: 3}, b: {cot: 4, f_cot: 4}}};
-const FIELD = {a: ['hx_quintain', 'hx_pellrow', 'hx_liftstones', 'dummy'], b: ['target', 'hx_arrowbins', 'hx_bowrack', 'hx_fletchtable']};
-const RING = [[0, 0], [2, 0], [4, 0], [0, 2], [4, 2], [0, 4], [2, 4], [4, 4]];      /* (the roped ring of tier V, there from III on this path) */
+const FIELD = {a: ['px_ringrope', 'hx_quintain', 'hx_pellrow', 'hx_liftstones'], b: ['target', 'hx_arrowbins', 'hx_bowrack', 'hx_fletchtable']};
+/* the roped ring: four sides waist high round a square of open sand, a gap in the east side to step in by; [along x, along y, turned] from the ring's corner */
+const RING = [[0, 0, 0], [1, 5, 0], [4, 0, 1], [0, 1, 1]], RING_AT = [2, 1], FIGHT = [[2.1, 3.4], [2.9, 2.6]];
 const WORKS = [['timberstack', 'free'], ['sawhorse', 'free']];
 
 /* the path each room works by, and where the masons are: the hall is dressed again when it changes */
@@ -47,15 +49,15 @@ export function layWays(L, put, {PL, objs, unput, held, reach}, only){ if (!L.wa
       left[p.type]--; for (let yy = y; yy < y + (p.h || 1); yy++) for (let xx = x; xx < x + (p.w || 1); xx++) held.delete(yy*W + xx); } reach(); }
   if (Object.keys(list).length) hxDress(L, own, PL, objs, unput, 0, list); reach(); }
 /* the drill ground's: the ring's posts, quintain and pells on the west half, or more butts and the fletcher's things on the east */
-export function layField(L, put, X0, Y0, X1, Y1, yt){ const e = (L.ways || {}).yard; if (!e) return; const own = (t, x, y, f) => { const o = put(t, x, y, 0, f == null ? null : {face: f, why: 'drillground'}); if (o) o.way = true; return o; };
-  const scan = (t, cells, f) => cells.some(([x, y]) => own(t, x, y, f)), box = (xa, xb, ya, yb) => { const c = []; for (let y = ya; y <= yb; y++) for (let x = xa; x <= xb; x++) c.push([x, y]); return c; };
-  if (e.k === 'a'){ if (yt < 5) for (const [dx, dy] of RING) put('ropepost', X0 + 2 + dx, Y0 + 1 + dy, 0);
-    scan('hx_quintain', box(X0 + 7, X1 - 2, Y0 + 4, Y0 + 7), 0); scan('hx_pellrow', box(X0 + 5, X1 - 2, Y1 - 4, Y1 - 2), 0); scan('hx_liftstones', box(X0 + 1, X1 - 2, Y0 + 6, Y1 - 2), 0); }
+export function layField(L, put, X0, Y0, X1, Y1, yt){ const e = (L.ways || {}).yard; if (!e) return; const own = (t, x, y, f, v) => { const o = put(t, x, y, v || 0, f == null ? null : {face: f, why: 'drillground'}); if (o) o.way = true; return o; };
+  const scan = (t, cells, f, v) => cells.some(([x, y]) => own(t, x, y, f, v)), box = (xa, xb, ya, yb) => { const c = []; for (let y = ya; y <= yb; y++) for (let x = xa; x <= xb; x++) c.push([x, y]); return c; };
+  if (e.k === 'a'){ const rx = X0 + RING_AT[0], ry = Y0 + RING_AT[1]; for (const [dx, dy, f] of RING) { const o = put('px_ringrope', rx + dx, ry + dy, faced(0, f), {why: 'drillground'}); if (o) o.way = true; } L.ring = FIGHT.map(([x, y]) => [rx + x, ry + y]);
+    scan('hx_liftstones', box(rx + 6, X1 - 2, ry + 1, ry + 3), 0); scan('hx_quintain', box(rx + 6, X1 - 2, ry + 4, ry + 5), 0); scan('hx_pellrow', box(rx, X1 - 4, ry + 7, Y1 - 2), 0, 1); }
   if (e.k === 'b'){ for (let k = 0, y = Y0 + 1; k < 3 && y < Y1 - 1; y++) if (own('target', X1 - 1, y, 3)) k++;
     scan('hx_fletchtable', box(X0 + 1, X0 + 3, Y0 + 3, Y0 + 8), 0); scan('hx_arrowbins', box(X0 + 1, X0 + 4, Y0 + 1, Y0 + 7), 0); scan('hx_bowrack', box(X0 + 1, X0 + 5, Y0 + 1, Y0 + 7), 0); }
   if (e.busy) for (const [t] of WORKS) scan(t, box(X0 + 2, X1 - 2, Y0 + 1, Y1 - 2), 0); }
 /* how many straw dummies and butts the drill ground keeps on a path: the one it is for keeps its own */
-export const fieldKeep = (L, nd, nb) => { const k = ((L.ways || {}).yard || {}).k; return k === 'a' ? [2, 1] : k === 'b' ? [1, nb] : [nd, nb]; };
+export const fieldKeep = (L, nd, nb) => { const k = ((L.ways || {}).yard || {}).k; return k === 'a' ? [0, 1] : k === 'b' ? [1, nb] : [nd, nb]; };
 
 /* what somebody at one of them is doing, as their card says it */
 const DOING = {hx_quintain: 'At the quintain: strike the shield, duck the sandbag.', hx_pellrow: 'Hacking at the pells with a blunt sword.', hx_liftstones: 'Lifting the stones, the least first.',
@@ -72,6 +74,10 @@ export function wayJob(M, w, room, key){ const e = (M.L.ways || {})[room], T = w
   for (const k of key ? [key] : ['hero']){ const uj = M.useJob(w, k, [room], T); if (uj) return Object.assign(uj, {words: DOING[uj.spot.type] || null}); } return null; }
 export const wayStaff = (M, w, room) => { for (const k of STAFF[room] || []){ const uj = wayJob(M, w, room, k); if (uj) return uj; } return null; };
 export const wayDoing = type => DOING[type] || null;
+/* two to a bout in the ring: the first warms up facing the empty side, the next to train steps in against them */
+export function ringJob(M, w){ const R = M.L.ring; if (!R || ((M.L.ways || {}).yard || {}).k !== 'a') return null; const at = i => [...M.walkers.values()].find(o => o !== w && o.job && o.job.ring === i), A = at(0), B = at(1); if (A && B) return null;
+  const i = A ? 1 : 0, o = A || B, J = {spot: {at: R[i].slice(), face: {x: R[1 - i][0], y: R[1 - i][1]}}, act: 'spar', ring: i, dur: 18, words: o ? 'Sparring in the ring.' : 'Warming up in the ring, waiting for somebody to step in.'};
+  if (o){ J.mate = o; o.job.mate = w; o.job.dur = (o.t || 0) + J.dur + 6; o.job.words = J.words; } return J; }
 /* a hero with time of their own: one of the rooms with a path that is theirs to enjoy */
 export const wayRest = (M, w) => { const R = ['tavern', 'archive', 'chapel'].filter(r => wayTypes(M.L, r)); return R.length ? wayJob(M, w, R[Math.floor(Math.random()*R.length)]) : null; };
 function listenAt(M, on, w){ const d = M.L.d, B = M.L.rooms.tavern, busy = new Set([...M.walkers.values()].filter(o => o !== w && o.job && o.job.spot && o.job.spot.at).map(o => o.job.spot.at.map(Math.floor).join())), C = [];

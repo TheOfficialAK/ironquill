@@ -379,7 +379,7 @@ export const HALL = {
   // the training ground (by the training yard, view/estate.js)
   hx_quintain: {g: 'set', foot: [2, 1], turns: 4, cm: [141, 155], front: [0, 'free'], zones: Z, life: {use: 'play', n: 2},
     use: ['strike', 0.5, 'the quintain\'s shield struck and the sandbag dodged', {by: '', hall: ['hero', 'novice', 'scout']}]},
-  hx_pellrow: {g: 'set', foot: [3, 1], turns: 4, cm: [173, 191], front: [0, 'free'], zones: Z, life: {use: 'play', n: 3},
+  hx_pellrow: {g: 'set', foot: [3, 1], turns: 4, looks: 2, cm: [112, 191], front: [0, 'free'], zones: Z, life: {use: 'play', n: 3},
     use: ['strike', 0.5, 'the pells hacked at with blunt swords', {by: '', hall: ['hero', 'novice']}]},
   hx_liftstones: {g: 'set', foot: [2, 1], turns: 4, cm: [63, 69], front: [0, 'free'], zones: Z, life: {use: 'play', n: 2},
     use: ['lift', 0.3, 'the stones lifted, the least first and the greatest last', {by: '', hall: ['hero', 'novice']}]},

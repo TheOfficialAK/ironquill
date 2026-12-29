@@ -64,7 +64,7 @@ const ascLook = (n, h, r) => { const L = lookOf(n, h.cls); return [ASC_CALL[h.cl
 import { furnishRooms, layRugs, hangWalls, setFinishes, setFameWall, setTakenWall, greatHall, lodgingExtras, wallHearths, sightBay, hxDress, hxPrune } from './hallrooms.js';
 import { feastHall } from './feasthall.js';
 import { eatRooms } from './eathall.js';
-import { waysNow, wayTypes, layWays, layField, fieldKeep, wayJob, wayStaff, wayRest, wayDoing, wayCloths, wayPlate } from './roomways.js';
+import { waysNow, wayTypes, layWays, layField, fieldKeep, wayJob, ringJob, wayStaff, wayRest, wayDoing, wayCloths, wayPlate } from './roomways.js';
 import { dressVault, vaultKey } from './vaultdress.js';      // the treasure room filled by what it truly holds (iq-m5-311)      // every room furnished, its back walls hung (iq-m5-073)
 import { wallOf, fameKey } from '../sim/fame.js';      // the Hall of Fame's honours on the walls (iq-m5-191)
 import { NATURE, SEASON, seasonOf } from '../world/rules.js';
@@ -484,11 +484,13 @@ export class HallMap {
       { const gaps = []; for (let x = X0; x <= X1; x++) for (let y = Y0; y <= Y1; y++) if (gateAt(x, y)) gaps.push([x, y]); PL.ring({x: X0, y: Y0, w: Y.w, h: Y.h}, 'fence', gaps); base = reach(); }      // (a run of fencing, each length its own, world/place.js RUN_RING)
       /* (iq-m5-358) on the sim's own spots (sim/hallgrid.js): the dummies in one row to the south, the butts down the east
          side with the shooting line before them, the tilt rail along the south, the rack and a bench just inside the gate */
+      const own = L.ways && L.ways.yard && L.ways.yard.k === 'a'; L.ring = null;
+      if (own) for (let y = Y0; y <= Y1; y++) for (let x = X0; x <= X1; x++) if (!objs.some(o => x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h)){ held.delete(y*W + x); used[y*W + x] = 0; }      /* (the old shooting lines given up to the ring) */
       const [nd, nb] = fieldKeep(L, [0, 2, 3, 4, 5, 6][yt], [0, 1, 2, 3, 4, 5][yt]);
       for (let k = 0; k < nd; k++) put('dummy', X0 + 2 + (k % 4)*2, Y1 - 3 - (k >> 2)*2, k % 3, {face: 'centre', why: 'drillground'});
-      for (let k = 0; k < nb; k++) put('target', X1 - 1, Y0 + 2 + k*2, k % 3, {face: 3});      /* (their faces to the shooting line to the west, where the archers stand: the user, 12 Dec, "the archer boards are facing wrongly"; 'centre' had turned them north and south) */
+      for (let k = 0; k < nb; k++) put('target', X1 - 1, Y0 + (own ? Y.h - 4 : 2 + k*2), k % 3, {face: 3});      /* (their faces to the shooting line to the west, where the archers stand: the user, 12 Dec, "the archer boards are facing wrongly"; 'centre' had turned them north and south) */
       if (yt >= 3) for (let x = X0 + 2, n = Math.min([0, 0, 0, 4, 6, 7][yt], Y.w - 4), k = 0; k < n; k++) put('tiltrail', x + k, Y1 - 1, k % 2);      /* (iq-m5-359: longer at IV and V, red and gold lengths) */
-      if (yt >= 5) for (const [dx, dy] of [[0, 0], [2, 0], [4, 0], [0, 2], [4, 2], [0, 4], [2, 4], [4, 4]]) put('ropepost', X0 + 2 + dx, Y0 + 1 + dy, 0);      /* (a roped sparring ring in the north-west, iq-m5-359) */
+      if (yt >= 5 && !own) for (const [dx, dy] of [[0, 0], [2, 0], [4, 0], [0, 2], [4, 2], [0, 4], [2, 4], [4, 4]]) put('ropepost', X0 + 2 + dx, Y0 + 1 + dy, 0);      /* (a roped sparring ring in the north-west, iq-m5-359) */
       { const [gx, gy] = gside === 'N' ? [gm - 1, Y0 + 1] : gside === 'S' ? [gm - 1, Y1 - 1] : gside === 'W' ? [X0 + 1, gm - 1] : [X1 - 1, gm - 1], [bx, by] = gside === 'N' || gside === 'S' ? [gm + 2, gy] : [gx, gm + 2];
         put('weaponrack', gx, gy, 1, {face: 'centre'}); put('f_bench', bx, by, 0); if (yt >= 2) put('armourstand', gside === 'N' || gside === 'S' ? gm + 3 : gx, gside === 'N' || gside === 'S' ? gy : gm + 3, 1, {face: 'centre'}); }
       layField(L, put, X0, Y0, X1, Y1, yt);      /* (the yard's path, view/roomways.js) */
@@ -1047,11 +1049,11 @@ export class HallMap {
     if (h.duty === 'train' && cover) return {room: 'great', act: 'spar', dur: 8 + Math.random()*6};
     if (h.duty === 'train' && built('yard')){
       const LB = this.lightJob(w, h); if (LB) return LB;
-      if (Math.random() < .3){ const uj = wayJob(this, w, 'yard'); if (uj) return uj; }      /* (the yard's path, view/roomways.js) */
-      const ranged = isRanged(w.cls);
+      const ranged = isRanged(w.cls), RJ = !ranged && ringJob(this, w); if (RJ) return RJ;      /* (the sparring ring, view/roomways.js) */
+      if (Math.random() < .3){ const uj = wayJob(this, w, 'yard'); if (uj) return uj; }      /* (the yard's path) */
       if (ranged && S.butt.length) return {spot: pick(S.butt), act: 'shoot', dur: 10 + Math.random()*8};
       // a sparring partner if another hero is training, otherwise a dummy
-      const mate = [...this.walkers.values()].find(o => o !== w && o.job && o.job.act === 'spar' && !o.job.mate);
+      const mate = [...this.walkers.values()].find(o => o !== w && o.job && o.job.act === 'spar' && !o.job.mate && o.job.ring == null);
       if (mate && Math.random() < .6){ mate.job.mate = w; return {spot: {at: [mate.x + 1.2, mate.y]}, act: 'spar', mate, dur: 10}; }
       if (S.dummy.length && Math.random() < .7) return {spot: w.dummy && Math.random() < .8 ? w.dummy : (w.dummy = pick(S.dummy)), act: 'strike', dur: 8 + Math.random()*8};
       return {room: 'yard', act: 'spar', dur: 8};
