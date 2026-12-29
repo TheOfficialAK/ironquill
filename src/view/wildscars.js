@@ -7,6 +7,7 @@
 import { TREE, WILD, wildAt } from '../sim/treescars.js';
 import { hashSeed } from '../sim/rng.js';
 import { faced } from '../world/catalogue.js';
+import { seasonOf } from '../world/rules.js';
 import { art, artReady, artSteps } from './propart.js';
 import { spr } from '../gfx/draw.js';
 import { lit } from '../gfx/depth.js';
@@ -18,14 +19,16 @@ export const WILDSCARS = {climb: 1.6, burn: 11, fall: 1.05, budget: 3};
 const trunkOf = t => /birch/.test(t) ? 'fx_fallenbirch' : /pine|spruce/.test(t) ? 'fx_fallenpine' : 'fx_fallenoak';
 const rotOf = (dx, dy) => dx > 0 ? 0 : dy < 0 ? 1 : dx < 0 ? 2 : 3, PAINTING = new Map();
 /* a trunk's picture painted a slice a frame, null until it is done */
-function pic(type, v){ if (artReady(type, v, null)) return art(type, v, null); const k = type + v; let it = PAINTING.get(k); if (!it) PAINTING.set(k, it = artSteps(type, v, null)); const t0 = performance.now();
-  while (performance.now() - t0 < WILDSCARS.budget) if (it.next().done){ PAINTING.delete(k); break; } return artReady(type, v, null) ? art(type, v, null) : null; }
-/* the trunk on the ground beside its stump, as a thing on the map */
-function trunkAt(type, x, y, dx, dy, h){ const n = type === 'fx_fallenpine' ? 4 : 3, a = dx < 0 || dy < 0 ? -n : 1; return {type, v: faced(h % 3, rotOf(dx, dy)), x: x + (dx ? a : 0), y: y + (dy ? a : 0)}; }
+function pic(type, v){ const se = seasonOf(); if (artReady(type, v, null, se)) return art(type, v, null, se); const k = type + v + (se || ''); let it = PAINTING.get(k); if (!it) PAINTING.set(k, it = artSteps(type, v, null, se)); const t0 = performance.now();
+  while (performance.now() - t0 < WILDSCARS.budget) if (it.next().done){ PAINTING.delete(k); break; } return artReady(type, v, null, se) ? art(type, v, null, se) : null; }
+/* the trunk on the ground beside its stump, as a thing on the map; an oak torn out by its roots and a birch snapped off carry
+   their own foot, and lie from where they stood */
+const OWN = new Set(['fx_fallenoak', 'fx_fallenbirch']);
+function trunkAt(type, x, y, dx, dy, h){ const n = type === 'fx_fallenpine' ? 4 : 3, own = OWN.has(type) ? 1 : 0, a = dx < 0 || dy < 0 ? own - n : 1 - own; return {type, v: faced(h % 3, rotOf(dx, dy)), x: x + (dx ? a : 0), y: y + (dy ? a : 0)}; }
 /* the scene's broken trees as they are this moment: marks each and gives back the trunks that lie there now */
 export function wildFrame(run){ const L = run.wild; if (!L) return []; const out = [];
   for (const s of L){ const age = Math.max(0, run.t - s.t), p = s.p, W = p.wild || (p.wild = {k: s.k, m: s.m, h: hashSeed('wild', s.x, s.y), ang: s.k === 'fell' ? Math.atan2(2*(s.dx - s.dy), -(s.dx + s.dy)) : 0}); W.age = age;
-    if (s.k !== 'fell') continue; const q = trunkAt(trunkOf(p.type), s.x, s.y, s.dx, s.dy, W.h), B = pic(q.type, q.v); if (B && age >= WILDSCARS.fall) out.push({type: q.type, x: q.x, y: q.y, B, a: 1, birds: 0}); }
+    if (s.k !== 'fell') continue; const q = trunkAt(trunkOf(p.type), s.x, s.y, s.dx, s.dy, W.h), B = pic(q.type, q.v); if (B && age >= WILDSCARS.fall && (W.own = OWN.has(q.type)) !== null) out.push({type: q.type, x: q.x, y: q.y, B, a: 1, birds: 0}); }
   return out; }
 
 /* (a redrawn tree is lit from the left as it was painted, never turned over: gfx/leafart.js, gfx/firart.js) */
@@ -38,7 +41,7 @@ function drawCold(g, n, x, y){ const L = lit(n, false); if (!L) return spr(g, n,
 /* one broken tree, in its own place in the depth order: sn the picture it had, x, y its foot on the screen; smoke the view's own thin smoke */
 export function drawWild(g, p, sn, x, y, now, smoke, look = n => n){ const W = p.wild, flip = turned(sn, p.flip), h = W.h || 0, u = i => ((h >>> i*3) % 97)/97;
   if (W.days != null) W.sn = sn; if (W.days != null) return drawAfter(g, p, x, y, now, smoke, look);
-  if (W.k === 'fell'){ const a = Math.min(1, W.age/WILDSCARS.fall); spr(g, 'f_stump', x, y); if (a >= 1) return; const m = META[sn]; if (!m) return;      /* (the crown swings over faster as it goes, about the break a hand above the ground) */
+  if (W.k === 'fell'){ const a = Math.min(1, W.age/WILDSCARS.fall); if (!W.own) spr(g, 'f_stump', x, y); if (a >= 1) return; const m = META[sn]; if (!m) return;      /* (the crown swings over faster as it goes, about the break a hand above the ground) */
     g.save(); g.translate(Math.round(x), Math.round(y) - 6); g.rotate(W.ang*a*a*a); g.globalAlpha = a > .94 ? .5 : 1; spr(g, sn, 0, 6, flip); g.restore(); return; }
   if (W.m === 3 && W.age > .14) return drawSplit(g, p, sn, x, y, now, Math.min(1, (W.age - .14)/.5), Math.max(0, 1 - W.age/5), W.age < 90 ? smoke : null, u, look);
   const c = Math.min(1, W.age/WILDSCARS.climb), left = Math.max(0, 1 - Math.max(0, W.age - WILDSCARS.climb)/(WILDSCARS.burn - WILDSCARS.climb)), black = W.age > WILDSCARS.climb*1.4;
@@ -57,7 +60,7 @@ function drawSplit(g, p, sn, x, y, now, open, hot, smoke, u, look){ const D = dr
 function drawAfter(g, p, x, y, now, smoke, look){ const W = p.wild, d = W.days, u = (W.h % 97)/97;
   if (W.k === 'blaze' && W.m === 3 && d < WILD.shoots && W.sn) return drawSplit(g, p, W.sn, x, y, now, 1, 0, d < 1 ? smoke : null, u, look);
   if (W.k === 'blaze' && d < WILD.shoots){ const n = look('f_charred'); if (d < 2){ spr(g, n, x, y); smoke(x, y - 34, u, 4 + d*10); } else drawCold(g, n, x, y); return; }      /* (cold by the third day: its embers out) */
-  const a = Math.min(1, Math.max(0, d - WILD.shoots)/(WILD.days - WILD.shoots)); if (a < .55) spr(g, 'f_stump', x, y, p.flip); if (d >= WILD.shoots) spr(g, look('f_sapling'), x + (a < .55 ? 5 : 0), y + (a < .55 ? 2 : 0), false, .4 + a*.75); }
+  const a = Math.min(1, Math.max(0, d - WILD.shoots)/(WILD.days - WILD.shoots)); if (a < .55 && !W.own) spr(g, 'f_stump', x, y, p.flip); if (d >= WILD.shoots) spr(g, look('f_sapling'), x + (a < .55 ? 5 : 0), y + (a < .55 ? 2 : 0), false, .4 + a*.75); }
 
 /* The ground a hard fight was fought on, met again: which of the trees on a piece of road (or round a camp) carry it. w the
    place's note as it stands today (wildAt), at: how far a cell is from the road or the fire, or null where no tree of it may be
@@ -67,8 +70,8 @@ export function wildDress(props, w, seed, at, free){ const out = [], work = []; 
   const near = T.slice(0, 1).concat(T.length ? T.slice(1).sort((a, b) => Math.hypot(a.p.x - T[0].p.x, a.p.y - T[0].p.y) - Math.hypot(b.p.x - T[0].p.x, b.p.y - T[0].p.y)) : []);      /* (all of them where the fight was, not strewn along the road) */
   near.slice(0, w.burnt + w.down).forEach((q, i) => { const p = q.p, k = i < w.burnt ? 'blaze' : 'fell', days = Math.max(0, w.age + q.h % 5 - 2), x = Math.floor(p.x), y = Math.floor(p.y); p.wild = {k, days: w.age < 2 ? w.age : days, h: q.h, m: i < w.split ? 3 : 0}; if (k !== 'fell' || days >= WILD.carted) return;
     const cut = w.age >= WILD.cut && days >= WILD.cut, type = cut ? 'fx_logpile' : trunkOf(p.type), n = cut ? 2 : type === 'fx_fallenpine' ? 4 : 3; let best = null;
-    for (let j = 0; j < 4; j++){ const [dx, dy] = [[1, 0], [0, -1], [-1, 0], [0, 1]][(j + q.h) % 4], o = trunkAt(type, x, y, dx, dy, q.h), a = dx < 0 || dy < 0 ? -n : 1; o.x = x + (dx ? a : 0); o.y = y + (dy ? a : 0); let ok = 0; for (let c = 0; c < n; c++) if (free(o.x + (dx ? c : 0), o.y + (dy ? c : 0))) ok++; if (!best || ok > best.ok) best = {ok, o, dx, dy, n}; }
-    if (best.ok < n) return; out.push(best.o); if (days >= WILD.cut && days < WILD.stacked + 2) work.push([best.o.x + (best.dx ? n/2 : 0) + (best.dy ? 1.5 : 0), best.o.y + (best.dy ? n/2 : 0) + (best.dx ? 1.5 : .5)]); });
+    for (let j = 0; j < 4; j++){ const [dx, dy] = [[1, 0], [0, -1], [-1, 0], [0, 1]][(j + q.h) % 4], own = OWN.has(type) ? 1 : 0, o = trunkAt(type, x, y, dx, dy, q.h), a = dx < 0 || dy < 0 ? own - n : 1 - own; o.x = x + (dx ? a : 0); o.y = y + (dy ? a : 0); let ok = 0; for (let c = 0; c < n; c++){ const X = o.x + (dx ? c : 0), Y = o.y + (dy ? c : 0); if (X === x && Y === y || free(X, Y)) ok++; } if (!best || ok > best.ok) best = {ok, o, dx, dy, n}; }
+    if (best.ok < n) return; out.push(best.o); p.wild.own = OWN.has(type); if (days >= WILD.cut && days < WILD.stacked + 2) work.push([best.o.x + (best.dx ? n/2 : 0) + (best.dy ? 1.5 : 0), best.o.y + (best.dy ? n/2 : 0) + (best.dx ? 1.5 : .5)]); });
   return {out, work}; }
 /* the Company's camp: the very trees a fight round this fire broke, for the rest of its nights; else what an older fight left
    on the ground it has camped on. slot the happening being played, whose own trees break as it plays */

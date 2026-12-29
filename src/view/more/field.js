@@ -22,6 +22,8 @@ export function fieldModels(MODELS, MAT, P){
     fx_rag: {r: R5('#fbeec0', '#f2d88e', '#dcb660', '#b28a3e', '#7c5e26')},                         // a rag tree's faded cloths
     fx_lava: {r: R5('#6e6660', '#56504c', '#423d3c', '#302c2e', '#1e1b1e'), tex: 'rough'},          // a cooled lava tongue's ropy crust
     fx_needle: {r: R5('#c89a64', '#a87a48', '#886034', '#644426', '#422c18'), tex: 'soil'},       // an ant hill's thatch of pine needles
+    fx_oakleaf: {r: R5('#7fae4c', '#5c9040', '#417436', '#2d582e', '#1d3e26')},                     // a felled oak's leaves, the deep green of the standing trees (gfx/leafart.js)
+    fx_birchleaf: {r: R5('#b4c860', '#8fae48', '#6c8e3a', '#4c6c30', '#324e26')},                   // a felled birch's
     fx_glow: {r: R5('#ffe09a', '#ffb050', '#f07a2a', '#c04a18', '#7a2a10'), glow: 1}});            // a vent's heat showing in its crack
   const TAU = Math.PI*2, nrm = a => { const l = Math.hypot(...a) || 1; return a.map(v => v/l); }, cross = (a, b) => [a[1]*b[2] - a[2]*b[1], a[2]*b[0] - a[0]*b[2], a[0]*b[1] - a[1]*b[0]];
   const NL = {noLine: true}, NLS = {noLine: true, noShadow: true};
@@ -50,16 +52,22 @@ export function fieldModels(MODELS, MAT, P){
   const frond = (s, x, y, a, L, z, m) => { s.push(rod([x, y, .5], [x + Math.cos(a)*L*.6, y + Math.sin(a)*L*.6, z], .5, m, NL), ell(x + Math.cos(a)*L*.75, y + Math.sin(a)*L*.75, z*.85, L*.32, .06, 1, m, NL)); };
 
   /* ------------------------------------------------------------------ the woods: windfall, brake and ring */
+  // the crown of a felled broadleaf, down along x from x0 to x1: limbs splayed to either side, small clumps of leaf along them,
+  // crushed where it lies (its leaves turn and drop with the month, view/propart.js SEASONAL)
+  const crown = (s, x0, x1, z0, h, m, sd, n) => { for (let k = 0; k < n; k++){ const f = (k + hh(k, 11, sd))/n, x = x0 + f*(x1 - x0 - .22), q = k % 2 ? 1 : -1, r = (.2 + hh(k, 12, sd)*.22)*(1 - f*.35), up = hh(k, 13, sd)*h*(1 - f*.4), X = Math.min(x1 - .06, x + .2), Y = .5 + q*r;
+      s.push(rod([x, .5, z0], [X, Y, z0*.5 + up], .55, m === 'fx_birchleaf' ? 'birch' : 'bark', NL)); for (let j = 0; j < 6; j++) s.push(ell(X - .07 + (hh(k, 14 + j, sd) - .5)*.32, Y + (hh(k, 20 + j, sd) - .5)*.26, Math.max(1.1, z0*.5 + up + (hh(k, 26 + j, sd) - .5)*5), .055 + hh(k, 32 + j, sd)*.035, .05 + hh(k, 38 + j, sd)*.03, .9 + hh(k, 44 + j, sd)*.6, m, NL)); } };
   // a fallen oak (3x1): the trunk down along x, its torn root plate reared up at one end with the earth in its roots, the
   // crown's broken limbs at the other, a branch propping it off the ground
   MODELS.fx_fallenoak = (v, sd) => { const s = [], z = 4.2;
     log(s, [.62, .52, z], [2.55, .48, 3.4], 3.8, 'bark', false);
-    s.push(ell(.32, .5, 9, .14, .42, 11, 'earth'), ell(.3, .5, 12, .12, .36, 8, 'turf', NL), ell(.36, .32, 5, .12, .2, 6, 'earth', NL), ell(.34, .7, 4, .1, .18, 5, 'earth', NL));      // the root plate on end, ragged
-    for (let k = 0; k < 7; k++){ const a = k/7*TAU + hh(k, 1, sd), r = .34 + hh(k, 2, sd)*.08; s.push(rod([.4, .5, 9], [.36 + (hh(k, 3, sd) - .5)*.08, .5 + Math.cos(a)*r, 9 + Math.sin(a)*11], .7 + hh(k, 4, sd)*.4, 'bark', NL)); }
+    s.push(ell(.36, .5, 8, .1, .24, 7, 'earth'));      // the root plate on end, ragged: earth in clods between roots that reach out past it, some hanging, a rag of moss along its top
+    for (let k = 0; k < 9; k++){ const a = k/9*TAU + hh(k, 21, sd)*.5, r = .2 + hh(k, 22, sd)*.12; s.push(ell(.33 + hh(k, 23, sd)*.06, .5 + Math.cos(a)*r, 8 + Math.sin(a)*r*28, .07, .09 + hh(k, 24, sd)*.05, 2.2 + hh(k, 25, sd)*1.6, 'earth', NL)); }
+    for (let k = 0; k < 11; k++){ const a = k/11*TAU + hh(k, 1, sd)*.4, r = .34 + hh(k, 2, sd)*.16, y = .5 + Math.cos(a)*r, z = Math.max(.6, 8 + Math.sin(a)*r*30), x = .3 + (hh(k, 3, sd) - .5)*.16; s.push(rod([.42, .5, 8], [x, .5 + (y - .5)*.7, 8 + (z - 8)*.7], 1 + hh(k, 4, sd)*.5, 'bark', NL), rod([x, .5 + (y - .5)*.7, 8 + (z - 8)*.7], [x - .06, y + (hh(k, 5, sd) - .5)*.12, Math.max(.4, z - hh(k, 6, sd)*3)], .5, 'bark', NL)); }
+    for (let k = 0; k < 4; k++) s.push(ell(.34, .34 + k*.11, 14 + hh(k, 7, sd)*2.4, .07, .06, .9, 'moss', NL));
     s.push(ell(.45, .5, .3, .2, .34, 1.4, 'earth', NLS));      // the pit it tore out
     for (const [y1, z1] of [[.12, 9], [.88, 11], [.3, 13]]) s.push(rod([2.4, .48, 4], [2.9, y1, z1], 1.4, 'bark'), rod([2.9, y1, z1], [2.96, y1 + (y1 < .5 ? -.06 : .06), z1 + 3], .6, 'bark', NL));
     s.push(rod([2.1, .5, 3.6], [2.2, .9, 0], 1.3, 'bark'), rod([1.6, .45, 7], [1.75, .15, 11], .9, 'bark', NL));
-    if (v & 1) for (let k = 0; k < 4; k++) s.push(ell(2.55 + hh(k, 5, sd)*.3, .2 + k*.2, 8 + hh(k, 6, sd)*6, .12, .1, 2.4, 'oakleaf', NL));      // a few leaves still on it
+    crown(s, 1.75, 2.9, 4, 11, 'fx_oakleaf', sd, v & 1 ? 13 : 10);
     return {w: 3, h: 1, solids: s}; };
   // a torn root plate (2x1): the stump's disc of earth and roots stood on edge, the pit before it with water in it
   MODELS.fx_rootplate = (v, sd) => { const s = [];
@@ -74,14 +82,16 @@ export function fieldModels(MODELS, MAT, P){
     for (let k = 0; k < 5; k++) s.push(cone(.35 + (hh(k, 1, sd) - .5)*.12, .5 + (hh(k, 2, sd) - .5)*.12, .05, .01, 10, 12 + hh(k, 3, sd)*5, k % 2 ? 'wood' : 'birch', NL));      // the jagged snap
     log(s, [.55, .52, 9], [2.85, .46, 1.6], 2.4, 'birch', false); splinters(s, [.56, .52, 9.2], [-1, 0], 2.4, sd, 7, 4);
     for (let k = 0; k < 5; k++){ const x = 1.3 + k*.35, y = hh(k, 4, sd) < .5 ? .2 : .8; s.push(rod([x, .5, 5 - k*.7], [x + .2, y, 7 + hh(k, 5, sd)*4], .5, 'birch', NL)); }
-    if (!(v & 1)) for (let k = 0; k < 4; k++) s.push(ell(2.3 + k*.18, .3 + hh(k, 6, sd)*.4, 4 + hh(k, 7, sd)*4, .16, .14, 2.6, 'birchleaf', NL));
+    crown(s, 1.8, 2.92, 2, 8, 'fx_birchleaf', sd, v & 1 ? 9 : 12);
     return {w: 3, h: 1, solids: s}; };
   // a fallen pine (4x1): a long trunk, its stubs of branches, the crown still green and spread at its far end
   MODELS.fx_fallenpine = (v, sd) => { const s = [];
     log(s, [.15, .5, 3.6], [3.3, .5, 2.6], 3.2, 'bark');
     for (let k = 0; k < 6; k++){ const x = 1.1 + k*.36, up = hh(k, 1, sd) < .5; s.push(rod([x, .5, 4], [x + .1, up ? .5 : (k % 2 ? .1 : .9), up ? 9 : 2], .6, 'bark', NL)); }
-    for (let k = 0; k < 6; k++){ const a = k/6*TAU + hh(k, 2, sd); s.push(ell(3.45 + Math.cos(a)*.2, .5 + Math.sin(a)*.28, 4 + hh(k, 3, sd)*4, .24, .2, 4, 'pine', NL)); }
-    s.push(ell(3.6, .5, 6, .3, .32, 5, 'pine'), ell(.2, .5, .4, .2, .3, 1.2, 'earth', NLS));
+    for (let k = 0; k < 11; k++){ const f = k/10, x = 1.5 + f*2.2, w = .44*(1 - f*.8);      // its boughs, whorl by whorl, long by the trunk's middle and short at the tip, those under it crushed flat
+      for (const q of [-1, 1]){ const j = hh(k, q + 5, sd); s.push(rod([x, .5, 3.4], [x + .3 + j*.12, .5 + q*w, 2.4 + j*2], .5, 'bark', NL), ell(x + .2 + j*.1, .5 + q*w*.62, 3 + j*1.6, .17, w*.48, 1.5 + j*.7, 'pine', NL)); }
+      if (k % 2) s.push(ell(x + .16, .5 + (hh(k, 3, sd) - .5)*.1, 5.6 + hh(k, 4, sd)*(3.4 - f*2.4), .16, .1, 2.2*(1 - f*.5), 'pine', NL)); }
+    s.push(cone(3.72, .5, .1, .01, 2, 5, 'pine', NL), ell(.2, .5, .4, .2, .3, 1.2, 'earth', NLS));
     return {w: 4, h: 1, solids: s}; };
   // a mossy log (2x1): an old trunk rotting into the ground, moss down its back, bracket fungus and toadstools on it
   MODELS.fx_mossylog = (v, sd) => { const s = [];
