@@ -64,8 +64,8 @@ export function capJoin(run, units, cols){ const s = run.raid.cap && run.raid.ca
   if (q) q.ids.push(units[0].id); else { q = {i: s.squads.length, ids: units.map(u => u.id), lead: units[0].id, tac: null, bigT: -9, job: 'press', help: true, cols}; s.squads.push(q); }
   for (const u of units){ u.sq = q.i; if (u.saddle) u.own = true; } }
 /* a horn on the raiders' road: whole squads of theirs turn to hold it, their captains calling it, those not already sent for
-   the vault first, the soundest first (run.js faceHorn). L: who may go; n: how many are wanted */
-export function capHorn(run, L, n){ const s = run.raid.cap[1], out = []; for (const q of s.squads.slice().sort((a, b) => (a.job === 'vault' ? 1 : 0) - (b.job === 'vault' ? 1 : 0) || (b.hp || 0) - (a.hp || 0) || a.i - b.i)){ if (out.length >= n) break; const Q = L.filter(f => f.sq === q.i); if (!Q.length) continue; out.push(...Q); q.at = null; order(run, 1, q, 'line'); } return out; }
+   the vault first, the soundest first (run.js faceHorn), and it is that they are there for until it is done (R.face, faceDone gives each its errand back). L: who may go; n: how many are wanted */
+export function capHorn(run, L, n){ const s = run.raid.cap[1], out = []; for (const q of s.squads.slice().sort((a, b) => (a.job === 'vault' ? 1 : 0) - (b.job === 'vault' ? 1 : 0) || (b.hp || 0) - (a.hp || 0) || a.i - b.i)){ if (out.length >= n) break; const Q = L.filter(f => f.sq === q.i); if (!Q.length) continue; out.push(...Q); q.at = null; q.was = q.job; q.job = 'press'; order(run, 1, q, 'line'); } return out; }
 /* who a unit answers of those in its reach (sim/fronts.js) */
 export const capNear = (run, u, L) => { const s = sideOf(run, u); return s ? answers(run, u, L, squadOf(run, u), run.raid.cap[1 - s.team]) : L; };
 export const capHolds = (run, u) => { const q = squadOf(run, u); return !!(q && q.at && !u.own); };
@@ -162,7 +162,7 @@ export function capOrders(run, side, mine, theirs, weigh){
     const cost = e => D(e, q) + 5*(load[e.i] || 0)/Math.max(1, e.n) - (q.foe === e.i ? 3 : 0) - (side === 0 && o.squads[e.i].job === 'vault' ? 4 : 0);
     const near = foes.filter(e => e.z === q.z && (side === 0 || D(e, q) < CAP.see)), e = near.sort((a, b) => cost(a) - cost(b) || a.i - b.i)[0]; q.foe = e ? e.i : null; if (e) load[e.i] = (load[e.i] || 0) + q.n; }
   // more hands than the line needs: a squad to spare goes past it for what they came for, one at a time
-  if (side === 1 && s.met != null && t - s.met > CAP.run && t - (s.sentT || 0) > CAP.run && foes.length){ const need = Math.ceil(foes.reduce((n, q) => n + q.n, 0)*CAP.press/CAP.size), at = live.filter(q => q.job !== 'vault'), q = at.length > need ? at.filter(q => q.hp > .5 && !(q.backT > t)).sort((a, b) => Math.min(...foes.map(e => D(e, b))) - Math.min(...foes.map(e => D(e, a))) || b.i - a.i)[0] : null; if (q){ q.job = 'vault'; s.sentT = t; order(run, side, q, 'vault'); } }
+  if (side === 1 && !run.raid.face && s.met != null && t - s.met > CAP.run && t - (s.sentT || 0) > CAP.run && foes.length){ const need = Math.ceil(foes.reduce((n, q) => n + q.n, 0)*CAP.press/CAP.size), at = live.filter(q => q.job !== 'vault'), q = at.length > need ? at.filter(q => q.hp > .5 && !(q.backT > t)).sort((a, b) => Math.min(...foes.map(e => D(e, b))) - Math.min(...foes.map(e => D(e, a))) || b.i - a.i)[0] : null; if (q){ q.job = 'vault'; s.sentT = t; order(run, side, q, 'vault'); } }
   // stopped at the gate: a fresh squad is sent round the side of whoever holds it
   if (side === 1 && !s.stuck && s.met != null && !R.pushed && t - s.met > CAP.stuck && live.length > 1 && !live.some(q => q.job === 'flank')){ s.stuck = true; const q = live.filter(q => q.job === 'press').sort((a, b) => b.hp - a.hp || a.i - b.i)[0]; if (q){ send(q, 'flank', q.i % 2 ? 1 : -1); order(run, side, q, 'flank'); } }
   // the defence outweighed in the open: back together to the last narrow place, the treasure room's door, and hold it there
@@ -170,7 +170,7 @@ export function capOrders(run, side, mine, theirs, weigh){
   // the band turns back: its freshest squad with shields in it stays a few seconds between the rest and the enemy
   if (side === 1 && s.cover && t > s.cover){ s.cover = 0; for (const f of mine) if (f.phase === 'in') f.phase = 'out'; }
   if (!R.mon && !(s.line && s.line.length === 2)) fronts(run, side, s, o, live, foes, mine, theirs, order); else for (const q of live){ q.at = null; if (q.metT == null && mine.some(u => u.sq === q.i && theirs.some(f => D(u, f) < 2.5))) q.metT = t; }
-  if (side === 1 && left < CAP.broken && !s.through && s.met != null){ s.through = true; const L = live.slice().sort((a, b) => b.hp - a.hp || a.i - b.i); L.forEach((q, i) => { if (i || L.length === 1) q.job = 'vault'; }); if (L[0]) order(run, side, L[0], 'vault'); }
+  if (side === 1 && !run.raid.face && left < CAP.broken && !s.through && s.met != null){ s.through = true; const L = live.slice().sort((a, b) => b.hp - a.hp || a.i - b.i); L.forEach((q, i) => { if (i || L.length === 1) q.job = 'vault'; }); if (L[0]) order(run, side, L[0], 'vault'); }
 }
 const open = (run, p) => { const d = run.d, i = Math.floor(p[1])*d.W + Math.floor(p[0]); return d.tiles[i] === 1 && !d.block[i]; };
 /* who does what, by whose band it is and how many squads it has (o.rival.style; ours by the Charter's temperament): how
