@@ -910,10 +910,10 @@ function hoardOf(v, w, d){ const n = Math.max(1, Math.min(15, v & 15)), grand = 
 const BAG = ['cgreen', 'cred', 'cochre', 'cblue'];
 /* a length of hedge as it grows (29 Dec, the owner on the trees: "sticker"): a dark heart, stems at the foot, and leaf in
    small tufts all over it, light on the top and thinning at the sides, running on from cell to cell */
-const hedgeRun = (k, H, D) => { const s = [box(.13, .5 - D*.7, 1.5, .87, .5 + D*.7, H - 2, 'yew', {noLine: true})], NL = {noLine: true}, n = H > 12 ? 84 : 62;
+const hedgeRun = (k, H, D) => { const s = [box(.13, .5 - D*.7, 1.5, .87, .5 + D*.7, H - 2, 'yew', {noLine: true})], NL = {noLine: true}, n = H > 12 ? 84 : 62, up = [3.6, -1.6, 1.4, 4.6][k]*(H > 12 ? 1.5 : 1), out = [1.12, .94, 1.3, .84][k];      // (each length swells or dips between its ends, so a row is never ruled)
   for (let i = 0; i < 4; i++) s.push(rod([.14 + i*.24, .5 + D*.5, 0], [.16 + i*.24, .5 + D*.4, 4], .6, 'bark', NL));
-  for (let i = 0; i < n; i++){ const x = .05 + ((i*.618034 + k*.21) % 1)*.9, a = Math.PI*(hh(i, k, 62)*1.16 - .08), top = Math.max(0, Math.sin(a)), hump = Math.sin(x*6.28 + k*1.7)*.7 + hh(i, k, 63)*1.5;
-    s.push(ell(x, .5 + Math.cos(a)*D*(1 - top*.15), 2.2 + hh(i, k, 64)*(H - 5)*(1 - top) + top*(H - 2.2 + hump), .08 + hh(i, k, 65)*.05, .08 + hh(i, k, 66)*.04, 1.5 + hh(i, k, 67)*.9, i % 6 === 1 ? 'yew' : 'hedge', NL)); }
+  for (let i = 0; i < n; i++){ const x = .05 + ((i*.618034 + k*.21) % 1)*.9, a = Math.PI*(hh(i, k, 62)*1.16 - .08), top = Math.max(0, Math.sin(a)), mid = Math.sin(x*3.14), hump = up*mid*mid + Math.sin(x*6.28 + k*1.7)*.8 + hh(i, k, 63)*1.8, D1 = D*(1 + (out - 1)*mid);
+    s.push(ell(x, .5 + Math.cos(a)*D1*(1 - top*.15), 2.2 + hh(i, k, 64)*(H - 5)*(1 - top) + top*(H - 2.2 + hump), .08 + hh(i, k, 65)*.05, .08 + hh(i, k, 66)*.04, 1.5 + hh(i, k, 67)*.9, i % 6 === 1 ? 'yew' : 'hedge', NL)); }
   for (let i = 0; i < 14; i++) s.push(ell(i % 2 ? .1 : .9, .5 + (hh(i, k, 71) - .5)*D*1.7, 2.4 + (i >> 1)/6*(H - 5), .09, .09, 1.9, i % 5 ? 'hedge' : 'yew', NL));      // (its ends closed in leaf too, where the row stops)
   return s; };
 export const MODELS = {
