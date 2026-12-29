@@ -35,6 +35,17 @@ export function outline(c, col){
     if ((x > 0 && op[i - 1]) || (x < w - 1 && op[i + 1]) || (y > 0 && op[i - w]) || (y < h - 1 && op[i + w])){ d[i*4] = r; d[i*4 + 1] = gg; d[i*4 + 2] = b; d[i*4 + 3] = 255; } }
   g.putImageData(im, 0, 0); return c;
 }
+/* a growing thing's edge (the owner, 29 Dec: "these trees look sticker"): never a dark line round it. Its rim ragged leaf by
+   leaf, open to the light at the upper left, a deep shade of its own leaves underneath and to the right; a leaf here and
+   there a tone up or down. sp comes back as it was: the same size, the same foot */
+function grown(c, sp, v){
+  const g = c.getContext('2d'), w = c.width, h = c.height, im = g.getImageData(0, 0, w, h), d = im.data, o = new Uint8ClampedArray(d), on = (x, y) => x >= 0 && y >= 0 && x < w && y < h && o[(y*w + x)*4 + 3] > 200;
+  const rr = rnd(v*977 + w*61 + h*7), foot = sp.ay - 3;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ const i = (y*w + x)*4, u = rr(), L = on(x - 1, y), R = on(x + 1, y), T = on(x, y - 1), B = on(x, y + 1);
+    if (on(x, y)){ if (y < foot && !(L && R && T && B) && (L || R) && u < .2){ d[i + 3] = 0; continue; } if (y < foot){ const k = u > .86 ? 1.16 : u > .62 ? .86 : 1; d[i] *= k; d[i + 1] *= k; d[i + 2] *= k; } continue; }
+    const from = L ? i - 4 : T ? i - w*4 : 0; if (from && u < .85){ d[i] = o[from]*.46; d[i + 1] = o[from + 1]*.5; d[i + 2] = o[from + 2]*.56 + 4; d[i + 3] = 255; }
+    else if ((R || B) && y < foot && u < .16){ const n = R ? i + 4 : i + w*4; for (let k = 0; k < 4; k++) d[i + k] = o[n + k]; } }
+  g.putImageData(im, 0, 0); return sp; }
 const px = (g, x, y, c) => { g.fillStyle = c; g.fillRect(x, y, 1, 1); };
 function disc(g, cx, cy, r, col){ g.fillStyle = col; for (let y = -r; y <= r; y++){ const w = Math.floor(Math.sqrt(r*r - y*y + r*.6)); g.fillRect(Math.round(cx - w), Math.round(cy + y), w*2 + 1, 1); } }
 const memo = (key, make) => CACHE.take(key, make);
@@ -89,30 +100,32 @@ export function tree(size, pal, v, tone){
     clumps.sort((a, b) => a[1] - b[1]);
     for (const [ox, oy, rr] of clumps){ disc(g, ax + ox, cy + oy, Math.round(rr), P[1]); disc(g, ax + ox - 1, cy + oy - 1, Math.max(1, Math.round(rr - 1.2)), P[2]); disc(g, ax + ox - rr*.35, cy + oy - rr*.4, Math.max(1, Math.round(rr*.4)), P[3]); }
     for (const [ox, oy, rr] of clumps){ for (let k = 0; k < rr; k++){ const a = r()*Math.PI*2, d = r()*rr*.8; px(g, Math.round(ax + ox + Math.cos(a)*d + rr*.3), Math.round(cy + oy + Math.sin(a)*d + rr*.3), P[0]); } }
-    outline(c, OUT); return S(c, ax, ay); });
+    return grown(c, S(c, ax, ay), v); });
 }
-/* a pine: stacked tiers, darker on the right; snowy when cold */
+/* a pine: ragged tiers of drooping boughs, dark under each and down the right; snowy when cold, the snow in clumps on the
+   boughs' backs (the owner, 29 Dec: "these trees look sticker") */
 export function pine(size, pal, v, snowy, tone){
   return memo(`p${size}|${pal}|${v}|${snowy ? 1 : 0}${tone ? '|' + tone : ''}`, () => {
-    const H = [12, 16, 21][size], W = [7, 9, 11][size], w = W + 6, h = H + 6, c = cv(w, h), g = c.getContext('2d'), P = toned(PAL.pine[pal], tone), ax = Math.floor(w/2), ay = h - 3;
-    g.fillStyle = 'rgba(10,14,8,.35)'; g.fillRect(ax - 3, ay - 1, 7, 2); g.fillStyle = PAL.trunk[0]; g.fillRect(ax, ay - 3, 1, 3);
-    const tiers = 3 + size;
-    for (let t = 0; t < tiers; t++){ const top = ay - 3 - H + t*(H - 3)/tiers, bot = top + (H - 3)/tiers + 3, half = Math.round((t + 1)/tiers*W/2);
-      poly(g, [[ax + .5, top], [ax + half + 1, bot], [ax - half, bot]], P[1]); poly(g, [[ax + .5, top], [ax + .5, bot], [ax - half, bot]], P[2]);
-      g.fillStyle = P[3]; g.fillRect(ax - Math.round(half*.5), Math.round(bot) - 1, Math.max(1, Math.round(half*.4)), 1);
-      if (snowy){ g.fillStyle = PAL.snow[2]; g.fillRect(ax - half + 1, Math.round(bot) - 1, half, 1); g.fillStyle = PAL.snow[3]; g.fillRect(ax, Math.round(top) + 1, 1, 1); } }
-    outline(c, OUT); return S(c, ax, ay); });
+    const H = [12, 16, 21][size], W = [7, 9, 11][size], w = W + 6, h = H + 6, c = cv(w, h), g = c.getContext('2d'), P = toned(PAL.pine[pal], tone), ax = Math.floor(w/2), ay = h - 3, r = rnd(v*4801 + size*37 + 11);
+    g.fillStyle = 'rgba(10,14,8,.35)'; g.fillRect(ax - 3, ay - 1, 7, 2); g.fillStyle = PAL.trunk[0]; g.fillRect(ax, ay - 3, 1, 3); if (snowy){ g.fillStyle = PAL.snow[1]; g.fillRect(ax - 2, ay - 1, 5, 1); }
+    const tiers = 4 + size, top = ay - 3 - H, L = H + 1, one = [0, 1].map(() => Array.from({length: tiers + 1}, () => .72 + r()*.5));
+    for (let y = 0; y < L; y++){ const q = y/L*tiers, t = Math.floor(q), f = q - t, half = k => (y/L*.86 + .1)*W/2*(.5 + .62*f)*one[k][t] + (r() - .5)*.9;
+      const a = Math.round(ax - half(0)), b = Math.round(ax + half(1));
+      for (let x = a; x <= b; x++){ const e = (x - ax)/(W/2), u = r(); let col = f < .24 && y > 2 ? P[0] : e < -.12 ? (u < .16 ? P[3] : u < .88 ? P[2] : P[1]) : e < .22 ? (u < .4 ? P[2] : P[1]) : (u < .3 ? P[0] : P[1]);
+        if (snowy && f > .36 && (y < 2 || x > a && x < ax + (one[t & 1][t] - .9)*W*1.1*(y/L) && r() < .86)) col = e < .1 ? (f < .7 ? PAL.snow[3] : PAL.snow[1]) : PAL.snow[0];
+        px(g, x, top + y, col); } }
+    return grown(c, S(c, ax, ay), v); });
 }
 export function deadTree(v){
   return memo(`d${v}`, () => { const r = rnd(v*31 + 7), w = 14, h = 16, c = cv(w, h), g = c.getContext('2d'), ax = 7, ay = 14, col = '#3a322c', hi = '#5a5048';
     g.fillStyle = 'rgba(10,8,6,.3)'; g.fillRect(ax - 3, ay, 7, 1); g.fillStyle = col; g.fillRect(ax, ay - 10, 1, 10); g.fillStyle = hi; g.fillRect(ax - 1, ay - 9, 1, 8);
     for (let k = 0; k < 4; k++){ const y = ay - 4 - k*2 - Math.floor(r()*2), d = r() < .5 ? -1 : 1, L = 2 + Math.floor(r()*3); for (let i = 1; i <= L; i++) px(g, ax + d*i, y - Math.floor(i/2), col); }
-    outline(c, OUT); return S(c, ax, ay); });
+    return grown(c, S(c, ax, ay), v); });
 }
 export function bush(pal, v){
   return memo(`b${pal}|${v}`, () => { const w = 10, h = 8, c = cv(w, h), g = c.getContext('2d'), P = PAL.leaf[pal], ax = 5, ay = 6;
     disc(g, ax, ay - 2, 3, P[1]); disc(g, ax - 1, ay - 3, 2, P[2]); px(g, ax - 2, ay - 4, P[3]); if (v % 3 === 0){ px(g, ax + 1, ay - 3, '#e86a8a'); px(g, ax - 2, ay - 1, '#f0e070'); }
-    outline(c, OUT); return S(c, ax, ay); });
+    return grown(c, S(c, ax, ay), v); });
 }
 /* a boulder (the art pass of 11 Dec; the audit: "identical grey lumps that float"): a rounded stone lit as a solid, its
    upper left face catching the light in bands and its lower right in shade, a few flat faces knocked in it by a coarse hash
@@ -158,7 +171,7 @@ export function oak(size, pal, v, tone){
     const cy = ay - H - 1, clumps = [[0, 0, R]];
     for (let i = 0; i < 5 + size; i++){ const a = r()*Math.PI*2; clumps.push([Math.cos(a)*R*1.2, Math.sin(a)*R*.42 + R*.05, R*(.5 + r()*.3)]); }
     crown(g, r, ax, cy, clumps, P);
-    outline(c, OUT); return S(c, ax, ay); });
+    return grown(c, S(c, ax, ay), v); });
 }
 /* a birch: a slim white trunk with black marks, seen through a light, airy, upright crown of small clumps;
    pal 5 green, 7 autumn gold, 9 frosted (with snow on its upper twigs) */
@@ -176,7 +189,7 @@ export function birch(size, pal, v){
       if (frost) px(g, Math.round(ax + ox), Math.round(cy + oy - rr), PAL.snow[3]); }
     for (let k = 0; k < n; k++) px(g, Math.round(ax + (r() - .3)*R*2), Math.round(cy + (r() - .2)*R*2.4), P[0]);
     trunk(cy - R + 1, cy + R*1.6, false);      // the white trunk shows through the gaps
-    outline(c, OUT); return S(c, ax, ay); });
+    return grown(c, S(c, ax, ay), v); });
 }
 /* a willow: a short leaning trunk under a dome whose leaves hang in long curtains nearly to the ground */
 export function willow(size, v, pal = 8){
@@ -194,7 +207,7 @@ export function willow(size, v, pal = 8){
       const col = x < ax - 1 ? ((x & 1) ? P[2] : P[3]) : mid ? P[1] : ((x & 1) ? P[1] : P[0]);
       for (let y = top; y < bot; y++){ const out = Math.round((y - top)/H*(x < ax ? -1 : 1)*e*1.2); px(g, x + out, y, (y - top) % 4 === 3 && r() < .5 ? P[0] : col); } }
     disc(g, ax - R*.4, cy - R*.35, Math.max(1, Math.round(R*.35)), P[3]); px(g, ax - R + 1, cy - 1, P[3]);
-    outline(c, OUT); return S(c, ax, ay); });
+    return grown(c, S(c, ax, ay), v); });
 }
 /* a poplar: tall and narrow, a spindle of a crown on a short trunk (along roads and round farms) */
 export function poplar(size, pal, v){
@@ -204,7 +217,7 @@ export function poplar(size, pal, v){
     for (let y = top; y < ay - 3; y++){ const t = (y - top)/(ay - 3 - top), half = Math.max(.6, W*Math.pow(Math.sin(Math.PI*(t*.88 + .08)), .7)) + (r() - .5)*.7, a = Math.round(ax - half), b = Math.round(ax + half);
       g.fillStyle = P[1]; g.fillRect(a, y, b - a + 1, 1); g.fillStyle = P[2]; g.fillRect(a, y, Math.max(1, ax - a + (t < .5 ? 1 : 0)), 1);
       if (r() < .45) px(g, a, y, P[3]); if (r() < .4) px(g, b, y, P[0]); if (r() < .2) px(g, Math.round(ax + (r() - .3)*half), y, P[0]); }
-    outline(c, OUT); return S(c, ax, ay); });
+    return grown(c, S(c, ax, ay), v); });
 }
 /* a bare tree: a forked trunk and branching limbs with no leaves. kind 0 dead and grey, 1 charred black (embers at its
    foot), 2 winter-bare with snow on the limbs, 3 a drowned fen snag, greenish with moss */
@@ -226,7 +239,7 @@ export function bare(size, v, kind){
     if (kind === 3) for (const [x, y] of tips) if (r() < .25) px(g, x, y, '#5e6e42');
     // 4 a living tree in winter: the fine twigs at the tips a purple-brown haze round the limbs, not a dead grey snag
     if (kind === 4) for (const [x, y] of tips){ if (r() < .55) px(g, x + (r() < .5 ? 1 : -1), y - 1, '#6e5a56'); if (r() < .3) px(g, x, y - 2, '#7e6a62'); }
-    outline(c, OUT); return S(c, ax, ay); });
+    return grown(c, S(c, ax, ay), v); });
 }
 /* a stump: sawn (a pale ring on top) or charred (black, jagged, an ember at its heart, ash round its foot) */
 export function stump(v, charred){
@@ -245,7 +258,7 @@ export function sapling(pal, v){
     g.fillStyle = PAL.trunk[0]; g.fillRect(ax, ay - hgt, 1, hgt);
     if (pal < 0){ const P = PAL.pine[v % 2]; poly(g, [[ax + .5, ay - hgt - 6], [ax + 3.5, ay - hgt + 1], [ax - 2.5, ay - hgt + 1]], P[1]); poly(g, [[ax + .5, ay - hgt - 6], [ax + .5, ay - hgt + 1], [ax - 2.5, ay - hgt + 1]], P[2]); }
     else { const P = PAL.leaf[pal]; disc(g, ax, ay - hgt - 2, 2, P[1]); disc(g, ax - 1, ay - hgt - 3, 1, P[2]); px(g, ax - 1, ay - hgt - 4, P[3]); px(g, ax + 1, ay - hgt - 1, P[0]); }
-    outline(c, OUT); return S(c, ax, ay); });
+    return grown(c, S(c, ax, ay), v); });
 }
 /* bracken: a low spray of arching fronds, green in summer woods, russet on the hills (pal 10) */
 export function bracken(pal, v){
@@ -254,7 +267,7 @@ export function bracken(pal, v){
     for (let k = 0; k < 5; k++){ const dir = k < 2 ? -1 : k > 2 ? 1 : (r() < .5 ? -1 : 1), L = 3 + Math.floor(r()*3), bx = ax + (k - 2);
       for (let i = 0; i <= L; i++){ const x = bx + dir*i, y = ay - Math.round(Math.sin(i/L*Math.PI*.8)*3.2) - (k === 2 ? 1 : 0); px(g, x, y, i < L/2 ? P[2] : P[1]); if (i > 0 && i < L) px(g, x, y + 1, i & 1 ? P[1] : P[0]); }
       px(g, bx, ay - 2 - (k === 2 ? 1 : 0), P[3]); }
-    outline(c, OUT); return S(c, ax, ay); });
+    return grown(c, S(c, ax, ay), v); });
 }
 /* a flowering shrub: bloom 0 hawthorn (white), 1 dog rose (pink), 2 gorse (yellow), 3 heather (purple, low), 4 elder (cream) */
 export function shrub(bloom, v){
@@ -267,7 +280,7 @@ export function shrub(bloom, v){
     px(g, ax - 2, ay - 6, P[3]);
     for (let k = 0; k < (low ? 9 : 11); k++){ const [ox, oy, rr] = parts[Math.floor(r()*parts.length)], a = r()*Math.PI*2, d = r()*rr, x = Math.round(ax + ox + Math.cos(a)*d), y = Math.round(ay + oy + Math.sin(a)*d*.8);
       px(g, x, y, x < ax + 1 && y < ay - 2 ? fl[0] : fl[r() < .5 ? 0 : 1]); }
-    outline(c, OUT); return S(c, ax, ay); });
+    return grown(c, S(c, ax, ay), v); });
 }
 /* a rock grown over with moss on its top and lit side */
 export function mossyRock(size, v){

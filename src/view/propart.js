@@ -11,6 +11,7 @@
    signs, wayside shrines, stone benches, lamp posts, hitching rails (a horse tied up), tents and pavilions; and the
    guild's gear: weapon racks, armour stands, archery targets, training dummies, banner poles, the sparring ring's
    ropes, firewood, an anvil, a grindstone and long tables. Cosmetic only. */
+import { isTreeModel, treePicture } from '../gfx/leafart.js';
 import { boundProps } from './bounds.js';
 import { hashSeed } from '../sim/rng.js';
 import { northProps } from './northprops.js';
@@ -309,6 +310,10 @@ export function notePaint(){ PAINTED.n++; const pk = PAINTED.k; PAINTED.k = null
 /* a model painted (the ray-caster): its pixels and everything read off them (modelPix, pure: no canvas, so a worker can
    paint it too, view/paintworker.js, iq-m5-405), then laid on canvases (modelFinish) */
 export function* paintModelSteps(md){ notePaint(); const P = yield* modelPix(md); return modelFinish(P); }
+/* a crown of leaves is no ball: its edge is let go in ragged tufts, its leaves lie in clumps, light above and dark
+   between, and no hard line runs round it (a clipped hedge or bush keeps its shape) */
+const LEAFY = new Set(['leaf', 'oakleaf', 'birchleaf', 'autumn', 'rust', 'goldleaf', 'blossom', 'wblossom', 'willow', 'yew', 'pine', 'wealdleaf', 'larchleaf']), DL = Math.hypot(K/2, K/2, 8);
+const leafy = (s) => LEAFY.has(s.m) && s.bb[2] > 9 && (s.bb[3] - s.bb[0])*K > 7;
 export function* modelPix(md){
   const S = md.solids, fw = md.w, fh = md.h, sd = md.seed || 1;
   // the screen box: every solid's corners, projected
@@ -317,18 +322,20 @@ export function* modelPix(md){
   let np = 0; for (const s of S){ if ((++np & 255) === 0) yield; s.sb = [1e9, 1e9, -1e9, -1e9]; const b = s.bb; hz = Math.max(hz, b[5]);
     for (const x of [b[0], b[3]]) for (const y of [b[1], b[4]]) for (const z of [b[2], b[5]]){ const [u, v] = proj(x, y, z); s.sb[0] = Math.min(s.sb[0], u); s.sb[1] = Math.min(s.sb[1], v); s.sb[2] = Math.max(s.sb[2], u); s.sb[3] = Math.max(s.sb[3], v); }
     X0 = Math.min(X0, s.sb[0]); Y0 = Math.min(Y0, s.sb[1]); X1 = Math.max(X1, s.sb[2]); Y1 = Math.max(Y1, s.sb[3]); }
-  const OX = Math.floor(X0) - 2, OY = Math.floor(Y0) - 2, CW = Math.ceil(X1) - OX + 3, CH = Math.ceil(Y1) - OY + 3;
+  const GP = md.crown; if (GP){ const u = Math.round((md.grow[1] - md.grow[2])*16) - GP.ax, v = Math.round((md.grow[1] + md.grow[2])*8) - GP.ay; GP.u = u; GP.v = v; X0 = Math.min(X0, u); Y0 = Math.min(Y0, v); X1 = Math.max(X1, u + GP.w); Y1 = Math.max(Y1, v + GP.h); }      /* (a tree among other things, a bench round it, a swing on its bough: its own picture, behind what stands before its trunk) */
+  const TP = md.pic, OX = TP ? Math.round((fw - fh)*8) - TP.ax : Math.floor(X0) - 2, OY = TP ? (fw + fh)*4 - TP.ay : Math.floor(Y0) - 2, CW = TP ? TP.w : Math.ceil(X1) - OX + 3, CH = TP ? TP.h : Math.ceil(Y1) - OY + 3;      /* (TP: a tree's own picture, its foot at the middle of its cells) */
   yield; const N = CW*CH, T = new Float32Array(N).fill(-1e9), id = new Int16Array(N).fill(-1), NX = new Float32Array(N), NY = new Float32Array(N), NZ = new Float32Array(N);
   const D = [K/2, K/2, 8];
   /* a ray meets a solid no nearer than its box's nearest corner (t = x + y, in cells): a pixel already nearer is never
      tested again; a model of many parts (R10b's ranges, md.front) takes its parts front first so most are skipped */
-  let vis = 0; const O = [0, 0, 0], order = S.map((s, i) => i); if (md.front) order.sort((a, b) => (S[b].bb[3] + S[b].bb[4]) - (S[a].bb[3] + S[a].bb[4]));
-  for (const si of order){ const s = S[si]; if (s.ghost){ yield; continue; }      /* (a part kept only for the shadow it casts: a bunk's upper bed over its lower, iq-m5-334g) */
-    const tmax = s.bb[3] + s.bb[4] + 1e-6;
+  let vis = 0; const O = [0, 0, 0], order = md.pic ? [] : S.map((s, i) => i); if (md.front) order.sort((a, b) => (S[b].bb[3] + S[b].bb[4]) - (S[a].bb[3] + S[a].bb[4]));
+  for (const si of order){ const s = S[si]; if (s.ghost || s.tr && GP){ yield; continue; }      /* (a part kept only for the shadow it casts: a bunk's upper bed over its lower, iq-m5-334g) */
+    const tmax = s.bb[3] + s.bb[4] + 1e-6; s.lf = leafy(s);
     for (let py = Math.max(0, Math.floor(s.sb[1] - OY)); py <= Math.min(CH - 1, Math.ceil(s.sb[3] - OY)); py++)
       for (let px = Math.max(0, Math.floor(s.sb[0] - OX)); px <= Math.min(CW - 1, Math.ceil(s.sb[2] - OX)); px++){
         const i = py*CW + px; if (T[i] >= tmax) continue; if ((++vis & 1023) === 0) yield;      /* (a big part's rays in slices too: no frame waits on a whole roof, R10b) */
         const sx = px + .5 + OX; O[0] = K*sx/32; O[1] = -O[0]; O[2] = -(py + .5 + OY); const r = seen(s, O, D); if (!r) continue;
+        if (s.lf){ const q = (r[1][0]*D[0] + r[1][1]*D[1] + r[1][2]*D[2])/DL; if (q < .62 && hh((px + OX + (py & 2)) >> 1, (py + OY) >> 1, si + 31) < (.62 - q)*1.5) continue; }
         if (r[0] <= T[i]) continue; T[i] = r[0]; id[i] = si; NX[i] = r[1][0]; NY[i] = r[1][1]; NZ[i] = r[1][2]; }
     yield; }
   // colour: light, the sun's shadow from the model's own parts, the material's tones and texture
@@ -347,16 +354,19 @@ export function* modelPix(md){
     if (s.dots && hh(Math.floor(x*16/1.5), Math.floor(y*16/1.5) + Math.floor(z/1.5)*7, 13) < s.dots[1]){ const c = MAT[s.dots[0]].r[li < 2 ? 1 : 2]; buf[i] = pack(...c); lvl[i] = li; continue; }
     if (md.snowcap && n[2] > (s.roof ? .5 : .62) && !s.noSnow && s.m !== 'water' && hh(Math.floor(x*16/4), Math.floor(y*16/4) + Math.floor(z/3)*5, 17) < (s.roof ? .985 : .94)){ const c = MAT.snow.r[li < 2 ? 1 : li < 3 ? 2 : 3]; buf[i] = pack(...c); lvl[i] = li; continue; }      // snow lying on it (iq-m5-336k)
     if (s.roof){ const [cl, lv] = roofPix(s, m, P, n, li, sd, md.soot, md.snowcap); buf[i] = cl; lvl[i] = lv; continue; }
+    if (s.lf){ const u = px + OX, w = py + OY, c = hh((u + (w >> 2)*3) >> 2, (w + (u >> 3)) >> 2, 7), d = ((w + (u >> 3)) & 3); li += c < .3 ? 1 : c > .8 ? -1 : 0; if (d === 3 && hh(u >> 1, w >> 2, 9) < .6) li++; }
     li = Math.max(0, Math.min(4, texIdx(m, x, y, z, n, li, sd))); lvl[i] = li; buf[i] = pack(...(m.lace && z % 15 < 4 && Math.abs(n[2]) < .7 ? m.lace : m.r)[li]); }
   // the outline: the edge of the silhouette darkest, a nearer part's edge over a farther one a step darker
-  const out = new Uint32Array(buf);
+  const out = new Uint32Array(buf); if (TP) for (let i = 0; i < N; i++) if (TP.px[i*4 + 3]){ const a = TP.px[i*4], b = TP.px[i*4 + 1], c = TP.px[i*4 + 2], q = md.sooty ? (a + b + c)/3*.3 : 0, f = md.sooty ? .55 : 1; out[i] = pack(a*f + q, b*f + q, c*f + q); }
   for (let i = 0; i < N; i++){ if ((i & 4095) === 4095) yield; if (id[i] < 0) continue; const px = i % CW, py = (i / CW) | 0, m = MAT[S[id[i]].m] || MAT.stone;
     if (m.glow || S[id[i]].noLine) continue;
     let edge = false, step = false;
     for (const [dx, dy] of NB4){ const x = px + dx, y = py + dy; if (x < 0 || y < 0 || x >= CW || y >= CH){ edge = true; continue; } const j = y*CW + x;
       if (id[j] < 0) edge = true; else if (T[j] - T[i] > .3 && (dy < 0 || dx < 0)) step = true; }
-    if (edge){ const c = m.r[4]; out[i] = pack(c[0]*.72, c[1]*.72, c[2]*.78 + 6); }
+    if (edge && S[id[i]].lf){ const e = i + 1 < N && id[i + 1] < 0 || i + CW < N && id[i + CW] < 0; if (e && lvl[i] < 4) out[i] = pack(...m.r[Math.min(4, lvl[i] + 1)]); }
+    else if (edge){ const c = m.r[4]; out[i] = pack(c[0]*.72, c[1]*.72, c[2]*.78 + 6); }
     else if (step){ const c = m.r[Math.min(4, lvl[i] + 2)]; out[i] = pack(...c); } }
+  if (GP) for (let y = 0; y < GP.h; y++) for (let x = 0; x < GP.w; x++){ const q = (y*GP.w + x)*4, i = (y + GP.v - OY)*CW + x + GP.u - OX; if (GP.px[q + 3] && T[i] < md.grow[1] + md.grow[2]) out[i] = pack(GP.px[q], GP.px[q + 1], GP.px[q + 2]); }
   /* where two roofs meet, lead flashing down the valley; under an overhanging eave, its deep shadow on the wall (R10b) */
   if (md.front) for (let i = CW; i < N - 1; i++){ if ((i & 4095) === 4095) yield; const a = id[i]; if (a < 0) continue; const A = S[a];
     if (A.roof){ for (const j of [i + 1, i + CW]){ const b = id[j]; if (b >= 0 && b !== a && S[b].roof && Math.abs(T[j] - T[i]) < .12){ out[i] = pack(112, 118, 132); break; } } continue; }
@@ -397,7 +407,8 @@ export function* modelPix(md){
       // how low the nearest thing overhead is: right on the ground darkest, fading out by 14 px up
       let o = 0; for (const s2 of low){ if (x < s2.bb[0] - .02 || x > s2.bb[3] + .02 || y < s2.bb[1] - .02 || y > s2.bb[4] + .02) continue; const H = hit(s2, G, UP); if (H && H[1] > 0){ const z = Math.max(0, H[0] + .5); o = Math.max(o, 1 - z/14); if (o >= 1) break; } }
       if (o > 0){ AO[i] = o; any = true; } } }
-    if (any){ blurA(SUNF, sw, shh, far, 2); const W2 = skirt && blurA(AO.slice(), sw, shh, skirt, 2); blurA(AO, sw, shh, 2, 2);
+    if (any){ blurA(SUNF, sw, shh, far, 2); if ((md.pic || md.crown || {}).bare) for (let i = 0; i < SUNF.length; i++) SUNF[i] *= .42;      /* (bare boughs let the light through) */
+      const W2 = skirt && blurA(AO.slice(), sw, shh, skirt, 2); blurA(AO, sw, shh, 2, 2);
       if (W2) for (let i = 0; i < AO.length; i++) AO[i] = Math.max(AO[i], Math.min(1, W2[i]*1.1));      /* (a wide thing's shade on the grass all round it, soft, so a long low one is never seen without: a hull turned over for a house, a wagon, 458) */
       sh = {sun: SUNF, ao: AO, w: sw, h: shh, ox: SX0, oy: SY0}; } }
   else if (!md.noShadow){ const reach = hz/24 + .2, gx0 = -.1, gy0 = -.1, gx1 = fw + reach + .3, gy1 = fh + reach*.3 + .3;
@@ -897,6 +908,14 @@ function hoardOf(v, w, d){ const n = Math.max(1, Math.min(15, v & 15)), grand = 
   return {w, h: d, solids: s}; }
 /* a sleeping bag's four cloths: bottle green, madder, ochre and woad, dyed at home and worn (bedroll, bedcover) */
 const BAG = ['cgreen', 'cred', 'cochre', 'cblue'];
+/* a length of hedge as it grows (29 Dec, the owner on the trees: "sticker"): a dark heart, stems at the foot, and leaf in
+   small tufts all over it, light on the top and thinning at the sides, running on from cell to cell */
+const hedgeRun = (k, H, D) => { const s = [box(.13, .5 - D*.7, 1.5, .87, .5 + D*.7, H - 2, 'yew', {noLine: true})], NL = {noLine: true}, n = H > 12 ? 84 : 62, up = [3.6, -1.6, 1.4, 4.6][k]*(H > 12 ? 1.5 : 1), out = [1.12, .94, 1.3, .84][k];      // (each length swells or dips between its ends, so a row is never ruled)
+  for (let i = 0; i < 4; i++) s.push(rod([.14 + i*.24, .5 + D*.5, 0], [.16 + i*.24, .5 + D*.4, 4], .6, 'bark', NL));
+  for (let i = 0; i < n; i++){ const x = .05 + ((i*.618034 + k*.21) % 1)*.9, a = Math.PI*(hh(i, k, 62)*1.16 - .08), top = Math.max(0, Math.sin(a)), mid = Math.sin(x*3.14), hump = up*mid*mid + Math.sin(x*6.28 + k*1.7)*.8 + hh(i, k, 63)*1.8, D1 = D*(1 + (out - 1)*mid);
+    s.push(ell(x, .5 + Math.cos(a)*D1*(1 - top*.15), 2.2 + hh(i, k, 64)*(H - 5)*(1 - top) + top*(H - 2.2 + hump), .08 + hh(i, k, 65)*.05, .08 + hh(i, k, 66)*.04, 1.5 + hh(i, k, 67)*.9, i % 6 === 1 ? 'yew' : 'hedge', NL)); }
+  for (let i = 0; i < 14; i++) s.push(ell(i % 2 ? .1 : .9, .5 + (hh(i, k, 71) - .5)*D*1.7, 2.4 + (i >> 1)/6*(H - 5), .09, .09, 1.9, i % 5 ? 'hedge' : 'yew', NL));      // (its ends closed in leaf too, where the row stops)
+  return s; };
 export const MODELS = {
   // the trophies modelled in the room's own angle (iq-m5-337b, view/trophy3d.js)
   trophyboard: v => TROPHY_MODELS.trophyboard(v), trophyroundel: v => TROPHY_MODELS.trophyroundel(v), trophyplaque: v => TROPHY_MODELS.trophyplaque(v), trophygreat: v => TROPHY_MODELS.trophygreat(v), trophycase: v => TROPHY_MODELS.trophycase(v), trophystand: v => TROPHY_MODELS.trophystand(v), shardcase: v => TROPHY_MODELS.shardcase(v), trophyplinth: v => TROPHY_MODELS.trophyplinth(v), trophyrack: v => TROPHY_MODELS.trophyrack(v), trophychest: v => TROPHY_MODELS.trophychest(v),
@@ -1329,10 +1348,8 @@ export const MODELS = {
   // hedges and walls, a tile at a time, along u (x) or v (y)
   // (12 Dec: a run of one-cell hedges read as the same block over and over, like bales of hay: three clumps of their own
   // height and lean by v's low bits, one of them darker yew; the lanes' hedges take a look by their cell, view/estate.js)
-  hedge: (v) => { const r = v >= 4, k = v & 3, s = [box(.05, .28, 0, .95, .72, 6, 'hedge')];
-    for (let i = 0; i < 3; i++) s.push(ell(.2 + i*.3 + (hh(i, k, 61) - .5)*.08, .5 + (hh(i, k, 64) - .5)*.06, 7 + hh(i, k, 62)*1.6, .21, .27, 5.6 + hh(i, k, 63)*1.8, i === k % 3 ? 'yew' : 'hedge'));
-    return {w: 1, h: 1, solids: turn(s, r)}; },
-  hedgetall: (v) => { const s = [], r = v >= 4; s.push(box(.02, .22, 0, .98, .78, 16, 'hedge'), ell(.5, .5, 16, .5, .28, 4, 'hedge')); return {w: 1, h: 1, solids: turn(s, r)}; },
+  hedge: (v) => ({w: 1, h: 1, solids: turn(hedgeRun(v & 3, 11, .23), v >= 4)}),
+  hedgetall: (v) => ({w: 1, h: 1, solids: turn(hedgeRun(v & 3, 18, .25), v >= 4)}),
   wall_lo: (v) => ({w: 1, h: 1, solids: lowWall(v, [])}),          // whole or broken by its look (lowWall); its turn from the variant (art)
   // the Quarter's walls raised (iq-m5-276, the war chest's R1): coursed stone to a man's height, a coping and merlons
   // the Quarter's raised wall (iq-m5-276), laid as a run (12 Dec): look & 3 is the cell's place in it, 0 a buttressed pier
@@ -1705,7 +1722,9 @@ export const MODELS = {
   flowerbed: (v) => { const s = [box(.06, .06, 0, .94, .94, 3, v % 2 ? 'stone' : 'oak', {cut: [box(.14, .14, 2, .86, .86, 9, 'stone')]}), box(.12, .12, 0, .88, .88, 3.4, 'flowers', {noShadow: true, noLine: true})];
     for (let k = 0; k < 6; k++){ const x = .22 + hh(k, v, 1)*.56, y = .22 + hh(k, v, 2)*.56; s.push(sph(x, y, 5, 1.8, 'flowers', {noLine: true})); }
     return {w: 1, h: 1, solids: s}; },
-  topiary: (v) => ({w: 1, h: 1, solids: [box(.22, .22, 0, .78, .78, 7, 'brick'), cyl(.5, .5, .06, 7, 11, 'oak'), v % 2 ? cone(.5, .5, .3, 0, 10, 32, 'hedge') : sph(.5, .5, 18, 7.4, 'hedge')]}),
+  topiary: (v) => { const S = [box(.22, .22, 0, .78, .78, 7, 'brick'), cyl(.5, .5, .06, 7, 11, 'oak'), v % 2 ? cone(.5, .5, .3, 0, 10, 32, 'hedge') : sph(.5, .5, 18, 6.8, 'hedge')];
+    for (let k = 0; k < 34; k++){ const a = k*2.4, u = (k + .5)/34, z = v % 2 ? 11 + u*18 : 18 + (1 - u*1.7)*6.6, r = (v % 2 ? .27*(1 - u*.9) : Math.sqrt(Math.max(0, 1 - Math.pow(1 - u*1.7, 2)))*6.6/16/1.35); S.push(sph(.5 + Math.cos(a)*r, .5 + Math.sin(a)*r, z, 1.5 + (k*7 % 5)*.16, k % 3 ? 'hedge' : 'oakleaf')); }      // clipped by hand: the shape, in tufts of leaf
+    return {w: 1, h: 1, solids: S}; },
   // a park bench two cells long (iq-m5-065, the user's point 13: "benches are tiny and not proportional to the heroes'
   // size"): room for two to sit, the seat at a sitter's hip (src/world/rules.js BODY), slats, a back to the shoulder blades,
   // iron ends and a middle leg; a settle is the one-cell bench by an inn's door or a camp's fire (the outdoor f_bench)
@@ -4589,6 +4608,8 @@ export function* artSteps(type, v, cond, season, pose){ v = v | 0; const season0
   const nb = noBloom(type, v, season), cap = snowCapped(type, season, c);
   const k = artKey(type, v) + (c ? ':' + c : '') + (se ? '~' + se : '') + (cin ? '#c' : '') + (off ? '!u' : '') + (pose ? '%' + pose : '') + (nb ? '^g' : '') + (cap ? '*s' : ''); let A = ART.get(k);      /* (an animal's pose at its ease, iq-m5-324) */      // one painting per look and turn, however the variant says it
   if (!A){ const lk = lookOf(v); EASE_NOW.p = pose; EASE_NOW.i = 0; let md; try { md = MODELS[type](type === 'fir' && se === 'winter' ? lk | 1 : lk, hashSeed('prop', type, lk), c, pose); } finally { EASE_NOW.p = 0; } md.seed = hashSeed(type, lk); if (c) md.solids = aged(md.solids, c, md.seed, md.w, md.h); if (nb) md.solids = unbloomed(md.solids); if (se) md.solids = seasonal(md.solids, se, md.seed); if (cin) md.solids = cindered(md.solids, CLOTHED.has(type)); if (off) md.solids = unlit(md.solids, type); if (cap) md.snowcap = true;
+    if (isTreeModel(type)) md.pic = treePicture(type, lk, se, cap || type === 'fir' && se === 'winter', c, nb), md.sooty = cin;      /* (a tree is seen as it grows, gfx/leafart.js: its solids stay for its size and its shade) */
+    if (md.grow) md.crown = treePicture(md.grow[0], lk, se, cap, c, nb);
     turnModel(md, rotOf(type, v)); PAINTED.k = 'art ' + k; A = yield* paintModelSteps(md); const B = ART.get(k); if (B) return B;      // (painted meanwhile by a frame that could not wait)
     A.type = type; A.gate = !!md.gate; A.cond = c; A.season = se; A.rot = rotOf(type, v); A.v = v; A.look = season0; A.pose = pose; ART.set(k, A); }
   return A; }
@@ -4601,6 +4622,7 @@ export function turnModel(md, rot){ rot &= 3; if (!rot) return md; const W = md.
   const P = rot === 1 ? (x, y) => [y, W - x] : rot === 2 ? (x, y) => [W - x, H - y] : (x, y) => [H - y, x];
   md.solids = md.solids.map(s => rot === 1 ? mirror(swapXY(s), 1, W) : rot === 2 ? mirror(mirror(s, 0, W), 1, H) : mirror(swapXY(s), 0, H));
   const da = -rot*Math.PI/2;
+  if (md.grow) md.grow = [md.grow[0], ...P(md.grow[1], md.grow[2])];
   if (md.jets) md.jets = md.jets.map(j => { const [x, y] = P(j[0], j[1]), q = [x, y, ...j.slice(2)]; if (j[3] === 2 && j[4] != null) q[4] = j[4] + da; return q; });
   if (md.chim) md.chim = md.chim.map(c => [...P(c[0], c[1]), ...c.slice(2)]);
   if (md.furn) md.furn = md.furn.map(c => [...P(c[0], c[1]), ...c.slice(2)]);
@@ -4610,7 +4632,7 @@ export function turnModel(md, rot){ rot &= 3; if (!rot) return md; const W = md.
 export function buildModel(type, v, sd){ type = modelOf(type); const md = MODELS[type](lookOf(v), sd || 1); return turnModel(md, rotOf(type, v)); }
 /* the seasons on the living things (ready for M6, src/world/rules.js SEASON): autumn's reds and golds, winter's bare
    boughs with snow on them (the firs snowy), spring's blossom on the green */
-export const SEASONAL = new Set(['oak', 'birch', 'willow', 'poplar', 'autumntree', 'blossomtree', 'fir', 'yew', 'fruittree', 'hedge', 'hedgetall', 'topiary', 'flowerbed', 'larch']);
+export const SEASONAL = new Set(['oak', 'birch', 'willow', 'poplar', 'autumntree', 'blossomtree', 'fir', 'yew', 'fruittree', 'hedge', 'hedgetall', 'topiary', 'flowerbed', 'larch', 'tx_treebench', 'tx_beergarden', 'tx_swingtree', 'tx_cherrytree']);
 const LEAVES = new Set(['leaf', 'oakleaf', 'birchleaf', 'willow', 'hedge', 'yew', 'blossom', 'wblossom', 'autumn', 'goldleaf', 'rust', 'flowers', 'turf', 'larchleaf']);      /* (larch: gold in autumn, bare in winter, iq-m5-187) */
 function seasonal(S, se, sd){ const out = [];
   S.forEach((q, i) => { const t = Object.assign({}, q), r = hh(i, sd, 51);

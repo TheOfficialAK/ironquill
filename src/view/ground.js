@@ -250,7 +250,7 @@ function info(d0, deep){
   const flo = i => { const t = tiles[i]; return t === TILE.FLOOR || t === TILE.STAIRS || t === TILE.GATE || t === TILE.SEAL; };      // (a puzzle's barrier stands on floor, iq-m5-057)
   // how far each cell is from a wall (8-way, in cells, up to 4) and how many of its 8 neighbours are wall: damp, grime, moss
   const wd = new Float32Array(N), wn = new Uint8Array(N);
-  for (let i = 0; i < N; i++) wd[i] = flo(i) || tiles[i] === TILE.WATER ? 4 : 0;
+  for (let i = 0; i < N; i++) wd[i] = flo(i) || tiles[i] === TILE.WATER || P && !d0.outland && tiles[i] === TILE.VOID ? 4 : 0;      // (the empty rim of a map with country round it is no wall)
   for (let pass = 0; pass < 2; pass++){
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const i = y*W + x; let v = wd[i]; if (!v) continue;
       if (x > 0) v = Math.min(v, wd[i - 1] + 1); if (y > 0) v = Math.min(v, wd[i - W] + 1); if (x > 0 && y > 0) v = Math.min(v, wd[i - W - 1] + 1.41); if (x < W - 1 && y > 0) v = Math.min(v, wd[i - W + 1] + 1.41); wd[i] = v; }
@@ -630,7 +630,7 @@ function snowOver(I, S, col, wc, wr, X, Y, i){
 /* the snow's fields of a map, made once (soft over their neighbours like the ash): from its own (d.snow, an epic
    dungeon's look) or its winter lay (view/snowlie.js snowLay) */
 function snowFields(I){ if (I.snowFs) return I.snowFs; const d = I.d, W = I.W, H = I.H, N = W*H, V = I.V, S0 = I.snowOwn || snowLay(d), SNW = I.P ? V.pad(S0, 1) : S0, BK = I.P ? V.pad(d.block, 0) : d.block;
-  if (I.P) for (let i = 0; i < N; i++) if (V.out[i] > 1 && SNW[i]) SNW[i] = V.out[i];      // (the road out trodden, as inside)
+  if (I.P) for (let i = 0; i < N; i++) if (I.tiles[i] === TILE.VOID && !d.outland) SNW[i] = 1; else if (V.out[i] > 1 && SNW[i]) SNW[i] = V.out[i];      // (the road out trodden, as inside; a map's empty rim is the country's ground too, or a bare strip ran straight through the snow, 462)
   const F = new Float32Array(N), T = new Float32Array(N), Pv = new Float32Array(N), K = new Float32Array(N);
   for (let i = 0; i < N; i++){ const v = SNW[i]; F[i] = v === 1 ? 1 : 0; T[i] = v === 2 ? 1 : 0; Pv[i] = v === 3 ? 1 : 0; }
   // what stands on the ground (hedges, fences, walls, buildings' feet: d.block) banks the snow against it
@@ -647,6 +647,8 @@ function snowFields(I){ if (I.snowFs) return I.snowFs; const d = I.d, W = I.W, H
 const SNOWST = new WeakMap(), OWN_KEY = 41;
 export function setGroundSnow(d, st){ if (!d) return; if (st) SNOWST.set(d, st); else SNOWST.delete(d); }
 const ownSnow = d => !!(d.snow || (LOOKS.get(d) || {}).snow);
+/* how much snow lies on this map's ground now, 0 to 1 */
+export function groundSnowLv(d){ const st = SNOWST.get(d); return st ? st.lv : ownSnow(d) ? 1 : 0; }
 export function groundSnowKey(d){ const st = SNOWST.get(d); return st ? st.key : ownSnow(d) ? OWN_KEY : 0; }
 function curSnow(I){ const st = SNOWST.get(I.d) || (I.snowOwn ? {lv: 1, slush: 0, key: OWN_KEY} : null); if (!st) return null; const Fs = snowFields(I); return {lv: st.lv, slush: st.slush, key: st.key, F: Fs.F, T: Fs.T, P: Fs.P, N: Fs.N, A: Fs.A}; }
 function water(I, wc, wr, X, Y, shallow){
