@@ -495,3 +495,5 @@ ROAD-CHOICES | Choices on the road with results seen afterwards, each undone unt
 ROAD-CHANGES | The road changing with the season, the war and what the guild has done | the journeys plan, 28 Dec | missing | world-growth/journeys/plan.md, build 4 | later
 ROAD-REASONS | More reasons to set out | the journeys plan, 28 Dec | missing | world-growth/journeys/plan.md, build 5 | later
 ROAD-SQUADS | Walk with a squad | the journeys plan, 28 Dec | missing | world-growth/journeys/plan.md, build 6 | later
+ROOM-SCARS | Hard fights break a dungeon's room (columns, walls, tables, shelves, cages) and whoever is there mends it | the user, 29 Dec | built | src/sim/scars.js, src/view/roomscars.js, tools/police/scars460.mjs | the build after 461
+ROAD-SCARS | Trees by the road and the camp burn or fall in a hard fight, are sawn up and sprout again | the user, 29 Dec | built | src/sim/treescars.js, src/view/wildscars.js, tools/police/scars460.mjs | the build after 461

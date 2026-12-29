@@ -135,9 +135,11 @@ export class RoadWalk {
     const aw = this.men.filter(h => !h.hurt && !h.act); if (aw.length < 2) return; const a = aw[Math.floor(Math.random()*aw.length)], by = aw.filter(h => h !== a && Math.hypot(h.x - a.x, h.y - a.y) < 3.2); if (!by.length) return; const P = [a, ...by.sort(() => Math.random() - .5)].slice(0, 3).filter(h => g.heroes[h.name]); if (P.length < 2) return;
     const T = P.map(h => ({name: h.name, cls: g.heroes[h.name].cls, h: g.heroes[h.name]})), soft = this.men.some(h => h.hurt), ok = isTrue(g, {where: 'road'}); let L = null;
     if (Math.random() < .5){ const x = heroExchange(g, a.name, 'road', {road: true, mates: P.slice(1).map(h => h.name)}); if (x && x.by === a.name) L = [[a.name, x.text], x.reply && [x.reply.name, x.reply.text], ...(x.more || []).map(m => [m.name, m.text])].filter(Boolean); }
-    if (!L){ const x = lifeTalk(g, T[0], T[1], null, {where: 'road', soft}); if (x) L = x.turns.map(([p, t]) => [p.name, t]); }
+    if (!L){ const x = lifeTalk(g, T[0], T[1], null, {where: 'road', soft, trees: this.treesBy()}); if (x) L = x.turns.map(([p, t]) => [p.name, t]); }
     if (!L || L.length < 2 || !L.every(([, t]) => t && ok(t))) return; let at = 0; this.tq = L.map(([name, text]) => { const q = {name, text, at}; at += lineTime(text); return q; }); this.talkT += at;
     const b = this.men.find(h => h.name === L[1][0]); if (b){ this.pair = [a, b]; b.by = Math.sign(b.slot[1] - a.slot[1] || 1)*-.12; } }
+  /* the trees a fight of theirs broke, while they walk by them (sim/treescars.js) */
+  treesBy(){ const X = this.x - this.shift, S = ((this.R && this.R.secs) || []).find(q => q.wild && q.wild.x != null && Math.abs(q.x0 + q.wild.x - X) < 11); return S ? S.wild : null; }
   pan(sx, sy){ if (!this.cam) return; const dX = (sx/16 + sy/8)/2, dY = (sy/8 - sx/16)/2; this.cam[0] -= dX; this.cam[1] = Math.max(3, Math.min(29, this.cam[1] - dY)); this.hand = ROADWALK.hand; }
   hold(){ this.hand = ROADWALK.hand; }
   frameCam(dt){ const P = this.playing, X = this.x - this.shift; let at; if (P){ const H = P.sr.heroes.filter(h => !h.downed), m = P.S.spots.mid; let x = H.reduce((a, h) => a + h.x, 0)/(H.length || 1), y = H.reduce((a, h) => a + h.y, 0)/(H.length || 1); if (P.sr.ride === 'coach' && P.ride && P.ride.aboard){ x = P.ride.coach.x; y = P.ride.coach.y; } if (m && Math.abs(m[0] - x) < 9){ x = (x*2.2 + m[0])/3.2; y = (y*2.2 + m[1])/3.2; } at = [x, y]; } else { const x = X - (this.G.mode === 'coach' || this.F.tier === 3 ? 0 : this.F.tier === 1 ? 3.8 : 2.8); at = [x, this.road(x)]; }
