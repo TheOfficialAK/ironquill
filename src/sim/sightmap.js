@@ -178,16 +178,22 @@ function drownedtower(seed){
   s.cover = [[29.8, 35.8], [37.3, 34.2], [34.6, 37.2], [36.7, 37.2], [29.6, 34.2]];
   return G.done({spots: s, terrain: 'fen', crossing: null, bg: null, sight: {k: 'drownedpool', cam: [33.6, 33.4], tower: tower && [tower.x + 1.5, tower.y + 1.5], at: C.slice(), door: s.door.slice(), boat: boat && [boat.x + 1, boat.y + .5], lamps: [[29.5, 33.5], [37.5, 37.5], [37.5, 33.5]], hung: [s.lampS, s.lampE, s.lampN].map(p => p.slice())}}); }
 
-/* GULLHAVEN LIGHTHOUSE: the gallery round the great lamp, a hundred steps up. Everything past its rail is air: the painter
-   lays the sea and the point below. The stair comes up on the landward side, behind the lamp house. */
+/* GULLHAVEN LIGHTHOUSE: a rock just off the coast road with the tower standing on it, the keeper's cottage and the oil store in
+   its lee, a wall against the sea behind them and a slip on the sheltered side. At low water a causeway of old slabs runs out
+   to it, and that is how anybody comes. LIGHTROCK is how far the rock runs from its middle on a bearing on the screen (1 is du
+   rows down, dv across), the same every visit, and the causeway's two ends: the painter reads them too. */
+export const LIGHTROCK = {u: 41.6, v: .1, du: 9.6, dv: 4.75, way: [49.2, 2.2, 60, 6.6], at: a => 1 + .05*Math.sin(3*a + 1) + .035*Math.sin(5*a + 2.4) + .025*Math.sin(9*a + .6)};
 function gulllighthouse(seed){
-  const G = open(seed, 'gulllighthouse', SFK.flag), {block, PL, keepAt} = G, C = [34.5, 34.5], s = {}, spot = (k, a, R) => { s[k] = [C[0] + Math.cos(a)*R, C[1] + Math.sin(a)*R]; keepAt(s[k], 1); }, Q = Math.PI/4;
-  each(G, (x, y, u, v, i) => { const R = Math.hypot(x + .5 - C[0], y + .5 - C[1]); if (R > 8) block[i] = 1; });
-  spot('start', -3*Q, 5.6); spot('end', -3*Q, 5.6); spot('north', -3*Q, 5.6); spot('west', 3*Q + .35, 5.6); spot('east', -Q - .35, 5.6); spot('mid', Q, 5.2); spot('set', Q, 3.9); spot('railW', 2*Q + .2, 6.6); spot('railE', -.2, 6.6); spot('crank', 2*Q + .15, 3.9); spot('keeper', .1, 3.8); spot('look', Q, 6.7); s.south = s.mid.slice();
-  const lamp = PL.put('px_lamphouse', 32, 32, 0);
-  for (const [t, a] of [['tx_quaybarrels', -2.02], ['ropecoil', 2.75]]){ const R = 6.4; PL.put(t, Math.round(C[0] + Math.cos(a)*R - .5), Math.round(C[1] + Math.sin(a)*R - .5), 0); }
-  s.cover = [s.north.slice(), [s.north[0] + 1.1, s.north[1] - .9], [s.north[0] - .9, s.north[1] + 1.1], [s.north[0] + 2, s.north[1] - 1.4]];
-  return G.done({spots: s, terrain: 'coast', crossing: null, bg: null, sight: {k: 'lampgallery', sea: true, cam: [C[0] + 1.4, C[1] + 1.4], at: C.slice(), R: 8, lamp: !!lamp}}); }
+  const G = open(seed, 'gulllighthouse', SFK.grass), {r, tiles, fk, decals, set, PL, keepAt} = G, K = LIGHTROCK, s = {}, spot = (k, u, v, R = 1) => { s[k] = uv(u, v); keepAt(s[k], R); };
+  const w = wave(r, .3, .18, 1.1), near = (u, v, [a, b, c, d]) => { const t = Math.max(0, Math.min(1, ((u - a)*(c - a) + 4*(v - b)*(d - b))/((c - a)**2 + 4*(d - b)**2))); return Math.hypot(u - a - (c - a)*t, 2*(v - b - (d - b)*t)); };
+  const paths = [[49.4, 2.2, 43.6, .9], [43.6, .9, 40.2, -1.6], [43.6, .9, 41.6, 2.4], [40.2, -1.6, 41.4, -3.4], [43.6, .9, 47.6, -1.8]];
+  each(G, (x, y, u, v, i) => { const p = (u - K.u)/K.du, q = (v - K.v)/K.dv, D = Math.hypot(p, q)/K.at(Math.atan2(p, q)); if (D > .97 && near(u, v, K.way) > 1.05) tiles[i] = T.WATER; else if (D > .97) fk[i] = SFK.flag; else if (D < .9 && paths.some(P => near(u, v, P) < 1 + w(u + v))) fk[i] = SFK.sand; else if (D < .85 && r() < .1) decals.push({c: x, r: y, type: 'd_moss'}); });
+  const tower = PL.put('px_lighttower', 35, 36, 0); PL.put('px_keepercot', 40, 34, 0); PL.put('px_oilstore', 34, 41, 0);
+  spot('start', 57.4, 5.5); spot('land', 48.6, 2); spot('mid', 44.4, 1.1); spot('crank', 40.1, -1.7); spot('keeper', 41.2, -.7, 0); spot('hearth', 41.9, 2.1); spot('west', 46.2, -2.9); spot('look', 49.2, -.9); spot('east', 45.6, 3.6);
+  s.end = s.start.slice(); s.set = s.crank.slice(); s.north = s.crank.slice(); s.south = s.look.slice();
+  set('ox_upboat', 47.4, -2.7, faced(1, 0)); set('creels', 43.8, 3.6); set('ropecoil', 48.2, -3.2); set('tx_quaybarrels', 42.9, -3.3, 0); set('fx_rockpool', 47.6, .5);
+  s.cover = [[54.6, 4.4], [55.8, 4.9], [57, 5.4], [58.2, 5.9]].map(q => uv(...q));
+  return G.done({spots: s, terrain: 'coast', crossing: null, bg: null, sight: {k: 'searock', sea: true, cam: uv(36.6, .1), tower: tower && [37, 38]}}); }
 
 /* ST BREDE'S CHAPEL: a small nave open to the sky, its east gable standing with the empty window, the altar under it, a
    side wall down to a sill and the other gone; the yard of leaning stones before it, with a lych gate on the road. */

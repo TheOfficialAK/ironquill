@@ -199,7 +199,7 @@ export const TOPICS = [
       'whitehorse|You can see half the Heartland from the horse\'s eye.', 'whitehorse|My knees still ache from that down.', 'whitehorse|wry|Chalk in my boots, chalk in my hair, chalk in my supper.',
       'whitehorse|awed|Nobody knows who cut it. Think about that.', 'whitehorse|The Ashcombe folk scour it every summer. Kind of them to let us help.',
       'gulllighthouse|A hundred steps up that tower. I counted every one.', 'gulllighthouse|awed|You could see the curve of the world from that gallery.', 'gulllighthouse|wry|The keeper\'s tea was stronger than his lamp.',
-      'gulllighthouse|Imagine keeping that light every night, alone.', 'gulllighthouse|The old light on the point looks small from up there. And dark.',
+      'gulllighthouse|Imagine keeping that light every night, alone.', 'gulllighthouse|You can see the old light on the point from that rock. It looks small. And dark.',
       'blacksands|gloomy|That wreck has a bad feel to it.', 'blacksands|Black sand. I\'ve never seen the like.', 'blacksands|tense|Nobody in Saltmere would say what she carried. I noticed.',
       'blacksands|wry|I\'ll be shaking that sand out of my boots till Hearthfall.', 'blacksands|Her ribs stand up out of the beach like a whale\'s.',
       'beaconhill|You can see three counties from that hill. I believe it now.', 'beaconhill|That hearth looked used. Recently.', 'beaconhill|awed|Every hill along the march had one, once.',
@@ -229,7 +229,7 @@ export const TOPICS = [
       'ashlow|My grandfather ploughed Ashlow field. Said it gave him bad dreams.', 'kellwood|The old man in Kell Wood blessed my cart once. Not a wheel lost since.', 'whitehorse|We scour the horse every summer. You\'d be welcome.',
       'gulllighthouse|The keeper up at the light hasn\'t been to market in ten years.', 'blacksands|Keep off those black sands after dark. That\'s all I\'ll say.', 'beaconhill|My father saw the beacon hill lit once. Said it meant nothing good.',
       'drownedtower|They rang that bell for my grandmother\'s wedding, before the water came.', 'slaggiant|Leave the old man a coal on the way past. Everybody does.'),
-    keeper: L('Been up to {sight}? Then you\'ve earned a drink.', 'Folk who stop at {sight} always come in thirsty.', 'kellwood|If you see the hermit again, take him a loaf from me.', 'gulllighthouse|You climbed the light? He\'ll have told you about the old one, then.', 'slaggiant|The carters drink to the Slag Giant in here. Join them.')},
+    keeper: L('Been up to {sight}? Then you\'ve earned a drink.', 'Folk who stop at {sight} always come in thirsty.', 'kellwood|If you see the hermit again, take him a loaf from me.', 'gulllighthouse|You walked out to the light? He\'ll have told you about the old one, then.', 'slaggiant|The carters drink to the Slag Giant in here. Join them.')},
   /* somebody asks for the guild at a sight near by, and what came of it (sim/sightasks.js): the Company, the town that
      asked and its keepers (k: the sight and the ask, `gullhole_fisher`; st: asked, helped, beaten) */
   {id: 'sight_ask', feat: ['iq-m5-460'], where: 'town,camp,hall', w: 1.1,

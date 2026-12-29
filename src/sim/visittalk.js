@@ -50,15 +50,15 @@ berserker: Could you hold your breath to the bottom? / a: Could you? / berserker
 home: You can hear it better in winter. When there's ice on. / a: Hear what? / home: Oh, just the ice. That's what we're told, anyway.
 # gulllighthouse.top
 n: Never mind the leg. Mind the lamp. / a: Your foot's on backwards. / n: It'll keep. There's three boats out there and it's black as a boot. / a: Tell us what to do.
-n: You took your time. / a: There's a hundred steps. / n: A hundred and four. The last four are why I'm on the floor.
+n: You took your time. / a: The tide was in. / n: I know when the tide's in. I've been sat here watching it.
 cleric: Don't move. Can you feel that? / n: I can feel you're not winding the lamp. / cleric: Somebody wind the lamp, he won't let me near him.
 home: Mister Reeve? It's me. You caught me stealing pears. / n: You? You've got big. Did you bring them back? / home: It was fifteen years ago. / n: Then you've had time.
 # gulllighthouse.wind
-a: How many turns? / n: Till it bites, then forty. Then you rest, then forty. / a: You do this every night? / n: No. Some nights it's rough and I have to concentrate.
+a: How many turns? / n: Till it bites, then forty. Then you rest, then forty. / a: You do this every night? / n: No. Some nights it's rough and I've got to concentrate.
 Brynja: Is that as fast as it goes? / n: It's a lamp, not a millwheel! You'll have them seasick in Saltmere!
-Odrin: The glass bends it. All that light from one wick. / n: Don't breathe on her. / Odrin: I'm only looking. / n: You're looking damply.
-n: Who's that polishing? / a: That's just a sleeve. / n: Round and round, not up and down. Up and down leaves lines. My wife taught me that. / a: Is she below? / n: In a way. By the gate. You came past her.
-cleric: This is going to hurt. / n: I've had two daughters and a mother-in-law up these stairs. Get on with it. / cleric: There. Done. / n: Oh. Well, that did hurt.
+Odrin: One wick, and the glass bends it out to sea. / n: Stand back from the chain. / Odrin: I'm only looking. / n: So was the last man. He'd longer hair before.
+n: Mind the step there. My wife laid it. / a: She laid the step? / n: She laid all of them. I held the bucket. / a: Is she indoors? / n: On the mainland, by the church. She said she'd earned some grass.
+cleric: This is going to hurt. / n: I've had two daughters and a mother-in-law on this rock. Get on with it. / cleric: There. Done. / n: Oh. Well, that did hurt.
 # gulllighthouse.boats
 a: There. A light. And two more behind it. / n: How are they lying? / a: One, then a gap, then two close. / n: That's them. The two close are brothers. They'll be arguing.
 ranger: Three sails, coming round wide. / n: Wide's right. How far off the white water? / ranger: Ten lengths. / n: Eyes like that, and you waste them on rabbits.
@@ -67,35 +67,35 @@ a: Somebody's lit a lamp on the quay. / b: And another. / n: That's the wives. S
 # gulllighthouse.late
 n: You wrote it all down? The coast book? / a: Every page. What's this one? "Bad floor. Ask Tom." / n: Ah. You can't ask Tom. / a: Oh. / n: He's in Saltmere. He's just very rude.
 a: Don't you get lonely? / n: I've a ship's company every night. I just don't have to feed them.
-bard: Does anybody sing up here? / n: I do. The gulls left. / bard: Go on, then. / n: Not in front of company. You'd leave too, and I need the handle turned.
+bard: Does anybody sing out here? / n: I do. The gulls left. / bard: Go on, then. / n: Not in front of company. You'd leave too, and I need the handle turned.
 a: What do you think about, all night? / n: Forty turns. / a: And after that? / n: The next forty. You'd be surprised how a life goes by. / a: I don't think I would.
-hurt: Is there anything up here to eat? / n: There's a cheese behind the oil. Don't eat the oil.
+hurt: Is there anything to eat on this rock? / n: There's a cheese in the oil store. Don't eat the oil.
 # gulllighthouse.wait
 n: One old man and a kettle, that's what they think. / a: And what have they got? / n: One old man, a kettle, and you lot eating my biscuits.
-a: What if they don't come? / n: Then we'll have had a nice evening. / b: And if they do? / n: Then I'd move that lamp glass. It took a whole winter to come by sea.
-rogue: I'd come up now, if I was them. When the moon's behind the cloud. / a: You've thought about this. / rogue: I think about it everywhere. It's how I choose a bed.
-knight: One stair, one door, and they'll be blown when they get here. / n: I'm blown, and I've had thirty years at it. / knight: I've held worse with less. / n: Had it a view like this?
+a: What if they don't come? / n: Then we'll have had a nice evening. / b: And if they do? / n: Then mind my pots. It took me all autumn to mend those.
+rogue: I'd come over now, if I was them. When the moon's behind the cloud. / a: You've thought about this. / rogue: I think about it everywhere. It's how I choose a bed.
+knight: One causeway, and wet. They'll have to come two by two. / n: They'll have to come by the tide, too. An hour yet. / knight: I've held worse with less. / n: Had it a view like this?
 n: My grandfather was a wrecker. / a: Yours too? / n: Everybody's was. We don't say so in front of the harbourmaster. / b: She told us about hers. / n: Did she? Well. She must have liked you.
 warlock: Is the ship really out there? / n: Listen. / warlock: I can't hear anything. / n: That's her. The gulls have gone off to see if she's fishing.
 # gulllighthouse.boots
-a: Boots. Let them get right to the top. / b: They'll be puffed. / a: That's the idea.
-rogue: Listen to the feet. One's got a bad knee. / a: You can hear a knee? / rogue: On stairs? Everybody can. Hush.
-n: That's step ninety. It squeaks. / a: You never fixed it? / n: Why would I fix it?
+a: Boots. Let them get right across. / b: They'll have the water behind them. / a: That's the idea.
+rogue: Listen to the feet. One's got a bad knee. / a: You can hear a knee? / rogue: On wet stone? Everybody can. Hush.
+n: That's the loose slab. It knocks. / a: You never fixed it? / n: Why would I fix it?
 # gulllighthouse.safe
 n: There she goes. Look at her. Never knew a thing about it. / a: Somebody should tell them. / n: No. You tell a man he nearly drowned, he's no use for a week.
-n: Is the glass all right? / a: We're all right too, thank you. / n: I can see you're all right. You're shouting. The glass doesn't shout.
-berserker: One of them asked to be let off the stairs. / a: What did you say? / berserker: I said it was the stairs or the quick way.
+n: Is the winch all right? / a: We're all right too, thank you. / n: I can see you're all right. You're shouting. The winch doesn't shout.
+berserker: One of them asked if he could go home. / a: What did you say? / berserker: I said mind the third slab.
 n: I'll put it in the book. "Visitors. Lamp lit." / a: Is that all? / n: What else was there?
 hurt: He hit me with a boathook. / n: Did he? That's mine, that is. I've been looking for that. / hurt: I'm glad one of us is pleased.
-# gulllighthouse.rail
-a: It doesn't stop. It just goes on being sea. / b: What did you think it did? / a: I don't know. I thought there'd be a sort of end you could see.
-a: That's our inn. / b: That's a barn. / a: That's where we slept. / b: Yes.
-Brynja: I'm all right if I hold on to something. / a: That's my arm. / Brynja: It's holding very well.
+# gulllighthouse.rock
+a: How do they build a thing like that out here? / b: At low water, I suppose. / a: And at high water? / b: They'd have had a long dinner.
+Brynja: It leans. / a: That's the clouds moving. / Brynja: Then the clouds should stop.
 Wren: You can see tomorrow's weather from here. / a: Is it nice? / Wren: It's there. That dark bit. Have your supper early.
-home: There's our roof. Third from the end. / a: The green one? / home: Dad fell off it, painting that. He says it was worth it.
+home: I was never let come out here. / a: Why not? / home: The tide. And I'd have climbed it. / a: Would you? / home: I'm looking at that ledge now.
+a: How long before the water's over the slabs? / b: I thought you asked him. / a: I thought you did.
 # gulllighthouse.keeper
-n: Mind the rail, I painted it. / a: When? / n: That's the question, isn't it?
-a: Do many people come up? / n: You're the first since the bishop. / a: What did he say? / n: Nothing, till he got his breath. Then he said "Oh." They all say "Oh."
+n: Mind the door, I painted it. / a: When? / n: That's the question, isn't it?
+a: Do many people come out here? / n: You're the first since the bishop. / a: What did he say? / n: Nothing. He looked up till his hat came off. They all lose a hat.
 mage: How far does it reach? / n: Eighteen miles. / mage: How do you know? / n: My daughter lives eighteen miles off. She waves a sheet.
 n: Hold this a minute. / a: What is it? / n: It's nothing, I just wanted both hands. Nobody's ever here to hold things.
 # stbrede.yard
