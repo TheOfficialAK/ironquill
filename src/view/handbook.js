@@ -1,4 +1,5 @@
 import { DOWNS_KEEP_HOW } from '../sim/downsights.js';
+import { SOUND_KEEP_HOW } from '../sim/soundsights.js';
 import { NEW_SIGS } from '../sim/newplaces.js';
 import { DOWNS_PLACES } from '../sim/downs.js';
 import { NORTH_SIGS } from '../sim/northplaces.js';      // the north (M6.7, iq-m5-352)
@@ -1013,6 +1014,7 @@ const KEY_PAGE = {misfit: 'lowdungeons', takeBack: 'play', wearLater: 'gear', we
 /* the north (M6.7, iq-m5-352): its places' own things, buildings and ways */
 for (const S of NORTH_SIGS){ KEY_PAGE['sig:' + S.sig] = 'north'; KEY_PAGE['svc:' + S.bld] = 'north'; KEY_PAGE['bld:' + S.bld] = 'north'; }
 for (const id of Object.keys(DOWNS_KEEP_HOW)) KEY_PAGE['curio:' + id] = 'downs';
+for (const id of Object.keys(SOUND_KEEP_HOW)) KEY_PAGE['curio:' + id] = 'sound';
 /* the new places on today's map (sim/newplaces.js), and the White Downs' (sim/downs.js) */
 const DOWNS_AT = new Set(DOWNS_PLACES.map(P => P.id));
 for (const S of NEW_SIGS){ for (const k of ['sig:' + S.sig, 'svc:' + S.bld, 'bld:' + S.bld, 'place:' + S.place, 'curio:' + S.prize]) KEY_PAGE[k] = DOWNS_AT.has(S.place) ? 'downs' : 'sights'; }

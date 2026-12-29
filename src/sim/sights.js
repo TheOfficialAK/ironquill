@@ -37,6 +37,7 @@ import { stageSight } from './events.js';      // an explorable sight's beasts (
 import { earn } from './ledger.js';
 import { landOpen } from './newlands.js';
 import { DOWNS_SIGHTS } from './downsights.js';
+import { SOUND_SIGHTS } from './soundsights.js';
 import { ASK, askNow, sightAsk, askSettle, askDays, sightState as fixSights } from './sightasks.js';      // somebody near by asks for the guild there
 
 /* the knobs (D6A: the pace is held by how long a stop takes and how often the Steward stops, never by the rewards) */
@@ -211,7 +212,7 @@ export const SIGHTS = [
     say: ['The Company steps over the fallen nave of St Brede\'s and stands at the old altar; {hero} lays a hand on the stone and says the saint\'s name.',
       'On the way to {dest} the Company walks the yard of St Brede\'s; {hero} rights a fallen headstone and reads the name on it aloud.',
       'The Company shelters a while under the standing gable of St Brede\'s; {hero} finds a scrap of red glass in the grass where the window was.']},
-  ...DOWNS_SIGHTS
+  ...DOWNS_SIGHTS, ...SOUND_SIGHTS
 ];
 /* a sight of a new land is not there to see or stop at before its land opens (sim/newlands.js) */
 export const sightThere = (g, S) => !S.land || landOpen(g, S.land);

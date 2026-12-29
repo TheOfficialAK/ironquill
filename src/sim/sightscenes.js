@@ -2,6 +2,7 @@
    sim/scene.js joins them to its SCENES). One row a sight: its branches are its asks' own keys (sim/sightasks.js) and
    'look' (nobody there) and 'den' (beasts have moved in). A branch without a fight is still seen. The lines are private. */
 import { DOWNS_SCENES, DOWNS_SCENE_TITLES } from './downsightscenes.js';
+import { SOUND_SCENES, SOUND_SCENE_TITLES } from './soundsightscenes.js';
 const B = (...a) => a, ifW = (...b) => ['if', 'won', b], ifL = (...b) => ['if', 'lost', b], ifH = (...b) => ['if', 'held', b], ifF = (...b) => ['if', 'fell', b];
 const n3 = c => 3 + (c.grade >= 3 ? 1 : 0) + (c.grade >= 5 ? 1 : 0);
 
@@ -93,6 +94,6 @@ export const SIGHT_SCENES = {
         B('say', 'other', ['And another past it. You could draw a map by them.', 'Give me the chalk. I want those marked.']), B('busy', 0, 'warm'), B('walk', 'mid'), B('act', 'all', 'warmsit', 6)],
       look: [B('split', ['edgeW', 'look'], ['edgeE', 'look'], 3), B('say', 'hero', ['Three counties, and I owe money in all of them.', 'I can see the smoke from the mill.']), B('walk', 'mid'), B('act', 'hero', 'search', 2.6), B('split', ['set', 'eatsit'], ['trap', 'sit'], 5)]},
     close: {any: {held: [], fell: [B('say', 'lead', ['Off the hill! Down the far side!', 'Leave the fire! Get below the skyline!'])]}}},
-  ...DOWNS_SCENES
+  ...DOWNS_SCENES, ...SOUND_SCENES
 };
-export const SIGHT_SCENE_TITLES = {sight_gullhole: 'GULL HOLE', sight_ninemaids: 'THE NINE MAIDS', sight_blacksands: 'BLACK SANDS', sight_wykehall: 'WYKE HALL', sight_ashlow: 'ASHLOW FIELD', sight_whitehorse: 'THE WHITE HORSE', sight_beaconhill: 'THE OLD BEACON HILL', ...DOWNS_SCENE_TITLES};
+export const SIGHT_SCENE_TITLES = {sight_gullhole: 'GULL HOLE', sight_ninemaids: 'THE NINE MAIDS', sight_blacksands: 'BLACK SANDS', sight_wykehall: 'WYKE HALL', sight_ashlow: 'ASHLOW FIELD', sight_whitehorse: 'THE WHITE HORSE', sight_beaconhill: 'THE OLD BEACON HILL', ...DOWNS_SCENE_TITLES, ...SOUND_SCENE_TITLES};

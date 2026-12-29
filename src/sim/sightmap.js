@@ -10,6 +10,7 @@ import { rng, hashSeed } from './rng.js';
 import { lightSpec, lightOf, faced } from '../world/catalogue.js';
 import { placer, keepLedger } from '../world/place.js';
 import { downsMaps } from './downsightmaps.js';
+import { soundMaps } from './soundsightmaps.js';
 
 const SFK = {stone: 0, flag: 1, plank: 2, cobble: 3, grass: 4, sand: 5};      // (sim/scene.js SFK)
 const uv = (u, v) => [u + v, u - v];
@@ -162,5 +163,5 @@ function beaconhill(seed){
   s.cover = trap ? [[trap.x + 1, trap.y + 2.4], [trap.x + 2.5, trap.y + 1.5], [trap.x - .5, trap.y + 1.5], [trap.x + 2.4, trap.y + 2.6]] : [s.trap.slice()];
   return G.done({spots: s, terrain: 'hills', crossing: null, bg: null, sight: {k: 'beaconcrown', cam: uv(34.6, 0), at: C.slice(), crown: 8, trap: trap && [trap.x + 1, trap.y + 1]}}); }
 
-export const SIGHT_MAPS = {st_gullhole: gullhole, st_ninemaids: ninemaids, st_blacksands: blacksands, st_wykehall: wykehall, st_ashlow: ashlow, st_whitehorse: whitehorse, st_beaconhill: beaconhill, ...downsMaps({ground, uv, SFK})};
+export const SIGHT_MAPS = {st_gullhole: gullhole, st_ninemaids: ninemaids, st_blacksands: blacksands, st_wykehall: wykehall, st_ashlow: ashlow, st_whitehorse: whitehorse, st_beaconhill: beaconhill, ...downsMaps({ground, uv, SFK}), ...soundMaps({ground, uv, SFK})};
 export const sightMap = (seed, map) => SIGHT_MAPS[map](seed);

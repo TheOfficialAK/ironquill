@@ -5,6 +5,7 @@ import { withSceneLap } from './waterlap.js';
 import { gull } from './citymap.js';
 import { dayK } from './towerlife.js';
 import { downsPainters } from './downsightview.js';
+import { soundPainters } from './soundsightview.js';
 import { groundSnowKey } from './ground.js';
 import { T as TILE } from '../sim/dungeon.js';
 
@@ -233,7 +234,7 @@ function beaconcrown(F, sr, d, h, sky, now){ const C = KEPT.get(d) || (KEPT.set(
     if (k > .3 && !wet) for (let i = 0; i < 4; i++){ const a = now*(.26 + .05*i)*(i % 2 ? 1 : -1) + i*1.8; crow(g, X + Math.cos(a)*(150 + 12*i), Y + 96 + 24*i + Math.sin(a)*16, now + i*.7, true); } };      // (rooks, seen from above)
   return F; }
 
-const PLACE = {seacave, stonering, strand: blackstrand, roofless, gravefield, chalkhorse, beaconcrown, ...downsPainters({hh, gull, dayK, speck, KEPT})};
+const PLACE = {seacave, stonering, strand: blackstrand, roofless, gravefield, chalkhorse, beaconcrown, ...downsPainters({hh, gull, dayK, speck, KEPT}), ...soundPainters({hh, gull, dayK, speck, KEPT})};
 /* day: the light of the hour, for a place with no roof on it (d.sight.where is only a roofed place's) */
 export function sightFrame(sr, d, foes, cam, buildings, h, sky, now, day){
   const roofed = !!d.sight.where, F = Object.assign(Object.create(sr), {heroes: [...sr.heroes, ...sr.npcs], foes, home: !roofed, bars: true, cam, buildings, sky: roofed ? {k: 'clear', sev: 0} : sky, ambient: roofed ? undefined : day});

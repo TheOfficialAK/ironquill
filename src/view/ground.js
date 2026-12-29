@@ -277,7 +277,7 @@ function info(d0, deep){
   /* (and a dungeon's pools, the user, 11 Dec: "there should never be any environmental asset that is straight cut": a
      pool's edge drawn by the same field, never along its cells' sides; the ground it leaves is the stone round it, dryOf) */
   const dunPool = !d.kind && !!d.rooms && d.exit != null; let dryOf = null;
-  if ((d.kind === 'scene' || dunPool) && !d.stream){ let any = false; for (let i = 0; i < N; i++) if (tiles[i] === TILE.WATER){ any = true; break; }
+  if ((d.kind === 'scene' || dunPool) && !d.stream && !d.waterside){ let any = false; for (let i = 0; i < N; i++) if (tiles[i] === TILE.WATER){ any = true; break; }
     if (any){ const dl = new Float32Array(N), dw = new Float32Array(N); for (let i = 0; i < N; i++){ const w = tiles[i] === TILE.WATER; dl[i] = w ? 0 : 4; dw[i] = w ? 4 : 0; }
       for (const D of [dl, dw]) for (let pass = 0; pass < 2; pass++){
         for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const i = y*W + x; let v = D[i]; if (!v) continue; if (x > 0) v = Math.min(v, D[i - 1] + 1); if (y > 0) v = Math.min(v, D[i - W] + 1); if (x > 0 && y > 0) v = Math.min(v, D[i - W - 1] + 1.41); if (x < W - 1 && y > 0) v = Math.min(v, D[i - W + 1] + 1.41); D[i] = v; }

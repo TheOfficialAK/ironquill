@@ -7,7 +7,8 @@ import { faced } from '../world/catalogue.js';
 
 /* the way through the Mizmaze, by its angle and how far out: once round by the rim, back by the middle ring, in */
 export const MAZE = [...[0, 1, 2, 3, 4, 5, 6, 7].map(i => [1.35 - i*.72, .9]), ...[0, 1, 2, 3, 4, 5].map(i => [2.5 + i*.86, .56]), [.9, .28], [-.9, .26]];
-export const downsMaps = ({ground, uv, SFK}) => {
+/* the hands an open place is laid with, any land's (the Grey Sound's too, sim/soundsightmaps.js) */
+export const openHands = ({ground, uv, SFK}) => {
   const W = 58, C = 29, L3 = (a, b, k) => a + (b - a)*k;
   /* a piece of open down: the hands of ground(), a trodden way (u, v points), a chalk cut, a pond, and the grass round them */
   function down(seed, id){ const G = ground(seed, id, W, W, T.FLOOR), {r, tiles, fk, sky, used, decals, at, keep} = G; fk.fill(SFK.grass); sky.fill(1); const ph = [0, 1, 2, 3].map(() => r.range(0, 6.3)), s = {};
@@ -26,6 +27,9 @@ export const downsMaps = ({ground, uv, SFK}) => {
       return G.done(Object.assign({spots: Object.assign({north: (s.end || s.start).slice(), south: s.start.slice(), set: s.mid.slice(), cover: []}, s, q.cover ? {cover: q.cover} : {}), region: 'downs', terrain: 'hills', rock: 'chalk', chalk: true, crossing: null, sight: Object.assign({k: 'downland', of: k, where: {terrain: 'hills'}, cam: uv(C - 1, 0)}, sight)}, q)); };
     return Object.assign(G, {s, spot, trod, cut, pond, scatter, each, end, ph}); }
   const at2 = q => q ? [q.x + q.w/2, q.y + q.h/2] : null;
+  return {down, at2}; };
+
+export const downsMaps = tools => { const {uv, SFK} = tools, {down, at2} = openHands(tools), L3 = (a, b, k) => a + (b - a)*k;
 
   /* the thorn, on the bare top, with the old chalk cut curving round behind it and the way down into it */
   const pennythorn = seed => { const D = down(seed, 'pennythorn'), {set, spot, ph} = D;

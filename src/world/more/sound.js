@@ -50,6 +50,7 @@ export const SOUND_MORE = {
   px_drownedbell: {g: 'decor', foot: [3, 3], turns: 0, cm: [210, 315], front: [0, 'free'], solo: true, zones: S, exempt: 'a church\'s bell in what is left of its frame'},
   px_jawarch: {g: 'decor', foot: [4, 1], turns: 0, cm: [340, 470], front: [0, 'free'], solo: true, light: {k: 'lamp', z: 43, sched: 'dusk'}, zones: S, exempt: 'a whale\'s jaw stood over the path'},
   px_stiltchapel: {g: 'decor', foot: [6, 5], turns: 0, cm: [560, 770], front: [0, 'free'], solo: true, light: {k: 'lamp', z: 38, sched: 'dusk', dy: 1}, zones: S, exempt: 'a chapel on legs over the mud, its door for the tide to knock at'},
+  px_saltfigure: {g: 'decor', foot: [1, 1], turns: 0, cm: [80, 270], front: [0, 'free'], zones: S, exempt: 'one of a court cut from rock salt'},
   px_figurehead: {g: 'decor', foot: [1, 1], turns: 0, cm: [150, 240], front: [0, 'free'], zones: S, exempt: 'a ship\'s figurehead, all that came ashore of her'},
   px_marketboat: {g: 'decor', foot: [4, 2], turns: 0, cm: [150, 280], front: [0, 'free'], light: {k: 'lamp', z: 30, sched: 'dusk', dx: -1.6}, zones: S, exempt: 'a boat with a trade in it, bought from over the side'},
   px_seabeacon: {g: 'decor', foot: [2, 2], turns: 0, cm: [320, 480], front: [0, 'free'], solo: true, light: {k: 'fire', z: 58}, zones: S, exempt: 'a drum of stones with a fire on it'},

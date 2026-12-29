@@ -30,7 +30,7 @@ async function land(){
 
 export async function data(){
   const out = [], S = await imp(AT), L = await land(), {R, W, RL} = L, TI = await imp('src/view/tips.js'), HB = await imp('src/view/handbook.js'), CU = await imp('src/sim/curios.js');
-  const RU = await imp('src/world/rules.js'), fs = await import('fs'), art = fs.readFileSync(new URL('../../src/view/realmart.js', import.meta.url), 'utf8') + fs.readFileSync(new URL('../../src/view/downsightart.js', import.meta.url), 'utf8'), NL = await imp('src/sim/newlands.js'), TOWNS = (await imp('src/world/towns.js')).TOWNS, PL = await imp('src/sim/places.js'), LG = await imp('src/sim/legends.js');
+  const RU = await imp('src/world/rules.js'), fs = await import('fs'), art = fs.readFileSync(new URL('../../src/view/realmart.js', import.meta.url), 'utf8') + fs.readFileSync(new URL('../../src/view/soundart.js', import.meta.url), 'utf8') + fs.readFileSync(new URL('../../src/view/downsightart.js', import.meta.url), 'utf8'), NL = await imp('src/sim/newlands.js'), TOWNS = (await imp('src/world/towns.js')).TOWNS, PL = await imp('src/sim/places.js'), LG = await imp('src/sim/legends.js');
   if (!HB.HANDBOOK.some(p => p.id === 'sights')) out.push(F('error', 'handbook', 'The handbook has no page on sights and hamlets.', 'src/view/handbook.js'));
   { const t = TI.tipOf('sights'); if (!t || !t.how || HB.pageFor('sights') !== 'sights') out.push(F('error', 'tips', 'The tip on sights is missing, has no HOW or no handbook page.', AT)); }
   const ids = new Set();
