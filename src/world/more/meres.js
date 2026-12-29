@@ -14,7 +14,6 @@ export const MERES_MORE = {
   /* Alderstand */
   px_postsound: {g: 'set', foot: [2, 2], turns: 0, cm: [170, 270], front: [0, 'free'], solo: true, zones: Z, life: {use: 'work', n: 2}, use: ['tap', .5, 'a post knocked on, and listened to', {by: 'sounder', folk: true}]},
   px_floatstall: {g: 'decor', afloat: true, foot: [4, 2], turns: 0, cm: [120, 250], front: [0, 'free'], zones: W, exempt: 'a market stall with a boat under it'},
-  px_postpunt: {g: 'decor', afloat: true, foot: [4, 1], turns: 4, cm: [60, 190], front: [0, 'free'], solo: true, zones: Z, exempt: 'the post punt, its letters in a dry box'},
   px_churchboat: {g: 'decor', afloat: true, foot: [6, 2], turns: 4, cm: [60, 150], front: [0, 'free'], solo: true, zones: W, exempt: 'a church boat, forty to the oars'},
   px_oarrack: {g: 'set', foot: [3, 1], turns: 4, cm: [240, 390], front: [0, 'free'], solo: true, zones: W, exempt: 'long oars in pairs, each with its rower\'s mark'},
   px_ducks: {g: 'decor', afloat: true, foot: [2, 1], turns: 0, cm: [25, 60], front: [0, 'free'], zones: W, exempt: 'ducks, going somewhere else'},

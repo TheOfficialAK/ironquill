@@ -17,6 +17,12 @@ export const BOATS = {
   row: {L: 3, b: .56, T: 6.5, bow: 3, stern: 1.6, floor: 1.6, oars: 1, crew: [[-.95, 0, 2.5, 'steer'], [-.05, 0, 2.5, 'row']]},
   fenpunt: {L: 1.94, b: .3, T: 4, bow: 1.2, stern: 1.2, floor: 1, flat: true, pole: .8},
   punt: {L: 3.7, b: .42, T: 4, bow: 1.4, stern: 1.4, floor: 1, flat: true, crew: [[-1.35, 0, 1.5, 'pole']]},
+  /* the Hundred Meres' own (more, view/fleet.js SETS.mere): the reed punt home with her load, the post's punt with its
+     letters in a dry box, and the church boat, long, narrow and pulled by whoever is going to church */
+  reedpunt: {L: 3.7, b: .46, T: 4.4, bow: 1.6, stern: 1.6, floor: 1, flat: true, load: 'reed', crew: [[-1.5, 0, 1.5, 'pole']]},
+  postpunt: {L: 3.7, b: .42, T: 4.4, bow: 1.8, stern: 1.4, floor: 1, flat: true, load: 'post', crew: [[-1.4, 0, 1.5, 'pole']]},
+  churchboat: {L: 5.8, b: .56, T: 6, bow: 5.4, stern: 4.4, floor: 1.6, oars: 1, banks: [-1.35, -.45, .45, 1.35], crew: [[-2.2, 0, 2.5, 'steer'], [-1.2, .1, 2.5, 'row'], [-.3, -.1, 2.5, 'row'], [.6, .1, 2.5, 'row'], [1.5, -.1, 2.5, 'row']]},
+  mereferry: {L: 4.7, b: .8, T: 5, bow: 1.6, stern: 1.6, floor: 3, flat: true, load: 'rails', bare: true},
   smack: {L: 2.94, b: .48, T: 7.5, bow: 3.6, stern: 1.6, floor: 2, masts: [[.5, 54, 1.7]]},
   gullsmack: {L: 3.86, b: .82, T: 10, bow: 5, stern: 2.4, floor: 3.4, masts: [[.95, 74, 2.3]]},
   coble: {L: 5, b: .84, T: 9, bow: 6, stern: 2, floor: 2.4, masts: [[.75, 68, 2.5]], crew: [[-1.8, 0, 3.5, 'steer'], [-.55, .3, 3.5, 'sit']]},
@@ -57,9 +63,12 @@ export function boatSolids(kind, look, state, cx, cy, th){
   const pole = (a, b, r, m, o) => S.push(rod(P3(...a), P3(...b), r, m, Object.assign({noLine: r < .8}, o)));
   if (!Q.flat){ const [ua, wa] = plan[plan.length - 2], [ub, wb] = plan[plan.length - 1], rake = FL*Q.T/K*Math.hypot(ub - ua, wb - wa)/(wa - wb); pole([Q.L/2 - .02 - rake, 0, 0], [Q.L/2 + .05, 0, Q.T + Q.bow + 2.6], 1.1, 'oak', {hull: 1, noLine: true}); bar(-Q.L/2 - .16, 0, -Q.L/2, 0, 0, .07, Q.T + Q.stern - 1, 'oak', {hull: 1}); pole([-Q.L/2 - .06, 0, Q.T + Q.stern + 1], [-Q.L/2 + (Q.deck ? 1.1 : .6), 0, Q.T + Q.stern + 1.8], .7, 'wood'); }      // the stem, the rudder, the tiller
   const w = u => beamAt(kind, u) - .12;
-  if (!Q.deck && !Q.flat) for (const u of [-.35, -.05, .24]) bar(u*Q.L, -w(u*Q.L), u*Q.L, w(u*Q.L), Q.T - 3.2, .2, 1, 'wood', {noLine: true});      // the thwarts
+  if (!Q.deck && !Q.flat) for (const u of Q.banks ? Q.banks.map(q => (q + .15)/Q.L).concat(-.38) : [-.35, -.05, .24]) bar(u*Q.L, -w(u*Q.L), u*Q.L, w(u*Q.L), Q.T - 3.2, .2, 1, 'wood', {noLine: true});      // the thwarts
   if (Q.oars && !state) for (const v of [-.16, .16]){ const o = Q.oars; pole([-o, v, Q.T - 1.4], [o, v*1.1, Q.T - 1.2], .5, 'newwood'); bar(o*.7, v*1.1, o*1.12, v*1.1, Q.T - 1.5, .13, .6, 'newwood', {noLine: true}); }      // the oars shipped inside
-  if (Q.flat){ if (look & 1 && !Q.pole){ bar(.2, -.05, 1.2, .05, 1, .5, 7, 'straw'); bar(.3, 0, 1.1, 0, 8, .36, 2, 'hay', {noLine: true}); } if (!state) pole([-(Q.pole || 1.4), .2, 4.4], [Q.pole || 1.7, .1, 5.2], .55, 'oak'); }
+  if (Q.load === 'reed') for (let k = 0; k < 3; k++) for (let i = 0; i < 4 - k; i++) pole([-.85 + k*.1, -.27 + k*.09 + i*.18, 3.4 + k*3.4], [1.35 - k*.12, -.27 + k*.09 + i*.18, 3.8 + k*3.4], 2.1, (i + k) % 3 ? 'straw' : 'hay', {noLine: true});      // the cut reed, laid along her
+  else if (Q.load === 'post'){ bar(-.45, 0, .4, 0, 1.4, .5, 7, 'cblue'); bar(-.5, 0, .45, 0, 8.4, .6, 1.4, 'whitewash', {noLine: true}); bar(.75, 0, 1.15, 0, 1.4, .36, 4.4, 'sackcloth', {noLine: true}); pole([1.5, 0, 3], [1.5, 0, 19], .4, 'pale'); bar(1.2, 0, 1.5, 0, 14, .03, 5, 'red', {noLine: true}); }      // the letters in their dry box, her flag
+  else if (Q.load === 'rails') for (const v of [-.7, .7]){ pole([-1.8, v, 12], [1.8, v, 12], .8, 'oak'); for (const u of [-1.7, -.6, .6, 1.7]) pole([u, v, 3], [u, v, 12], .8, 'oak'); }      // a flat ferry's side rails
+  if (Q.flat && !Q.bare){ if (look & 1 && !Q.pole && !Q.load){ bar(.2, -.05, 1.2, .05, 1, .5, 7, 'straw'); bar(.3, 0, 1.1, 0, 8, .36, 2, 'hay', {noLine: true}); } if (!state) pole([-(Q.pole || 1.4), .2, 4.4], [Q.pole || 1.7, .1, 5.2], .55, 'oak'); }
   if (Q.deck && !Q.bare){ bar(-Q.L*.42, 0, -Q.L*.27, 0, Q.floor, Q.b*.9, 7, 'oak'); bar(-Q.L*.425, 0, -Q.L*.265, 0, Q.floor + 7, Q.b, 1.2, hm === 'tarred' ? 'strake' : 'wood', {noLine: true}); }      // the little house aft
   if (Q.hold){ bar(-1.7, 0, .3, 0, Q.floor, 1.5, 3.6, 'oak'); bar(-1.65, 0, .25, 0, Q.floor + 3.6, 1.36, 1, 'canvas', {noLine: true}); for (const u of [-1.2, -.7, -.2]) bar(u, -.76, u, .76, Q.floor + 3.4, .06, 1.6, 'oak', {noLine: true}); bar(2, -.5, 2.5, -.5, Q.floor, .4, 5.5, 'wood'); S.push(cyl(...X(2.3, .55), .2, Q.floor, Q.floor + 7, 'oak')); }
   else if (Q.deck && !Q.bare){ S.push(cyl(...X(.55, -.5), .2, Q.floor, Q.floor + 6, 'oak')); bar(-.6, .1, .2, .1, Q.floor, .7, 2.6, 'wood'); }

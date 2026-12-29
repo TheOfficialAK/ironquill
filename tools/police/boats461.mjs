@@ -6,7 +6,7 @@
 //           at all; the boats of the towns' own days (the regatta, the lifeboat and the rest) held to the same
 // Run through tools/police.mjs. Canary: a boat set on a pier, one shoved sideways, one put out with nobody in her.
 import { F } from './lib.mjs';
-const imp = p => import(new URL('../../src/' + p, import.meta.url)), DAYS = [['town', 'regatta'], ['gullhaven', 'lifeboat'], ['hawsermouth', 'luggerday'], ['hawsermouth', 'pilotwatch'], ['saltmere', 'freetrade'], ['reedmarsh', 'lowwater']];
+const imp = p => import(new URL('../../src/' + p, import.meta.url)), DAYS = [['town', 'regatta'], ['gullhaven', 'lifeboat'], ['hawsermouth', 'luggerday'], ['hawsermouth', 'pilotwatch'], ['saltmere', 'freetrade'], ['reedmarsh', 'lowwater'], ['alderstand', 'postsound'], ['alderstand', 'postpunt'], ['alderstand', 'longrow']];
 const turn = (a, b) => { let d = (b - a) % (2*Math.PI); if (d > Math.PI) d -= 2*Math.PI; if (d < -Math.PI) d += 2*Math.PI; return d; };
 /* what is not open water, read from the town itself and not from the fleet's own chart */
 const landOf = L => { const {W, H, tiles, bridge} = L.d, M = new Uint8Array(W*H); for (let i = 0; i < W*H; i++) M[i] = tiles[i] === 2 && !(bridge && bridge[i]) ? 0 : 1; return (x, y) => { x = Math.floor(x); y = Math.floor(y); return x >= 0 && y >= 0 && x < W && y < H && !!M[y*W + x]; }; };

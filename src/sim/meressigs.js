@@ -111,7 +111,7 @@ const MERES_ROWS = [
   {...OARS, sig: 'as-market', act: 'floatmarket', name: 'The market that floats', title: 'at the floating market',
     what: 'There is no square in Alderstand, so the market comes in by boat and ties up to itself. You step from the onions to the hats to the man who mends kettles. If the cheese leaves early, everybody beyond the cheese goes with it.',
     forWhat: 'High spirits and the town\'s regard, for buying very little and falling in not at all.',
-    perf: ['round', 'look', 'stepping from boat to boat at the floating market', 'on the way to the floating market', ['px_floatstall', 'px_churchboat'], {out: true}],
+    perf: ['round', 'look', 'stepping from boat to boat at the floating market', 'on the way to the floating market', ['px_floatstall'], {out: true}],
     when: 'day', h: [1, 2], need: {fun: 1, coin: .3}, trait: {cheerful: .4, curious: .3, greedy: .3, grim: -.3}, say: ['Is this one tied to that one?', 'I only wanted an onion.', 'We are moving. Are we moving?', 'Hold my hat.'],
     ok: day, prize: 'pz_onionrope', how: 'By day, once a day for each hero, a hurt one too. Quick feet stay dry.', epi: ['Boat-Stepper', 'of the Dry Hem'],
     out: (g, L, name, place, H, r) => { const h = g.heroes[name] || {}, neat = formAt(h, 'dex') >= 1 || h.cls === 'rogue';
@@ -125,7 +125,7 @@ const MERES_ROWS = [
   {...POST, sig: 'as-letters', act: 'postpunt', name: 'The letters by punt', title: 'taking the letters round by punt',
     what: 'Letters in Alderstand are delivered from below. The punter knocks on the floor with a pole, a hatch opens and a hand comes down. It is not done to look up. Most of the hands have something in them for the punter.',
     forWhat: 'Strain let out and the town\'s regard. Whoever does the round knows everybody by nightfall, or at any rate their hands.',
-    perf: ['into', 'read', 'taking the letters round from below', 'on the way to the letter punt', ['px_postpunt', 'px_postsound'], {out: true}],
+    perf: ['into', 'read', 'taking the letters round from below', 'on the way to the letter punt', ['px_postsound'], {out: true}],
     when: 'day', h: [2, 2], need: {rest: .5, mates: .4, coin: .2}, trait: {cheerful: .3, loyal: .3, curious: .3, greedy: -.1}, say: ['Post!', 'Wrong hand. Sorry.', 'I did not read it. It was open.', 'She gave me a turnip.'],
     ok: day, prize: 'pz_hatchring', how: 'By day, once a day for each hero, a hurt one too. It asks for nothing but manners.', epi: ['Letter-Punter', 'of the Hatches'],
     out: (g, L, name, place, H, r) => ({fx: {mood: .05, stress: .05, regard: 2}, luck: 1, text: pick(r, [
@@ -136,7 +136,7 @@ const MERES_ROWS = [
   {...OARS, sig: 'as-longrow', act: 'longrow', name: 'The Long Row', title: 'at the Long Row', feast: 'longrow',
     what: 'There is one church for five parishes, so on the great days everybody rows to it, forty to a boat. Coming home, there is nothing to stop them racing. It has not been a quiet way home for two hundred years.',
     forWhat: 'High spirits, and the regard of the whole country. There are never quite forty, and a stranger who can keep time is a find.',
-    perf: ['round', 'cheer', 'pulling an oar in a church boat', 'on the way to the church boats', ['px_churchboat', 'px_floatstall'], {out: true}],
+    perf: ['round', 'cheer', 'pulling an oar in a church boat', 'on the way to the church boats', ['px_floatstall', 'px_oarrack'], {out: true}],
     when: 'day', h: [2, 3], need: {fun: 1.2, mates: .6}, trait: {cheerful: .4, loyal: .4, brave: .2, grim: -.3}, say: ['In! Out! In! Out!', 'Who is singing in my ear?', 'We\'re level! We\'re level!', 'My hands belong to somebody else.'],
     ok: c => c.hr >= 6 && c.hr < 20, prize: 'pz_oarmark', how: 'Once a month, while the church boats are out. A strong back is asked for, and a hurt hero may beat the time.', epi: ['Stroke Oar', 'of the Long Row'],
     out: (g, L, name, place, H, r) => { const h = g.heroes[name] || {}, B = firstBoat(g), strong = !hurtNow(g, h) && formAt(h, 'str') >= 1, fx = {mood: .08, regard: 3, regardAt: [B[2], 2]};
