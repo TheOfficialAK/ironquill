@@ -41,6 +41,6 @@ export function parseTalk(files){ const LIB = []; let T = null;
   for (const s of files) for (const raw of s.split('\n')){ const l = raw.trim(); if (!l) continue;
     if (l[0] === '#'){ const [id, ...cond] = l.slice(1).trim().split(/\s+/); T = LIB.find(q => q.id === id && q.cond.join() === cond.join()); if (!T) LIB.push(T = {id, cond, lines: [], n: LIB.length}); continue; }
     const m = /^\[([^\]]*)\]\s*/.exec(l); let body = m ? l.slice(m[0].length) : l; const flip = body[0] === '~'; if (flip) body = body.slice(1);
-    const named = /^[A-F]: /.test(body), turns = body.split(named ? /(?: \/)? (?=[A-F]: )/ : ' / ').map((t, i) => { const q = named && /^([A-F]): (.*)$/.exec(t); return q ? [q[1].toLowerCase(), q[2]] : [(i % 2 === (flip ? 1 : 0)) ? 'a' : 'b', t]; });
+    const named = /^[A-G]: /.test(body), turns = body.split(named ? /(?: \/)? (?=[A-G]: )/ : ' / ').map((t, i) => { const q = named && /^([A-G]): (.*)$/.exec(t); return q ? [q[1].toLowerCase(), q[2]] : [(i % 2 === (flip ? 1 : 0)) ? 'a' : 'b', t]; });
     T.lines.push({cond: m ? m[1].trim().split(/\s+/) : [], turns, n: Math.max(...turns.map(t => t[0].charCodeAt(0) - 96)), id: T.id + '#' + T.lines.length}); }
   return LIB; }

@@ -4,7 +4,7 @@
    that could happen only here. Libraries in the hall library's form (sim/lifefacts.js parseTalk), one topic a moment:
      # <scene>.<branch>.<moment> conditions...      (scene without its 'sight_'; '*' any)
      moments: in (walking up), work (busy at something), after (a fight is over), out (about to go)
-   Letters: A, B, C the Company's, by who fits; D, E, F the scene's own people, first, second, third.
+   Letters: A, B, C the Company's, by who fits; D, E, F, G the scene's own people, in their order.
    Conditions: everything a dungeon talk may ask of a person or a pair (sim/deeptalk.js: a.v.dry, b.c.mage, a.n.Wren,
    a.sister, samehome, friend...), and
      been, first       the Company has stopped here before, or never; been.<branch> what it met the last time
@@ -18,7 +18,7 @@
    on by itself: it plays while they walk and work, the next word of the scene waits for it, and a fight breaks it off. It
    draws from its own stream and changes nothing but what is heard. To add talk: another file in FILES, or a topic for a new
    scene; nothing else to join up. Guide: world-growth/talk-guide.md */
-import { rng, hashSeed } from './rng.js'; import { parseTalk, factsOf, first, hash } from './lifefacts.js'; import { condition as deepCondition, mouthOk } from './deeptalk.js'; import { warmMap } from './fellows.js';
+import { rng, hashSeed } from './rng.js'; import { parseTalk, factsOf, first, hash } from './lifefacts.js'; import { condition as deepCondition, mouthOk } from './deeptalk.js'; import { warmMap } from './fellows.js'; import { breachOf, digOf, cultMood } from './newplaces.js';
 import s1 from './talklines/place1.js'; import s2 from './talklines/place2.js';
 const FILES = [s1, s2];
 /* most: conversations a scene; room: past this many seconds into a scene none begins; chance by moment: silence is allowed;
@@ -51,7 +51,7 @@ const fill = (t, X) => { let miss = false; const out = t.replace(/\{([a-c])\.(\w
   return miss ? null : out.replace(/(^['"]?|[.!?] ['"]?)([a-z])/g, (_, a, b) => a + b.toUpperCase()); };
 
 /* ---------------------------------------------------------------- one of them, said by these people */
-const up = h => h && h.alive && !h.downed && !h.sleep, LOCAL = ['d', 'e', 'f'], secsOf = t => Math.min(5.5, Math.max(2.2, 1.6 + t.length*.055)), stepOf = t => /^\.+$/.test(t) ? 1.4 : secsOf(t)*.82 + .25;
+const up = h => h && h.alive && !h.downed && !h.sleep, LOCAL = ['d', 'e', 'f', 'g'], secsOf = t => Math.min(5.5, Math.max(2.2, 1.6 + t.length*.055)), stepOf = t => /^\.+$/.test(t) ? 1.4 : secsOf(t)*.82 + .25;
 const far = L => L.some(p => L.some(q => Math.hypot(p.x - q.x, p.y - q.y) > PLACETALK.near));
 /* a long turn is said a bubble at a time, broken between sentences */
 export function breaths(t){ if (!t || t.length <= PLACETALK.max) return [t]; const out = []; for (const x of t.match(/\S.*?[.!?]+(?=\s|$)|\S.+$/g)) if (out.length && (out[out.length - 1] + ' ' + x).length <= PLACETALK.max) out[out.length - 1] += ' ' + x; else out.push(x); return out; }
@@ -119,9 +119,13 @@ export function noteHeard(g, said){ if (!said || !said.length) return; const H =
    s.<sight>[.<branch>]  the Company stopped there within SAW days (and met that), s.<sight>.lost beaten back there
    old.<sight>           it was there, but longer ago; helped.<sight>[.2] somebody's trouble there was put right, ever (or the second one too)
    asks.<sight>[.<k>]    somebody is asking for help there now
-   a.saw.<sight>         this one was with the Company there, those days */
+   a.saw.<sight>         this one was with the Company there, those days
+   new.<place>           the Company's first stay there; back.<place> its third or later
+   a.did.<act>           this one has taken a hand in that place's own work (sim/epithets.js noteDeed)
+   wallwhole, dugout     Breachwall's gap closed for good, Turfstead's buried house dug out; cultgone the Cult broken */
 export const SAW = 6;
 const logOf = (g, id) => (((g.realm || {}).sights || {}).log || []).filter(q => q.id === id).pop() || null, today = g => Math.floor((g.clock || 0)/1800) + 1;
+const STATE = {wallwhole: X => breachOf(X.g).full, dugout: X => digOf(X.g).full, cultgone: X => cultMood(X.g) === 'gone'};
 export function placeCond(k){ let m;
   if ((m = /^at\.(\w+)$/.exec(k))) return X => X.place === m[1];
   if ((m = /^s\.(\w+)(?:\.(\w+))?$/.exec(k))) return X => { const q = logOf(X.g, m[1]); return !!q && today(X.g) - q.day <= SAW && (!m[2] || (m[2] === 'lost' ? q.won === false : (q.br || q.ask) === m[2] && q.won !== false)); };
@@ -129,4 +133,7 @@ export function placeCond(k){ let m;
   if ((m = /^helped\.(\w+)(?:\.(\d))?$/.exec(k))) return X => ((((X.g.realm || {}).sights || {}).met || {})[m[1]] || 0) >= +(m[2] || 1);
   if ((m = /^asks\.(\w+)(?:\.(\d))?$/.exec(k))) return X => { const q = ((X.g.realm || {}).sights || {}).ask; return !!q && q.id === m[1] && (m[2] == null || q.k === +m[2]); };
   if ((m = /^([abc])\.saw\.(\w+)$/.exec(k))) return X => { const p = X[m[1]], q = p && logOf(X.g, m[2]); return !!q && today(X.g) - q.day <= SAW && (q.who || []).includes(p.name); };
+  if ((m = /^(new|back)\.(\w+)$/.exec(k))) return X => { const n = ((((X.g.life || {}).places || {})[m[2]]) || {}).visits || 0; return m[1] === 'new' ? n <= 1 : n >= 3; };
+  if ((m = /^([abc])\.did\.(\w+)$/.exec(k))) return X => { const p = X[m[1]], E = p && ((X.g.life || {}).epi || {})[p.name]; return !!E && Object.values(E).some(q => q.acts[m[2]]); };
+  if (STATE[k]) return STATE[k];
   return null; }
