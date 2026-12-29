@@ -89,6 +89,7 @@ export function layRoad(g, T, G, n0){ const secs = []; let river = null, lk = nu
     if (S.mark) S.set = Object.assign({k: S.mark.k, id: 'rm' + S.mark.day, seed: hashSeed('mark', S.mark.x*10, S.mark.y*10)}, MARKS[S.mark.k]); else if (S.change) S.set = Object.assign({k: S.change, id: 'rc' + S.n, seed: hashSeed('change', S.seed), change: true}, SETS[S.change]);
     if (S.set) laid(A, S); if (!S.e && !S.seen && !S.mark) byTheWay(A, S);
     if (!S.e){ const w = (g.realm.wild || []).length && S.pt && wildOn(g, dayNo(g), S.pt, stretchOf(g, T, G, S.n - 1).pt, stretchOf(g, T, G, S.n + 1).pt); if (w) S.wild = wildHere(A, S, w); }      /* (trees a hard fight here broke: view/wildscars.js) */
+    for (let y = 0; y < H; y++) d.block.set(A.block.subarray(y*SEC, (y + 1)*SEC), y*W + dx);      /* (the ground as it is once the stretch is laid: what was cleared is open, what was set down stands) */
     for (const q of A.props){ q.x += dx; d.props.push(q); }      /* (only now: what is laid by the road clears its own ground, and the broken trees are found, by where they stand on the stretch) */
     for (const q of fieldDressOf(A)) if (q.x >= 0 && q.x < SEC) d.dress.push(Object.assign({}, q, {x: q.x + dx}));
     for (const q of A.objs){ q.x += dx; d.objs.push(q); }
