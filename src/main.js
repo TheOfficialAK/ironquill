@@ -1035,7 +1035,7 @@ const zLo = mode => closeTown(mode) ? Math.max(1, ZOOM[mode][0]) : ZOOM[mode][0]
 /* in a vast hall the dungeon's view eases back to a half so its size is seen, and comes in again past it; a zoom of the
    player's own is left alone (sim/vast.js) */
 let wideOn = false; const WIDE_Z = .5;
-function wideView(){ const d = run && run.d, h = d && d.vast && run.heroes.find(q => q.alive && !q.down), i = h ? Math.floor(h.y)*d.W + Math.floor(h.x) : 0, big = !!(h && (d.roomOf[i] === d.vast.hall || d.bridge && d.bridge[i])); ZOOM.run[0] = d && d.vast ? WIDE_Z : .6;
+function wideView(){ const d = run && run.d, h = d && d.vast && run.heroes.find(q => q.alive && !q.down), i = h ? Math.floor(h.y)*d.W + Math.floor(h.x) : 0, big = !!(h && (d.roomOf[i] === d.vast.hall || d.bridge && d.bridge[i] || d.tread && d.tread[i])); ZOOM.run[0] = d && d.vast ? WIDE_Z : .6;
   if (big !== wideOn){ if (Math.abs(zoomT.run - (wideOn ? WIDE_Z : ZOOM.run[2])) < .01) zoomT.run = big ? WIDE_Z : ZOOM.run[2]; wideOn = big; } }
 const clampZ = (mode, z) => Math.max(zLo(mode), Math.min(ZOOM[mode][1], z));
 /* zoom in quarter steps (iq-m5-333, the user): let go of a pinch and the zoom eases to the nearest quarter (0.5,

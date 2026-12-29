@@ -16,6 +16,11 @@ export function darkMask(d, exp){
   for (let i = 0; i < N; i++) if (openDark(d, exp, i)){ D[i] = 0; any = true; }
   if (any) for (const s of [1, -1]) for (let q = 0; q < N; q++){ const i = s > 0 ? q : N - 1 - q, x = i % W, y = (i/W) | 0; let v = D[i]; if (!v) continue;
     const a = x - s >= 0 && x - s < W, b = y - s >= 0 && y - s < H; if (a) v = Math.min(v, D[i - s] + 1); if (b){ v = Math.min(v, D[i - s*W] + 1); if (a) v = Math.min(v, D[i - s*W - s] + 1.41); if (x + s >= 0 && x + s < W) v = Math.min(v, D[i - s*W + s] + 1.41); } D[i] = v; }
+  // a wall stands up over the cells behind it on the screen, so those lie as dark as the wall in front of them: its far end sinks into the dark whole
+  // where the lit part of a wall ends its stone runs on unseen, so it sinks away along its length too
+  if (any){ const wall = i => !d.tiles[i], by = [1, -1, W, -W], edge = []; for (let i = W + 1; i < N - W - 1; i++) if (wall(i) && exp[i] && by.some(k => !exp[i + k] && wall(i + k) && [1, -1, W, -W, W + 1, W - 1, 1 - W, -W - 1].some(q => d.tiles[i + k + q]))) edge.push(i);
+    for (let at = edge, v = .8; v < 5; v += 1.2){ const next = []; for (const i of at) if (D[i] > v){ D[i] = v; for (const k of by) if (i + k > W && i + k < N - W && wall(i + k) && exp[i + k]) next.push(i + k); } at = next; } }
+  if (any){ const B = D.slice(); for (let i = 0; i < N; i++) if (!d.tiles[i] && exp[i]) for (let k = 1, j = i - W - 1; k < 4 && j >= 0; k++, j -= W + 1) if (!d.tiles[j]) D[j] = Math.min(D[j], B[i]); }
   const px = K && K.px || new Uint8ClampedArray(N*4), cv = K && K.cv || document.createElement('canvas'); if (!K){ cv.width = W; cv.height = H; }
   for (let i = 0; i < N; i++){ const q = Math.max(0, Math.min(1, 1 - (D[i] - .5)/(VDARK.reach*(.75 + .5*vn(i % W/3.1, Math.floor(i/W)/3.1))))); px[i*4] = VDARK.rgb[0]; px[i*4 + 1] = VDARK.rgb[1]; px[i*4 + 2] = VDARK.rgb[2]; px[i*4 + 3] = any ? Math.round(255*q*q*(3 - 2*q)) : 0; }
   cv.getContext('2d').putImageData(new ImageData(px, W, H), 0, 0); KEPT.set(d, {n, cv, px, any}); return cv; }
