@@ -55,6 +55,7 @@ import { wallArt, standArt, drawArt, standSlots, trophyFrame } from './trophy3d.
 import { drawPyreBrazier, drawMount, drawStanding, drawGreatMount, drawShelf, drawPlaque, drawMountMd, drawPlaqueTrophy, drawRail, drawCase, drawTierStand, drawGateArch, drawJaw, CASE_SLOTS, STAND_SLOTS, drawShardCase, SHARD_SLOTS } from './trophyart.js';
 import { foeIngest, drawFoeFx, drawDanger, dangerRim, foeShield, foeOnHero, phoenixState, FOE_FX, THEIRS } from './foefx.js';
 import { waterAt } from '../sim/elements.js';
+import { onIce, heldInIce } from '../sim/ice.js'; import { drawIce, iceUp, drawHeld } from './iceart.js';      /* water frozen over */
 import { currentIngest, drawCurrent, drawCurrentFloor, currentLights, drawWet } from './elementsfx.js';      // lightning through water, and the soaked (sim/elements.js)
 import { reworkIngest, drawReworkFx, drawReworkLasting } from './reworkfx.js';      // the reworked skills' own moves (15 Dec)
 import { towerDanger, towerAbove, towerIngest, drawTowerFx, drawAshRise } from './towerfx.js';      // the Unending's band hazards (R10 U4)
@@ -1424,7 +1425,7 @@ export class WorldView {
         while (A.todo.length && performance.now() < deadline){ const [, c0, r0, u0, v0, cw, chh, sig] = A.todo[A.todo.length - 1]; if (!groundChunk(d, c0, r0, CH, u0, v0, cw, chh, sig, deadline)) break; A.todo.pop(); } }
     } else paintFloor(g, cells, S, decalsOf(d, run).filter(dc => { if (!exp[dc.r*d.W + dc.c]) return false; const [x, y] = S(dc.c, dc.r); return !(x < -40 || x > W + 40 || y < -30 || y > H + 30); }));
     drawGroundWeather(g, run, cells, now, isFloor, S);      // standing water, puddles under drips, rime (view/weather.js)
-    const FILM = run.flm ? filmFrame(run, now) : null; if (run.filmMark) drawFilmMark(g, run, cells, isFloor);      /* (the water rising, or what it left: view/films.js) */
+    let FILM = run.flm ? filmFrame(run, now) : null; if (!FILM || !FILM.on) FILM = floodFrame(run, now) || FILM; if (run.filmMark) drawFilmMark(g, run, cells, isFloor);      /* (the water rising, or what it left: view/films.js) */
     // under the open sky: what is outside (the sky mask, or out of doors by the floor's kind; a ruin under the open sky is all
     // outside) and what is a building's inside open to view; the wet ground's puddles on the floor under everyone, lit with
     // it (iq-m5-094: they were drawn over the people's feet, after the light)
@@ -1498,11 +1499,13 @@ export class WorldView {
         const [c1, q1] = mk(), [c2, q2] = mk(); for (const b of BL) shadeB(q1, b); if (L && SLon){ q2.drawImage(L.c, dx - SM, dy - SM); q2.fillStyle = 'rgba(20,16,34,.2)'; for (const b of BL) if (!still(b)) shadeB(q2, b); } else for (const b of BL) shadeB(q2, b);
         const A = q1.getImageData(0, 0, W, H).data, Bd = q2.getImageData(0, 0, W, H).data; let bad = 0, lit = 0; for (let i = 0; i < A.length; i += 4){ if (A[i + 3]) lit++; for (let k = 0; k < 4; k++) if (Math.abs(A[i + k] - Bd[i + k]) > 2){ bad++; break; } }
         globalThis.__IQ_SHLRES = {bad, lit, n: BL.length, layer: !!(L && SLon), dx, dy}; } }
-    if (run.elm) drawCurrentFloor(g, this.fx, S, (x, y) => waterAt(run, x, y) > 0);
     if (FILM) drawFilmGround(g, FILM, cells, isFloor);      /* the water over the floor and every shadow lying on it (view/films.js) */
+    const SW = FILM && FILM.on ? (x, y) => { const q = S(x, y); return [q[0], q[1] - FILM.px(x, y)]; } : S;      /* (the top of the water) */
+    if (run.elm) drawIce(g, run, S, FILM, now);
+    if (run.elm) drawCurrentFloor(g, this.fx, SW, (x, y) => waterAt(run, x, y) > 0);
     // marked ground: the warning fills up as the hit gets closer; ash keeps burning
     gmark('marks');      // (the floor's marks, auras, the lights gathered)
-    const ell = (cx, cy, r) => { const [x, y] = S(cx, cy); g.beginPath(); g.ellipse(x, y, r*22.6, r*11.3, 0, 0, 7); };
+    const ell = (cx, cy, r) => { const [x, y] = SW(cx, cy); g.beginPath(); g.ellipse(x, y, r*22.6, r*11.3, 0, 0, 7); };
     drawMarks(g, S, now); drawGrandFloor(g, S, now, !!run.inFight);      // a grand cast's scar and the room dimming round it, on the floor under every figure and warning (view/stature.js, GR)
     for (const z of run.zones){ drawDanger(g, z, S, now, run); towerDanger(g, z, S, now); }      // red and orange, filling before it strikes (view/foefx.js, iq-m5-098)
     // auras on the floor (iq-m5-077): each bearer stands in its own light
@@ -1573,7 +1576,7 @@ export class WorldView {
       else add(c + r + .9, () => drawCache(g, x, y, o.state === 'open', now, o.front[0] < o.x), bb); } }
     if (d.elev) for (const [c, r, x, y] of cells){ const i = r*d.W + c; if (!d.elev[i] || !isFloor(c, r)) continue;
       add(c + r - .45, () => { spr(g, `${fp(c, r)}_${c % 4}_${r % 4}`, x, y - EL); drawDaisFaces(g, x, y, !d.elev[i + d.W], !d.elev[i + 1]); }); }
-    if (FILM){ filmPieces(FILM, cells, isFloor, S, add, g, (c, r) => exp[r*d.W + c]); drownedLights(FILM, S, (k, fn) => add(k, () => fn(g)), (x, y, ph, age) => this.wisp(g, x, y, ph, now, age)); } if (run.filmMark) markPieces(run, cells, isFloor, add, g);
+    if (FILM){ filmPieces(FILM, cells, isFloor, S, add, g, (c, r) => exp[r*d.W + c]); if (run.flm) drownedLights(FILM, S, (k, fn) => add(k, () => fn(g)), (x, y, ph, age) => this.wisp(g, x, y, ph, now, age)); } if (run.filmMark) markPieces(run, cells, isFloor, add, g);
     const liftAt = (px, py) => d.elev && d.elev[Math.floor(py)*d.W + Math.floor(px)] ? EL : 0, flames = [], add0 = add;
     for (const p of propsOf(d, run)){ const add = FILM ? pieceIn(FILM, p, S, add0, g) : add0; const ci = Math.floor(p.y)*d.W + Math.floor(p.x); if (!exp[ci] || hid && hid[ci] || p.r3 || p === run.chestTook || RING && offGap(RING, p.type, p.x, p.y)) continue;      // (with the dungeon's view-only dressing, iq-m5-195: view/dundress.js)
       { const u = (p.x - p.y)*TW + ox, v = (p.x + p.y)*TH + oy; if (u < -PROP_CULL || u > W + PROP_CULL || v < -PROP_CULL/2 || v > H + PROP_CULL*2) continue; }      /* (a piece off the screen is not drawn, nor its shadow: the Guild Quarter's grounds drew some 1,300 a frame, iq-m5-287) */
@@ -1727,7 +1730,7 @@ export class WorldView {
       if (inBed){ x0 = kx = inBed.cx; y0 = ky = inBed.cy; }      // (asleep in a bed: where the bed is, whatever spot the sleeper's own body stands on, iq-m5-285)
       else if (onSeat){ x0 = kx = onSeat.sx; y0 = ky = onSeat.sy; }      // (sat: on the seat's own sitting spot, never a step off it, iq-m5-285)
       else if (HM && !e.art){ [x0, y0] = posOf(e, x0, y0); kx = x0; ky = y0; if (!e.animal){ const ln = leanOf(e, now); x0 += ln[0]; y0 += ln[1]; } } else { kx = x0; ky = y0; }      // (kx, ky: where they stand, for their depth; the lean is drawn only, iq-m5-161)      // (leant in to the furniture they use, iq-m5-155)      // (in a town, the hall or camp: a hair's nudge never shows, view/steady.js)
-      const [x, y1] = S(x0, y0), y = y1 - (d.elev && d.elev[Math.floor(y0)*d.W + Math.floor(x0)] ? EL : 0) - (e.heave || 0);      /* (stood on a dais or a gallery, iq-m5-057; on a deck riding the water, body, shadow and bar with it, view/deckart.js, iq-m5-264) */
+      const [x, y1] = S(x0, y0), IU = run.elm ? iceUp(run, e, FILM, kx, ky, now) : 0, onI = !!run.elm && onIce(run, e), y = y1 - IU - (d.elev && d.elev[Math.floor(y0)*d.W + Math.floor(x0)] ? EL : 0) - (e.heave || 0);      /* (stood on a dais or a gallery, iq-m5-057; on a deck riding the water, body, shadow and bar with it, view/deckart.js, iq-m5-264) */
       const cowed = foe && e.cowed, dead = foe && !e.alive && !cowed; const fade = dead ? this.fadeOf(e) : 0; if (dead && !this.deadShown(e)) return;      /* (a foe the view never saw fall, in a replay or a catch-up or slain off the screen, is long gone: never drawn standing, iq-m5-289) */
       // who counts: the guild's heroes, rival heroes, the people in a scene, and foes in sight; not townsfolk, staff or animals
       // (in a town only the Company and the hero being followed: the user, 31 Oct, buildings went faint for rival guests walking behind them;
@@ -1746,7 +1749,7 @@ export class WorldView {
       const key0 = kx + ky + (inBed ? (inBed.after != null ? inBed.after : BED_LAY.after) : e.dk || 0), key = inBed || onSeat ? key0 + ((e.id != null ? String(e.id).length : 0) % 7)*1e-4 : HM && !e.art ? useKey(e, kx, ky, depthOf(e, key0)) : e.art ? key0 : depthOf(e, key0);      /* (in a bed or on a seat: exactly its order against the bed or the seat, never the walker's slack: the bed's base, the sleeper, then the blanket drawn with them; the seat, then whoever sits on it, iq-m5-285) */      /* (a dungeon's people kept steady in the order too, as a town's: the anti-flicker probe, iq-m5-215) */      // (at a piece of furniture: never behind what they stand in front of, view/steady.js useKey, iq-m5-161)      // (a figure's depth followed with a little slack, a tie by who it is: view/steady.js)
       const su = (e.bspec ? e.big : e.kind === 'boss' ? 2 : e.rank === 'champion' ? 1.5 : e.big || 1)*(e.bspec && !e.mythArt && e.layers && GREAT_LOOK[e.layers.join('|')] ? GREAT_K : 1), up = (e.lift || 0) + (e.leapZ ? e.leapZ*22 : 0) + 6;
       const um = {u: e, laid: !!(inBed || onSeat), x, y, box: [x - 30*su - 6, y - 60*su - up, x + 30*su + 6, y + 10*su]};      // where they stand on the screen, their weapon's reach and their bar above (view/unitlight.js)
-      const addU = FILM ? (k, fn, b, m) => add(k, () => inWater(FILM, g, kx, ky, x, y, su, dead || e.downed || !!e.asleep, Math.hypot(e.x - e.px, e.y - e.py) > .002 ? [e.x - e.px, e.y - e.py] : null, fn, e), b, m) : add;      /* (stood in the water: view/films.js) */
+      const addU = onI ? (k, fn, b, m) => add(k, () => { const held = heldInIce(run, e); if (held && FILM && FILM.on) inWater(FILM, g, kx, ky, x, y + IU, su, false, null, fn, e); else fn(); if (held) drawHeld(g, e, x, y + IU - (FILM && FILM.on ? FILM.px(kx, ky) : 0), run.t); }, b, m) : FILM ? (k, fn, b, m) => add(k, () => inWater(FILM, g, kx, ky, x, y + IU, su, dead || e.downed || !!e.asleep, Math.hypot(e.x - e.px, e.y - e.py) > .002 ? [e.x - e.px, e.y - e.py] : null, fn, e), b, m) : add;      /* (stood in the water: view/films.js) */
       addU(key, () => {      // (dk: a sitter drawn just in front of their seat, or behind a back turned to the eye, view/seating.js)
              // (a sleeper in a bed: drawn over the bed, under its blanket)
         let sc = (e.bspec ? e.big : e.kind === 'boss' ? 2 : e.rank === 'champion' ? 1.5 : e.big || 1)*(e.phK || 1);      /* (a little larger each phase it turns, R10c) */      // (a built boss is drawn at its own size, sim/monsters.js)
@@ -1759,7 +1762,7 @@ export class WorldView {
         if (foe && e.ashT > run.t && META.ms_beast_ember_ash){ spr(g, 'ms_beast_ember_ash', x, y, fc < 0, sc); const q = .5 + .5*Math.sin(now*9 + e.id); g.globalAlpha *= .35 + .4*q; g.fillStyle = '#ffb048'; g.fillRect(Math.round(x - 1), Math.round(y - 4 - q*2), 2, 1); g.restore(); return; }      // an Emberling lying in its ash, embers breathing, until it rises or is put out (iq-m5-350)
         if (!dead && !this.ulCell && ownRing(run, e, foe)){ const R = ringPic(Math.round(9*sc*wideOf(e))); g.drawImage(R, Math.round(x - R.width/2 + 1), Math.round(y - R.height/2)); }      /* (417, the user 21 Dec: "something visible to know it's my guys": a gold ring underfoot for the guild's own heroes whenever another guild fights in it too) */
         let BLOB = null; const flushB = () => { if (BLOB && !BLOB.done){ g.drawImage(BLOB.c, BLOB.x, BLOB.y); BLOB.done = true; } };
-        const WD = FILM && FILM.on && !e.art ? FILM.depth(kx, ky) : 0;
+        const WD = FILM && FILM.on && !e.art && !onI ? FILM.depth(kx, ky) : 0;
         if (WD > .16){ /* (stood in deep water: no shadow lies on it) */ } else if (SHADE.on && !this.ulCell){ const k = e.small ? .7 : 1, cb = contactBlob(Math.round(7*k*sc*wideOf(e)), Math.max(2, Math.round(2.6*k*sc*(wideOf(e) > 1 ? 1.4 : 1))), .55);      /* (a beast on four legs or a crawler stands on a shadow as wide as its body, R7) */ if (cb){ const X = Math.round(x - cb.width/2 + 1), Y = Math.round(y - cb.height/2); if (ANIM.on && !e.art && !(e.mythArt && !e.downed && !(R7B_LOOKS.on && MYTH_LOOK[e.mythArt]))) BLOB = {c: cb, x: X, y: Y, done: false}; else g.drawImage(cb, X, Y); } }      /* (a rigged figure's put off: drawn with its sun shadow as one picture, view/rig.js; before anything drawn ahead of the figure) */      // a soft contact shadow: they stand on the ground
         else spr(g, e.small ? 'shadow_s' : 'shadow', x, y, false, sc);
         let bx = x, by = y;
@@ -1893,7 +1896,7 @@ export class WorldView {
     gmark('shadows');
     const tS0 = performance.now(), QS = Q();
     if (shadeK > 0 && LS.length){
-      const throwFrom = (ex, ey, sx, sy, by, len0, w, k) => { if (FILM && FILM.on){ k *= Math.max(0, 1 - FILM.depth(ex, ey)*5); if (k <= 0) return; }      /* (thrown on the floor, so gone as the water covers it) */ let b1 = null, i1 = 0, b2 = null, i2 = 0;
+      const throwFrom = (ex, ey, sx, sy, by, len0, w, k) => { if (FILM && FILM.on && !(run.elm && onIce(run, {x: ex, y: ey}))){ k *= Math.max(0, 1 - FILM.depth(ex, ey)*5); if (k <= 0) return; }      /* (thrown on the floor, so gone as the water covers it) */ let b1 = null, i1 = 0, b2 = null, i2 = 0;
         for (const Lq of LS){ if (by != null && Lq.by === by) continue; const R = Lq.r/21, dx = ex - Lq.tx, dy = ey - Lq.ty, dd = dx*dx + dy*dy; if (dd >= R*R || dd < .03) continue;
           const I = Lq.a*falloff(Math.sqrt(dd)/R); if (I < .05 || I <= i2) continue; if (!sees(blocked, Lq.tx, Lq.ty, ex, ey)) continue;
           if (I > i1){ b2 = b1; i2 = i1; b1 = Lq; i1 = I; } else { b2 = Lq; i2 = I; } }
@@ -2079,8 +2082,8 @@ export class WorldView {
       candleFlame(g, sx, sy, ww, now, sx + F.seed); glow(g, tx, sy - 2, 5, '255,190,90', .55); }
     if (camp){ const [x, y] = S(camp.x, camp.y), f = fire(camp.x + camp.y, 1.3); glow(g, x, y - 6, 18*f, '255,150,60', .4*f); this.ember(x, y - 8, 2); }
     drawCampGlow(run, S, g, now, (x, y, n) => this.ember(x, y, n));
-    const POOLED = FILM && FILM.on ? FILM : floodFrame(run, now); if (POOLED){ const L = []; let i = 0; for (const dc of d.deco){ i++; if (dc.type !== 'itorch' || !dc.shown || dc.off) continue; const X = dc.c + (dc.face === 'L' ? .5 : 1.2), Y = dc.r + (dc.face === 'L' ? 1.2 : .5), [x, y] = S(X, Y); L.push([X, Y, x, y, fire(dc.c*2.3 + dc.r*5.1)*.9, i]); }
-      for (const p of d.props) if (p.light && p.light !== 'day' && !p.off && exp[Math.floor(p.y)*d.W + Math.floor(p.x)]){ const [x, y] = S(p.x, p.y); L.push([p.x, p.y, x, y + 5, fire(p.x*1.7 + p.y*3.3)*(p.light === 'candle' ? .5 : 1), 100 + i++]); } drawFilmGlow(g, POOLED, S, L, coveredAfter); }      /* (what still burns, broken up in the water: view/films.js) */
+    if (FILM && FILM.on){ const L = []; let i = 0; for (const dc of d.deco){ i++; if (dc.type !== 'itorch' || !dc.shown || dc.off) continue; const X = dc.c + (dc.face === 'L' ? .5 : 1.2), Y = dc.r + (dc.face === 'L' ? 1.2 : .5), [x, y] = S(X, Y); L.push([X, Y, x, y, fire(dc.c*2.3 + dc.r*5.1)*.9, i]); }
+      for (const p of d.props) if (p.light && p.light !== 'day' && !p.off && exp[Math.floor(p.y)*d.W + Math.floor(p.x)]){ const [x, y] = S(p.x, p.y); L.push([p.x, p.y, x, y + 5, fire(p.x*1.7 + p.y*3.3)*(p.light === 'candle' ? .5 : 1), 100 + i++]); } drawFilmGlow(g, FILM, S, L, coveredAfter); }      /* (what still burns, broken up in the water: view/films.js) */
     for (const dc of d.deco) if (dc.type === 'itorch' && dc.shown && !dc.off){ const [x, y] = S(dc.c, dc.r), [fx, fy] = torchCup(dc, x, y);
       if (personAfter(dc.c + dc.r + 1.02, fx, fy - 4)) continue;      /* (a wall torch's flame behind someone standing in front of it stays hidden, 13 Nov) */
       const f = fire(dc.c*2.3 + dc.r*5.1), lean = run.weather && /^(draft|wind)$/.test(run.weather.k) ? -1 - (Math.sin(now*2.6 + dc.c) > .3 ? 1 : 0) : 0;      // a draft bends the flame
@@ -2129,7 +2132,7 @@ export class WorldView {
       else if (f.k === 'coins'){ const [x, y] = S(f.x, f.y); for (const [vx, vy, c] of f.parts){ const tt = Math.min(f.t, .9), px = x + vx*tt*18, py = y - 6 - (vy*tt*30 - 30*tt*tt*.9); g.globalAlpha = Math.min(1, (1 - k)*2); g.fillStyle = c < .5 ? '#f2c55e' : '#fff0a8'; g.fillRect(Math.round(px), Math.round(py), 2, 1 + (c > .8 ? 1 : 0)); } g.globalAlpha = 1; }
       else if (f.k === 'skillfx') drawSkillFx(g, f, S, run, now, LPOS);
       else if (f.k === 'foefx') drawFoeFx(g, f, S, run, now, LPOS);
-      else if (f.k === 'current') drawCurrent(g, f, S, run, LPOS);
+      else if (f.k === 'current') drawCurrent(g, f, SW, run, LPOS);
       else if (f.k === 'rwfx') drawReworkFx(g, f, S, run);
       else if (f.k === 'towerfx') drawTowerFx(g, f, S, run);
       else if (f.k === 'pickup') drawPickup(g, f, S, run, now, h => S(lerp(h, 'x'), lerp(h, 'y')));

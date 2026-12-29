@@ -49,7 +49,7 @@ import { PUZZLES, PZ, STASH, pzKey, puzzleBegin, puzzleStep, wingCall, WING_GO, 
 import { siteById } from './realm.js';
 import { talHurt, talHeals, talFight, talFightEnd, talGuild, meterOut } from './meter.js';      // the fight's meter, read only (the owner, 14 Dec)
 import { BODY, BIG, bigBody, bodyR, hyp, stepAround, friends, RANK } from './bodies.js';
-import { elInit, elementHit, elementZone, elementTick, stormPool, inPool, STORM_SK } from './elements.js';      // the room takes part: lightning in water
+import { elInit, elementHit, elementZone, elementTick, stormPool, inPool, frostCast, STORM_SK } from './elements.js'; import { onIce, FROST_SK } from './ice.js';      // the room takes part: lightning in water
 import { filmFloor, filmTick, filmPace, filmGoal, filmMaster, filmOut, filmHurry, filmResult, WATER, filmOn } from './films.js';      /* a dungeon with a story of its own (29 Dec) */
 import { questInit, questIntro, questFloor, questGoal, questHold, questArrive, questBreak, questBusy, questTick, questChip, questResult } from './questrun.js';
 import { meetInit, meetFloor, meetTick, meetResult, meetFoe, meetEnd } from './meet.js';
@@ -1661,14 +1661,16 @@ function raidPath(run, d, e, tx, ty){
 function moveToward(run, e, tx, ty, speed, opts){
   const d = run.d;
   if (e.rooted) return false;                                  // holding just outside a marked area
+  if (e.iceT > run.t){ e.still = 'held in the ice'; e.stillT = run.t; return false; }      /* (sim/ice.js) */
+  const dry = !!run.elm && onIce(run, e);      /* (walking on it, not wading) */
   if (e.chill > 0 && isH(e)) speed *= .7;                 // frost slows
-  if (run.d && run.d.shallow && run.d.shallow[Math.floor(e.y)*run.d.W + Math.floor(e.x)] && !e.great) speed *= .65;      // a river ford's shallows (2 Dec, sim/battlefield.js bf_ford)
+  if (!dry && run.d && run.d.shallow && run.d.shallow[Math.floor(e.y)*run.d.W + Math.floor(e.x)] && !e.great) speed *= .65;      // a river ford's shallows (2 Dec, sim/battlefield.js bf_ford)
   if (e.hookT > run.t && (!isH(e) || bothHeroes(run))) speed *= BT.hookK;         // hooked by a bearded axe (iq-m5-158)
   speed *= wxFit(run, e, 'move');                                // frost underfoot (a fur lining blunts it)
-  if (run.flm) speed *= filmPace(run, e);                       // the water rising: ours and theirs alike (sim/films.js)
-  if (run.where && run.where.special === 'tide') speed *= tidePace(run, e);
+  if (run.flm && !dry) speed *= filmPace(run, e);                       // the water rising: ours and theirs alike (sim/films.js)
+  if (!dry && run.where && run.where.special === 'tide') speed *= tidePace(run, e);
   if (run.where && run.where.unique === 'tilt') speed *= uniquePace(run, e, ty);      // the Icebound Merrow's tilted decks (sim/northunique.js, M6.11c)      // the Tide Halls' sea in the low rooms (sim/northspecial.js, M6.11b)
-  if (run.wx && run.wx.wade < 1){ const F = floodedRooms(run); if (F && F.has(run.d.roomOf[Math.floor(e.y)*run.d.W + Math.floor(e.x)])) speed *= wxFit(run, e, 'wade'); }      // wading through a flooded room
+  if (!dry && run.wx && run.wx.wade < 1){ const F = floodedRooms(run); if (F && F.has(run.d.roomOf[Math.floor(e.y)*run.d.W + Math.floor(e.x)])) speed *= wxFit(run, e, 'wade'); }      // wading through a flooded room
   const need = !(opts && opts.steer && hyp(tx - e.x, ty - e.y) < 4.5 && clearLine(run, e.x, e.y, tx, ty) && !trapOnLine(run, e.x, e.y, tx, ty)) && (!e.path || e.pathT <= 0) || (e.pathGoal && hyp(e.pathGoal[0] - tx, e.pathGoal[1] - ty) > 1.2);
   if (need){
     const knownTraps = run.d.traps.filter(t => t.seen), occ = e.occT > run.t ? occupied(run, e, tx, ty) : null;
@@ -2847,7 +2849,7 @@ function skillStep(run, h, tgt, foesNear, allies){
     const X = skillGate(run, h, q, X0); if (!X) continue;      // kept back for a reason: the master ahead, a stun for danger, a blow waiting for its mark (sim/tactics.js)
     const pre = h.pwSk && h.pwSk[q.id], qq = pre ? pwPre(h, q, pre) : q, snap = pre ? pwSnap(run, h, X) : null;      // a power tied to the skill (iq-m5-199)
     const armS = h.pwK && (h.pwK.castCd || h.pwK.lowHeal || h.pwK.condHeal || h.pwK.star || h.pwK.overWard || h.pwK.tide || h.pwK.wetHeal || h.pwK.rooted || h.pwK.highWater || h.pwK.starShard) ? armSnap(run) : null;      // (the new set powers read the allies' health round a cast, iq-m5-353)
-    if (run.elm && STORM_SK.has(q.id)) run.elm.now = 'storm'; const used = castOne(run, h, qq, X); if (run.elm) run.elm.now = null;
+    if (run.elm && STORM_SK.has(q.id)) run.elm.now = 'storm'; const used = castOne(run, h, qq, X); if (run.elm){ run.elm.now = null; if (used && FROST_SK[q.id]) frostCast(run, h, qq, X); }
     if (used && pre) pwPost(run, h, q, qq, X, pre, snap);
     if (used && armS) armCast(run, h, q, armS, armA(run));
     if (used && (h.skT || {})[q.id]) cue(run, h, 'skill', {sid: q.id});      // a skill-tied affix at work (iq-m5-170)

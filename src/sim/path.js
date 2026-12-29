@@ -4,7 +4,7 @@ export function passable(d, x, y, opened){
   if (x < 0 || y < 0 || x >= d.W || y >= d.H) return false;
   const i = y*d.W + x, t = d.tiles[i];
   if (d.block && d.block[i]) return false;
-  return t === T.FLOOR || t === T.STAIRS || (t === T.GATE && opened);
+  return t === T.FLOOR || t === T.STAIRS || (t === T.GATE && opened) || t === T.WATER && !!d.ice && d.ice[i] === 1;      /* (frozen over a while: sim/ice.js) */
 }
 let PATH_POOL = null;
 function newPool(N){ return {N, gen: 0, busy: false, gS: new Uint32Array(N), gV: new Float32Array(N), came: new Int32Array(N), cS: new Uint32Array(N), hf: new Float64Array(1024), hi: new Int32Array(1024)}; }

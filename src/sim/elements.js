@@ -6,6 +6,7 @@
 // so (opts.ground) plays by it, so one begun before plays out as it began. sim/run.js hands its functions over in `A`.
 import { T } from './dungeon.js';
 import { depthAt } from './films.js';
+import { freeze, iceTick, FROST_SK } from './ice.js';
 
 export const EL = {
   reach: 6,          // how far the current runs through water, in tiles
@@ -24,20 +25,21 @@ export const elInit = (run, opts, A) => { run.elm = opts && opts.ground ? {A, no
 const cellOf = (d, x, y) => Math.floor(y)*d.W + Math.floor(x);
 
 /* how deep the water is where someone stands: 0 dry, to 1 (a chest) */
-export function waterAt(run, x, y){ const d = run.d, i = cellOf(d, x, y);
+export function waterAt(run, x, y){ const i = cellOf(run.d, x, y); return run.elm.ice && run.elm.ice.has(i) ? 0 : waterUnder(run, x, y, i); }      /* (frozen over: sim/ice.js) */
+function waterUnder(run, x, y, i = cellOf(run.d, x, y)){ const d = run.d;
   if (d.shallow && d.shallow[i]) return .4;
   if (run.flm){ const z = depthAt(run, x, y); if (z > .06) return z; }
-  const F = run.elm.A.flooded(run); return F && F.has(d.roomOf[i]) ? .35 : 0; }
+  const F = run.elm.A.flooded(run); return F && F.has(d.roomOf[i]) && !(d.elev && d.elev[i]) ? .35 : 0; }      /* (a dais stands clear) */
 export const inWater = (run, e) => waterAt(run, e.x, e.y) > 0;
 export const isWet = (run, e) => run.elm.rain || (e.wetT || 0) > run.t;
 
 /* the water joined to a spot, each cell with its steps from it (deep water carries it too); null on dry ground */
 export function poolFrom(run, x, y, reach = EL.reach){
   if (!waterAt(run, x, y)) return null;
-  const d = run.d, W = d.W, i0 = cellOf(d, x, y), P = new Map([[i0, 0]]); let ring = [i0];
+  const d = run.d, W = d.W, i0 = cellOf(d, x, y), P = new Map([[i0, 0]]), E = run.elm.ice; let ring = [i0];
   for (let n = 1; n <= reach && ring.length; n++){ const next = [];
     for (const i of ring) for (const j of [i - 1, i + 1, i - W, i + W]){ if (P.has(j) || j < 0 || j >= d.tiles.length) continue;
-      if (d.tiles[j] !== T.WATER && !(d.tiles[j] !== T.VOID && waterAt(run, j % W + .5, Math.floor(j/W) + .5))) continue; P.set(j, n); next.push(j); }
+      if (E && E.has(j) || d.tiles[j] !== T.WATER && !(d.tiles[j] !== T.VOID && waterAt(run, j % W + .5, Math.floor(j/W) + .5))) continue; P.set(j, n); next.push(j); }
     ring = next; }
   return P;
 }
@@ -63,7 +65,8 @@ export function elementHit(run, src, tgt, amount, kind){
 }
 /* marked ground of lightning landing in water (a storm spirit's cast, the Thunder Elk's call): a share of their health, as such ground is */
 export function elementZone(run, z){
-  const E = run.elm; if (z.el !== 'storm' && z.fx !== 'bolt' || !waterAt(run, z.x, z.y)) return;
+  const E = run.elm; if (z.el === 'frost'){ const by = run.foes.find(f => f.id === z.by) || null; frostOn(run, by, z.x, z.y, z.shape === 'line' ? Math.max(.8, z.w || .8) : (z.r || 1.4) + .3, z.shape === 'line' ? z.len : 0, z.dx, z.dy); return; }
+  if (z.el !== 'storm' && z.fx !== 'bolt' || !waterAt(run, z.x, z.y)) return;
   const at = {x: z.x, y: z.y, id: 0}, src = run.foes.find(f => f.id === z.by) || null, inIt = e => Math.hypot(e.x - z.x, e.y - z.y) <= (z.r || 1);
   runThrough(run, src, at, caught(run, src, at).filter(([e]) => !(e.team === 0 && inIt(e))), null, 'mech', null, z.pct);
 }
@@ -81,8 +84,17 @@ function runThrough(run, src, at, L, amount, kind, struck, pct){
   E.A.after(run, src, struck, ours, theirs);
 }
 
+/* cold landing on water freezes it (sim/ice.js) */
+function frostOn(run, by, x, y, r, len = 0, dx = 0, dy = 0){ const E = run.elm, n = Math.hypot(dx, dy) || 1, got = freeze(run, by, x, y, r, len ? x + dx/n*len : null, len ? y + dy/n*len : null, (a, b) => waterUnder(run, a, b) > 0); if (!got) return;
+  for (const e of got) e.wetT = run.t + EL.soak; const ours = got.filter(e => e.team === 0), theirs = got.filter(e => e.team !== 0).length, no = 'f' + (run.fightNo || 0);
+  if (got.length && !E.said.has(no)){ E.said.add(no); E.A.log(run, ours.length ? `The water freezes and holds ${ours.map(h => h.name).join(' and ')} fast by the shins.` : 'The water freezes round their legs and holds them.', ours.length ? 'bad' : 'gold'); } }
+/* a frost skill has been used (sim/run.js): X.at or its target */
+export function frostCast(run, h, q, X){ const F = FROST_SK[q.id]; if (!F) return; const at = X.at || X.tgt; if (F[1] === 'me') frostOn(run, h, h.x, h.y, F[0]); else if (at) F[1] === 'line' ? frostOn(run, h, h.x, h.y, F[0], F[2], at.x - h.x, at.y - h.y) : frostOn(run, h, at.x, at.y, F[0]); }
+/* whether to freeze it now: never when it would hold more friends than foes */
+export function frostMind(run, h, q, X){ const F = FROST_SK[q.id], at = F[1] === 'me' ? h : X.tgt; if (!at || F[1] === 'line') return true; let n = 0; for (const e of bodies(run)) if (e !== h && Math.hypot(e.x - at.x, e.y - at.y) < F[0] && inWater(run, e)) n += e.team === h.team ? -1 : 1; return n >= 0; }
+
 /* twice a second: who is standing in water, and so soaked for a while after */
-export function elementTick(run){ if (run.tick % 10) return; for (const e of bodies(run)) if (run.elm.rain || inWater(run, e)) e.wetT = run.t + EL.soak; }
+export function elementTick(run){ if (run.elm.ice) iceTick(run, bodies(run)); if (run.tick % 10) return; for (const e of bodies(run)) if (run.elm.rain || inWater(run, e)) e.wetT = run.t + EL.soak; }
 
 /* ---- the wits, for heroes and for foes sharp enough to plan (sim/tactics.js skillGate; captains may ask too) ---- */
 /* what a bolt at f would do: foes caught, friends caught, and the worst harm to a friend as a share of the health left */
