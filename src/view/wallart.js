@@ -53,6 +53,7 @@ export const STYLES = {
   // south's dressed stone): tarred staves, logs, stacked sod, dark fell-stone and the Shatter's red stone
   tarplank: {ramp: ['#7a6858', '#5e4e40', '#46382e', '#302620', '#1c1612'], planks: true, fx: {}},
   logwall:  {ramp: ['#c4a47c', '#a4845e', '#826444', '#5e462e', '#3a2a1a'], planks: true, fx: {}},
+  merelog:  {ramp: ['#c09a6e', '#99764f', '#765738', '#543c28', '#33241a'], logs: true, moss: .2, fx: {}},      /* (the Hundred Meres: whole pine logs, one on another, the grain along them) */
   sodwall:  {ramp: ['#8a9460', '#6e7a4a', '#566038', '#3e4628', '#262c18'], ch: 4, bl: [5, 9], moss: .6, roots: .3, fx: {}},
   fellwall: {ramp: ['#9aa09a', '#7c827e', '#626864', '#4a4e4c', '#303432'], ch: 6, bl: [6, 11], moss: .4, lichen: .4, cracks: .3, chips: .3, fx: {ring: 1, sconce: 1}},
   // the four walled cities' own walls (world growth 6, view/bounds.js planRampart): the capital's pale dressed limestone,
