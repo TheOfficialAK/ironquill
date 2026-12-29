@@ -2,6 +2,7 @@
    The party runs itself. The leader commits to a direction and explores the frontier, deciding along the way when
    it has seen enough to go down. The others walk their own line behind, stop to look at things, break off to search
    what interests them, put on anything better they find, and talk. Nothing here waits for the player. */
+import { placeTalkInit, placeTalkStep, placeTalkOut, placeTalkHolds, placeTalking } from './placetalk.js';      /* people talking at the places (461) */
 import { stewardSub } from './subclasses.js';
 import { STORY_LOG } from './talkrun.js';
 import * as NF from './numfmt.js';
@@ -5387,7 +5388,7 @@ function splitBeat(run, S, b){ const P = b.filter(Array.isArray), secs = b.find(
   for (const [k, H] of groupsOf(standing(run), P.length).entries()){ const [spot, pose] = P[k], p = sceneSpot(run, spot), pts = S.splitPts && S.splitPts[k] || ((S.splitPts || (S.splitPts = []))[k] = H.map((h, i) => standAt(run, p, i + 1, S.splitTaken || (S.splitTaken = run.npcs.filter(w => w.alive).map(w => w.goal || [w.x, w.y])))));
     H.forEach((h, i) => { const q = pts[i] || p; if (Math.hypot(q[0] - h.x, q[1] - h.y) > .3 && !(h.anim.work && h.splitAt === S.bi) && S.walkT < 14){ all = false; h.anim.work = 0; moveToward(run, h, q[0], q[1], CLASSES[h.cls].speed*WALK*carryK(h), {near: .2}); return; }
       if (h.splitAt !== S.bi){ h.splitAt = S.bi; const dx = p[0] - h.x - (p[1] - h.y); if (Math.abs(dx) > .1) h.facing = dx > 0 ? 1 : -1; } h.anim.work = pose || 0; }); }
-  if (!all) return false; S.splitT = (S.splitT || 0) + DT; if (S.splitT < secs) return false;
+  if (!all) return false; S.splitT = (S.splitT || 0) + DT; if (S.splitT < secs || placeTalking(run)) return false;
   S.splitT = S.walkT = 0; S.splitPts = S.splitTaken = null; for (const h of run.heroes) h.anim.work = 0; return true; }
 /* a foe who knelt gets up again (the Company went down after all) */
 function z_up(f){ f.yielded = false; f.bound = false; f.anim.work = 0; }
@@ -5497,7 +5498,7 @@ export function newScene(o){
     f.maxHp = f.hp = Math.round(f.hp*(hero && hero.cls === 'cleric' ? DUEL_HEALER : 1));      // (a cleric's blows are fewer than its strength says: its bout as long as a fighter's, iq-m5-116)
     if (o.duelK){ f.maxHp = f.hp = Math.round(f.hp*o.duelK); f.scale *= Math.sqrt(o.duelK); } }      // a champion higher on the King's Lists is a little harder
   if (o.foeK) for (const f of run.foes){ f.maxHp = f.hp = Math.round(f.hp*o.foeK); f.scale = (f.scale || 1)*Math.sqrt(o.foeK); }
-  run.scene.total = run.foes.length;
+  run.scene.total = run.foes.length; placeTalkInit(run, o);
   logLine(run, o.logTitle || (o.id.startsWith('sight_') ? run.scene.title.toLowerCase().replace(/\b[a-z]/g, c => c.toUpperCase()) : run.scene.title.charAt(0) + run.scene.title.slice(1).toLowerCase()) + '.');      // (o.logTitle: a title with a name in it, kept as written: iq-m5-189)
   return run;
 }
@@ -5558,9 +5559,11 @@ function campBeat(run, S, b){ const [k, w, sp] = b; if (!['wake', 'sleep', 'home
   return true; }
 const covered = b => b.type === 'tent' || b.shelter === 'leanto';      // (asleep under canvas: out of sight, view/campwatch.js)
 const bedPt = (run, h) => { const b = (run.d.spots.beds || [])[h.bedI != null ? h.bedI : -1]; return !b ? null : b.type === 'tent' ? b.door : b.cell ? [b.cell[0] + .5, b.cell[1] + .5] : [b.cx, b.cy]; };
+const PT_API = run => run.scene.pt.api || (run.scene.pt.api = {dt: DT, bubble: (e, t, s) => bubble(run, e, t, s), log: t => logLine(run, t)});
 function beatStep(run){
   const S = run.scene, b = S.beats[S.bi];
-  if (!b){ if (run.camp){ S.endT = 1; return; } S.phase = 'leave'; return; }
+  if (!b){ if (run.camp){ S.endT = 1; return; } if (S.pt && placeTalkOut(run, S.out === 'stay')) return; S.phase = 'leave'; return; }
+  if (S.pt && placeTalkHolds(run, b)) return;
   if (S.wait > 0){ S.wait -= DT; if (S.wait <= 0) S.bi++; return; }
   // a beat that plays only when the fight or the bout went one way (the places' own scenes)
   if (b[0] === 'if'){ const won = S.duelWon != null ? !!S.duelWon : !S.lost && run.slain > 0, yes = b[1] === 'held' ? !S.lost : b[1] === 'fell' ? !!S.lost : b[1] === 'slew' ? !!(run.bt && run.bt.hpF <= 0) : b[1] === 'escaped' ? !!(run.bt && run.bt.hpF > 0 && !S.lost) : b[1] === 'yield' ? !!sceneWho(run, 'yield') : (b[1] === 'won') === won;
@@ -5896,6 +5899,7 @@ function sceneCore(run){
   for (const h of run.heroes){ if (h.dance > 0){ h.dance -= DT; if (run.tick % 8 === 0) h.facing = -h.facing; } if (S.wait <= 0 && h.anim.work && S.phase === 'beats' && S.beats[S.bi] && S.beats[S.bi][0] !== 'act' && S.beats[S.bi][0] !== 'split') h.anim.work = 0; }
   for (const e of [...run.npcs, ...run.foes]) if (e.anim.work && !e.yielded && S.wait <= 0 && S.phase === 'beats' && !(S.beats[S.bi] && S.beats[S.bi][0] === 'act')) e.anim.work = 0;      // (the people of the scene stop waving once the beat is over)
   for (const e of [...run.npcs, ...run.foes]) if (e.busy) e.anim.work = e.alive && !e.downed && !e.goal && !e.aware && S.phase !== 'fight' ? e.busy : 0;      // (and those with something to do go on doing it, whoever is looking)
+  if (S.pt) placeTalkStep(run, PT_API(run));      /* (the talk round the scene, sim/placetalk.js) */
   if (S.phase === 'beats'){ beatStep(run); if (!(S.beats[S.bi] && ['walk', 'ferry', 'bell', 'fetch'].includes(S.beats[S.bi][0]))) nudgeStep(run); }
   else if (S.phase === 'fight' || S.phase === 'duel'){
     const D = S.duel, live = run.foes.filter(f => f.alive && !f.fleeing && !f.yielded && !(f.hh && f.downed)), H = standing(run);
@@ -5961,7 +5965,7 @@ function holdLine(run, L){ for (const h of run.heroes){ if (h.carried) continue;
 function finishScene(run){
   const S = run.scene, hp = {}; let min = 1;
   for (const h of run.heroes){ const f = Math.round(h.hp/h.maxHp*100)/100; hp[h.name] = f; min = Math.min(min, f); }
-  run.result = {meter: meterOut(run), id: S.id, hp, min, ...(run.emOut ? {emOut: true} : {}), downed: [...S.downed], lost: !!S.lost, duelWon: S.duelWon, slain: run.slain, fled: S.fled || 0, fought: !!S.fight, time: Math.round(run.t*10)/10,
+  run.result = {meter: meterOut(run), id: S.id, hp, min, ...(run.emOut ? {emOut: true} : {}), downed: [...S.downed], lost: !!S.lost, duelWon: S.duelWon, slain: run.slain, fled: S.fled || 0, fought: !!S.fight, time: Math.round(run.t*10)/10, ...(S.pt && S.pt.said.length ? {said: S.pt.said} : {}),
     beasts: run.foes.filter(f => !f.alive && !f.fled && f.m).map(f => ({key: monKey(f.m), fam: f.m.fam, role: f.m.role})), bt: beastOut(run), fellBack: !!S.fellBack,
     ...(S.buttT != null || S.straw != null ? {butt: S.buttT != null && S.fight ? Math.round((S.buttT - S.fight.start)*100)/100 : null, straw: S.buttT != null ? 0 : S.straw} : {})};      /* (the archery, 15 Dec: seconds from the herald's word to the butt down, and the straw left when it stood) */      // for the Bestiary (the places' own scenes); a great beast's hunt (iq-m5-277)
   run.events.push({type: 'end', result: run.result});

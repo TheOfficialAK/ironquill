@@ -82,7 +82,7 @@ function didTalk(X, id){ const t = memOf(X.run).of.get(id + '|' + pairKey(X.a, X
 /* a founder's family is told elsewhere; a brother or a sister only for one who has them; nobody speaks of themself by name */
 const KIN_WORD = /\b[Mm]y (?:old |big |little )?(mother|father|gran|sister|brother|uncle|aunt|cousin|mum|dad)\b/g, esc = s => s.replace(/[^\w ]/g, '\\$&');
 const anon = h => !!h.stranger && /^An? /.test(h.name);      /* ("A knight of the Lanterns": nobody calls them by it) */
-function mouthOk(h, F, t){ for (const m of t.matchAll(KIN_WORD)){ if (lead(h) && !(h.name === 'Brynja' && m[1] === 'gran')) return false; if ((m[1] === 'sister' || m[1] === 'brother') && F.kin !== m[1]) return false; }
+export function mouthOk(h, F, t){ for (const m of t.matchAll(KIN_WORD)){ if (lead(h) && !(h.name === 'Brynja' && m[1] === 'gran')) return false; if ((m[1] === 'sister' || m[1] === 'brother') && F.kin !== m[1]) return false; }
   return (anon(h) || !new RegExp('\\b' + esc(first(h.name)) + '\\b').test(t)) && fits(t, h); }
 function fill(t, X){ let miss = X.slots.fallen && t.includes('{fallen}') && [X.a, X.b, ...MORE.map(k => X[k])].some(h => h && h.name === X.slots.fallen); const out = t.replace(/\{([\w.]+)\}/g, (_, k) => { const m = /^([a-f])\.(\w+)$/.exec(k), h = m && X[m[1]], v = m ? h && (m[2] === 'name' ? !anon(h) && first(h.name) : m[2] === 'guild' ? h.stranger ? the(X.run.meet.name) : h.guild || GUILD : X.F[m[1]][m[2]]) : k === 'place' ? X.slots[k] : X.slots[k] && first(X.slots[k]); if (!v){ miss = true; return ''; } return v; });
   return miss ? null : out.replace(/(^['"]?|[.!?] ['"]?)([a-z])/g, (_, a, b) => a + b.toUpperCase()); }

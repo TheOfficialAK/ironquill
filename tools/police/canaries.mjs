@@ -87,6 +87,7 @@ import * as CF434 from './crowdfx434.mjs';
 import * as EB456 from './embar456.mjs';      // Alastair's health over his head (28 Dec)
 import * as WL456 from './welcome456.mjs';      // a hello once, then friends (28 Dec)
 import * as FP441 from './fightplace441.mjs';      // the speaker's place in a fight (27 Dec)
+import * as PT461 from './placetalk.mjs';      // talk that belongs to a place (29 Dec)
 import * as LS431 from './listener431.mjs';      // talk is between people (25 Dec)
 import * as TT428 from './talktruth.mjs';      // talk that is true (24 Dec)
 import * as T326 from './talk326.mjs';      // memories rare and earned (iq-m5-326)
@@ -278,6 +279,7 @@ export const CANARIES = [
   {name: 'a cleric calling the party in', guards: 'data:words that fit the speaker\'s place in a fight (441)', fn: async () => { const w = await FP441.canary(); return w ? fail('a cleric calling the party in', w, 'tools/police/fightplace441.mjs') : []; }},
   {name: 'talk between people', guards: 'live:nobody talks to nobody, and talk comes and goes as in life', fn: async () => await LS431.canary() ? [] : fail('talk between people', 'a guard talking alone on the grounds, or a hall that chatters all night, was not caught (or two by the fire were).', 'tools/police/listener431.mjs')},
   {name: 'other guilds\' people handed our own talk', guards: 'live:other guilds\' people talk too, inside dungeons', fn: async () => (await DP428.strangersCanary()) ? [] : fail('talk inside dungeons', 'people of another guild saying what is only ours to say was not caught.', 'tools/police/deeptalk.mjs')},
+  {name: 'talk that belongs to a place', guards: 'live:a scene with its talk ends as without it (461)', fn: async () => (await PT461.canary()) ? [] : fail('talk that belongs to a place', 'a line no founder could say, or a scene its talk had changed, was not caught.', 'tools/police/placetalk.mjs')},
   {name: 'talk inside dungeons', guards: 'live:talk inside dungeons: quiet in danger, never twice', fn: async () => (await DP428.canary()) ? [] : fail('talk inside dungeons', 'small talk with a foe close at hand was not caught.', 'tools/police/deeptalk.mjs')},
   {name: 'memories rare and earned', guards: 'sim:memories rare and earned, talk varied', fn: async () => (await T326.canary()) ? [] : fail('memories rare and earned', 'a span full of looking back, a memory said twice in a day or a hundred lines of one line was not caught.', 'tools/police/talk326.mjs')},
   {name: 'memory that keeps climbing', guards: 'live:a long watch holds its memory, then plays offline (iq-m5-325)', fn: async () => MEM325.canary() ? [] : fail('memory that keeps climbing', 'a watch whose heap and canvases kept climbing, with five towns kept, was not caught (or a watch that held was failed).', 'tools/police/mem325.mjs')},

@@ -8193,3 +8193,9 @@ The user, 28 Dec: "remove bonds entirely its a pointless stat to effect anything
 - **Settled:** nothing in the save; time away as before; the hall's warnings lie over the road as on the map; the Company called home turns on a new leg and the road is laid for it; BACK TO MAP, the MAP tab and tapping the Company's card go to the map as before. By boat the map stays.
 - **Sim touched only to be read:** `scene.js buildArea` takes the road's phase, `run.js newScene` an area already laid; without them every scene is as it was (determinism the same).
 - **Check:** `tools/police/roadwalk.mjs` and its canary.
+
+## Talk that belongs to one place (29 Dec)
+- The user: "please ensure more unique, creative and naturally crafted conversations and dialogue is done for the new instances and places of visit etc. and then some." The words are private: counts and kinds only here.
+- Inside the seven roadside places' scenes: 377 conversations on 59 topics (the way in, at work, after, the way out), two to nine turns, ours with each other, ours with the people there, the people there among themselves. In the towns near them, on the road and back at the hall: 187 on 47 topics.
+- `src/sim/placetalk.js` picks by who is there (calling, traits, voice, age in the guild), the hour and weather, what the scene has done, and an earlier visit there, won or lost. A pair says a conversation once; quiet is allowed; no timer.
+- It draws from a stream of its own and is a run's only: nothing in the save, the same ends with and without it (`tools/police/placetalk.mjs`, 48 scenes both ways, and its canary).
