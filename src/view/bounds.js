@@ -3,7 +3,7 @@
 // make, how well it has been kept, posts where a run begins and ends, and an open gate folded back at the way in. The
 // walls of the four walled cities stand in their own stone (view/wallart.js rp_*), cracked and mended here and there,
 // with a crenellated top. Laid once over the finished town (view/citymap.js); view only.
-import { rotOf } from '../world/catalogue.js';
+import { rotOf, ownLooks } from '../world/catalogue.js';
 export const BOUNDS = {on: true};
 /* a length's look, over a turned look's ten bits: 0-1 how it is kept, 2 a post at its start, 3 at its end, 4 the gate's
    leaf at its end, 5-7 the make, 8 a length of a yard's boundary, 9 the kind's own make */
@@ -35,7 +35,7 @@ export function dressBounds(objs, land){ if (!BOUNDS.on) return 0; const L = LAN
 const HTRIM = [0, 0, 0, 0, 0, 4, 4, 4, 1, 1, 5, 5, 6, 2, 3, 7], HLOOSE = [2, 2, 2, 1, 1, 1, 7, 7, 7, 6, 6, 3, 0, 4, 4, 5];
 /* (which: the pieces to lay, all if left out; line: a road scene, its odd lengths turned along the fence
    they stand in; the number how far the road has moved on under its cells, view/roadwalk.js) */
-export function dressHedges(objs, which, line){ if (!BOUNDS.on) return 0; const at = new Map(), all = new Set(); let n = 0;
+export function dressHedges(objs, which, line){ ownLooks(objs, line); if (!BOUNDS.on) return 0; const at = new Map(), all = new Set(); let n = 0;
   for (const o of objs){ const w = o.w || 1, h = o.h || 1; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) all.add((o.x + x) + ',' + (o.y + y)); if ((o.type === 'hedge' || o.type === 'hedgetall') && (!which || which(o))) at.set(o.x + ',' + o.y, [o, rotOf(o.type, o.v) & 1]); }
   if (line != null) for (const [o, r] of at.values()) at.get(o.x + ',' + o.y)[1] = all.has((o.x - 1) + ',' + o.y) || all.has((o.x + 1) + ',' + o.y) ? 0 : all.has(o.x + ',' + (o.y - 1)) || all.has(o.x + ',' + (o.y + 1)) ? 1 : r;
   const raw = (x, y) => (x += line | 0, hash(x >> 4, y >> 4, 11) % 3 ? HTRIM : HLOOSE)[(hash(x, y, 1) >>> 6) % 16];

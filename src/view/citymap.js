@@ -49,7 +49,7 @@ let itemIcon = () => 'ic_sword', notable = () => []; if (typeof document !== 'un
 import { epithetHere, withEpithet } from '../sim/epithets.js';
 import { friendAt } from '../sim/friends.js';
 import { lapLayer, floating } from './waterlap.js';
-import { footOf, lightSpec, lightOf, as3d, inside3d, entry, faced, rotsToward, rotToward, frontOf, DIRS, rotOf as rotOfC, lookOf as lookOfC } from '../world/catalogue.js';
+import { ownLooks, footOf, lightSpec, lightOf, as3d, inside3d, entry, faced, rotsToward, rotToward, frontOf, DIRS, rotOf as rotOfC, lookOf as lookOfC } from '../world/catalogue.js';
 import { placer, keepLedger } from '../world/place.js';
 import { EAT_ROOMS, WOOD_OF, woodLook, backBar, smallTable, booth } from '../world/eatrooms.js';
 import { SEATY } from '../world/placerules.js';      // (place4: no wild piece left at a seat's front)
@@ -1011,7 +1011,7 @@ function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
     return {side: RIV.through ? 'e' : (metro && metro.riverSide) || RIV.edge, run: RIV.through ? 'y' : 'x', edge: !RIV.through, at: [+((main.x + main.w/2 - q.x - q.w/2)/half).toFixed(3), +((main.y + main.h/2 - q.y - q.h/2)/half).toFixed(3)], bridges: bridgesL.length}; })() : null;
   PL.spanRuns({wood: woodOfStyle(styleKeyOf(P))});      /* (the streets' and yards' lines too: stumps sat on in pairs become a log, U9 in R1) */
   /* the yards' boundaries by country and the walled cities' own walls (view/bounds.js, world growth 6): looks only */
-  { const sk = styleKeyOf(P); if (!NT || /^(fells|wealdedge)$/.test(sk)) dressBounds(objs, boundLand(sk, P)); if (ramp.length && !NT) d.rampart = planRampart(sk, [...new Set(ramp.map(([x, y]) => at(x, y)))].filter(i => i >= 0 && tiles[i] === T.VOID), W); }
+  ownLooks(objs); { const sk = styleKeyOf(P); if (!NT || /^(fells|wealdedge)$/.test(sk)) dressBounds(objs, boundLand(sk, P)); if (ramp.length && !NT) d.rampart = planRampart(sk, [...new Set(ramp.map(([x, y]) => at(x, y)))].filter(i => i >= 0 && tiles[i] === T.VOID), W); }
   // what grew, for the realm map (src/world/grow.js) and the policing
   const grow = growth && {side: growth.side, D: growth.D, razed: growth.razed, homes: growth.homes, rehoused: growth.rehoused, out: growth.out, lost: growth.lost, reason: growth.reason, why: growth.why || null, rect: growth.rect, q: growth.q, main: growth.main, lanes: growth.lanes, N};
   if (!P.dyn) noteGrowth(P.id, wkey, grow || null);

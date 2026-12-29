@@ -96,7 +96,7 @@ export const USES = {
   noticeboard: U('read', .55, 'its notices read and pinned', {side: 'front', by: 'crier', folk: true}), heraldboard: U('look', .55, 'the champions\' names read at the crowning of the Lists', {hero: true, watch: true}),
   // faith
   f_altar: U('pray', .4, 'knelt at in prayer', {side: 'front', by: 'priest|acolyte|sister|almoner|verger|hermit', hall: ['priest', 'hero'], search: true}),
-  f_candles: U('hold', .35, 'lit with a taper', {by: 'priest|acolyte|verger|sexton|sister|almoner|chambermaid', hall: ['priest', 'novice']}), candles: U('hold', .3, 'lit with a taper', {hall: ['priest', 'novice']}),
+  stubcandles: U('hold', .35, 'lit with a taper', {by: 'priest|acolyte|verger|sexton|sister|almoner|chambermaid', hall: ['priest', 'novice']}), f_candles: U('hold', .35, 'lit with a taper', {by: 'priest|acolyte|verger|sexton|sister|almoner|chambermaid', hall: ['priest', 'novice']}), candles: U('hold', .3, 'lit with a taper', {hall: ['priest', 'novice']}),
   f_candelabra: U('hold', .65, 'its candles lit and trimmed', {by: 'priest|acolyte|verger|innkeeper|chambermaid|pot-boy|librarian|clerk|footman|apprentice|baker|apothecary|guild', hall: ['novice', 'priest', 'scribe']}),
   f_spa_candles: U('kneel', .2, 'lit and set by the bath', {by: 'bath|masseu|spa', hall: ['spa']}),
   shrine: U('pray', .4, 'knelt at, a candle left', {side: 'front', folk: true}), grave: U('bow', .2, 'stood at with head bowed, tended', {by: 'gravedigger|sexton|verger|widow', folk: true}),

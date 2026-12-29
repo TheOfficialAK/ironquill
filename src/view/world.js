@@ -655,6 +655,13 @@ export class WorldView {
       g.fillStyle = '#c8401a'; g.fillRect(fx, y - 4 - fh, 2, fh); g.fillStyle = '#ffb040'; g.fillRect(fx, y - 4 - Math.max(1, fh - 1), 1, Math.max(1, fh - 1)); }
     this.wisp(g, x + 2, y - 8, ph, now, age); }
   /* thin smoke from a ruin: dark and fuller while it is fresh, a pale grey thread after (age: hours since the fire) */
+  /* what lives on a small thing (view/yardart.js tips): a cook fire's flames and its pot's steam, a candle's flame on each
+     wick, the bees about their hives by day but in winter. No light of its own on the ground: what a piece lights is its catalogue entry's */
+  drawTips(g, L, X, Y, b, now, nightK, flames, key, add){ const ph = (b.x*13 + b.y*7) % 17, of = k => L.filter(t => t[2] === k), wk = of('wick').map(([x, y]) => [Math.floor(X) + Math.floor(x - .3), Math.round(Y + y), 1]);
+    if (wk.length){ flames.push({k: key + .002, wk, seed: ph}); add(key + .002, () => { for (const [x, y, w] of wk) candleFlame(g, x, y, w, now, x + ph); }); }
+    for (const [x, y] of of('fire')) add(key + .002, () => { const f = flick(now)(ph*3.1, 1.2), fr = Math.floor(now*8 + ph); spr(g, 'flame' + (fr & 1), X + x - 2, Y + y + 3); spr(g, 'flame' + (fr + 1 & 1), X + x + 2, Y + y + 4); glow(g, X + x, Y + y, 6*f, '255,150,60', .35*f); this.ember(X + x, Y + y - 6, .4); });
+    for (const [x, y] of of('steam')) add(key + .002, () => { const a0 = g.globalAlpha; g.fillStyle = '#ecf0f4'; for (let i = 0; i < 4; i++){ const t = (now*.45 + i/4 + ph) % 1; g.globalAlpha = a0*.42*Math.sin(t*3.14); g.fillRect(Math.round(X + x + Math.sin(t*5 + i*2 + ph)*2.2 - 1), Math.round(Y + y - 1 - t*11), t > .35 ? 3 : 2, 2); } g.globalAlpha = a0; });
+    if (nightK < .3 && SEASON.month < 9) for (const [x, y] of of('bees')) add(key + .002, () => { for (let i = 0; i < 4; i++){ const t = now*(1.3 + i*.23) + i*2.1 + ph, r = 4 + i*1.6; g.fillStyle = i & 1 ? '#3a2a14' : '#d8a030'; g.fillRect(Math.round(X + x + Math.cos(t)*r + Math.sin(t*2.7)*2), Math.round(Y + y - 1 + Math.sin(t*1.6 + i)*r*.6), 1, 1); } }); }
   wisp(g, x, y, ph, now, age){ age = age == null ? 12 : age; const fresh = Math.max(0, 1 - age/8), n = 6 + Math.round(fresh*4);
     for (let i = 0; i < n; i++){ const t = (now*(.12 + fresh*.05) + i/n + ph) % 1, r = 1.5 + t*(5 + fresh*6), a = (1 - t)*(1 - t)*(.42 + fresh*.3)*Math.min(1, t*5 + .3), sh = Math.round(110 - fresh*60 + t*50);
       g.fillStyle = `rgba(${sh},${sh - 3},${sh},${a.toFixed(2)})`; g.beginPath(); g.arc(x + t*(10 + fresh*8) + Math.sin(now*.8 + i*2 + ph*9)*2*t, y - t*(36 + fresh*24), r, 0, 7); g.fill(); } }
@@ -1676,6 +1683,7 @@ export class WorldView {
           for (let k = -n; k <= n; k++) spr(g, 'flame' + (Math.floor(now*(7 + (k & 1)*2) + k*3 + ph) & 1), X + fx + k*4, Y + fy + k*2*sd - (Math.sin(now*5.3 + k*2.1 + ph) > .3 ? 1 : 0));
           glow(g, X + fx, Y + fy - 3, 10 + 3*f, '255,150,60', .45*f); this.ember(X + fx, Y + fy - 6, 1.2); });
         furnL.push([b.x + tx + (sd < 0 ? .6 : 0), b.y + ty + (sd > 0 ? .6 : 0), X + fx, Y + fy, ph]); }
+      if (a > .5 && B.tips && !(b.cond)) this.drawTips(g, B.tips, X, Y, b, now, nightK, flames, pieceKey(b.x, b.y, B.w, B.h, b.dk), add);
       if (B.obj && (B.w + B.h <= 3 || b.whole) && !b.strips){ add(pieceKey(b.x, b.y, B.w, B.h, b.dk), a < 1 ? () => { const a0 = g.globalAlpha; g.globalAlpha = a0*a; g.drawImage(B.cv, X, Y); g.globalAlpha = a0; } : () => g.drawImage(B.cv, X, Y), b.nofade ? null : [X, Y, X + B.cv.width, Y + B.cv.height]); continue; }      /* (b.nofade: a bunk's upper bed and open side, over its own sleepers by design, never faded for them, iq-m5-334g) */      /* (b.dk: a chair drawn up to a long table a hair earlier, so its sitter is between them, iq-m5-321) */      // a one- or two-tile thing: one image
       if (B.obj && B.segs){ for (const sg of B.segs){ const [sx, sy] = segXY(X, Y, B, sg); if (sx > W || sx + sg.cw < 0 || sy > H || sy + sg.ch < 0) continue;      /* a long feast board or bench: each two-cell section one image at a two-cell piece's depth (view/steady.js segRects, 412: a call each, not one a strip) */
           add(pieceKey(b.x + sg.fx, b.y + sg.fy, sg.fw, sg.fh, b.dk), () => g.drawImage(sg.cv, sx, sy), b.nofade ? null : [sx, sy, sx + sg.cw, sy + sg.ch]); } continue; }
