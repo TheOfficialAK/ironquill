@@ -24,11 +24,13 @@ export const CAP = {
   broken: .35,                // the defence down to this share of its people: the rest go for the vault
   stuck: 16,                  // seconds stopped at the gate before a squad is sent round
   line: {over: 1.8, off: 3, near: 3.5, reach: 6},      // outweighed by so much, the defence goes back to the treasure room's door; how near its place each holds, and how far off they meet the enemy from it
+  own: 8, ring: 3.2,          // how near a blade turns back for its own priest; how wide a pack circles
   cover: 7,                   // seconds a rear guard stands when the band turns back
   finish: .22,                // a foe under this share of its health needs no big skill
 };
 const D = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), byId = (a, b) => a.id - b.id, up = u => u.alive && !u.downed && !u.safe;
 const AREA = new Set(['shockwave', 'splash', 'chain', 'whirl', 'multi', 'line', 'meteors', 'zone', 'vortex', 'roomshot', 'spirits', 'tauntall', 'timestop', 'blast']);
+const shoots = u => u.cls ? isBack(u) && !isFront(u) : !!(u.k && u.k.proj);
 const wit = u => Math.max(0, Math.min(1, ((u.acumen || .5) - .35)/.5));      // 0 a green hand, 1 a seasoned one
 
 /* a side's people dealt into squads: those who came as a band stay one (u.band: an ally's riders, each guild of a joint raid), the rest by what each squad still
@@ -74,6 +76,18 @@ export function shareOut(run, u, pool){
   const n = f => (s.on.get(f.id + k) || 0) - (u.target === f ? 1 : 0), room = f => f.great ? 99 : f.kit || f.boss || f.lt || f.master || f.emeritus ? CAP.on.great : shot ? CAP.on.shot : CAP.on.blade;
   const L = pool.filter(f => n(f) < room(f) || (f.target === u && D(f, u) < CAP.close)); if (L.length) return L;
   const least = Math.min(...pool.map(n)); return pool.filter(f => n(f) === least); }
+
+/* the Cult's ranks and a horde's have no hero's sense of it: the two blades nearest a priest, caster or shooter of theirs
+   who is being cut at turn back for whoever does it */
+export function guardOwn(run, u, foes){
+  const s = sideOf(run, u); if (!s || shoots(u) || u.taunt > 0) return null;
+  const own = f => f !== u && f.alive && shoots(f) && f.sq === u.sq && D(f, u) < CAP.own, b = foes.filter(h => up(h) && h.target && own(h.target) && D(h, h.target) < 1.8).sort((x, y) => D(x, u) - D(y, u) || x.id - y.id)[0]; if (!b) return null;
+  return run.foes.filter(f => f.alive && f.sq === u.sq && !shoots(f)).sort((x, y) => D(x, b.target) - D(y, b.target) || x.id - y.id).slice(0, 2).includes(u) ? b : null; }
+/* a pack hunts round its prey: those with no room at it prowl in a ring just out of reach and come in as one falls out */
+export function prowl(run, u, prey, near){
+  const s = sideOf(run, u); if (!s || !prey || u.taunt > 0 || prey.target === u || D(u, prey) < 1.5 && u.target === prey) return null; const n = f => (s.on.get(f.id + 'b') || 0) - (u.target === f ? 1 : 0);
+  if (near.some(f => n(f) < CAP.on.blade || f.target === u)) return null;
+  const a = Math.atan2(u.y - prey.y, u.x - prey.x) + (u.id % 2 ? .55 : -.55), p = [prey.x + Math.cos(a)*CAP.ring, prey.y + Math.sin(a)*CAP.ring]; return open(run, p) ? p : null; }
 
 /* a big skill waits for its reason: a master or lieutenant, a foe laid open or held, one of theirs at the back about to
    act, a knot of foes for a blast, friends enough about for a rallying cry, a ward for two who are hurt, or patience at
@@ -128,7 +142,7 @@ export function capOrders(run, side, mine, theirs, weigh){
   // stopped at the gate: a fresh squad is sent round the side of whoever holds it
   if (side === 1 && !s.stuck && s.met != null && !R.pushed && t - s.met > CAP.stuck && live.length > 1 && !live.some(q => q.job === 'flank')){ s.stuck = true; const q = live.filter(q => q.job === 'press').sort((a, b) => b.hp - a.hp || a.i - b.i)[0]; if (q){ send(q, 'flank', q.i % 2 ? 1 : -1); order(run, side, q, 'flank'); } }
   // the defence outweighed in the open: back together to the last narrow place, the treasure room's door, and hold it there
-  if (side === 0 && !s.line && R.pushed && !R.retreat && P.vaultRoom && live.length && weigh && weigh(mine)*CAP.line.over < weigh(theirs)){ const V = P.vaultRoom, p = [V.x + V.w/2, V.y + V.h + CAP.line.off]; s.line = open(run, p) ? p : null; s.lineT = t; if (s.line) order(run, side, live.slice().sort((a, b) => b.n - a.n || a.i - b.i)[0], 'line'); else s.line = [0]; }
+  if (side === 0 && !R.mon && !s.line && R.pushed && !R.retreat && P.vaultRoom && live.length && weigh && weigh(mine)*CAP.line.over < weigh(theirs)){ const V = P.vaultRoom, p = [V.x + V.w/2, V.y + V.h + CAP.line.off]; s.line = open(run, p) ? p : null; s.lineT = t; if (s.line) order(run, side, live.slice().sort((a, b) => b.n - a.n || a.i - b.i)[0], 'line'); else s.line = [0]; }
   // the band turns back: its freshest squad with shields in it stays a few seconds between the rest and the enemy
   if (side === 1 && s.cover && t > s.cover){ s.cover = 0; for (const f of mine) if (f.phase === 'in') f.phase = 'out'; }
   if (side === 1 && left < CAP.broken && !s.through && s.met != null){ s.through = true; const L = live.slice().sort((a, b) => b.hp - a.hp || a.i - b.i); L.forEach((q, i) => { if (i || L.length === 1) q.job = 'vault'; }); if (L[0]) order(run, side, L[0], 'vault'); }

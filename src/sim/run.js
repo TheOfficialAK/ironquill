@@ -22,7 +22,7 @@ import { CLASSES, classOf, isTank, isFront, isHealer, trueHealer, isRanged, isBa
 import { hasTrait, restingMood, moodEvent as moodOnly, moodDrift, SCARS, drillStats } from './people.js';
 import { stressInit, stressEvent, stressCamp, stressDmg, stressTaken, stressAct, stressMaster, stressDown, stressResult, STRESS, rallyTick } from './stress.js';
 import { deepHolds, library as deepReady } from './deeptalk.js'; import { jokeSaid } from './jokes.js';      /* friends talking inside (24 Dec) */
-import { capRaid, capTick, capOrders, capCover, capGo, spare, eachSquad, asSquad, shareOut, keepBig, bigGone } from './captains.js';      /* a raid's squads and captains (29 Dec) */
+import { capRaid, capTick, capOrders, capCover, guardOwn, prowl, capGo, spare, eachSquad, asSquad, shareOut, keepBig, bigGone } from './captains.js';      /* a raid's squads and captains (29 Dec) */
 import { inPlace, placeFits } from './fightplace.js';      /* what is said in a fight fits the speaker's place in it (27 Dec) */
 import { note, chooseTalk, cutLine, resumeLine, voiceLine, freshLine, battleTalk, freshBark, puzzleLine, voiceOf, TALK_FIT, answerCall, raidTalk, fightWay, friendLine, talkRest } from './talk.js';
 import { hookNote } from './talknote.js';      // the dungeon's moments told to the talk hook (TK3, iq-m5-307; talk only)
@@ -4863,7 +4863,9 @@ function monRaider(run, f){
   const tgt = f.taunt > 0 && T0 || (near.length ? foeTarget(run, f, R.cap && way !== 'dead' ? shareOut(run, f, near) : near, {los: see}) || near.slice().sort((a, b) => dist(a, f) - dist(b, f))[0] : T0);
   /* a great beast that nobody will stand up to stops chasing and tears into the hall, till someone comes within its reach */
   if (f.great){ f.loneT = near.some(h => dist(h, f) < 3) ? 0 : (f.loneT || 0) + DT; if (f.loneT > MONRAID.bored) f.roomT = run.t + 20; if (!f.loneT) f.roomT = 0; }
-  if (tgt && !(f.roomT > run.t)){ run.inFight = true; f.anim.work = 0; f.target = tgt; const HN = near.length ? near : [tgt];
+  if (tgt && !(f.roomT > run.t)){ run.inFight = true; f.anim.work = 0; const HN = near.length ? near : [tgt];
+    if (R.cap && !f.great && !f.kit && !f.lt){ const own = guardOwn(run, f, H), P = !own && way === 'pack' && !k.proj ? prowl(run, f, tgt, HN) : null; if (own && see(f, own)){ f.target = own; raiderFight(run, f, own, k); return; } if (P){ f.facing = tgt.x - f.x - (tgt.y - f.y) > 0 ? 1 : -1; travel(run, f, P[0], P[1], sp*.8, {near: .3}); return; } }
+    f.target = tgt;
     if (f.great && beastAct(run, f, HN, tgt, beApi(run))) return;
     if (f.kit){ if (bossAct(run, f, k, HN, tgt)) return; }      /* (its whole self, as in its own dungeon) */
     else if (f.ltMove && ltSigStep(run, f, HN, tgt, 1)) return;
@@ -4871,7 +4873,7 @@ function monRaider(run, f){
     raiderFight(run, f, tgt, k); return; }
   if (f.kit && f.cast){ f.cast.t -= DT; if (f.cast.t <= 0){ const c = f.cast; f.cast = null; c.done(); } return; }
   // a pack hunts: whoever stands farthest from their friends, before any room
-  if (way === 'pack' && H.length){ if (!f.preyT || run.t > f.preyT || !f.prey || f.prey.downed || !f.prey.alive){ f.preyT = run.t + 3; const lone = h => H.filter(o => o !== h && dist(o, h) < 4).length; f.prey = H.slice().sort((a, b) => dist(a, f) + lone(a)*5 - dist(b, f) - lone(b)*5 || a.id - b.id)[0]; }
+  if (way === 'pack' && H.length){ if (!f.preyT || run.t > f.preyT || !f.prey || f.prey.downed || !f.prey.alive){ f.preyT = run.t + 3; const lone = h => H.filter(o => o !== h && dist(o, h) < 4).length + (R.cap ? run.foes.filter(q => q !== f && q.alive && q.prey === h).length/3 : 0); f.prey = H.slice().sort((a, b) => dist(a, f) + lone(a)*5 - dist(b, f) - lone(b)*5 || a.id - b.id)[0]; }
     travel(run, f, f.prey.x, f.prey.y, sp*1.1, {near: 1}); return; }
   // nobody near: a whole room to tear up, by its kind's way of choosing
   const far = way === 'nest' ? w => -Math.min(30, ...H.map(h => Math.hypot(w.x - h.x, w.y - h.y))) : null, from = way === 'dead' ? {x: run.d.raid.entry[0], y: run.d.raid.entry[1]} : f;
@@ -5070,6 +5072,7 @@ function raiderAct(run, f){
   const tgt = (f.taunt > 0 && f.phase !== 'out' && T0) || (f.phase === 'out' && (f.blockT || 0) > (f.carry || f.prize ? 8 : 5) ? null : foe) || struck;
   /* where their captain sends them: drawn back, round the side, on to one with room, or at the enemy's nearest squad */
   if (R.cap && f.phase === 'in' && !(f.taunt > 0) && !f.peel && !(f.goal === 'relic' && R.relicMode)){ const go = capGo(run, f, heroes, k.range*.8); if (go && (!tgt || go.back && !(tgt.target === f && dist(tgt, f) < 1.3) || spare(run, f, inSight, heroes))){ if (f.hh && (tgt || go.back)){ if (onSide(run, () => asSquad(run, f, () => heroAct(run, f, [])))) return; } else if (f.hh) f.cd -= DT; travel(run, f, go.x, go.y, sp*go.k, {near: go.near}); return; } }
+  { const own = R.cap && !f.hh && f.phase === 'in' && guardOwn(run, f, heroes); if (own){ raiderFight(run, f, own, k); return; } }      /* (back for its own priest) */
   if (tgt && f.hh){ const near = f.taunt > 0 && T0 ? [T0] : f.phase === 'out' ? [tgt] : inSight.length ? inSight : [tgt]; if (!onSide(run, () => R.cap ? asSquad(run, f, () => heroAct(run, f, near)) : heroAct(run, f, near))) raiderFight(run, f, tgt, k, true); return; }
   if (tgt){ raiderFight(run, f, tgt, k); return; }
   if (f.hh) f.cd -= DT;      /* (out of a fight: heroAct keeps its clock otherwise; the door wants it) */
