@@ -81,7 +81,7 @@ export function convoyRead(g, q){ const out = new Set(awayNames(g)), L = fitted(
   return L.length ? 100*weigh(g, L, true)/Math.max(1, raidNeed(band)) : 0; }
 const foes = g => ((g.realm.rivals && g.realm.rivals.list) || []).filter(q => q.alive && q.heroes.length && (q.stand <= -40 || q.nemesis));
 /* the day's turn (sim/changes.js worldDay): pay the month, the masons' day, the rooms raised, the convoy sent */
-export function moveDay(g){ const S = g && g.realm && g.realm.seat; if (!S || !S.site || S.done != null || S.convoy) return; const day = dayNo(g);
+export function moveDay(g){ seatWord(g); const S = g && g.realm && g.realm.seat; if (!S || !S.site || S.done != null || S.convoy) return; const day = dayNo(g);
   if (day - S.lastPay >= SEAT.month){ const left = S.cost - S.paid, months = Math.max(1, Math.ceil((SEAT.days - S.work)/SEAT.month)), due = Math.round(left/months);
     if (due > 0 && (g.gold || 0) - reserve(g) >= due && trePay(g, due, 'seat', 'The month\'s pay for the masons at the new seat.')){ S.paid += due; S.lastPay = day; if (S.paused){ S.paused = false; feed(g, 'The masons are paid and the work at the new seat goes on.'); } }
     else if (due > 0){ if (!S.paused) feed(g, `The coffers are short of the month's ${whole(due)} gold for the new seat: the masons wait, the work paused until it can be paid above the reserve.`, {bad: true}); S.paused = true; } }
@@ -120,6 +120,9 @@ export const seatCountry = g => seatDone(g) ? (seatSite(g) || {}).country || nul
 export const seatMirror = g => seatDone(g) ? !!(seatSite(g) || {}).mirror : false;
 export const oldSeatPt = () => [HOME.x == null ? HALL.x : HOME.x, HOME.y == null ? HALL.y : HOME.y];
 function feed(g, text, o){ const F = g.realm.feed || (g.realm.feed = []); F.push(Object.assign({day: dayNo(g), text}, o || {})); if (F.length > 80) F.splice(0, F.length - 80); }
+/* the Steward's word, once, when the move could be begun (from moveDay): he only says so; it is never his to begin */
+export function seatWord(g){ const S = fixSeat(g); if (!S || S.said || S.site || !moveOpen(g)) return; const first = Math.round(moveCost(g)*SEAT.upfront); if ((g.gold || 0) - reserve(g) < first) return;
+  S.said = true; feed(g, `The Steward: the guild could begin a new seat now, a fifth of it (${whole(first)} gold) lying above the reserve. It is yours to begin or leave: TREASURY, HOLDINGS, MOVE THE SEAT.`, {good: true}); }
 /* the card's lines (view/treasury2sheet.js seatBlocks) */
 export function moveLine(g){ const S = fixSeat(g); if (!S || !S.site) return null; const s = SEAT_SITES[S.site];
   if (S.done != null) return `The seat stands ${s.at}; the old Quarter is the guild's chapter house.`;

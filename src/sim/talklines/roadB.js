@@ -463,6 +463,41 @@ export const KINDS = {
     },
     folk: ["Old soldier came home on one leg, talking about a guild that listened."]
   },
+  /* somebody met before, met again (sim/roadfolk.js) */
+  'road:again': {
+    say: {
+      gruff: ["Didn't think I'd know the face. Knew it straight off.", "Big country. You'd think we'd run out of people we know.", "Remembered my name. Got it wrong. Still."],
+      dry: ["We've been on this road so long the strangers know us.", "I was asked how my knee is. I have never mentioned my knee.", "One of these days we'll meet somebody new."],
+      grand: ["A name remembered on the road is worth more than one carved on a wall.", "So the thread crosses itself, and the cloth is stronger for it.", "We leave more behind us than footprints, it seems."],
+      warm: ["I'd wondered how that turned out. I'm glad I got to ask.", "It's nice to be somebody's good news on a long road.", "I meant to say more. You always think of it a mile later."],
+      eager: ["They knew us! From before! Did you see that wave?", "I'm going to remember everybody from now on. Names and all.", "Do you think we'll see them a third time?"],
+      nervous: ["I had my hand on my knife until I saw who it was. I feel awful.", "It's a comfort, a face you know. Out there most of them you don't.", "I'd forgotten the name. I just kept nodding."],
+      blunt: ["I forget most people. Not that one.", "Good to see it worked out. Usually you never hear.", "We should ask after people more. We don't."],
+      poetic: ["The road took them away and the road brought them back, a little changed.", "Same eyes, new coat. That's a whole season in one look.", "You leave a story half told and find it walking towards you."],
+      devout: ["I'd put them in my prayers. It's something, to see them answered on foot.", "Nobody is met twice by accident, my old abbot said. He met everyone twice.", "I gave thanks after. Quietly, so nobody would fuss."],
+      sly: ["Always be kind to people going the same way. They come back useful.", "I never forget a face, or what it owes me. That one's paid up.", "They told me three things the towns don't know yet."],
+      cheerful: ["I shouted before I was sure. Lucky it was them!", "That's my favourite kind of road. The kind with somebody on it.", "We talked about nothing at all. Best hour of the day."],
+      stoic: ["They were well. Good.", "I thought of them, some nights. Now I needn't.", "Some people you're glad to see twice."],
+      fierce: ["Still walking! That's how you answer a bad year.", "I nearly broke their ribs saying hello.", "Let the road throw what it likes. The good ones come round again."]
+    },
+    ex: {
+      gruff: [["You knew them before I did.", "It's the walk. Nobody changes their walk."], ["You were nearly pleasant, back there.", "Don't spread it about."]],
+      dry: [["You remembered the name.", "I remembered a name. It happened to be right."], ["Were you waving?", "There was a fly."]],
+      grand: [["We'll be a line in their story, I suppose.", "A good line, I hope. Near the start."], ["What will they say of us at home?", "That we stopped. It's more than most do."]],
+      warm: [["You held on to that hand a good while.", "They'd come a long way. So had the hand."], ["Do you think they'll be all right?", "I think they are already. They just haven't noticed."]],
+      eager: [["Who should we meet next? I'd like a list.", "It doesn't work by list."], ["They said I'd grown!", "Your hat has. You're the same."]],
+      nervous: [["What if we'd walked right past?", "Then they'd have shouted. People do."], ["I called them by the wrong name, didn't I?", "Twice. They were kind about it."]],
+      blunt: [["You asked a lot of questions.", "I wanted to know. That's what they're for."], ["Worth stopping?", "Yes. We'd only have been early."]],
+      poetic: [["Everyone we meet is half way through something.", "So are we, I expect."], ["They looked back, at the bend.", "So did you."]],
+      devout: [["You went quiet after.", "I was saying thank you. It takes me a minute."], ["Is there a blessing for people you meet twice?", "The same one. You just mean it more."]],
+      sly: [["You came away with something. I saw your hand.", "A recipe. Honestly. For soup."], ["What did they tell you, over by the hedge?", "Who's courting whom. Nothing we could sell."]],
+      cheerful: [["You two never stopped laughing. What was it?", "I've no idea now. It was very good, though."], ["We should have asked them along.", "We'd need a bigger pot."]],
+      stoic: [["You smiled.", "It was a good day for it."], ["You didn't say much to them.", "I listened. They had plenty."]],
+      fierce: [["You lifted them clean off the ground.", "They're lighter than they used to be. I'll bring food next time."], ["You'd have fought half the road for them.", "Only the half that was in the way."]]
+    },
+    folk: ["You're the ones who stop for people. I've heard about you.", "Somebody was in here asking when you'd be by. Said you were old friends."],
+    keeper: ["You've friends on that road, I hear. They ask after you, over their soup."]
+  },
   'road:shrine': {
     say: {
       gruff: ["Stopped at that wayside shrine. Did us good, I'll grant it.", "Little shrine, moss on the roof. Someone still leaves flowers."],

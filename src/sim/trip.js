@@ -12,7 +12,7 @@ import { epicStep, epicStarts, epicBegin, fixEpics, EPICS } from './epic.js';   
 import { lacking, fills } from './classes.js';
 import { setOut, fareWithWrits } from './pastimes.js';
 import { arcSites, storyTagAt } from './arcs.js';
-import { roadEvents, fireRoad, fitScenes, pinRides } from './events.js';
+import { roadEvents, folkOnWay, fireRoad, fitScenes, pinRides } from './events.js';
 import { gainBook } from './skills.js';
 import { rng, hashSeed } from './rng.js';
 import { speak } from './voices.js';
@@ -45,7 +45,7 @@ import { ashCursed } from './ashcult.js';      // the Cult's web (iq-m5-346)
 import { taleFor } from './tales.js';
 import { offerMaster } from './forge.js';
 import { relicPower } from './relics.js';
-import { coCalled, fixCompany, companyParty, nextStop, stewardNext, pathBetween, legHours, placeName, isStop, placePt, movedFrac, questSite, questWait, freshFirst, gearEase, EASE_WHY, placeNode, setNext, placeEnds, easyRun } from './company.js';
+import { coCalled, fixCompany, companyParty, nextStop, stewardNext, pathBetween, legHours, placeName, isStop, placePt, movedFrac, questSite, rankSite, rankWhy, questWait, freshFirst, gearEase, EASE_WHY, placeNode, setNext, placeEnds, easyRun } from './company.js';
 import { spend } from './ledger.js';
 import { isCamp, campStands, campArrive, campWork, campGave, campRan, theCamp, nearCamp, CAMP_TUNE as FC_TUNE } from './camps.js';
 import { releaseLeavers, rejoinOf, sendToMend } from './rejoin.js';
@@ -539,7 +539,7 @@ export function tripStep(g){
     const qs0 = dest || rsite ? null : questSite(g, lv), cf = questWait(g, lv, qs0), nw = cf ? null : freshFirst(g, lv, qs0, place, pickSalt(T)), qsite = cf || nw ? null : qs0;      /* (nw: a new dungeon before a set's again) */      // (sim/company.js: a story's dungeon even when the Company has outgrown it, iq-m5-060; a forward camp's own work first, sim/camps.js campFirst)
     const cw = dest || qsite || rsite || nw ? null : cf || campWork(g, lv), ease = gearEase(g, F.names), site = dest ? siteById(dest) : rsite || nw || qsite || cw || pickContract(g, lv, null, placePt(place), pickSalt(T), null, ease);      // working from a forward camp: work near it first (sim/camps.js)
     // why the Steward chose it, said in the feed (the user's points 13 and 25, 31 Oct)
-    const sWhy = !site ? null : dest ? (pick ? null : why) : rsite ? `a Hollow Rift is open at ${site.name}, and the Company can be in and out before it closes` : nw ? `new to the Company, and ${the(qs0.name)} can wait for one contract` : qsite ? `a quest wants ${site.name} cleared` : cw ? 'work near the forward camp' : (ease && siteLevel(g, site) < lv ? EASE_WHY + `, at level ${siteLevel(g, site)}, near ${placeName(place)}` : `a contract at level ${siteLevel(g, site)} to suit the Company's level (${lv}) near ${placeName(place)}`) + ((c => c ? ', ' + leanWords(c) : '')(commLean(g, site).c)) + adaptWord(g, famsOf(site), f => (FAMILIES[f] || {}).plural || f);      // (a family there that has adapted, sim/adapt.js, M6.5)      // (a site the Steward named itself: the quest the player tracks, sim/questlog.js)
+    const sWhy = !site ? null : dest ? (pick ? null : why) : rsite ? `a Hollow Rift is open at ${site.name}, and the Company can be in and out before it closes` : nw ? `new to the Company, and ${the(qs0.name)} can wait for one contract` : qsite ? (qsite === rankSite(g, lv) ? rankWhy(g) : `a quest wants ${site.name} cleared`) : cw ? 'work near the forward camp' : (ease && siteLevel(g, site) < lv ? EASE_WHY + `, at level ${siteLevel(g, site)}, near ${placeName(place)}` : `a contract at level ${siteLevel(g, site)} to suit the Company's level (${lv}) near ${placeName(place)}`) + ((c => c ? ', ' + leanWords(c) : '')(commLean(g, site).c)) + adaptWord(g, famsOf(site), f => (FAMILIES[f] || {}).plural || f);      // (a family there that has adapted, sim/adapt.js, M6.5)      // (a site the Steward named itself: the quest the player tracks, sim/questlog.js)
     if (!site){ R.trip = Object.assign({}, T || {}, {phase: 'home', place, party: F.names, carry, readyAt: g.clock + HOUR, restUntil: null, why: 'has no contract it can take yet'}); return null; }      // the wounded stay with it (T.carry)
     // one of the Company out on a Party Finder run with nobody in their seat: never a suicide mission (sim/finder.js longOdds)
     { const gap = unfilled(g, F.stand); if (gap.length){ const lo = longOdds(g, site, F.names);
@@ -548,6 +548,7 @@ export function tripStep(g){
     qdDepart(g, place, site.id);      // whoever travels with the Company and is not needed there goes home from here (sim/questdungeons.js)
     const path = withNights(groomed(g, place, pathBetween(place, site.id, g)), hourOfDay(g)), hours = legHours(g, path), events = path.door ? [] : roadEvents(g, site, 'out', F.names, path);      // the household's grooms (sim/household.js)      // (a city's own way in: a walk through its streets, no road, SF1)
     if (!path.door) addSight(events, sightOnWay(g, path, F.names, {pick: !!(pick && dest), carry, to: site.name}));      // a sight on the way, the Steward's stop (sim/sights.js; never on the way to your pick)
+    if (!path.door) folkOnWay(g, events, site, F.names, path, {carry});      /* somebody met again (sim/roadfolk.js) */
     let end = g.clock + hours*HOUR; for (const e of events) end += (e.detour || 0)*HOUR + (e.halt || 0);      // a detour on the way, a halt while a scene plays out (sim/events.js)
     pinRides(fitScenes(events, end - g.clock), end - g.clock, path.legs);
     const pot = takeDraughts(g), sup0 = porterSupplies(g, place), lard = takeLarder(g), sup = lard ? Object.assign({}, sup0 || {}, {bread: ((sup0 || {}).bread || 0) + lard}) : sup0;      // a meal or two from the camps in the packs (sim/campnight.js)      // the household's porters pack one more of what ran short (sim/household.js)
@@ -663,6 +664,7 @@ export function tripBack(g){
 function moveTo(g, place, dest, party, carry, stand, why, asked, mend, noSight, sight){
   const R = g.realm, path = withNights(groomed(g, place, sight ? sightPath(g, place, sight, dest) : pathBetween(place, dest, g)), hourOfDay(g)), hours = legHours(g, path), events = roadEvents(g, {id: dest, name: placeName(dest)}, 'out', party, path);
   if (!noSight) addSight(events, sightOnWay(g, path, party, {pick: asked, mend, carry, to: placeName(dest), send: sight || null}));      // a sight on the way (sim/sights.js): never on your pick's way, to the healers or a smith
+  if (!noSight) folkOnWay(g, events, {id: dest, name: placeName(dest)}, party, path, {mend, carry});
   let end = g.clock + hours*HOUR; for (const e of events) end += (e.detour || 0)*HOUR + (e.halt || 0);
   pinRides(fitScenes(events, end - g.clock), end - g.clock, path.legs);
   if (place === 'hall') noteLeft(g);

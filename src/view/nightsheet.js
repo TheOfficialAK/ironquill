@@ -10,7 +10,7 @@ import { undoBlocks } from './takeback.js';
 import { siteLevel, GRADES } from '../sim/realm.js';
 import { whole } from '../sim/numfmt.js';
 import { runById } from '../sim/runcards.js';
-import { NIGHTS, NIGHT_KEYS, READ_WORD, nightOn, nightLast, nightBack, giveNight, nightWhy, targets, nightRead, deepPlan, strongest, handsRead, restRead, nightSum, nightTotals, nightLine, keepers } from '../sim/nightorders.js';
+import { NIGHTS, NIGHT_KEYS, nightPick, READ_WORD, nightOn, nightLast, nightBack, giveNight, nightWhy, targets, nightRead, deepPlan, strongest, handsRead, restRead, nightSum, nightTotals, nightLine, keepers } from '../sim/nightorders.js';
 
 const CREAM = '#e6e8ec', DIM = '#c8ccd4', FAINT = '#a2a8b4', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff9a8a', AMBER = '#ffb070';
 const RCOLS = {good: GREEN, close: AMBER, back: RED}, dw = d => d < 1 ? `${Math.max(1, Math.round(d*24))} hours` : `${Math.round(d*10)/10} day${Math.round(d*10) === 10 ? '' : 's'}`;
@@ -40,8 +40,9 @@ export function nightSheet(h, g, x, y, w, ht){
     if (rest) B.push(pair(h, g, x, w, `The other ${rest} ›`, L.runs.slice(3).map(r => r.name).filter((n, i, a) => a.indexOf(n) === i).join(', '), FAINT, 'nightLast', () => { m.all = true; })); }
 
   title(O ? 'ANOTHER INSTEAD' : 'GIVE AN ORDER', 'nightOrders');
-  for (const k of NIGHT_KEYS){ if (O && O.k === k && k !== 'one') continue; const N = NIGHTS[k], why = nightWhy(G, k), open = k === 'one' && m.one && !why, now = why ? null : hint(k);
-    B.push(orderRow(h, g, x, w, N, why, now, 'night:' + k, open, () => { if (k === 'one'){ m.one = !m.one; return; } m.one = false; const no = giveNight(G, k); done(no || `Orders given: ${N.say}.`); }));
+  const pick = nightPick(G, read);
+  for (const k of NIGHT_KEYS){ if (O && O.k === k && k !== 'one') continue; const N = NIGHTS[k], why = nightWhy(G, k), open = k === 'one' && m.one && !why, now = why ? null : hint(k), says = pick && pick.k === k ? `The Steward would give this one: ${pick.why[0].toLowerCase() + pick.why.slice(1)}` : null;
+    B.push(orderRow(h, g, x, w, N, why, now, 'night:' + k, open, says, () => { if (k === 'one'){ m.one = !m.one; return; } m.one = false; const no = giveNight(G, k); done(no || `Orders given: ${N.say}.`); }));
     if (open){ const q = strongest(G); for (const t of targets(G)){ const on = O && O.site === t.site.id, [rw, rc] = q ? reads(read(q, t.site)) : ['nobody to send', FAINT];
       B.push(pair(h, g, x, w, `${t.site.name}, level ${siteLevel(G, t.site)}${GRADES[t.site.grade].deathmark ? ', Deathmark' : ''}`, `${t.why[0].toUpperCase() + t.why.slice(1)}. ${q ? `${q.name}: ${rw}` : ''}`, rc, 'night:one', on ? null : () => { const no = giveNight(G, 'one', t.site.id); if (!no) m.one = false; done(no || `Orders given: clear ${t.site.name}.`); }, on)); } } }
   { const K = keepers(G); if (K.length) tb(`${andl(K.map(q => q.name))} ${K.length === 1 ? 'keeps the order' : 'keep the orders'} you gave ${K.length === 1 ? 'it' : 'them'} on the Muster board.`, FAINT, 'nightOrders', 2); }
@@ -54,7 +55,7 @@ export function nightSheet(h, g, x, y, w, ht){
     if (O && O.k === 'one') return ['Tap to name another.', FAINT]; const T1 = targets(G)[0]; return T1 ? [`${T1.site.name}: ${T1.why}.`, T1.tip === 'monStir' ? AMBER : GREEN] : null; } }
 
 /* an order: its name, what it is, what it gives and costs, how it stands now; a tap gives it */
-function orderRow(h, g, x, w, N, why, now, tip, open, fn){ const W = w - 36, P = [[N.line, DIM], [N.gain, GREEN], [N.cost, AMBER]].map(([s, c]) => [wrap(s, W), c]); if (why) P.push([wrap(why, W), FAINT]); else if (now) P.push([wrap(now[0], W), now[1] === FAINT ? FAINT : CREAM]);
+function orderRow(h, g, x, w, N, why, now, tip, open, says, fn){ const W = w - 36, P = [[N.line, DIM], [N.gain, GREEN], [N.cost, AMBER]].map(([s, c]) => [wrap(s, W), c]); if (why) P.push([wrap(why, W), FAINT]); else if (now) P.push([wrap(now[0], W), now[1] === FAINT ? FAINT : CREAM]); if (says) P.push([wrap(says, W), GOLD]);
   const n = P.reduce((a, q) => a + q[0].length, 0), bh = 16 + n*10 + 3;
   return {h: bh + 4, row: true, draw: by => { nine(g, 'plate', x + 8, by - 2, w - 16, bh, 4); T(g, N.word, x + 16, by + 3, why ? FAINT : GOLD); if (N === NIGHTS.one && !why) T(g, open ? 'v' : '›', x + w - 16, by + 3, FAINT, 'right'); let ly = by + 14; for (const [l, c] of P) for (const s of l){ T(g, s, x + 16, ly, why && c !== FAINT ? FAINT : c); ly += 10; }
     h.hits.push({x: x + 8, y: by - 2, w: w - 16, h: bh, fn: why ? () => { h.note = {text: why, t: 0}; } : fn, tip}); }}; }

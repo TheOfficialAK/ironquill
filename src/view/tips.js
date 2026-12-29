@@ -673,7 +673,7 @@ const HOW = {
   rank: 'Earn the renown and clear the proving site the next rank asks for; the guild then rises by itself. The Guild screen shows what the next rank needs.',
   leaderboard: 'Outdo the other guilds in renown: harder grades and first clears. Open RAIDS AND RANKINGS under ALLIES, RIVALS AND CALLS on the Guild screen; its RANKINGS tab is the list.',
   standing: `Greywater\'s grows by itself with renown, from Strangers to Legendary at ${whole(STANDING[STANDING.length - 1])}. Every other town keeps a standing of its own, shown on its card.`,
-  provingClear: 'Make the named site the Company\'s next stop and clear it once. The Guild screen names it under the rank bar.',
+  provingClear: 'Make the named site the Company\'s next stop and clear it once: the Guild screen names it under the rank bar. Once the guild has the renown, the Steward goes there himself when the Company is strong enough and no pick of yours or quest comes first.',
   level: 'Experience from contracts (harder grades give more), the road, quests and the Training yard raises it by itself. Nothing to buy.',
   xp: 'Earned on contracts, on the road, in quests and on the Training job with a Training yard. It fills by itself.',
   acumen: 'It grows by itself with experience; the Training job (with a Training yard) and the Archive help it along.',

@@ -8179,6 +8179,21 @@ The user, 28 Dec: "btw for Alastair that now can be downed, he should have a hea
 - **Drawn (`view/more/downs.js`):** eleven pieces for its greens and six for the insides of its four houses; flocks that move.
 - **Moving the Seat:** asks rank A alone now; the Company's stay in the north is no longer needed (the user, 28 Dec: "ok").
 - **Check:** `tools/police/downs458.mjs` and its canary.
+## Scenes begin in their own ways (459, batch 1: the fights on the road)
+
+The user, 28 Dec: "a major inadequacy is instances where people walk from left to right to start the event, always the same movements in a different skin".
+- **The cause:** one map shape (`sim/scene.js buildArea`: the road from the left to the right, the set piece at its middle) and one beat list opening (`walk` in, stand, `walk` off the far end); 143 of 153 scenes began that way.
+- **Now (`sim/staging.js`):** what happens picks the beginning (`CAUSE`), the seed picks among those that fit, and the last one is never given again. Seven new grounds, each turned any of four ways; the seventh, a beach with the open sea, only where the realm map's road runs by the coast. Whoever is there first is at something when the Company comes up; those who fall on them come from where the beginning says; they go on in file, off across country or spread out.
+- **Nothing settled changes:** the scene is settled at departure as before (`stageScenes`). `stageAhead` plays candidate stagings a few milliseconds a frame on the way and keeps the first that ends alike (won or lost, the duel, about as many down); with none, the scene plays the old way. The halt on the road is the plain scene's. Time away never works one out.
+- **Saves:** an event without `o.stage` plays as it did (compared with 456, 38 scenes, the same to the last figure).
+- **The camera** frames the Company and whoever waits there from the first moment, then holds as before.
+- **Check:** `tools/police/staging459.mjs` and its canary.
+- **Nobody hidden behind trees** (`src/view/standclear.js`): the woods stand back from the ground a scene is played on, in every country, and from a great beast's open field; a tall tree that would lie over it is a bush, a stump or a rock there, the rest of the wood as thick as it was. The way to walk never changes. Check: `tools/police/standclear459.mjs` and its canary.
+
+- **Great beast hunts, giants, other guilds' hunts (`view/entrance.js`):** these are fought as they were told, by their own seed, so nothing in them may move; their one walk in from the west is shown another way instead. Six beginnings for a hunt (its trail read on a knee, two halves from two sides, from cover to cover, from all round, a runner brought back with it after them, lying in wait at rest before it comes home), five for a giant, laid on the field's own ground, each hero ending on the very spot the scene has them on. The scene goes on underneath step for step, so its result, length and pay are the same by construction. Never one of the last two shown; the camera looks at the Company and the beast both. 95 conversations of their own by what they are doing, who is there and the ground (`sim/talklines/enter1.js`, private), one a hunt at most. Fourteen seconds, as before. The Steward has nothing to decide here. Check `tools/police/entrance459.mjs` and its canary.
+- **A town's nights against the Cult, and a fallen Company carried out (`src/view/beyondscene.js`):** what is watched beyond the road is staged as the road fights are. A night on a town has six beginnings (run in to help, struck from two sides, a scout back with word, hidden among the houses, round the watch's fire, at rest), a rescue its own ground and side; only where it still comes to the very end its note says, else it plays as it did. Worked out a few milliseconds a live frame once it is told of (`beyondAhead`), so a tap on WATCH holds nothing; the note is never touched and nothing is saved. The Steward has no part: it is only ever watched. Held by `staging459.mjs` (`beyond`) and its canary.
+- **Legends looked into out in the country (`life.js legendBegin`, `events.js stageQuiet`):** nobody to fight, so nothing of the end can move: five quiet beginnings (already searching all over till one calls the rest, one ahead who reads the ground and waves them on, a wide line closing in, strung out on a long walk, out of the trees) on any ground and from any side, with their own few words; what is found, the hours it takes and its reward stay as they were. A legend's beast at bay comes in as a great beast's hunt does (`view/entrance.js`).
+- **Tourneys, decks, ruins and epic journeys (`view/arrive.js`):** the scenes settled first that still began with one walk in from the same side now have fifteen beginnings between them, by where they are: a bout (both sides by their own gates, a bow at the King's stand, a lap by the rail, called out one by one, there already, heads together, a beast let in by its own gate), a deck (at rest, lending a hand, along the rail), a way through (one ahead, strung out, each off to look, in two halves, a breather). The scene, its time and its end are untouched; talk of its own for each, private; nothing in the save. The Steward has nothing to do here.
 
 ## No bonds between heroes (457)
 
@@ -8290,6 +8305,17 @@ The user, 28 Dec, of ideas to make this a game to watch: "i like 1, 8, 4, 3". Th
 - **A long turn at a place, measured bubble by bubble** (`tools/police/talktruth.mjs`), as the game says it.
 - **Two faults mended**: talk at a sight counts as heard once the Company has been there, never when the stop is only planned (`src/sim/sights.js sightFire`); the roads the Treasury paves and names are read again when the seat moves in a game going on (`src/sim/roads.js`).
 - **Nobody lost from the walk** (a fault live in 459): the Company could be gone from the road after a good while on another screen; the road under them is laid again whenever they are not on it (`src/view/roadwalk.js lay`). The check of the road now looks away and comes back (`tools/police/roadwalk.mjs back`).
+- **No guild stands at a rank's gate for good**: with the renown for the next rank and its proving site not yet won, the Steward takes the Company there when its level and gear are up to it, after your pick, the story and an open quest, and says why; till then the feed (once), the Guild screen and the guild's own page say what is missing (`src/sim/company.js` `rankSite`, `rankWaits`). One of eight long games on 461 had stood at rank D from day 790 to 1,000 with the renown for rank C. Check: `tools/police/rankgate.mjs` and its canary.
+
+## People met on the road, each their own way (29 Dec 2026, the build after 460)
+
+He said that scenes begin with people walking "from left to right to start the event, always the same movements in a different skin". The meetings with no fight are seen only on the road walked with the Company, where the people stood waiting at the spot and were gone as it ended.
+
+- **They come as they would** (`src/view/roadmeet.js`): along the road the other way, overtaken, running up from behind, over the fields, sat resting, at their work, or running to fetch somebody. Twenty-one kinds of meeting have three to five ways each; a kind never begins the way it last did.
+- **They go on after it:** along the road, the way the Company goes, back to what they were at, or stay; the dog comes along at heel.
+- **The picture leans towards them** as they come (`roadwalk.js closeBy`, `frameCam`), and no tall tree stands over somebody off the road (`standclear.js standBack`).
+- **Untouched:** what a scene settled, its words, its time, the journey and the save.
+- Left out on purpose: people met again (their own beginnings in `sim/roadfolk.js`) and the gallows. Check: `tools/police/roadmeet.mjs` and its canary.
 
 ## Trees that grow where they stand (29 Dec, for the build after 461)
 

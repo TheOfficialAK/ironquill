@@ -170,17 +170,21 @@ const landW = d => d.estate && d.raid && d.raid.zoneX != null ? Math.min(d.W, d.
 /* the first column past a guild's own grounds: the bare rock from there to the vault level is country above, never a wall */
 const ENDS = new WeakMap();
 export function landEnd(d){ let e = ENDS.get(d); if (e === undefined){ e = landW(d); if (d.estate && e < d.W) while (e > 0 && !Array.from({length: d.H}, (_, r) => d.tiles[r*d.W + e - 1]).some(t => t !== TILE.WALL && t !== TILE.VOID)) e--; ENDS.set(d, e); } return e; }
+/* past the edge of a road scene by the sea: what the nearest cell of the edge is, its line in and out, so the shore runs on
+   and the sea lies only on its own side (-1: the country's own ground) */
+export function shoreOut(d, c, r){ if (!(d.coast && d.kind === 'scene')) return -1; const w = k => Math.round((vn(c*.33, r*.33, k) - .5)*5), x = Math.max(0, Math.min(d.W - 1, c + (r >= 0 && r < d.H ? 0 : w(431)))), y = Math.max(0, Math.min(d.H - 1, r + (c >= 0 && c < d.W ? 0 : w(433)))), i = y*d.W + x;
+  return d.tiles[i] === TILE.WATER ? M_WATER : d.tiles[i] === TILE.FLOOR && d.fk[i] === M_SAND && !d.snow && !d.ash && d.rock !== 'ash' && !(d.road && d.road[i]) ? M_SAND : -1; }
 function padded(d, seed){ const P = padOf(d), O = d.outland ? townOut(d, seed, P) : null, W0 = landW(d), H0 = d.H, W = W0 + 2*P, H = H0 + 2*P, N = W*H, src = new Int32Array(N).fill(-1), T0 = d.tiles, K0 = d.fk;
   const fordS = d.ford ? new Set(d.ford) : null, LnR = d.line || (d.estate ? wayOut(d) : null);
   const soft = i => T0[i] === TILE.WATER ? M_WATER : T0[i] === TILE.FLOOR && SOFT[K0[i]] && !(d.sky && !d.sky[i]) ? K0[i] : -1, plain = i => { const m = soft(i); return m >= 0 && !(m === M_WATER && d.stream) && !(d.road && d.road[i]) && !(fordS && fordS.has(i)) && !(O && (d.outland.street[i] || m === M_WATER && !O.fen)) ? m : -1; };      // (a town's streets and rivers are carried on by townOut, never turned back on themselves)
   // the country's own ground: what the map's edge is mostly made of (the open sea round a ship, a road scene's verge)
   const cnt = [0, 0, 0, 0, 0, 0, 0]; if (!d.estate) for (let y = 0; y < H0; y++) for (let x = 0; x < W0; x++){ const m = plain(y*d.W + x); if (m >= 0) cnt[m] += x && y && x < W0 - 1 && y < H0 - 1 ? .02 : 1; }
-  let base = d.sea ? M_WATER : d.base || M_GRASS; if (!d.sea && !d.base) for (let m = 3; m < 6; m++) if (cnt[m] > cnt[base]) base = m;
+  let base = d.sea ? M_WATER : d.base || M_GRASS; if (!d.sea && !d.base) for (let m = 3; m < 6; m++) if (cnt[m] > cnt[base] && !(d.coast && m === M_SAND)) base = m;
   const tiles = new T0.constructor(N).fill(d.under ? TILE.VOID : base === M_WATER ? TILE.WATER : TILE.FLOOR), fk = new Uint8Array(N).fill(base === M_WATER ? M_GRASS : base), snow = new Uint8Array(N).fill(1);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const c = x - P, r = y - P, i = y*W + x;
     if (c >= 0 && r >= 0 && c < W0 && r < H0){ src[i] = r*d.W + c; tiles[i] = T0[src[i]]; fk[i] = K0[src[i]]; continue; }
     if (d.marginLand && d.marginLand.some(([c0, r0, c1, r1]) => c >= c0 && c < c1 && r >= r0 && r < r1)){ tiles[i] = TILE.FLOOR; fk[i] = M_COBBLE; continue; }      // (a town's paving past a quay)
-    const away = Math.max(-c, -r, c - W0 + 1, r - H0 + 1), on = O ? O.at(c, r, away) : -1;
+    const away = Math.max(-c, -r, c - W0 + 1, r - H0 + 1), on = O ? O.at(c, r, away) : shoreOut(d, c, r);
     if (on >= 0){ if (on === M_WATER){ tiles[i] = TILE.WATER; fk[i] = M_GRASS; } else { tiles[i] = TILE.FLOOR; fk[i] = on; snow[i] = on === M_SAND ? 2 : 3; } continue; }
     if (base !== M_WATER && away < P - 3 && away <= 1 + vn(c*.31, r*.31, seed + 401)*5.5){ const mc = c < 0 ? -c - 1 : c >= W0 ? 2*W0 - 1 - c : c, mr = r < 0 ? -r - 1 : r >= H0 ? 2*H0 - 1 - r : r, j = mr*d.W + mc, m = mc >= 0 && mr >= 0 && mc < W0 && mr < H0 ? (d.under ? T0[j] === TILE.FLOOR ? K0[j] : -1 : plain(j)) : -1;
       if (m >= 0){ src[i] = j; tiles[i] = m === M_WATER ? TILE.WATER : TILE.FLOOR; fk[i] = m === M_WATER ? M_GRASS : m; } }
@@ -357,10 +361,12 @@ function flagEdge(I, wc, wr, X, Y){
 let ROADS = 0, ROADHW = 0;
 function roadAt(L, wc, wr, s){
   if (L.lane){ if (wr < L.y - 2){ ROADS = 9; ROADHW = 0; return; } ROADS = wc - wayX(L, wr); ROADHW = L.hw*Math.min(1, (wr - L.y + 2)/2) + (vn(wr*.55, 3.7, s + 71) - .5)*.5 + (vn(wr*2.3, 9.1, s + 72) - .5)*.18; return; }      // (the lane out of a guild's gate: wayOut)
-  const a = (wc - .5)*L.f + L.ph, k = flatK(L, wc), cy = L.y0 + Math.sin(a)*L.amp*k, slope = Math.cos(a)*L.amp*L.f*k;      // (straight and square to a river near its crossing, iq-m5-146)
+  if (L.turn){ const c0 = wc, r0 = wr; if (L.turn === 1){ wc = L.W0 - r0; wr = c0; } else if (L.turn === 2){ wc = L.W0 - c0; wr = L.H0 - r0; } else { wc = r0; wr = L.H0 - c0; } }      // (a scene turned a quarter or more, sim/scene.js turnArea: read back as it was laid)
+  const a = (wc - .5)*L.f + L.ph, k = flatK(L, wc), cy = L.y0 + Math.sin(a)*L.amp*k + (L.m ? L.m*(wc - L.x0) : 0), slope = Math.cos(a)*L.amp*L.f*k + (L.m || 0);      // (straight and square to a river near its crossing, iq-m5-146)
   let sd = (wr - cy)/Math.sqrt(1 + slope*slope), along = wc;
   if (L.cross != null){ const b = wr*.3 + L.ph*1.7, cx = L.cross + Math.sin(b)*.22, s2 = (wc - cx)/Math.sqrt(1 + (Math.cos(b)*.066)**2); if (Math.abs(s2) < Math.abs(sd)){ sd = s2; along = wr + 500; } }
   ROADS = sd; ROADHW = L.hw + (vn(along*.55, 3.7, s + 71) - .5)*.34 + (vn(along*2.3, 9.1, s + 72) - .5)*.14;
+  if (L.x1 != null) ROADHW *= Math.max(0, Math.min(1, (L.x1 - wc + (vn(wr*.9, 5.3, s + 73) - .5)*2.4)/4));      // (a road that peters out: thinner over its last few paces, then only grass)
 }
 
 /* footpaths trodden across grass at any angle (the Guild Tourney's ground, iq-m5-408: sim/arenamap.js d.walks, each

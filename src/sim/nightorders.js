@@ -6,7 +6,8 @@
      one     one dungeon he names: the strongest squad goes, and if it is beaten the next strongest, until it is cleared
      build   three squads stay home and lend their hands to the room being raised; they earn nothing meanwhile
      rest    every squad stays home: the hurt mend sooner, the strained calm down, the fit drill; nothing comes in
-   Never asked for: with no order the guild goes on as it always did, and the Steward never gives one himself. It covers only
+   Never asked for: with no order the guild goes on as it always did, and the Steward never gives one himself; he only
+   marks the one he would give and says why (nightPick). It covers only
    the squads left to the Steward: one with an order of its own keeps it (sim/muster.js orderOf), the Company, its next stop,
    the build queue and the hall's defence are never touched, and a squad called home for a raid comes home. One at a time, given
    and taken back with a tap; squads already out finish what they set out for.
@@ -165,10 +166,22 @@ export function handsRead(g){ const P = g.project; if (!P) return null; const nm
   return {name: nm, pct: Math.floor(100*Math.min(1, (P.done || 0)/P.days)), days: left/Math.max(.1, v0), with: left/Math.max(.1, v0 + NIGHT_HANDS.each*n), hands: n}; }
 /* the hurt and the strained among them */
 export function restRead(g){ const N = covered(g).flatMap(q => q.members).filter(n => g.heroes[n]); return {hurt: N.filter(n => injured(g, g.heroes[n])).length, worn: N.filter(n => (g.heroes[n].stress || 0) >= .25).length, n: N.length}; }
+/* the order the Steward would give now and why, or null when he would leave things as they are (29 Dec, the user: "please dont
+   forget to update the steward"); only said, never given. What presses first: a dungeon about to march that a squad can clear,
+   then many hurt or strained, then a room that would stand a day sooner, then hard dungeons every squad is up to. read: the
+   page's own, weighed a little a frame (undefined: still being weighed, so nothing is said yet) */
+export const PICK = {rest: 1/3, days: 1};
+export function nightPick(g, read = (q, s) => nightRead(g, q, s)){ if (nightOn(g) || !covered(g).length) return null;
+  const q = strongest(g); if (q) for (const t of targets(g).filter(z => z.tip !== 'firstClear' && z.tip !== 'clears')){ const r = read(q, t.site); if (r === undefined) return null;
+    if (r && r.k === 'good') return {k: 'one', site: t.site.id, why: `${The(t.site.name)} ${t.tip === 'monStir' ? 'is gathering a horde against the hall' : t.why}, and ${q.name} can clear it.`}; }
+  const R = restRead(g); if (R.n && Math.max(R.hurt, R.worn) >= R.n*PICK.rest) return {k: 'rest', why: `${R.hurt >= R.worn ? `${R.hurt} of ${R.n} are hurt` : `${R.worn} of ${R.n} are strained`}, and they mend sooner at home.`};
+  const H = nightWhy(g, 'build') ? null : handsRead(g); if (H && H.days - H.with >= PICK.days) return {k: 'build', why: `${The(H.name)} would stand ${Math.floor(H.days - H.with)} day${Math.floor(H.days - H.with) === 1 ? '' : 's'} sooner.`};
+  const P = deepPlan(g), V = P.filter(z => z.site).map(z => read(z.q, z.site)); if (V.some(r => r === undefined)) return null;
+  return V.length && V.length === P.length && V.every(r => r && r.k === 'good') ? {k: 'deep', why: 'Every squad is up to the hardest dungeon it knows.'} : null; }
 
 export const NIGHT_TIPS = {
   nightOrders: {title: 'Orders for the night', what: 'One thing for the guild to go after while you are away, for three days of the realm.', forWhat: 'So a visit ends with something set going, and the next one opens on what came of it.',
-    how: 'GUILD, then ORDERS FOR THE NIGHT, and tap one. It starts at once, watched or away. Tap it again to take it back. Give none and the guild goes on as it always does. It covers the squads you left to the Steward: one with an order of yours keeps it. The Company, your build queue and the hall\'s defence are never touched.', page: 'nightorders'},
+    how: 'GUILD, then ORDERS FOR THE NIGHT, and tap one. It starts at once, watched or away. Tap it again to take it back. Give none and the guild goes on as it always does. The Steward marks the one he would give and why, but never gives it. It covers the squads you left to the Steward: one with an order of yours keeps it. The Company, your build queue and the hall\'s defence are never touched.', page: 'nightorders'},
   'night:deep': {title: 'Go deep', what: 'Each squad takes the hardest dungeon the guild has cleared before, up to three levels above its own, Deathmark dungeons too.', forWhat: 'Better gold and finds, from squads that would rather play it safe.',
     how: 'Levels, gear, skills and a line-up with someone in front and someone who heals decide who comes through. The page says beforehand how each squad would fare. A squad turned back pays for it: wounds, and in a Deathmark dungeon about a week of mending.', page: 'nightorders'},
   'night:one': {title: 'Clear one dungeon', what: 'One dungeon you name, and the guild\'s squads sent at it, the strongest first, until it falls.', forWhat: 'A dungeon stirring against the hall, one that holds what a horde took, or one you have never beaten.',

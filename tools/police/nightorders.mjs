@@ -5,7 +5,9 @@
 //         room sooner; the hurt mend sooner; what came of it is kept and reads plainly; the same through a save; a night's
 //         dungeon never pays more renown than the squad's own
 //   page  every state drawn: none, each order on, the dungeon list, the last result, no squads; every order says why it cannot be
-// Its canary: a read that says the weak are up to it, and a take-back that leaves the squads on the order.
+//         the order the Steward would give is marked with his reason, fits how things stand, and is never given by him
+// Its canary: a read that says the weak are up to it, a take-back that leaves the squads on the order, and a Steward who always
+// says the same.
 import { F, ROOT } from './lib.mjs';
 import { player } from './sim.mjs';
 const A = 'orders for the night', at = 'src/sim/nightorders.js', imp = f => import(ROOT + '/src/' + f), copy = o => JSON.parse(JSON.stringify(o)), BAD = /undefined|NaN|null|Infinity|\[object/;
@@ -25,6 +27,14 @@ export async function sim(bent = {}){ const out = [], say = (m, f = at) => out.p
   { const kit = f => { const G = copy(g), q = G.squads.list[0], s = N.deepSite(G, q); for (const n of q.members){ const h = G.heroes[n]; h.gear = IT.starterKit(rng(5), h.cls, Math.max(1, Math.round(h.lv*f))); } const r = N.nightRead(G, q, s); return ord[r.k]; }; if (!(kit(1.15) > kit(.3))) say('Good gear or poor, the squad fares the same.', 'src/sim/away.js'); }
   // reading the page changes nothing
   { const G = copy(g); N.nightLine(G); N.targets(G); N.deepPlan(G); const a = JSON.stringify(G); N.targets(G); N.deepPlan(G).map(z => z.site && N.nightRead(G, z.q, z.site)); N.handsRead(G); N.restRead(G); if (JSON.stringify(G) !== a) say('Looking at the page changes the guild.'); }
+  // the order the Steward would give: marked with its reason, never given, and only what the read bears out (29 Dec)
+  { const mark = bent.pick ? () => ({k: 'deep', why: 'Every squad is up to it.'}) : N.nightPick, G = copy(g), a = JSON.stringify(G), look = (w, X) => { const p = mark(X); if (p && (BAD.test(p.why) || !/^[A-Z0-9].*\.$/.test(p.why) || N.nightWhy(X, p.k))) say(`${w}: his word on it reads badly or names an order that cannot be given: ${p.why}`); return p; };
+    look('as it stands', G); if (N.nightOn(G) || JSON.stringify(G) !== a) say('The Steward\'s word on the orders changes something: he only says it.');
+    const reads = X => N.deepPlan(X).filter(z => z.site).map(z => (N.nightRead(X, z.q, z.site) || {}).k), p = look('three squads', G); if (p && p.k === 'deep' && reads(G).some(k => k !== 'good')) say('The Steward would send every squad deep and one of them is not up to it.');
+    { const X = copy(g); for (let i = 0; i < 12; i++){ const h = X.heroes['Probe ' + i]; h.injuredUntil = X.clock + 30*HOUR; h.inj = {until: h.injuredUntil, h: 30}; } if ((look('all hurt', X) || {}).k !== 'rest') say('Every squad is hurt and the Steward would not rest them.'); }
+    { const X = copy(g); X.project = {room: 'forge', tier: 4, days: 12, done: 1, objectives: []}; if ((look('a room going up', X) || {}).k !== 'build') say('A room would stand days sooner and the Steward does not say so.'); }
+    { const X = copy(g), s = N.targets(X).find(t => (N.nightRead(X, N.strongest(X), t.site) || {}).k === 'good'); (X.realm.raids = X.realm.raids || {}).mon = Object.assign({}, X.realm.raids.mon, {stir: {site: s.site.id}}); const q = look('a dungeon stirring', X); if (!q || q.k !== 'one' || q.site !== s.site.id) say('A dungeon gathers a horde, a squad can clear it, and the Steward does not say so.'); }
+    { const X = copy(g); N.giveNight(X, 'rest'); if (mark(X)) say('An order of his is under way and the Steward still names one.'); } }
   // given, kept to its squads, taken back clean
   for (const k of N.NIGHT_KEYS){ const G = copy(g); if (k === 'build'){ if (!N.nightWhy(G, k)) say('Hands are offered to a building with no room being raised.'); G.project = {room: 'forge', tier: 4, days: 12, done: 1, objectives: []}; } const feed = G.realm.feed.length, T = k === 'one' ? N.targets(G)[0] : null, why = N.giveNight(G, k, T && T.site.id); if (why){ say(`${k} cannot be given: ${why}`); continue; }
     const on = G.squads.list.filter(q => q.night); if (!on.length) say(`${k} is given and no squad is on it.`); if (on.some(q => q.order)) say('A squad with an order of his own is taken off it for the night.'); for (const q of on) if (MU.orderOf(q) === 'raidCall') say('no'); { const q = on[0], c = Object.assign({}, q, {raidCall: 1}); if (q && MU.orderOf(c) !== 'guard') say('A squad called home for a raid keeps to the night\'s order.', 'src/sim/muster.js'); }
@@ -49,4 +59,4 @@ export async function page(){ const out = [], say = m => out.push(F('error', A, 
   { const h = draw(g, {one: true}), T = h.hits.filter(z => z.tip === 'night:one' && z.fn); if (T.length < 2) say('CLEAR ONE DUNGEON opens no list.'); else { T[1].fn(); if (!(N.nightOn(g) || {}).site) say('A tap on a dungeon does not send them at it.'); draw(g, {one: true}); hours(g, SQ, HOUR, 24*8); draw(g); } }
   { const G = copy(g); G.squads.list = []; G.realm.night = null; const h = draw(G); for (const z of h.hits.filter(z => /^night:/.test(z.tip || ''))){ h.note = null; z.fn(); if (!h.note || !h.note.text) say('With no squads an order says nothing when tapped.'); } }
   return out; }
-export async function canary(){ for (const [bent, re] of [[{read: 1}, /fares as well|up to it/], [{back: 1}, /still on it/]]) if (!(await sim(bent)).some(f => f.sev === 'error' && re.test(f.text))) return `a broken order for the night (${Object.keys(bent)[0]}) passes`; return null; }
+export async function canary(){ for (const [bent, re] of [[{read: 1}, /fares as well|up to it/], [{back: 1}, /still on it/], [{pick: 1}, /not up to it|would not rest them/]]) if (!(await sim(bent)).some(f => f.sev === 'error' && re.test(f.text))) return `a broken order for the night (${Object.keys(bent)[0]}) passes`; return null; }
