@@ -23,19 +23,20 @@ export const ONWAY = {apart: 2.4, walk: [1.1, 3.6], near: 14, keep: 8, about: 16
 /* k: walk (somebody or some beast goes along), p: who, hold: what a hero carries, alone: nobody hands them over, none:
    nobody waits for them, stays: seen about the town after */
 export const KINDS = {
-  letter: {hold: 'parcel', card: 'Carrying a letter to {to}', told: 'On its way the Company carried a letter to {r}, {at}.', on: 'letter'},
-  answer: {hold: 'parcel', card: 'Carrying the answer back to {to}', told: 'The Company brought {r}, {at}, the answer to a letter it had carried.', on: 'answer'},
-  seed: {hold: 'sack', card: 'Carrying a sack of seed corn to {to}', told: 'The Company left a sack of seed corn with {r}, {at}.', on: 'sack', months: [1, 2, 3, 4]},
-  flour: {hold: 'sack', card: 'Carrying a sack of flour to {to}', told: 'The Company left a sack of flour with {r}, {at}.', on: 'sack', months: [5, 6, 7, 8, 9, 10, 11, 12]},
-  bees: {hold: 'skep', card: 'Carrying a hive of bees to {to}', told: 'The Company carried a hive of bees to {r}, {at}, and nobody was stung twice.', on: 'hive', months: [2, 3, 4, 5, 6, 7, 8]},
+  letter: {hold: 'letter', card: 'Carrying a letter to {to}', told: 'On its way the Company carried a letter to {r}, {at}.', on: 'letter'},
+  answer: {hold: 'letter', card: 'Carrying the answer back to {to}', told: 'The Company brought {r}, {at}, the answer to a letter it had carried.', on: 'answer'},
+  seed: {hold: 'seed', card: 'Carrying a sack of seed corn to {to}', told: 'The Company left a sack of seed corn with {r}, {at}.', on: 'sack', months: [1, 2, 3, 4]},
+  flour: {hold: 'flour', card: 'Carrying a sack of flour to {to}', told: 'The Company left a sack of flour with {r}, {at}.', on: 'sack', months: [5, 6, 7, 8, 9, 10, 11, 12]},
+  bees: {hold: 'bees', card: 'Carrying a hive of bees to {to}', told: 'The Company carried a hive of bees to {r}, {at}, and nobody was stung twice.', on: 'hive', months: [2, 3, 4, 5, 6, 7, 8]},
   elder: {walk: true, p: {look: 'tf_elder', sex: 'm'}, card: 'Seeing old {p} home to {to}', told: 'The Company saw old {p} home, {at}.', stays: true},
   dog: {walk: true, p: {look: 'a_dog', beast: true}, card: 'Taking a dog to its new home: {to}', told: 'The Company brought {r}, {at}, a dog.', on: 'dog'},
-  hens: {walk: true, p: {look: 'a_hen', beast: true, n: 4}, card: 'Taking four hens to {to}', told: 'The Company brought four hens to {r}, {at}. All four arrived.', on: 'hens'},
+  hens: {hold: 'hens', card: 'Carrying four hens to {to}', told: 'The Company carried four hens to {r}, {at}. All four arrived.', on: 'hens'},
   lad: {walk: true, p: {look: 'tf_man_c', sex: 'm', small: true}, card: 'Seeing {p} to a new master: {to}', told: 'The Company saw young {p} to a new master, {at}.', stays: true},
   horse: {walk: true, p: {look: 'a_horse_c', beast: true}, card: 'Taking a horse to its buyer: {to}', told: 'The Company brought a horse to {r}, {at}.', on: 'horse'},
   midwife: {walk: true, alone: true, p: {look: 'tf_woman_b', sex: 'f', ahead: true}, card: 'Seeing {p}, the midwife, to {to}', told: 'The Company saw {p}, the midwife, safely to a house {at}.', stays: true},
   scholar: {walk: true, alone: true, none: true, p: {look: 'tf_scholar', sex: 'm', stops: true}, card: 'With {p}, who is measuring the road to {to}', told: '{p} measured the road beside the Company, as far as {to}.', stays: true},
   child: {walk: true, alone: true, p: {look: 'tf_child_a', sex: 'm', small: true}, card: 'Taking little {p} home to {to}', told: 'The Company found little {p} by the road and took him home, {at}.'},
+  cradle: {walk: true, alone: true, hold: 'cradle', p: {look: 'tf_woman_b', sex: 'f'}, card: 'Carrying a cradle home for {p}, {to}', told: 'Two of the Company carried a cradle, and who was in it, home for {p}, {at}.', stays: true},
   cook: {walk: true, alone: true, none: true, p: {look: 'tf_woman_c', sex: 'f', shares: true}, card: '{p}, a cook, is with them as far as {to}', told: '{p}, a cook, went with the Company as far as {to}.', stays: true},
 };
 const NEEDS = Object.keys(KINDS).filter(k => k !== 'answer');
@@ -74,8 +75,8 @@ export function planOnWay(g){
   let k = null, W = null; const R = S.reply;
   if (R && dayNo(g) - R.day >= 3){ const a = L[0], e = a.near && a.near.id === R.from && L.filter(m => m.t > a.t + HOUR && m.near.id === R.to && m.near.d <= ONWAY.near)[0]; if (e){ k = 'answer'; W = {a, e}; } else if (dayNo(g) - R.day > 60) S.reply = null; }
   if (!k){ const by = {true: walk(), false: thing()}, fit = NEEDS.filter(q => by[!!KINDS[q].walk] && (!KINDS[q].months || KINDS[q].months.includes(month))).sort((p, q) => (S.last[p] || 0) - (S.last[q] || 0) || hashSeed('onway', g.realm.seed, p) - hashSeed('onway', g.realm.seed, q)); k = fit[0]; if (!k) return null; W = by[!!KINDS[k].walk]; }
-  const Q = KINDS[k], n = S.n + 1, r = rng(hashSeed('onway', g.realm.seed, n, k)), used = new Set([...namesInUse(g)].map(x => String(x).split(' ')[0])), name = sx => { const N = NAMES[sx].filter(x => !used.has(x)), v = r.pick(N.length ? N : NAMES[sx]); used.add(v); return v; }, tk = r.pick(TAKER), party = (T.party || []).filter(x => g.heroes[x]); if (!party.length) return null;
-  S.cur = {n, k, start: T.start, end: T.end, t1: W.a.t, t2: W.e.t, from: spot(W.a), to: spot(W.e), g: {name: name(r() < .5 ? 'f' : 'm'), look: r.pick(GIVER)}, r: k === 'answer' && R.who ? R.who : {name: name(tk[1]), look: tk[0]}, p: Q.p ? {name: Q.p.sex ? name(Q.p.sex) : null, look: Q.p.look} : null, hero: party[n % party.length], v: S.times[k] || 0, got: false, done: false};
+  const Q = KINDS[k], n = S.n + 1, r = rng(hashSeed('onway', g.realm.seed, n, k)), used = new Set([...namesInUse(g)].map(x => String(x).split(' ')[0])), name = sx => { const N = NAMES[sx].filter(x => !used.has(x)), v = r.pick(N.length ? N : NAMES[sx]); used.add(v); return v; }, turn = hashSeed('onwayfolk', g.realm.seed) % 6 + n, gv = GIVER[(turn + 2) % 6], tk = TAKER[turn % 6]      /* (never the same face twice running) */, party = (T.party || []).filter(x => g.heroes[x]); if (!party.length) return null;
+  S.cur = {n, k, start: T.start, end: T.end, t1: W.a.t, t2: W.e.t, from: spot(W.a), to: spot(W.e), g: {name: name(gv.includes('woman') ? 'f' : 'm'), look: gv}, r: k === 'answer' && R.who ? R.who : {name: name(tk[1]), look: tk[0]}, p: Q.p ? {name: Q.p.sex ? name(Q.p.sex) : null, look: Q.p.look} : null, hero: party[n % party.length], v: S.times[k] || 0, got: false, done: false};
   return S.cur; }
 
 /* where to, in a sentence: the place, or a farm near it */

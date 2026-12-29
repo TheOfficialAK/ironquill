@@ -34,10 +34,11 @@ import { hashSeed, rng } from '../sim/rng.js';
 import { folkLook, northLook } from './folklook.js';
 import { meetWay, wait, meetStep, meetAfter } from './roadmeet.js';
 import { OnWay } from './onwayview.js';
+import { paintHorse } from './loads.js';
 
 /* a walker's most over the pace of the file, how far ahead the camera looks, a drag's hold (s), the mean seconds between
    two talks and between two travellers met, and the most of them about at once */
-export const ROADWALK = {catch: 1.75, ahead: 2.4, hand: 9, talk: 26, meet: 17, met: 7, act: 11};
+export const ROADWALK = {catch: 1.75, ahead: 2.4, hand: 9, talk: 26, meet: 17, met: 7, act: 11, wait: 9};
 const PACE = 1.5, HOUR = 75, DAY = 1800, SEC = ROADSTRIP.sec;
 /* each one's place in the file: cells behind the one in front of all, and off the middle of the road */
 const FILE = [[0, 0], [2.3, -.6], [2.9, .6], [5.6, -.4], [6.3, .7], [9.2, -.5], [9.8, .6], [12.2, -.1]];      /* (a name's width apart across the screen, so nobody walks behind another's name) */
@@ -104,7 +105,7 @@ export class RoadWalk {
   tick(g, dt){ const run = this.run; if (!run || !this.R) return; const now = g.clock || 0, dc = this.last == null ? 0 : Math.max(0, Math.min(6, now - this.last)); this.last = now; const s = dc/PACE; this.t = (this.t || 0) + s; this.dip = Math.max(0, (this.dip || 0) - dt*1.6);
     const X0 = this.shift, v = this.G.v*PACE; this.play(g, now); const P = this.playing;
     if (P && !P.over) this.x = this.target;      // (what happens holds them: its own scene walks them through its stretch)
-    else { const gap = this.target - this.x; this.x += Math.max(0, Math.min(gap, Math.max(dc*this.G.v*(gap > 6 ? 1.5 : gap > 1.5 ? 1.18 : 1), gap > 25 ? gap*s : 0))); }
+    else if (!(this.ow.hold && this.target - this.x < ROADWALK.wait)){ const gap = this.target - this.x; this.x += Math.max(0, Math.min(gap, Math.max(dc*this.G.v*(gap > 6 ? 1.5 : gap > 1.5 ? 1.18 : 1), gap > 25 ? gap*s : 0))); }
     if (s > 0){ this.ow.step(g, s, v); this.move(s, v); this.travellers(g, s, v); this.others(s); this.talk(g, s); this.look(s); }
     this.frameCam(dt); }
   /* what happens on the way, played where it stands in step with the clock (main.js sceneView does the same for a fight) */
@@ -120,7 +121,7 @@ export class RoadWalk {
     if (this.men.some(h => Math.abs(X - h.x) > 18)) this.men.forEach((h, i) => { h.act = null; h.anim.work = h.holds || null; const b = F.tier === 2 ? 1 + i*.9 : h.slot[0]; h.x = h.px = X - b; h.y = h.py = this.road(h.x) + (F.tier === 2 ? (i % 2 ? 1.1 : -1.1) : h.slot[1]); });      /* (time that passed with nobody looking: they are where the road has them) */
     for (const h of this.men){ h.px = h.x; h.py = h.y; const i = this.men.indexOf(h); if (F.tier === 2 && (F.ride.includes(h.name) || h.hurt) || h.borneBy != null) continue;
       if (h.act){ h.act.t -= s; if (h.act.t <= 0 || X - h.x > 7){ h.act = null; h.anim.work = h.holds || null; } else { h.anim.work = h.act.work; h.facing = h.act.face; continue; } }
-      const w = .5 + h.k*.4, back = F.tier === 2 ? i ? 1.6 + (i - 3)*1.1 : -1.4 : h.slot[0], tx = X - back + Math.sin(this.t*w*.31 + i*2.1)*.32, side = F.tier === 2 && i ? (i % 2 ? 1.1 : -1.1) : h.slot[1] + (h.by != null ? h.by : 0) + (h.shy || 0), ty = this.road(tx) + side + Math.sin(this.t*w*.23 + i*1.7)*.16;
+      const w = .5 + h.k*.4, back = h.place ? h.place.b : (F.tier === 2 ? i ? 1.6 + (i - 3)*1.1 : -1.4 : h.slot[0]) + (h.lag || 0)*(.5 + .5*Math.sin(this.t*.37)) - (h.place ? 0 : h.gap || 0), tx = X - back + (h.place ? 0 : Math.sin(this.t*w*.31 + i*2.1)*.32), side = h.place ? h.place.y : F.tier === 2 && i ? (i % 2 ? 1.1 : -1.1) : h.slot[1] + (h.by != null ? h.by : 0) + (h.shy || 0), ty = this.road(tx) + side + (h.place ? 0 : Math.sin(this.t*w*.23 + i*1.7)*.16);
       const dx = tx - h.x, dy = ty - h.y, L = Math.hypot(dx, dy); if (L < .02) continue; const st = Math.min(L, v*s*(L > 1.2 ? ROADWALK.catch : L > .4 ? 1.25 : 1.05)); h.x += dx/L*st; h.y += dy/L*st; h.anim.walk += st*1.6; h.anim.work = h.holds || null; if (st > .004) h.facing = dx - dy >= -.05 ? 1 : -1; }
     for (const h of this.men) if (h.borneBy != null){ const [a, b] = h.hands; h.x = (a.x + b.x)/2; h.y = (a.y + b.y)/2; if (h.litter){ h.x += .2; h.y -= .2; } } }
   /* the hurt with no wagon to lie in: on a litter between the last two of the file, or over a friend's shoulders */
@@ -139,7 +140,7 @@ export class RoadWalk {
           for (let i = 0; i < n; i++){ const m = unit(`${id}_${i}`, lookFor(id + i + Math.random(), f.role, north)); m.off = i*.9; m.side = i % 2 ? .35 : -.1; if (f.hold) m.anim.work = m.work0 = f.hold; men.push(m); }
           if (f.child){ const m = unit(id + '_c', lookFor(id + 'c', 'child', north), {small: true}); m.off = .7; m.side = .5; men.push(m); }
           if (f.cart){ const cv0 = hashSeed(id, Math.floor(Math.random()*99)) % 24, cv = f.load == null ? cv0 : cv0 - cv0 % 6 + f.load; men.push({id: id + '_w', name: '', cart: true, alive: true, extra: true, art: (dr, fr) => cartArt(cv, dr, fr), odo: 0, anim: {walk: 0}, _dir: dir < 0 ? 2 : 0, off: 1.7, side: .35, x: 0, y: 0}); }
-          if (f.horse){ const m = unit(id + '_h', ['a_horse', 'a_horse_b', 'a_horse_c'][Math.floor(Math.random()*3)], {animal: true, person: false}); m.off = 1.3; m.side = .1; men.push(m); }
+          if (f.horse){ const m = unit(id + '_h', ['a_horse', 'a_horse_b', 'a_horse_c'][Math.floor(Math.random()*3)], {animal: true, person: false}); m.off = 1.6; m.side = .1; m.by = men[0]; m.coat = ['bay', 'dapple', 'black'][hashSeed(id) % 3]; paintHorse(m); men.push(m); }
           for (const m of men){ m.x = m.px = x - dir*m.off; m.y = m.py = this.road(m.x) + (dir < 0 ? 1.15 : -.9) + m.side; m.facing = dir; } this.folk.push({men, dir, sp, k, x}); } } }
     const HX = this.playing ? this.playing.sr.heroes : this.men;
     this.folk = this.folk.filter(u => { const by = M != null && Math.abs(u.x - M) < 5.5, off = M == null ? 0 : (M - u.x)*u.dir, hold = off > 6 && off < 9; if (!hold) u.x += u.dir*u.sp*PACE*.95*s;      /* (they wait while something is going on in the road ahead of them; whoever is on the very spot already goes on round it by the verge; and nobody walks through the Company's file: they give each other the road) */
@@ -176,7 +177,7 @@ export class RoadWalk {
     if (P){ base = P.sr; const RD = P.ride = rideFrame(P.sr, o.real); foes = P.sr.foes.filter(f => !f.hidden); for (const h of P.sr.heroes) h.nameTag = true; heroes = RD ? [...RD.heroes, RD.coach, ...shown(P.sr)] : [...P.sr.heroes, ...shown(P.sr)]; if (!RD && F.tier) heroes.push(this.mount(o, true)); if (!RD) heroes.push(...this.laidDown(P)); }
     else if (ride){ const c = this.cart || (this.cart = {id: 'mount', name: '', cart: true, alive: true, odo: 0, anim: {walk: 0}, _dir: 0, x: X, y: this.road(X), px: X, py: this.road(X)}); heroes = [Object.assign(c, {coach: true, art: (dr, fr) => coachArt(body, dr, fr), _dir: 0})]; }
     else { heroes = this.men.filter(h => !(F.tier === 2 && (F.ride.includes(h.name) || h.hurt))); heroes = [...heroes, ...squiresFor(this, heroes, g, null, true)]; if (F.tier) heroes.push(this.mount(o)); if (F.tier === 2) heroes.push(...this.riders()); }
-    heroes = [...heroes, ...waiting, ...shown({npcs: this.left.map(q => q.w)}).filter(near), ...this.folk.flatMap(u => u.men), ...this.ow.people(X), ...(this.showStill ? this.still.filter(near) : [])];
+    heroes = [...heroes, ...waiting, ...shown({npcs: this.left.map(q => q.w)}).filter(near), ...this.folk.flatMap(u => u.men), ...this.ow.people(X), ...(this.showStill ? this.still.filter(u => near(u) && !(u.off = u.off || this.ow.among(u))) : [])];
     const XS = crossStage(P && P.sr === ferry ? P.sr : ferry || base, o.sky, o.vclock) || {};
     return Object.assign(Object.create(base), {d, heroes, foes, bubbles: P ? P.sr.bubbles : this.bubbles, home: true, bars: false, cam: this.cam || [X, this.road(X)], buildings, sky: o.sky, ambient: o.ambient, stage: XS.stage || null, stageGround: o.lap ? o.lap(d, XS.stageGround) : XS.stageGround}); }
   /* the mule or the wagon on the road with them */

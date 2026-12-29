@@ -85,15 +85,26 @@ export const ONWAY_TALK = {
       'r: Come here, then. Oh, she comes! / a: She\'s been here before? / r: Never. She just knows a soft one. / a: Look after each other.']},
   hens: {
     start: [
-      'g: Four hens, and there\'ll be four when you get there. / a: Do they walk? / g: They walk. It\'s which way that you\'ll be busy with. / b: We\'ve fought worse. / g: Have you? Mind the speckled one.',
-      'g: Don\'t chase them. If you chase them they\'ve won. / a: So what do we do? / g: Look as if you were going there anyway. / a: We are going there anyway. / g: Then you\'re halfway to keeping hens.'],
+      'g: Four hens in the coop, and there\'ll be four when you get there. / a: Do they mind being carried? / g: They mind everything. Keep them level. / b: We\'ve fought worse. / g: Have you? Mind the speckled one.',
+      'g: Don\'t swing it. / a: I won\'t. / g: And don\'t put your ear to it, whatever you hear. / a: What would I hear? / g: Opinions.'],
     way: [
-      'b: One, two, three. / a: Behind you. / b: Four. / a: That\'s the first one again. / b: Then where\'s... there. Why do they all have the same face?',
-      'b: She\'s stopped. / a: Give her a moment. / b: She\'s looking at me. / a: You\'re standing on something she wants.',
-      'c: If we meet anybody from the guild. / a: Yes? / c: We\'re guarding them. / a: From what? / c: From looking foolish. Walk taller.'],
+      'b: One, two, three. / a: The fourth\'s behind them. / b: I can\'t see her. / a: Put your finger in, then. / b: ... Four.',
+      'b: She\'s looking at me. / a: She\'s looking at your buttons. / b: Turn round, would you? / a: Then she\'d be looking at the road, and she\'s seen that.',
+      'c: If we meet anybody from the guild. / a: Yes? / c: It\'s a prisoner. / a: It\'s clucking. / c: A stubborn prisoner. Walk taller.'],
     end: [
-      'r: Four! The last lot sent with a carter, two came. / a: What happened? / r: He said foxes. He had feathers on his spoon. / a: All four of these walked in by themselves. / r: After you, I noticed.',
-      'a: Count them. / r: Three. / b: No! / r: And the one in your hood. Four. / b: How long has... has nobody thought to tell me? / a: You looked happy.']},
+      'r: Four! The last lot came with a carter, and two of them came. / a: What happened? / r: He said foxes. He had feathers on his spoon. / a: These have only had my back to look at. / r: And that\'s an egg in there. You\'ve been good company.',
+      'a: Set them down here? / r: Gently. Open the little door and stand back. / b: How far back? / r: Further than that. / b: She\'s only a... ow. / r: That\'s the speckled one.']},
+  cradle: {
+    start: [
+      'p: Is it too much to ask? I can carry him or I can carry the cradle. / a: Give us the pole. He can stay where he is. / p: He\'s only just gone off. / b: Then nobody sneezes. / a: Nobody was going to sneeze.',
+      'p: The wheel broke, and it\'s a long way on one arm. / a: Where\'s home? / p: {to}. / a: We\'ll take an end each. What\'s his name? / p: We\'re still arguing about it.'],
+    way: [
+      'b: You\'re bouncing. / a: I\'m walking. / b: You\'re walking bouncily. Knees. / p: He likes it, he\'s smiling. / b: That\'s wind. / a: It\'s a smile.',
+      'p: Have you done this before? / a: Carried people home? Often. / p: Like this? / a: They were heavier, and they swore more.',
+      'b: He\'s got hold of the strap. / a: Leave him it. / b: It\'s a good strap. / a: It\'s his now. You were never going to win that.'],
+    end: [
+      'p: Here, by the door. Slowly. / a: Down on three. / b: On three, or after it? / a: ... He\'s asleep. Just put it down. / p: All that way, and he never knew you. I\'ll tell him.',
+      'r: You\'re back! And who are all these? / p: They carried him. The whole road. / r: What, with swords on? / b: It\'s how we come. / r: Then he\'s had a better guard than the king\'s ever had.']},
   lad: {
     start: [
       'g: This is {p}. He\'s to start with {r}, {at}, and he\'s only been sick once. / p: Twice. / g: He\'s honest, too. / a: Nervous? / p: No. A bit. What if I drop something? / a: Then you\'ll know where the floor is.',

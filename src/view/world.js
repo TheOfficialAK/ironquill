@@ -9,6 +9,7 @@ import { grandFrame, drawGrandFloor, drawGrandGlow } from './grandfx.js';      /
 import { squiresFor } from './squireview.js';
 import { grandHere, campFollowers, followerSays } from './grandcamp.js';
 import { drawKit } from './epickit.js';
+import { loadUnder, loadOver } from './loads.js';      /* what they carry for somebody */
 import { travellers, wearsKit, packUnder, packOver, isCaptain, captainOver, sitsOnPack, packSeat } from './travelkit.js';
 import { liveryOver } from './guildlivery.js';
 import { speechBubble, TAIL_HALF } from '../gfx/draw.js'; import { OUT as TAGS, liftCol } from './outtags.js';
@@ -1074,7 +1075,7 @@ export class WorldView {
     if (wa < 1){ if (wa <= WAIT.min) return; g.save(); g.globalAlpha = wa; try { this.unitTop0(run, e, foe, dead, x, y, g, now); } finally { g.restore(); } return; }
     this.unitTop0(run, e, foe, dead, x, y, g, now); }
   unitTop0(run, e, foe, dead, x, y, g, now){ let tg = null;
-        if (!dead){ const w = e.boss ? 28 : e.rank === 'champion' ? 22 : 14, pp = (!foe || e.person || e.stranger || e.npc) && !e.boss && !e.small ? headDrop() + (sitsOnPack(e) ? 6 : 0) : 0, gb = foe && e.layers && GB_ART.test(e.layers[0]) && META[e.layers[0]], top = Math.round(Math.min(y - (e.boss ? 60 : e.rank === 'champion' ? 46 : e.small ? 28 : 36) + pp, gb ? y - gb[5]*(e.big || 1)*GB_TOP - (e.lift || 0) - 3 : 1e9)),      /* (a great beast or a giant drawn at its own size: its bar over its back, iq-m5-333b) */      /* (a person's bar comes down with their crown, iq-m5-137) */ v = Math.max(0, e.hp / e.maxHp);      // (on a whole pixel, iq-m5-129: a moving hero's bar between two rows was smeared, half lit by the wall behind)
+        if (!dead){ const w = e.boss ? 28 : e.rank === 'champion' ? 22 : 14, pp = (!foe || e.person || e.stranger || e.npc) && !e.boss && !e.small ? headDrop() + (sitsOnPack(e) ? 6 : 0) : 0, gb = foe && e.layers && GB_ART.test(e.layers[0]) && META[e.layers[0]], top = Math.round(Math.min(y - (e.boss ? 60 : e.rank === 'champion' ? 46 : e.small ? 28 : 36) + pp - (e.holds === 'shoulders' ? 20 : 0), gb ? y - gb[5]*(e.big || 1)*GB_TOP - (e.lift || 0) - 3 : 1e9)),      /* (a great beast or a giant drawn at its own size: its bar over its back, iq-m5-333b) */      /* (a person's bar comes down with their crown, iq-m5-137) */ v = Math.max(0, e.hp / e.maxHp);      // (on a whole pixel, iq-m5-129: a moving hero's bar between two rows was smeared, half lit by the wall behind)
       if (foe && e.rank === 'champion' && e.aware && !run.home) this.labels.push({kind: 'text', x, y: top - 2, text: e.name, col: '#ffd36a', up: 2});      // only a champion is worth naming over its head
       const hasBar = (!run.home && run.bars !== false || run.bars) && !e.npc && (!foe || e.aware || e.hp < e.maxHp) && !(globalThis.__IQ_LIT && globalThis.__IQ_LIT.nobars);
       if (e.emeritus) this.labels.push({kind: 'name', x, y: top, above: true, text: String(e.name).split(' ')[0], col: EM_NAME, who: run.raid && !run.home ? e.name : null, keep: true, bar: hasBar ? {w, fw: Math.round(w*v), foe} : null});      /* (his bar goes with his name, drawLabels: 456) */
@@ -1737,6 +1738,7 @@ export class WorldView {
         const gl = e.bspec && !e.mythArt && e.layers && GREAT_LOOK[e.layers.join('|')]; if (gl) sc *= GREAT_K;      // (an older family's master in its great form, iq-m5-080)
         g.save(); if (dead) g.globalAlpha = Math.max(0, 1 - fade/1.2); else if (e.ghost) g.globalAlpha = .5 + Math.sin(now*3)*.12; else if (e.dormant) g.globalAlpha = e.lurkBite ? .35 : .72; else if (e.fadeK != null) g.globalAlpha = e.fadeK;
         const wa = foe && !dead ? waitAlpha(e) : 1; if (wa < 1) g.globalAlpha *= wa;      /* (a waiting foe as far as the party sees it, its contact shadow and all, iq-m5-281) */      /* (through a gate and away down the road: view/leave.js, iq-m5-194) */      // asleep in its niche, or still under the water (iq-m5-081)      // a shade on the road (sim/scene.js)
+        if (e.paint){ e.paint(g, x, y, S); g.restore(); return; }      /* (a led horse, a cradle on its pole: view/loads.js) */
         if (e.art){ const mv = Math.hypot(e.x - e.px, e.y - e.py) > .002; if (mv){ const dx = e.x - e.px, dy = e.y - e.py; e._dir = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3); }      // a cart in 3D (view/propart.js), facing the way it goes
           const A = e.art(e._dir || 0, mv || e.odo ? Math.floor(e.odo != null ? e.odo/.3 : e.anim.walk*4) % 2 : 0);      /* its stride and its wheels by the ground it covers (e.odo, view/citymap.js) */ if (A.sh) g.drawImage(A.sh.cv, Math.round(x - A.shx), Math.round(y - A.shy)); g.drawImage(A.cv, Math.round(x - A.ax), Math.round(y - A.ay)); g.restore(); return; }
         if (inBed && !e.art){ const layers = gl ? [gl] : foe && !e.gear && !e.layers ? OLD_LOOK[e.sprite] || [e.sprite] : heroLayers(e); this.sleeper(g, e, layers, S, now); g.restore(); return; }      // (lying in it: no shadow of a body standing on the ground, iq-m5-285)
@@ -1756,12 +1758,12 @@ export class WorldView {
           if (e.sub && !foe && !e.downed && !META['hc_' + e.sub]){ flushB(); subCape(g, e, bx, by, fc); }      // (a path's cape is drawn as a layer now, iq-m5-082)
           const stoop = !foe && stooping(this.fx, e.id);      // stooping for a piece on the floor (view/floorloot.js)
           { const FL = globalThis.__IQ_STEADY; if (FL && FL.on) FL.u.push([e.id, fc ? 1 : 0, [x - 7*su, y - 28*su - up + 6, x + 7*su, y + 2].map(Math.round), Math.round(key*1000)/1000]); }      /* (the anti-flicker probe: facing and draw order, iq-m5-215) */
-          const kit = TRV && !foe && wearsKit(e, TRV, run); if (sitsOnPack(e)){ flushB(); packSeat(g, e, bx, by, fc, sc); } if (kit){ flushB(); packUnder(g, e, bx, by, fc, sc); }      // (from the front, the pack behind the body)
+          const kit = TRV && !foe && !(e.load && e.load.on !== 'belt') && wearsKit(e, TRV, run); if (e.load){ flushB(); loadUnder(g, e, bx, by, fc, now, e.load.seen); } if (sitsOnPack(e)){ flushB(); packSeat(g, e, bx, by, fc, sc); } if (kit){ flushB(); packUnder(g, e, bx, by, fc, sc); }      // (from the front, the pack behind the body)
           const UZ = !foe && !moving && this.usesBy && this.usesBy.get(e.id), UP = UZ && run.t - UZ.t >= 0 && run.t - UZ.t < USE_FX.pose ? USE_POSE[UZ.k] : null;      /* (the pose of a thing just used, iq-m5-333) */
           if (e.mirror) flushB(); if (e.mirror && !dead) g.globalAlpha *= .88 + Math.sin(now*3 + e.id)*.08;      /* (the Other Company, R10: shimmering) */
           const RG = rigDraw(g, e, layers, bx, by, fc, e.mirror ? 1.1 : sp, moving ? now : poseNow(e, now), {blob: BLOB, moving: moving && !stoop, work: stoop ? 'rummage' : UP || (WP && WP.work) || (QP && QP.work) || (CP && !moving && CP.work) || (WN && !moving && WN.work) || undefined, dx: e.x - e.px, dy: e.y - e.py, wx: x0, wy: y0, fight: !!run.inFight, carrying: (run.qd && run.qd.carrier === e.id && run.qnpc && run.qnpc.downed) || (!foe && bearsNow(run, e))});
           if (!RG) flushB();      // (not rigged after all: its contact shadow before the figure drawn the old way)
-          if (kit && RG) packOver(g, e, bx, by, fc, sc, RG);
+          if (kit && RG) packOver(g, e, bx, by, fc, sc, RG); if (e.load && RG) loadOver(g, e, RG, fc, now);
           if (RG && !foe && isCaptain(e)) captainOver(g, e, RG, fc, sc);      // a squad's captain: the sash and the plume (iq-m5-324a)
           if (RG && !foe && e.liv) liveryOver(g, e, RG, fc, sc);      // the guild's colours worn: a tabard or a favour (view/guildlivery.js, iq-m5-345)
           if (onSeat && onSeat.back && !onSeat.rest) this.seatCover(g, run, onSeat, S);      // (sat with their back to the eye on a seat with no back: its near side over their legs, iq-m5-285)
@@ -2155,12 +2157,12 @@ export class WorldView {
     for (const t of run.tags || []){ const [x, y] = S(t.x, t.y); this.labels.push({kind: 'tag', x, y: y - 30 - (t.lift || 0), id: t.id, text: t.name.toUpperCase(), tier: t.tier, max: t.max, busy: t.busy, tip: t.tip}); }
     const spk = id => run.heroes.find(q => q.id === id) || (run.qnpc && run.qnpc.id === id ? run.qnpc : null) || (run.strangers || []).find(q => q.id === id && q.alive), talking = new Set();
     for (const b of run.bubbles){ talking.add(b.id); const h = spk(b.id); if (!h || h.downed && !h.talks || unheard(run, b, h)) continue; const [x, y] = S(lerp(h, 'x'), lerp(h, 'y'));
-      this.labels.push({kind: 'bubble', x, y: y - 38 + headDrop(), text: b.text, t: b.t, hy: h.y, who: h.id, src: b}); }      /* (who: the speaker, for the bubble's own turn and place, 412) */
+      this.labels.push({kind: 'bubble', x, y: y - 38 + headDrop() - (h.holds === 'shoulders' ? 20 : 0), text: b.text, t: b.t, hy: h.y, who: h.id, src: b}); }      /* (who: the speaker, for the bubble's own turn and place, 412) */
     /* a line that found no room in its own time, said late once there is (laySpeech, 412), unless its speaker is saying
        something else now; one whose speaker is gone or down goes with them */
     if (this._late && this._late.length){ this._late = this._late.filter(L => L.left > 0 && !L.gone && !(run.sayTrue && !run.sayTrue(L)));      /* (and one no longer true is not said, 24 Dec: sim/talktruth.js) */
       for (const L of this._late){ if (talking.has(L.id)) continue; const h = spk(L.id); if (!h || h.downed && !h.talks){ L.gone = true; continue; } const [x, y] = S(lerp(h, 'x'), lerp(h, 'y'));
-        this.labels.push({kind: 'bubble', x, y: y - 38 + headDrop(), text: L.text, t: L.left, hy: h.y, who: h.id, late: L}); } }
+        this.labels.push({kind: 'bubble', x, y: y - 38 + headDrop() - (h.holds === 'shoulders' ? 20 : 0), text: L.text, t: L.left, hy: h.y, who: h.id, late: L}); } }
     for (const b of followerSays(run)){ const [x, y] = S(lerp(b.f, 'x'), lerp(b.f, 'y')); this.labels.push({kind: 'bubble', x, y: y - 34 + headDrop(), text: b.text, t: b.t, hy: b.f.y, who: 'f:' + (b.f.id != null ? b.f.id : b.f.name)}); }      /* a camp follower's own words (view/grandcamp.js) */
   }
 }

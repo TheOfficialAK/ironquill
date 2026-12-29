@@ -212,7 +212,7 @@ Object.assign(CYCLES, {
   warm: [{ar: [-1.2, 2, 0], bk: [2, 0]}, {ar: [-1.1, 2, 0], bk: [2, 0], up: 1}],
   stir: [{ar: [.6, 2, 1], hd: [1, 1]}, {ar: [.9, 2, 1], hd: [1, 1]}, {ar: [1.15, 3, 1], hd: [1, 1]}, {ar: [.85, 2, 1], hd: [1, 1]}],
   sack: [{ar: [-2.7, 0, -2], tool: 'sack', bk: [0, -1]}],
-  parcel: [{ar: [-1.2, 1, -1], tool: 'parcel'}], skep: [{ar: [-1.2, 1, -1], tool: 'skep', hd: [-1, -1]}], snack: [{ar: [-1.25, 1, -1], tool: 'bread'}, {ar: [-1.9, 0, -1], tool: 'bread'}],      /* a letter in its wrapping, a hive of bees held well out, a bite on the way (view/onwayview.js) */
+  laden: [{stow: 1, g: [1, 1], hd: [1, 1], ar: [-.9, 1, -1]}], shoulder: [{stow: 1, g: [0, 1], hd: [1, 0], ar: [-2.6, 0, -2], bk: [0, -1]}], shoulders: [{stow: 1, g: [0, 0], ar: [-2.2, 1, -2], bk: [0, -2]}], snack: [{ar: [-1.25, 1, -1], tool: 'bread'}, {ar: [-1.9, 0, -1], tool: 'bread'}],      /* a letter in its wrapping, a hive of bees held well out, a bite on the way (view/onwayview.js) */
   look: [{hd: [0, -1]}, {hd: [0, -1], up: 1}, {hd: [1, -1]}, {hd: [0, -1]}, {hd: [0, -1]}, {ar: [-2.45, 0, -1], bk: [0, -3], hd: [0, -1]}],
   bow: [{hd: [1, 2], ar: [.2, 0, 0]}, {hd: [1, 2], ar: [.2, 0, 0], up: 1}],
   hang: [{ar: [-2.6, 0, -2]}, {ar: [-2.4, 1, -2], bk: [0, -3]}, {low: 2, hd: [1, 1], ar: [.9, 1, 1]}, {low: 2, hd: [1, 1], ar: [1.1, 2, 1]}],
@@ -305,7 +305,7 @@ for (const k of USE_POSES) CYCLES[k] = CYCLES[k].map(f => Object.assign({stow: 1
 /* the poses sat on a seat (view/seating.js: a sitter is drawn at the hip, its back turned or not) */
 export const SIT_WORK = new Set(['sit', 'sipsit', 'eatsit', 'readsit', 'writesit', 'dicesit', 'talksit', 'warmsit', 'soaksit', 'pipesit', 'cardsit']);
 /* the poses that are also carried while walking (the legs walk, the arms keep it): a barmaid's tankard, a sack */
-export const WALK_HOLD = {serve: 'serve', bowl: 'bowl', sack: 'sack', pipe: 'pipe', haul: 'haul', parcel: 'parcel', skep: 'skep', snack: 'snack'};
+export const WALK_HOLD = {serve: 'serve', bowl: 'bowl', sack: 'sack', pipe: 'pipe', haul: 'haul', laden: 'laden', shoulder: 'shoulder', shoulders: 'shoulders', snack: 'snack'};
 /* how fast a work's frames loop, cycles a second (the rest at .8) */
 export const WORK_RATE = {wounded: .3, bowl: .3, juggle: 1.6, pry: 1.7, browse: .35, cheer: 1.5, wave: 1.5, sipsit: .32, sip: .32, eatsit: .55, eat: .55, readsit: .25, read: .25, writesit: 1.1, dicesit: .7, talksit: .5, warmsit: .2, talk: .55, point: .45,
   hold: .3, warm: .35, stir: .9, look: .22, bow: .25, hang: .45, brush: 1.2, beg: .3, soaksit: .3,

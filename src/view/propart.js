@@ -435,20 +435,29 @@ function wheel(cx, cy, r, ax, m, out, turn){ /* turn: the spokes turned on by a 
    p (iq-m5-324, the user: "the animals don't move"), a pose at its ease: k the head lowered to the grass (0 to 1), look
    the head turned to one side, tail swished to one side, cock a hind hoof rested on its toe, stamp a fore hoof lifted,
    ear the ears laid back; the feet that bear its weight never move */
-function horse(x0, y, coat, frame, out, p){ const H = 22, L = 1.35, mx = x0 + L/2, sw = frame ? 3 : -3; p = p || {};
-  const k = p.k || 0, ly0 = (p.look || 0)*.1, hx = x0 + L*(1.12 + .1*k), hz = H + 11 - 15*k + (p.look ? 1.5 : 0), hy = y + ly0;
-  out.push(ell(mx, y, H, L*.48, .26, 7.5, coat));                                              // the body
-  out.push(ell(x0 + L*.92, y, H + 8 - 4*k, .2, .15, 7, coat), rod([x0 + L*.8, y, H + 3], [x0 + L*(1.02 + .08*k), y + ly0*.6, H + 13 - 12*k], 4.2, coat));        // the neck, bowed when it grazes
-  out.push(ell(hx, hy, hz, .24, .1, 3.6, coat), ell(hx + L*.08, hy, hz - 2 - 2*k, .1, .08, 2.6, coat));                    // the head and muzzle
-  const ex = hx - L*.08 - (p.ear ? .05 : 0), ez = hz + 4, et = p.ear ? 1 : 2;
-  out.push(rod([ex, hy - .06, ez], [ex + (p.ear ? -.06 : .02), hy - .06, ez + et], 1, coat), rod([ex, hy + .06, ez], [ex + (p.ear ? -.06 : .02), hy + .06, ez + et], 1, coat));   // ears
-  out.push(rod([x0 + L*.82, y, H + 14 - 6*k], [x0 + L*(.98 + .06*k), y + ly0*.5, H + 6 - 8*k], 2.2, 'mane'), rod([x0 + .02, y, H + 4], [x0 - .18 + Math.abs(p.tail || 0)*.04, y + (p.tail || 0)*.16, H - 10 + Math.abs(p.tail || 0)*3], 2, 'mane'));    // mane and tail
-  for (const [lx, ly, ph, i] of [[x0 + L*.2, y - .13, 1, 0], [x0 + L*.2, y + .13, -1, 1], [x0 + L*.8, y - .13, -1, 2], [x0 + L*.8, y + .13, 1, 3]]){ const d = sw*ph/K;
-    if (p.cock && i === 1){ out.push(rod([lx, ly, H - 4], [lx + .02, ly, 9], 2, coat), rod([lx + .02, ly, 9], [lx + .1, ly, 4], 1.4, coat), box(lx + .06, ly - .05, 2.2, lx + .16, ly + .05, 4.2, 'black')); continue; }      // a hind hoof rested on its toe
-    if (p.stamp && i === 3){ out.push(rod([lx, ly, H - 4], [lx + .06, ly, 10], 2, coat), rod([lx + .06, ly, 10], [lx + .02, ly, 5], 1.4, coat), box(lx - .03, ly - .05, 3.5, lx + .07, ly + .05, 5.5, 'black')); continue; }      // a fore hoof lifted to stamp
-    out.push(rod([lx, ly, H - 4], [lx + d*.5, ly, 8], 2, coat), rod([lx + d*.5, ly, 8], [lx + d, ly, 1.5], 1.4, coat), box(lx + d - .05, ly - .05, 0, lx + d + .05, ly + .05, 2, 'black')); }
-  out.push(rod([x0 + L*.62, y - .27, H + 2], [x0 + L*.62, y + .27, H + 2], 2.4, 'leather', {noLine: true}));         // the collar strap
-  out.push(ell(x0 + L*.86, y, H + 5, .1, .27, 4, 'leather'));                                                         // the collar
+/* (29 Dec: the body is the riders' war horse's, MODELS.courser: chest, ribs and quarters, a real neck and long head, legs of
+   two lengths that bend at the knee and hock; one horse for carts, coaches, hitching rails and the one led by its halter.
+   p.beat a beat of the walk, 0 to 3; p.balk set back on its heels; p.led a halter in place of the collar) */
+function horse(x0, y, coat, frame, out, p){ const L = 1.35, mx = x0 + L/2, D = Math.PI/180, beat = !p ? (frame ? 0 : 2) : p.beat; p = p || {};
+  const k = p.k || 0, look = p.look || 0, hair = coat === 'dapple' ? 'cream' : 'mane', W = b => [[20, 12], [0, -2], [-20, -27], [10, -44]][b & 3];
+  const G = p.balk ? [[14, -16], [22, -10], [20, 14], [30, 22]] : beat != null ? [W(beat), W(beat + 2), W(beat + 1), W(beat + 3)] : [[-8, 6], p.cock ? [16, -34] : [6, -2], p.stamp ? [34, -40] : [2, 0], [-3, 0]], pit = p.balk ? 4 : 0, lift = beat & 1 ? .6 : 0;
+  const c = Math.cos(pit*D), q = Math.sin(pit*D), P = (u, z, w = 0) => { const Z = z - 20; return [mx + (u*c - Z*q)/K, y + w/K, 20 + lift + Z*c + u*q]; }, R = (a, b, r, m, o) => out.push(rod(a, b, r, m, o)), E = (u, z, w, ru, rw, rz, m, o) => { const [X, Y, Z] = P(u, z, w); out.push(ell(X, Y, Z, ru/K, rw/K, rz, m, o)); }, thin = {noLine: true, noShadow: true};
+  const leg = (u, z, w, g, hind) => { const a = P(u, z, w), n = hind ? 9.4 : 8.6, S = (f, d, l) => [f[0] + Math.sin(d*D)*l/K, f[1], Math.max(1, f[2] - Math.cos(d*D)*l)], kn = S(a, g[0], n), f = S(kn, g[1], 7.6), h = S(f, g[1] + 12, 2);
+    R(a, S(a, g[0], n*.55), hind ? 3.6 : 2.9, coat); R(S(a, g[0], n*.4), kn, hind ? 2.4 : 2.1, coat); R(kn, f, 1.6, coat); R(f, h, 1.7, 'black'); };
+  leg(-11, 18, -3, G[1], true); leg(9, 17, -2.8, G[3], false); leg(-11, 18, 3, G[0], true); leg(9, 17, 2.8, G[2], false);
+  E(-10.5, 21.5, 0, 7.4, 5.4, 6.9, coat); E(0, 20.7, 0, 12, 5.2, 6.1, coat); E(9.5, 20.5, 0, 6.4, 5, 7.2, coat);      // quarters, ribs, chest
+  const n = p.balk ? .5 : -.35, nu = 19 + n*3.2 + 1.4*k, nz = 33 - n*3.4 - 24*k, hu = nu + (8.8 + n*1.2)*(1 - k) + 4.6*k, hz = nz - (6.2 - n*1.8)*(1 - k) - 6.2*k, ny = look*2, hy = look*5.4, mu = 12.8 + 3.4*k, mz = 30 - 14*k;
+  R(P(9, 23), P(mu, mz, ny*.4), 4.8, coat); R(P(mu - .6, mz - 1.6, ny*.4), P(nu - 1.4, nz - .4 + k, ny), 4, coat); E(nu + 1.2, nz - 1.4, ny, 3.5, 2.8, 3.4, coat); R(P(nu + 1.8, nz - 1.2, ny), P(hu - 1, hz + .6, hy), 2.5, coat); E(hu, hz, hy, 2.4, 2.1, 2.1, coat === 'dapple' ? 'black' : p.led ? 'cream' : coat);      // neck, cheek, face, nose
+  if (coat !== 'dapple') R(P(nu + 3.2, nz + 1.2, ny), P(hu - .4, hz + 2.2, hy), p.led ? 1.1 : .9, 'cream', thin);      // a blaze
+  for (const w of [-2.4, 2.4]) E(nu + 2.4, nz - .2, ny + w, .8, .7, .9, 'black', thin);      // the eyes
+  for (const w of [-1.4, 1.4]) R(P(nu - .4, nz + 2, ny + w), P(nu - (p.ear ? 3.8 : 1.4), nz + (p.ear ? 3 : 5), ny + w), 1.1, coat);      // the ears
+  for (let i = 0; i < 5; i++){ const t = i/4, u = 9.6 + (nu - 9.6)*t, z = 28 + (nz + 2.8 - 28)*t; R(P(u, z, ny*t), P(u - 2.6, z - 3.4, ny*t), 1.7, hair, {noLine: i % 2 === 1}); if (t > .1) R(P(u - .3, z - .6, ny*t + 1.6), P(u - 1.6, z - 6.4, ny*t + 4.4), 1.4, hair, {noLine: true}); }      // the mane: its crest, and the fall on the near side
+  R(P(nu + .6, nz + 2.6, ny), P(nu + 3, nz + .9, ny + .8), 1, hair, {noLine: true});      // the forelock
+  const tl = p.tail || 0, T = [[-17, 25, 0], [-20 + Math.abs(tl), 20, tl*2], [-20.5 + Math.abs(tl), 13 + Math.abs(tl)*2, tl*5], [-20, 7 + Math.abs(tl)*3.5, tl*8]]; for (let i = 0; i < 3; i++) R(P(...T[i]), P(...T[i + 1]), [1.9, 2.5, 1.5][i], hair);      // the tail
+  const f = .62, bu = nu + (hu - nu)*f, bz = nz + (hz - nz)*f, bw = ny + (hy - ny)*f, st = p.led ? 'red' : 'leather'; out.ring = [(bu*c - (bz - 22.6)*q)/K, bz - 2.6 + bu*q];
+  R(P(bu + .4, bz + 2.7, bw), P(bu - .2, bz - .6, bw + 2.5), 1, st, thin); R(P(bu - .2, bz - .6, bw + 2.5), P(bu - .8, bz - 2.8, bw), 1, st, thin); R(P(bu - .4, bz + .2, bw + 2.5), P(nu - .4, nz + 1.4, ny + 2.6), .8, st, thin);      // noseband and cheek strap
+  if (p.led) return out;
+  R(P(2, 21, -5.2), P(2, 21, 5.2), 2.4, 'leather', {noLine: true}); E(10.6, 24, 0, 2, 5.4, 4.6, 'leather');      // the collar and its strap
   return out; }
 /* an animal's poses at its ease, by index (p above), and the order it goes through them: each segment [pose, seconds];
    a tethered horse or mule picks its way through these on its own clock (idlePose), so no two move in step */
@@ -2653,7 +2662,7 @@ export const MODELS = {
     return {w: 1, h: 1, solids: s}; },
   // a hitching rail (2x1): a horse tied to it, saddled (v odd; coat by v), or a bucket and hay; v >= 8 turned
   hitchrail: (v, sd, c, pose) => { const s = [box(.08, .08, 0, .2, .2, 19, 'oak'), box(1.8, .08, 0, 1.92, .2, 19, 'oak'), rod([.02, .14, 16.5], [1.98, .14, 16.5], 1.7, 'wood')], rot = v >= 8;
-    if (v % 2){ const coat = ['bay', 'chestnut', 'dapple', 'black'][(v >> 1) % 4], P = EASE_POSES[pose | 0] || {}; horse(.16, .56, coat, 0, s, P); s.push(ell(.8, .56, 30.5, .24, .28, 2.6, 'leather'), box(.66, .27, 22, .94, .29, 30, 'red', {noLine: true}), rod([1.66 + .1*(P.k || 0), .5 + (P.look || 0)*.1, 31 - 15*(P.k || 0)], [1.5, .14, 17.5], .4, 'leather', {noLine: true})); }      /* (the rein to the rail follows the head) */
+    if (v % 2){ const coat = ['bay', 'chestnut', 'dapple', 'black'][(v >> 1) % 4], P = EASE_POSES[pose | 0] || {}; horse(.02, .56, coat, 0, s, P); s.push(ell(.74, .56, 27.4, .24, .27, 2.4, 'leather'), box(.6, .82, 19, .86, .845, 27, 'red', {noLine: true}), rod([.695 + s.ring[0], .5 + (P.look || 0)*.2, s.ring[1]], [1.6, .14, 17.5], .4, 'leather', {noLine: true})); }      /* (the rein to the rail follows the head) */
     else s.push(box(.42, .42, 0, 1.58, .86, 6.5, 'stone', {cut: [box(.5, .5, 3, 1.5, .78, 20, 'stone')]}), box(.5, .5, 2, 1.5, .78, 5.4, 'water', {noShadow: true, noLine: true}), ell(.62, .14, 17.6, .2, .15, 3, 'leather'), box(.52, .28, 9, .72, .3, 16, 'leather', {noLine: true}));      // a trough of water below it, a saddle over the rail
     return {w: 2, h: 1, solids: turn(s, rot)}; },
   // a tent (2x2): a ridge tent (v < 4) or a round pavilion with a pennant (v >= 4), its cloth by v % 4
@@ -4661,6 +4670,14 @@ export function* destrierSteps(look, dir){ const k = 'ds' + look + ':' + dir; le
   if (dir === 2 || dir === 3){ const ax = dir === 2 ? 0 : 1; S = S.map(q => mirror(q, ax, mid*2)); }
   PAINTED.k = 'destrier ' + k; const P = yield* paintModelSteps({w: dir % 2 ? 1 : 3, h: dir % 2 ? 3 : 1, solids: S, seed: 11, noShadow: false}); { const B = GO.get(k); if (B) return B; }
   const cx = dir % 2 ? .5 : mid, cy = dir % 2 ? mid : .5; A = {cv: P.cv, ax: (cx - cy)*TW - P.ox, ay: (cx + cy)*TH - P.oy, sh: P.sh, shx: P.sh ? (cx - cy)*TW - P.sh.ox : 0, shy: P.sh ? (cx + cy)*TH - P.sh.oy : 0};
+  GO.set(k, A); return A; }
+/* a horse led by its halter (view/loads.js), facing dir (0 +x, 2 -x), by pose: four beats of a walk, stood, grazing, set
+   back on its heels; painted once each and kept; anchor (ax, ay) its middle on the ground, (mx, my) the halter's ring from it */
+const LED = {walk0: {beat: 0}, walk1: {beat: 1}, walk2: {beat: 2}, walk3: {beat: 3}, stand: {}, tail: {tail: 1}, tail2: {tail: -1, cock: 1}, look: {look: 1}, stamp: {stamp: 1}, graze: {k: 1}, graze2: {k: .9, tail: 1}, balk: {balk: 1, ear: 1, tail: 1}};
+export function ledHorse(coat, dir, pose){ const k = 'led' + coat + dir + pose; let A = GO.get(k); if (A) return A; const p = Object.assign({led: 1}, LED[pose] || LED.stand), mid = 1; let S = horse(.3, .5, coat, 0, [], p); const ring = S.ring; if (dir === 2) S = S.map(q => mirror(q, 0, mid*2));
+  const P = paintModel({w: 2, h: 1, solids: S, seed: 5, noShadow: false}), cx = mid, cy = .5, sp = P.cv.getContext('2d'), hx = ring[0]*(dir === 2 ? -1 : 1); A = {cv: P.cv, ax: (cx - cy)*TW - P.ox, ay: (cx + cy)*TH - P.oy, sh: P.sh, shx: P.sh ? (cx - cy)*TW - P.sh.ox : 0, shy: P.sh ? (cx + cy)*TH - P.sh.oy : 0, mx: hx*TW, my: hx*TH - ring[1]};
+  /* the coat's own grain, as the people beside it are drawn */
+  sp.save(); sp.globalCompositeOperation = 'source-atop'; for (let y = 0; y < P.cv.height; y++) for (let x = 0; x < P.cv.width; x++){ const r = hh(x, y, 11), q = hh(x >> 1, y >> 1, 7); if (r < .2 || q < .12){ sp.fillStyle = q < .12 || r < .1 ? 'rgba(30,14,8,.17)' : 'rgba(255,226,180,.17)'; sp.fillRect(x, y, 1, 1); } } sp.restore();
   GO.set(k, A); return A; }
 export const destrierReady = (look, dir) => GO.has('ds' + look + ':' + dir);
 /* a coach on the move (iq-m5-196): the four ways it can face, two strides each, as cartArt */
