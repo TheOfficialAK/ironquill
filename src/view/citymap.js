@@ -3847,10 +3847,10 @@ export class CityMap {
     if (this._leave && this._leave.length) leaveTick(this, this.leaveA(), dt);      // (iq-m5-194)
     for (const b of this.bubbles) b.t += dt; this.bubbles = stillHeard(keepTrue(this.bubbles.filter((b, i, B) => bubbleOn(b, 4.2, B)), g, SAY_AT), this.walkers, (a, b) => this.inside(a) === this.inside(b) && a.pub === b.pub);
     this.lifeChat(g, dt, night);
+    if (this.fleet === undefined || this.fleet && this.fleet.slow) this.fleet = FLEET.on && this.L.d.tiles.includes(T.WATER) ? new Fleet(this) : null;      /* (before the happenings: a town opened on its boat day has its boats out) */
     this.fewer = thinOn(g); this.stage.tick(g, dt);      // the town's happenings: after everyone has moved, so those it moves itself walk too
     crowdStep(this.L.d, thinOn(g) ? [...this.walkers.values()].filter(q => !thinned(q, this)) : this.walkers.values(), dt, this._crowd || (this._crowd = {skip: w => w._far, near: (x, y, m) => this.inWin(x, y, CROWD.pad + (m || 0))}));      // bodies: nobody walks through anyone (iq-m5-065b, view/crowd.js)
     if (this.lift === undefined){ const b = (this.L.bridges || []).find(q => q.lift); this.lift = b ? new LiftBridge(this, b) : null; }
-    if (this.fleet === undefined || this.fleet && this.fleet.slow) this.fleet = FLEET.on && this.L.d.tiles.includes(T.WATER) ? new Fleet(this) : null;
     if (this.fleet) this.fleet.tick(g, dt, hour);      /* the boats (view/fleet.js) */
     if (this.lift) this.lift.tick(dt); if (this.foot) this.foot.tick(g, dt);
     if (this.L.dig) this.L.dig.v = digOf(g).stage;

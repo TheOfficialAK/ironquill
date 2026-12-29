@@ -37,7 +37,9 @@ export function meresBatch(CROWD, K){
 
   /* the posts sounded: a warden on their back in a skiff goes along under a street, a knock to a post and a ring of sound
      off each, while the one with the tally walks along above, and the people who live there look over the edge */
-  CROWD.postsound = (S, A, g, x, y) => { const W = base(S, A, x, y, 'float'), F = S.c.fleet, L = W && F && K.roomRun(S, W[0][0], W[0][1], 24, [1.6, 1.1, .7], 11), th = L && (L.dx ? 0 : Math.PI/2), o = L && F.guest(A, 'row', 3, L.a[0] + L.dx*1.8, L.a[1] + L.dy*1.8, th); if (!o) return plain(S, A, x, y, 3);
+  /* a boat put out from the start of its water, or as near it as nobody else's boat lies just then */
+  const putOut = (F, A, kind, look, L, at, o) => { for (let s = at; s < L.n - 2; s += 1.4){ const q = F.guest(A, kind, look, L.a[0] + L.dx*s, L.a[1] + L.dy*s, L.dx ? 0 : Math.PI/2, o); if (q) return q; } return null; };
+  CROWD.postsound = (S, A, g, x, y) => { const W = base(S, A, x, y, 'float'), F = S.c.fleet, L = W && F && K.roomRun(S, W[0][0], W[0][1], 24, [1.6, 1.1, .7], 11), o = L && putOut(F, A, 'row', 3, L, 1.8); if (!o) return plain(S, A, x, y, 3);
     A.focus = L.m.slice(); const N = Math.max(3, Math.floor((L.n - 3)/2.6)), stop = k => on(L, (2 + (L.n - 4)*k/(N - 1))/L.n), w = mk(S, A, 'tf_man_d', L.a, bank(S, ...L.a) || W[0]), c = bank(S, ...L.m) || W[0], t = mk(S, A, 'tf_elder', c); folk(S, A, 5, c, 1.6, L.m); A.cast = [w, t]; A.k = 0; A.knock = 9; A.lie = 0;
     A.tick = dt => { const p = stop(A.k), D = F.go(o, p[0], p[1], .7, dt); if (D < .5 && o.v < .1){ A.lie += dt; A.knock = A.lie % 1.3; A.bup = (A.k*7) % 5 === 0; if (A.lie > 5.5 && A.k < N - 1){ A.k++; A.lie = 0; } } else A.knock = 9; if (A.lie > 1 && A.lastk !== A.k){ A.lastk = A.k; const q = bank(S, p[0], p[1], 5); if (q && t.cast === A.key) S.go(t, q[0], q[1], 1); }
       if (w.cast === A.key){ put(S, w, o.x + Math.cos(o.th)*.75, o.y + Math.sin(o.th)*.75, A.knock < 9 ? 'tap' : 'sit'); w.lift = 2.5; } };
@@ -57,7 +59,7 @@ export function meresBatch(CROWD, K){
     done(A, c, [[any(A), ['How much is the hat?', 'Pass it over. Lean. Lean!', 'Is that tied to that?', 'Two of those. Three.', 'I gave you the money. It is in the water.'], 2], [() => pick(A.cast), ['Onions! Dry onions!', 'Mind the step. There is not one.', 'Fresh this morning! Wet since!'], 2]]); };
 
   /* the letters: the punt poled from house to house, a knock on the floor above, and a hand with a basket on a string */
-  CROWD.postpunt = (S, A, g, x, y) => { const W = base(S, A, x, y, 'float'), F = S.c.fleet, L = W && F && K.roomRun(S, W[0][0], W[0][1], 28, [1.6, 1.1, .7], 12), o = L && F.guest(A, 'postpunt', 1, L.a[0] + L.dx*2.1, L.a[1] + L.dy*2.1, L.dx ? 0 : Math.PI/2); if (!o) return plain(S, A, x, y, 3);
+  CROWD.postpunt = (S, A, g, x, y) => { const W = base(S, A, x, y, 'float'), F = S.c.fleet, L = W && F && K.roomRun(S, W[0][0], W[0][1], 28, [1.6, 1.1, .7], 12), o = L && putOut(F, A, 'postpunt', 1, L, 2.1); if (!o) return plain(S, A, x, y, 3);
     A.focus = L.m.slice(); const w = mk(S, A, 'tf_man_a', L.a, bank(S, ...L.a) || W[0]); A.cast = [w];
     const st = [.24, .54, .84].map((u, i) => { const p = on(L, u), q = bank(S, p[0], p[1], 4); if (!q) return null; const r = mk(S, A, ['tf_woman_a', 'tf_child_b', 'tf_elder'][i], doorOf(A) || q); S.go(r, q[0], q[1], 1); r.look = p; A.crowd.push(r); return {u, q, r}; }).filter(Boolean); if (!st.length) st.push({u: .5, q: W[0], r: w});
     const LEG = 7.5; A.i = 0; A.lie = 0; A.tick = dt => { const c = st[A.i], p = on(L, c.u), D = F.go(o, p[0], p[1], .8, dt), there = D < .6 && o.v < .12; if (there){ A.lie += dt; if (A.lie > LEG && A.i < st.length - 1){ A.i++; A.lie = 0; } } A.s = there && A.lie < LEG ? {st: c, k: A.lie/LEG} : null;
@@ -68,9 +70,13 @@ export function meresBatch(CROWD, K){
 
   /* the Row Home: the church boats coming home down the water, oars together, this month's best a length ahead, and every
      board of the town full of people shouting */
-  CROWD.longrow = (S, A, g, x, y) => { const W = base(S, A, x, y, 'float'), F = S.c.fleet, L = W && F && K.roomRun(S, W[0][0], W[0][1], 60, [2, 1.6, 1.2], 24); if (!L || L.n < 14) return plain(S, A, x, y, 6);
+  /* water long enough to race on, broad enough for a church boat, the nearest with people's banks along it */
+  const longWater = (S, F, at) => { const d = S.c.L.d, want = 34; let best = null, bd = 1e9; for (const [ux, uy] of [[1, 0], [0, 1]]) for (let a = 0; a < (ux ? d.H : d.W); a += 2) for (let b = 0, n = 0; b < (ux ? d.W : d.H); b++){ const x = ux ? b : a, y = ux ? a : b; n = d.tiles[y*d.W + x] === 2 && F.sea.round(x + .5, y + .5, 1.6) ? n + 1 : 0; if (n < want) continue;
+      const m = [x - ux*want/2 + .5, y - uy*want/2 + .5], D = Math.hypot(m[0] - at[0], m[1] - at[1]); if (D >= bd || [.25, .5, .75].some(u => !bank(S, x - ux*want*u, y - uy*want*u, 6))) continue; bd = D; best = {n: want - 1, dx: ux, dy: uy, b: [x + .5, y + .5], a: [x + .5 - ux*(want - 1), y + .5 - uy*(want - 1)], m}; }
+    return best; };
+  CROWD.longrow = (S, A, g, x, y) => { const W = base(S, A, x, y, 'float'), F = S.c.fleet, L = W && F && (longWater(S, F, W[0]) || K.roomRun(S, W[0][0], W[0][1], 60, [2, 1.6, 1.2], 24)); if (!L || L.n < 14) return plain(S, A, x, y, 6);
     const B = firstBoat(g), order = [B, ...CHURCH_BOATS.filter(q => q !== B)], th = L.dx ? 0 : Math.PI/2, n = Math.max(1, Math.min(3, Math.floor((L.n - 7)/6.6))); A.focus = on(L, .55); A.run = [];
-    for (let i = 0; i < n; i++){ const back = 3.4 + (n - 1 - i)*6.6, q = F.guest(A, 'churchboat', [2, 3, 4][i], L.a[0] + L.dx*back, L.a[1] + L.dy*back, th, {end: on(L, 1 - (3.4 + i*6.6)/L.n), sp: 1.35 - i*.07}); if (q){ q.B = order[A.run.length]; A.run.push(q); } } if (!A.run.length) return plain(S, A, x, y, 6);
+    for (let i = 0; i < n; i++){ const back = 3.4 + (n - 1 - i)*6.6, q = F.guest(A, 'churchboat', [2, 3, 4][i], L.a[0] + L.dx*back, L.a[1] + L.dy*back, th, {end: on(L, 1 - (3.4 + i*6.6)/L.n), sp: 1.35 - i*.07}) || i === n - 1 && !A.run.length && putOut(F, A, 'churchboat', 2, L, 3.4, {end: on(L, 1 - 3.4/L.n), sp: 1.35}); if (q){ q.B = order[A.run.length]; A.run.push(q); } } if (!A.run.length) return plain(S, A, x, y, 6);
     for (const u of [.25, .5, .75, .95]){ const p = on(L, u), q = bank(S, p[0], p[1], 6); if (q) folk(S, A, 6, q, 2.2, p); } const fd = mk(S, A, 'tf_bard', bank(S, ...L.m) || W[0]); fd.hold = holdFiddle; fd.anim.work = 'play';
     A.tick = dt => { if (A.t > 5) A.run.forEach((q, i) => { if (A.t > 5 + i*1.2) q.D = F.go(q, q.end[0], q.end[1], q.sp, dt); }); const a = A.run[0]; A.focus = [a.x, a.y]; if (a.D < L.n*.45 && !A.up){ A.up = true; for (const w of A.crowd) if (w.cast === A.key && w.id.length % 3) w.anim.work = 'cheer'; S.say(pick(A.crowd), pick([`${B[0].replace(/^the/, 'The')}! It is ${B[0]}!`, 'Pull! Pull! Pull!', 'Here they come!']), g); }
       if (a.D < .6 && !A.till) A.till = A.t + 9; if (A.till && A.t > A.till && !A.calm){ A.calm = true; for (const w of A.crowd) if (w.cast === A.key) w.anim.work = null; } };
