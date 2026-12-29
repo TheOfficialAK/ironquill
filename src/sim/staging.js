@@ -151,3 +151,8 @@ export function outStep(run, out, A){ const S = run.scene, H = run.heroes.filter
     H.forEach((h, i) => { const pose = BREATH[(i + run.seed) % 6], to = out === 'file' ? [b[0] - u[0]*i*1.4, b[1] - u[1]*i*1.4] : out === 'off' ? at(7 - i*.8, side*(12 + i*.7)) : at(12 + (i % 2)*1.5, (i - (H.length - 1)/2)*4.4);
       P[h.id] = {i: 0, w: 0, t: i*.15, v: 1, pts: [[h.x, h.y, pose, 1.6 + (out === 'file' ? i*.8 : (i*7 % 3)*.35)], [...free(F, to, took, 1.1), 0, 0]]}; }); S.outT = 0; }
   S.outT += A.DT; return !plansStep(run, S.outP, S.outT, H, A) || S.outT > 18; }
+/* where a scene's people spend their time, noted as it is played ahead: patches of four cells by four, the busiest first, so
+   the trees stand back from there too when it is watched (view/standclear.js). Fourteen numbers at most, kept with the staging */
+export const trodden = () => { const N = new Map(); let n = 0; return {
+  each(run){ if (run.tick % 10) return; for (const L of [run.heroes, run.foes, run.npcs]) for (const u of L) if (u.alive !== false && !u.hidden){ n++; const k = Math.floor(u.y/4)*32 + Math.floor(u.x/4); N.set(k, (N.get(k) || 0) + 1); } },
+  list: () => [...N].filter(q => q[1] > n*.02).sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, 14).map(q => q[0])}; };

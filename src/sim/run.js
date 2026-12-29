@@ -5938,9 +5938,9 @@ function finishScene(run){
 /* a scene played out a slice at a time (the Guild Tourney's day fought ahead in the live frames, sim/tourneyprep.js): the
    very steps resolveScene takes, in the same order, so it settles on the same end however it is sliced. step(ms) plays on
    for about ms of the frame (Infinity: to the end) and says whether it has ended; run.result once it has */
-export function sceneSteps(o){ const run = newScene(o), most = Math.max(4000, Math.ceil(((run.scene && run.scene.cap) || SCENE_CAP)/DT) + 400); let n = 0;      // (most: a scene with a longer limit, Gull Rock's, iq-m5-216)
+export function sceneSteps(o, each){ const run = newScene(o), most = Math.max(4000, Math.ceil(((run.scene && run.scene.cap) || SCENE_CAP)/DT) + 400); let n = 0;      // (most: a scene with a longer limit, Gull Rock's, iq-m5-216)
   return {run, step(ms){ const t0 = ms === Infinity ? 0 : performance.now();
-    while (!run.result && n < most){ n++; sceneStep(run); if (ms !== Infinity && performance.now() - t0 >= ms) break; }
+    while (!run.result && n < most){ n++; sceneStep(run); if (each) each(run); if (ms !== Infinity && performance.now() - t0 >= ms) break; }
     if (!run.result && n >= most) finishScene(run); return !!run.result; }}; }
 /* play a scene out in one go (when the Company sets out): what it settles on */
 export function resolveScene(o){ const S = sceneSteps(o); S.step(Infinity); return S.run; }

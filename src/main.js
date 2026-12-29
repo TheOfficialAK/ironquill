@@ -48,7 +48,8 @@ import { ready, painted, META } from './gfx/draw.js';
 import { DEPTH } from './gfx/depth.js';
 import { epicOn, epicHolds, climbAwayStart, climbAwayEnd, epicDeepOpts, epicAfterDeep, epicShift, epicSceneNow, epicCard, answerCard, fixEpics, EPIC_TUNE } from './sim/epic.js';      // epic journeys (iq-m5-187)
 import { enter, stepShown, lookOf } from './view/entrance.js';
-import { newRun, step, DT, newRaid, raidStep, newScene, sceneStep, resolveScene } from './sim/run.js';
+import { standClear } from './view/standclear.js';
+import { newRun, step, DT, newRaid, raidStep, newScene, sceneStep, resolveScene, sceneSteps } from './sim/run.js';
 import { floorLook } from './view/settinglook.js';
 import { propsOf } from './view/dundress.js';      // (a dungeon's view-only dressing, for its pieces in 3D under the open sky, iq-m5-216)
 import { beyondScene } from './view/beyondscene.js';
@@ -605,7 +606,7 @@ function sceneView(){
   const N = catchUp ? null : forcedScene ? {e: forcedScene.e, at: guild.clock - forcedScene.start, place: forcedScene.place} : epicSceneNow(guild) || roadFight() || placeSceneNow(guild) || gamesSceneNow(guild) || tourneySceneNow(guild) || beastSceneNow(guild); if (!N){ sceneRun = null; hud.scenePlace = null; return null; }
   const o = N.e.scene.o.id === 'joust' ? tourneyViewOf(N.e.scene.o, guild) : N.e.scene.o; hud.scenePlace = N.place || null;      /* (a joust joined live: ridden down the tilt on the tourney ground, view/tourneyclips.js; the sim's own bout decided it) */
   const sceneKey = (o.seed >>> 0) + '|' + o.id + '|' + (o.map || '') + '|' + (o.land ? o.land.terrain + '/' + o.land.region : '');      // (two test scenes may share a seed: iq-m5-146)
-  if (!sceneRun || sceneRun.key !== sceneKey){ sceneRun = enter(newScene(o), o); sceneRun.key = sceneKey; sceneWV.forget(); sceneWV.cam = null; sceneWV.dead = new Map();
+  if (!sceneRun || sceneRun.key !== sceneKey){ sceneRun = enter(newScene(o), o); sceneRun.key = sceneKey; standClear(sceneRun.d, o.stage && o.stage.trod); sceneWV.forget(); sceneWV.cam = null; sceneWV.dead = new Map();
     if (N.epic){ sceneSeen = o.seed; if (epicWatched || !hud.modal){ hud.modal = null; hud.watchScene = true; sceneAuto = false; hud.sceneBack = {k: 'realm', co: true}; } }      // an epic's next scene follows on where the player watches it
     else if (sceneSeen !== o.seed){ sceneSeen = o.seed; const m = hud.modal, inTown = N.place && m && m.k === 'town' && (m.place || 'town') === N.place && !m.prev;
       if (m && ((m.k === 'realm' && !m.prev && !N.chip) || inTown)){      /* (the Guild Tourney's bouts only by the WATCH chip unless you are in Highmoor, iq-m5-349) */ hud.sceneBack = inTown ? {k: 'town', place: N.place} : {k: 'realm', co: !!m.co}; hud.modal = null; hud.watchScene = true; sceneAuto = true; } } }
@@ -1707,7 +1708,8 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
         vars: {hero: names[1] || names[0], dest: 'Greywater', house: 'House Varrow', rival: 'The Gilded Horn', rivalCols: ['#c43a3a', '#f2c55e']}};
       if (ride) o.ride = ride;      // met by coach (iq-m5-196)
       if (more) Object.assign(o, more);      // (a seed or a staging of its own, sim/staging.js)
-      forcedScene = {e: {scene: {o, time: resolveScene(o).result.time}, card: card || null}, start: guild.clock}; sceneSeen = null; hud.open({k: 'realm'}); return forcedScene.e.scene.time; },
+      const {trodden} = await import('./sim/staging.js'), tr = trodden(), Q = sceneSteps(o, tr.each); Q.step(Infinity); if (o.stage && !o.stage.trod) o.stage.trod = tr.list();
+      forcedScene = {e: {scene: {o, time: Q.run.result.time}, card: card || null}, start: guild.clock}; sceneSeen = null; hud.open({k: 'realm'}); return forcedScene.e.scene.time; },
     /* test harness: a great beast's hunt on a battlefield (iq-m5-277): __iq.testBeast('dragon', 'bf_cliff', 'cinder', 6) */
     testBeast: async (kind, map, region, n, wx, seed, shift) => { const {KINDS, TIERS} = await import('./sim/beastdata.js'), K = KINDS[kind]; if (!K) return null; const names = Object.keys(guild.heroes), lv = Math.max(1, TIERS[K.tier].lv + (shift || 0));      /* (shift: a stronger or weaker party, for the endings' shots, iq-m5-330c) */
       const party = Array.from({length: Math.max(1, n || 4)}, (_, i) => { const nm = names[i % names.length], h = guild.heroes[nm]; return {name: i < names.length ? nm : nm + ' ' + (i + 1), cls: h.cls, lv, gear: {}}; });

@@ -31,7 +31,7 @@ import { offerMaster } from './forge.js';
 import { gainBook, rareFor } from './skills.js';
 import { resolveScene, sceneSteps } from './run.js';
 import { sceneSpec, TEXT_ONLY } from './scene.js';
-import { stagesFor, sameEnd, CAUSE, STAGE } from './staging.js';      // how a road fight begins, moves and ends
+import { stagesFor, sameEnd, CAUSE, STAGE, trodden } from './staging.js';      // how a road fight begins, moves and ends
 import { arcRoad, arcRoadDone } from './arcs.js';
 import { traitsOf } from './people.js';
 import { noteHappen } from './happen.js';
@@ -609,10 +609,10 @@ const AHEAD = {e: null, L: null, S: null, s: null};
 export function stageAhead(g, dt){ const T = g && g.realm && g.realm.trip, e = T && (T.events || []).find(q => q.scene && q.scene.end && q.firedAt == null); if (!e) return false;
   if (AHEAD.e !== e) Object.assign(AHEAD, {e, S: null, L: stagesFor(e.scene.o, e.scene.o.map || 'road', fixEvents(g).staged, bySea(T, e))});
   const ms = Math.min(20, Math.max(3, (dt || 0)*150)), C = e.scene;
-  try { if (!AHEAD.S){ AHEAD.s = AHEAD.L.shift(); if (!AHEAD.s){ delete C.end; return false; } AHEAD.S = sceneSteps(Object.assign({}, C.o, {stage: AHEAD.s})); }
+  try { if (!AHEAD.S){ AHEAD.s = AHEAD.L.shift(); if (!AHEAD.s){ delete C.end; return false; } AHEAD.tr = trodden(); AHEAD.S = sceneSteps(Object.assign({}, C.o, {stage: AHEAD.s}), AHEAD.tr.each); }
     if (!AHEAD.S.step(ms)) return true; const R = AHEAD.S.run.result, s = AHEAD.s; AHEAD.S = null;
     if (!sameEnd(C.end, R) || R.time > C.time + STAGE.over) return true;
-    C.o.stage = s; C.time = R.time; delete C.end; const ev = fixEvents(g); ev.staged = (ev.staged || []).concat({open: s.open, lay: s.lay, turn: s.turn}).slice(-STAGE.keep); }
+    s.trod = AHEAD.tr.list(); C.o.stage = s; C.time = R.time; delete C.end; const ev = fixEvents(g); ev.staged = (ev.staged || []).concat({open: s.open, lay: s.lay, turn: s.turn}).slice(-STAGE.keep); }
   catch (x){ AHEAD.S = null; delete C.end; try { console.error('staging', x); } catch (_) {} }      /* (it is only how the scene looks: on a fault it plays as it always did) */
   return false; }
 /* space a journey's scenes so each finishes before the next begins, and before the Company arrives (span: the whole
