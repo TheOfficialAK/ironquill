@@ -22,7 +22,7 @@ export async function catalogue(){
       for (let v = 0; v < 16; v++){ const a = C.footOf(id, v), b = PA.modelFoot(id, v); if (a[0] !== b[0] || a[1] !== b[1]){ out.push(F('error', 'world', `"${id}" variant ${v}: the catalogue's footprint ${a.join('x')} is not the model's ${b.join('x')} (turned things must swap their footprint).`, 'src/view/propart.js', 'Return w and h swapped for turned variants, and give the catalogue entry its turn.')); break; } } }
     if (e.k === 'wall' && !META[id] && !META[id + '_l'] && !e.unused) out.push(F('error', 'world', `The wall piece "${id}" has no sprite (${id} or ${id}_l).`, at));
     if (e.k === 'decal' && !META[id]) out.push(F('error', 'world', `The decal "${id}" is not in the atlas.`, at));
-    if (e.k === 'ground' && !PA.GROUND_KINDS.includes(id.slice(2))) out.push(F('error', 'world', `The ground art "${id}" is not painted by view/propart.js.`, at));
+    if (e.k === 'ground' && id !== 'g_scar' /* (a blow's mark: view/blowmarks.js paints each its own) */ && !PA.GROUND_KINDS.includes(id.slice(2))) out.push(F('error', 'world', `The ground art "${id}" is not painted by view/propart.js.`, at));
     if (e.light && !['candle', 'lamp', 'hearth', 'fire', 'torch'].includes(e.light.k)) out.push(F('error', 'world', `"${id}" gives a light of a kind nothing draws: ${e.light.k}.`, at));
     if (e.unused && typeof e.unused !== 'string') out.push(F('warn', 'world', `"${id}" is kept back without saying why.`, at)); }
   // every drawing has an entry (or is kept back on purpose)
