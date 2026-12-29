@@ -10,7 +10,7 @@ import { DAY } from '../sim/hall.js';
 import { glow, META } from '../gfx/draw.js';
 import { rigDraw } from './rig.js';
 import { heroLayers } from './world.js';
-import { nearHand, dimWall, shaft, pathAt, SHAFT, folk, dab, smallOne, lowFloor, bigBoot } from './filmart.js';
+import { greatEye, nearHand, dimWall, shaft, pathAt, SHAFT, folk, dab, smallOne, lowFloor, bigBoot } from './filmart.js';
 
 export const near = (a, x, y) => Math.hypot(a.x - x, a.y - y), up = run => run.heroes.filter(h => h.alive !== false && !h.downed && !h.asleep);
 const at = (run, x, y) => Math.floor(y)*run.d.W + Math.floor(x), seen = (run, x, y) => x >= 0 && y >= 0 && x < run.d.W && y < run.d.H && !!run.explored[at(run, x, y)];
@@ -32,27 +32,31 @@ addFilm({id: 'f1', share: .1,
     F.R.foes = run.foes.map(f => f.alive && f.room === m0.room ? Object.assign({}, f, {aware: true, anim: Object.assign({}, f.anim, {work: 0}), px: f.x, py: f.y}) : f);
     const m = F.R.foes.find(f => f.id === m0.id), D = F.lead, P = findPath(run.d, m.x, m.y, D.x, D.y, {gateOpen: true}) || [], k = Math.max(1, P.findIndex(p => run.d.roomOf[Math.floor(p[1])*W + Math.floor(p[0])] !== m0.room)), door = P[k - 1] || [m.x + 2, m.y], out = P[k] || door, n0 = [door[0] - out[0], door[1] - out[1]], nl = Math.hypot(...n0) || 1, n = nl > .2 ? [n0[0]/nl, n0[1]/nl] : [0, 1];
     const S = F.extra = F.R.foes.filter(f => f !== m && f.alive && f.room === m.room).sort((a, b) => near(a, m.x, m.y) - near(b, m.x, m.y)).slice(0, 5), beast = /^mg[qc]_/.test((m.layers || [])[0] || ''), M = META[(m.layers || [])[0]] || [0, 0, 30, 38], big = m.bspec ? m.big || 1 : 2, wide = M[2]*big, tall = M[3]*big, zm = Math.max(2, Math.min(4, Math.round(402*.6/wide*3)/3)), ring = [[-46, 10], [40, 26], [-22, 34], [50, -8], [6, 44]], back = [[-70, 26], [66, 40], [-52, 52], [76, 4], [24, 70]], pose = ['abase', 'offer', 'abase', 'attend', 'abase'];
-    F.extra = [...S, m]; const cool = F.key(m, {dx: -.15, dy: 0, z: 6, r: wide*1.5, c: '176,196,236', a: 1.35}), warm = F.key(m, {dx: n[0]*-.5, dy: n[1]*-.5, z: 6, r: wide*1.5, c: '255,186,112', a: 0}), low = S.map(s => F.key(s, {r: 52, c: '206,198,240', a: 1.15}));
+    F.extra = [...S, m]; const cool = F.key(m, {dx: -.15, dy: 0, z: 6, r: wide*1.5, c: '176,196,236', a: 1.7}), warm = F.key(m, {dx: n[0]*-.5, dy: n[1]*-.5, z: 6, r: wide*1.5, c: '255,186,112', a: 0}), low = S.map(s => F.key(s, {r: 52, c: '206,198,240', a: 1.4}));
     S.forEach((s, i) => F.place(s, F.mark(m, ring[i][0]*Math.max(1, wide/56), ring[i][1], m0.room), m, pose[i])); m.anim.work = beast ? 'sniff' : 'brood'; F.face(m, F.mark(m, n[0] - n[1] > 0 ? 30 : -30, 0));
     /* out of the black, close on it with its head down, and those about it */
-    F.leave = 'cut'; F.amb = .96; m.drawn = [0, 0, 1, 1]; F.R.partyLight = 0; F.blk = 1; F.hush(.25); F.sound('thud', .5); F.cut(m, zm, [.52, .56, tall*.4]).push(zm + 1/3, 4); F.during(.2, 1.7, u => { F.blk = 1 - u; }); F.at(2.4, () => F.sound('thud', .35));
+    F.leave = 'cut'; F.amb = .66; m.drawn = [0, 0, 1, 1]; F.R.partyLight = 0; F.blk = 1; F.hush(.25); F.sound('thud', .5); F.cut(m, zm, [.52, .56, tall*.4]).push(zm + 1/3, 4); F.during(.2, 1.7, u => { F.blk = 1 - u; }); F.at(2.4, () => F.sound('thud', .35));
     /* the doorway, seen from in here: a light comes up behind it and reaches in along the floor, with their shadows in it */
     const beam = {len: 0, a: 0}, crew = F.crew.slice(0, 5);
     F.at(4, () => { crew.forEach((h, i) => { const p = P[Math.min(P.length - 1, k + 2 + i)] || out; F.place(h, p, door); }); F.cut([(door[0] + m.x)/2, (door[1] + m.y)/2], Math.abs((door[0] - m.x) - (door[1] - m.y))*16 < 96 ? 7/3 : 2, [.5, .56, 10]); F.ease(F.R, 'partyLight', .7, 2.6); F.ease(beam, 'a', 1, 1.6).ease(beam, 'len', 6.4, 3); F.sound('crackle', .6); });
     crew.forEach((h, i) => { F.at(4.6 + .12*i, () => F.walk(h, P[Math.min(P.length - 1, k + 1 + i)] || out, .55)); F.at(5 + .5*i, () => F.sound('step', .4)); });
     /* one of them hears, then all of them, and they get out of its way */
-    const s0 = S[0]; if (s0) F.at(7.2, () => { F.cut(s0, 4, [.42, .54]); }); if (s0) F.at(8, () => { F.face(s0, door); F.do(s0, 'heed'); });
-    F.at(8.9, () => { if (s0) F.walk(s0, F.mark(m, back[0][0]*Math.max(1, wide/56), back[0][1], m0.room), 1.3); });
-    const t0 = s0 ? 9.8 : 7.2;
+    let Z = null; F.at(1.8, () => { Z = greatEye(run.seed, m0.fam || (m0.bspec || {}).fam || m0.k); }); F.at(7.2, () => { F.cut(m, 5/2, [.5, .56]); F.hush(.08); }); F.at(8.3, () => F.sound('thud', .4)); F.at(9.6, () => F.sound('thud', .6));
+    const t0 = 11.6;
     F.at(t0, () => { F.cut([m.x + n[0]*-.4, m.y + n[1]*-.4], zm, [.5, .56, tall*.4]).push(zm + 2/3, 5.2, 'line'); beam.a = .55; });
-    S.forEach((s, i) => F.at(t0 + .3 + .28*i, () => { if (i){ F.walk(s, F.mark(m, back[i][0]*Math.max(1, wide/56), back[i][1], m0.room), 1.4, () => { F.face(s, m); F.do(s, 'huddle'); }); F.sound('step', .45); } }));
+    S.forEach((s, i) => F.at(t0 + .2 + .16*i, () => { if (1){ F.walk(s, F.mark(m, back[i][0]*Math.max(1, wide/56), back[i][1], m0.room), 1.4, () => { F.face(s, m); F.do(s, 'huddle'); }); F.sound('step', .45); } }));
     /* it: the head up, then round, the light in its eyes; and it comes */
-    const eye = {a: 0}; F.at(t0 + 1.5, () => { F.do(m, 'heed'); F.sound('thud', .7); F.ease(warm, 'a', .95, 1.6).ease(cool, 'a', .95, 1.6); }); /* (it turns while we look at the ones who see it turn) */
-    F.at(t0 + 2.2, () => { const s = S[1] || s0; if (s){ F.cut(s, 4, [.5, .55]); F.do(s, 'huddle'); } else F.cut([door[0] + n[0]*1.6, door[1] + n[1]*1.6], 3, [.5, .56, 0]); F.face(m, door); F.do(m, 'heed'); F.sound('step', .5); }); F.at(t0 + 3, () => { F.cut([m.x, m.y], zm + 1/3, [.5, .56, tall*.4]).push(zm + 2/3, 1.4); F.ease(eye, 'a', 1, .5); });
+    const eye = {a: 0}; F.at(t0 + 1.5, () => { F.do(m, 'heed'); F.sound('thud', .7); F.ease(warm, 'a', 1.6, 1.6).ease(cool, 'a', 1.3, 1.6); }); /* (it turns while we look at the ones who see it turn) */
+    F.at(t0 + 2.4, () => { F.face(m, door); F.do(m, 'heed'); F.sound('step', .5); }); F.at(t0 + 3, () => F.ease(eye, 'a', 1, .5));
     F.at(t0 + 4.1, () => { F.do(m, 0); F.walk(m, beast ? [m.x - n[0]*1.25, m.y - n[1]*1.25] : F.mark(m, m.facing*16, 26, m0.room), beast ? .85 : .7);      /* (one on two legs comes towards us, or its back would be all there is to see) */ F.sound('thunder', .55); }); F.at(t0 + 4.65, () => { F.cut(m, Math.min(6, zm + 5/3), [beast ? m.facing > 0 ? .3 : .7 : .5, .5, tall*(beast ? .62 : .55)]); F.hold(m, 3); }); F.at(t0 + 4.2, () => F.sound('thud', .9)); F.at(t0 + 4.9, () => F.sound('thud', .9));
     F.at(t0 + 5.7, () => { F.blk = 1; }); F.end(t0 + 6.4);
-    F.R.overlay = (g, S2, now) => { if (beam.a > .02 && beam.len > .2) shaftIn(g, S2, door, n, beam, crew.length, now);
+    F.R.overlay = (g, S2, now, W2, H2) => { if (Z && F.t >= 7.2 && F.t < t0){ eyeShot(g, W2, H2, now, F.t - 7.2, Z, crew.length); return; } if (beam.a > .02 && beam.len > .2) shaftIn(g, S2, door, n, beam, crew.length, now);
       const E = BEAST_EYES[(m.layers || [])[0]]; if (eye.a > .05 && E){ const [x, y, f, sc] = m.drawn, up = m.anim.work === 'heed' ? 2 : 0, a = eye.a*(.85 + .15*Math.sin(now*5)), X = x + f*E[0]*sc, Y = y + (E[1] - up)*sc; glow(g, X, Y, 9, '255,196,100', .32*a); eyes(g, X, Y, a, '255,238,180', 0); } }; }});
+/* shut in the dark; it opens; and in it, small and bright, the door, with whoever stands there */
+function eyeShot(g, W, H, now, t, Z, n){ const o = smooth(.9, 2.1, t)*4 - (t > 3 && t < 3.16 ? 3 : 0), x = Math.round(W/2 - Z.X), y = Math.round(H*.55 - Z.Y - Math.sin(now*1.3)), gx = Math.round(3*smooth(2.3, 2.6, t)), cx = x + Z.X + gx, cy = y + Z.Y - 3; g.fillStyle = '#050506'; g.fillRect(-2, -2, W + 4, H + 4); g.drawImage(Z.ball, x + gx, y + Z.Y - 45); glow(g, cx, cy, 44, Z.light, .3*o/4);
+  if (o > 1){ const k = 1 + .22*smooth(1.6, 4.4, t), dw = 9*k, dh = 13*k, X = cx - 13, Y = cy - 8; glow(g, X, Y, 24, '255,217,160', .6); for (let j = -dh; j < dh*.6; j++){ const w = dw*(j < -dh*.45 ? Math.sqrt(Math.max(0, 1 - ((-j - dh*.45)/(dh*.55))**2)) : 1); if (w > .5) dab(g, j < -dh*.3 ? '#ffe9c0' : '#fff6e0', X - w + j*.12, Y + j, w*2, 1); }
+    for (let i = 0; i < Math.min(3, n); i++){ const s = (4.4 - i*.5)*k, px = X + [-3.4, 1.4, 5][i]*k + Math.sin(now*1.4 + i*2)*.6, py = Y + dh*.6; dab(g, '#241410', px - s*.28, py - s*2.1, s*.56, s*.6); dab(g, '#241410', px - s*.45, py - s*1.5, s*.9, s*1.5); } }
+  g.drawImage(Z.lids[Math.max(0, Math.min(4, Math.round(o)))], x, y); if (o > 1){ g.globalAlpha = .9; dab(g, '#ffffff', cx + 11, cy - 15, 4, 3); dab(g, '#ffffff', cx + 16, cy - 11, 2, 2); g.globalAlpha = 1; } g.fillStyle = '#050506'; g.fillRect(-2, y + 250, W + 4, H); }
 /* where a beast's eye is, across and up from its feet, facing right */
 const BEAST_EYES = {mgq_beast_wolf: [21, -34], mgq_beast_boar: [21, -24], mgq_beast_bear: [22, -28], mgq_demon_hound: [22, -35], mgq_fey_stag: [19, -38], mgc_beast_centipede: [26, -20], mgc_beast_beetle: [23, -9], mgc_construct_cog: [15, -7], mgc_fungal_slug: [19, -23], mgc_brood_queen: [9, -12], mgc_lurker_maw: [18, -12], mgq_crag_oldhorn: [22, -28], mgq_crag_ledgewyrm: [24, -33]};
 /* a light through a doorway, lying along the floor: slats of it side by side, wider and fainter as they go, and where
