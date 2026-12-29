@@ -5577,8 +5577,8 @@ function beatStep(run){
   if (k === 'split'){ if (splitBeat(run, S, b)) S.bi++; return; }
   if (k === 'busy'){ const w = run.npcs[a1]; if (w){ w.busy = a2 || null; if (!a2) w.anim.work = 0; } S.bi++; return; }      // what one of the scene's people goes on doing while the rest goes on round them
   /* a whole conversation cast from who is there (sim/visittalk.js): its turns take the beat's place, each turning to the other */
-  if (k === 'talk'){ S.beats = S.beats.slice(); S.beats.splice(S.bi, 1, ...visitTalk(run, a1, a2, a3).map(([e, t, to]) => ['turn', e, t, to])); return; }
-  if (k === 'turn'){ if (!a1.downed && a3 && a3 !== a1){ const f = a3.x > a1.x ? 1 : -1; a1.facing = f; if (!a3.downed) a3.facing = -f; } S.wait = a1.downed ? .1 : sceneSay(run, a1, a2, true) || .1; return; }
+  if (k === 'talk'){ S.beats = S.beats.slice(); S.beats.splice(S.bi, 1, ...visitTalk(run, a1, a2, a3).map(([e, t, to]) => ['line', e, t, to])); return; }
+  if (k === 'line'){ if (!a1.downed && a3 && a3 !== a1){ const f = a3.x > a1.x ? 1 : -1; a1.facing = f; if (!a3.downed) a3.facing = -f; } S.wait = a1.downed ? .1 : sceneSay(run, a1, a2, true) || .1; return; }
   if (k === 'say'){ S.wait = sceneSay(run, sceneWho(run, a1), a2) || .1; return; }
   if (k === 'act'){ const who = a1 === 'all' ? standing(run) : [sceneWho(run, a1)]; for (const h of who){ if (!h) continue; if (a2 === 'pray'){ h.anim.cast = a3; run.events.push({type: 'pray', id: h.id}); } else if (a2 === 'dance') h.dance = a3; else { h.anim.work = a2; h.workT = a3; }
       // the closing's actions (iq-m5-064): a foe bound where they knelt, a bandaged traveller on their feet, a purse handed over
