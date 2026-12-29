@@ -1,0 +1,68 @@
+/* What a fight broke, drawn (the user, 29 Dec: fights that wreck the room, "if 2 can be done realistically"). View only:
+   which things break and for how long is sim/scars.js's; here is how each looks as it falls, as it lies, and how whoever
+   holds the place puts it right in their own way (the models dx_stump and dx_shore, view/more/dun.js; the floor's marks
+   'g_scar', view/propart.js).
+   Cheap by its making: nothing is worked out or painted again till something breaks. A mark on the floor is painted once
+   into its own piece of ground (scarKey: only the chunks it lies in), a stump is one kept picture, painted a slice a
+   frame; the thing it stood for is no longer drawn, so a broken room costs no more than a whole one. */
+import { laid, scarRun } from '../sim/scars.js';
+import { T } from '../sim/dungeon.js';
+import { faced } from '../world/catalogue.js';
+import { kickShake } from './stature.js';
+import { WEIGHT } from './weight.js';
+import { art, artReady, artSteps } from './propart.js';
+
+export const ROOMSCARS = {fall: .85, budget: 3};
+/* who mends in which manner (view/more/dun.js dx_stump); the cold places in ice whoever lives there */
+const MANNER = {undead: 0, barrow: 0, wraith: 0, bound: 0, donor: 0, hallowed: 0, watchstone: 0, gaunt: 0, cultist: 1, crone: 1, beast: 2, brood: 2, crag: 2, construct: 3, stoked: 3, clockwrought: 3, beetle: 2, fungal: 4, sylvan: 4, fey: 4, wicker: 4, rootbound: 4, blight: 4,
+  drowned: 5, lurker: 5, finfolk: 5, demon: 6, storm: 6, troll: 7, giant: 7, gloom: 8, lightless: 8, rimeborn: 9, aurora: 9, shard: 9};
+export const mannerOf = (run) => { const w = run.where || {}; if (/^(frost|rimeice)$/.test(w.set || '')) return 9; const m = MANNER[run.scars && run.scars.fam]; return m == null ? 1 : m; };
+const matOf = q => q.type === 'pitprop' ? 3 : q.type === 'rootpillar' ? 4 : q.type !== 'column' ? 0 : q.v === 3 ? 2 : q.v & 1 ? 0 : 1;
+
+/* a floor's scars as the view draws them: kept until another thing breaks */
+const PLAN = new WeakMap();
+const NONE = {n: -1, decals: [], cells: new Map(), list: []};
+export function scarPlan(run){ const d = run && run.d; if (!d || !scarRun(run)) return NONE; const L = laid(run); let P = PLAN.get(d); if (P && P.n === L.n) return P;
+  P = {n: L.n, decals: [], cells: new Map(), chunks: new Map(), list: L.list, mn: mannerOf(run)}; PLAN.set(d, P);
+  const mark = (x, y, look) => { for (let k = 0; k < 9; k++){ const c = x + k % 3 - 1, r = y + Math.floor(k/3) - 1; if (r < 0 || c < 0 || c >= d.W || r >= d.H || d.tiles[r*d.W + c] !== T.FLOOR) continue; P.decals.push({type: 'g_scar', c, r, v: k + 9*look}); } };
+  for (const s of L.list){ P.cells.set(s.y*d.W + s.x, s);
+    if (s.k === 'great') mark(s.x, s.y, s.st > 1 ? 7 : 6);
+    else if (s.k === 'crack') mark(s.x, s.y, s.st);
+    else if (s.k === 'burn') mark(s.x, s.y, s.st ? 4 : 3);
+    else if (s.k === 'col' && s.t != null && !s.st){ mark(s.x, s.y, 5); const x = Math.round(s.x + s.dx*2), y = Math.round(s.y + s.dy*2); if (Math.max(Math.abs(x - s.x), Math.abs(y - s.y)) > 1) mark(x, y, 5); }      /* (and where its head came down) */
+    else if (s.st === 0) mark(s.x + (s.k === 'wall' && s.f ? 1 : 0), s.y + (s.k === 'wall' && !s.f ? 1 : 0), 5); }
+  return P; }
+/* the marks on one piece of the ground, as a number: a chunk is painted again only when its own changes */
+export function scarKey(run, c0, r0, CH){ const P = scarPlan(run); if (!P.decals.length) return 0; const k = c0 + r0*4096; let v = P.chunks.get(k); if (v == null){ v = 0; for (const q of P.decals) if (q.c >= c0 && q.c < c0 + CH && q.r >= r0 && q.r < r0 + CH) v++; P.chunks.set(k, v); } return v; }
+/* the wall's cracks beside those it was built with (view/paving.js planFaults) */
+const WALLS = new WeakMap();
+export function scarFaults(run, base){ const P = scarPlan(run); let F = WALLS.get(P); if (F === undefined){ F = null; for (const s of P.list) if (s.k === 'wall'){ const i = s.y*run.d.W + s.x; if (!F) F = new Map(base || []); if (!F.get(i)) F.set(i, 1 + s.f); } if (P !== NONE) WALLS.set(P, F); } return F || base; }
+
+const PAINTING = new Map();
+/* the picture for a scar at a stage, painted a slice a frame; null until it is done (what stood there stays up meanwhile) */
+function pic(type, v, cond, t0){ if (artReady(type, v, cond)) return art(type, v, cond); const k = type + ':' + v + ':' + (cond || ''); let it = PAINTING.get(k); if (!it) PAINTING.set(k, it = artSteps(type, v, cond));
+  while (performance.now() - t0 < ROOMSCARS.budget) if (it.next().done){ PAINTING.delete(k); break; } return artReady(type, v, cond) ? art(type, v, cond) : null; }
+const FELL = new WeakSet(), cellOf = q => q.from ? [Math.floor(q.from.x), Math.floor(q.from.y)] : [q.x, q.y];
+/* the floor's standing pieces (B, main.js) with the broken ones as they now are, and what leans on a cracked wall. A column
+   coming down is seen to fall (fx 'topple'): the shaft tips the way the blow drove it, the stump standing under it */
+export function scarBuildings(run, B, fx){ const P = scarPlan(run); if (!P.list.length) return B; const d = run.d, t0 = performance.now(), vis = run.explored, put = [], add = [], D3 = d._d3 || [];
+  for (const s of P.list){ if (s.k === 'great' || s.k === 'crack' || s.st > 1 && s.k !== 'col' && s.k !== 'wall') continue;      /* (furniture made new since; only the floor remembers) */
+    if (s.k === 'wall'){ const x = s.x + s.f, y = s.y + 1 - s.f; if (vis && !vis[y*d.W + x]) continue; const A = pic('dx_shore', faced(5*(s.st > 1 ? 2 + P.mn : s.st), s.f ? 1 : 0), null, t0); if (A) add.push({x, y, B: A, a: 1, birds: 0}); continue; }
+    if (vis && !vis[s.y*d.W + s.x]) continue; const q = D3.find(q => { const c = cellOf(q); return c[0] === s.x && c[1] === s.y; }); if (!q) continue;
+    const A = s.k === 'col' ? pic('dx_stump', faced(matOf(q) + 5*(s.st > 1 ? 2 + P.mn : s.st), s.v & 3), null, t0) : pic(q.type, q.v, s.k === 'burn' ? 'burned' : 'ruined', t0); if (A) put.push([q, A, s]); }
+  if (B) for (const [q, A, s] of put){ const b = B.find(b => b.x === q.x && b.y === q.y); if (!b) continue; if (s.t != null && !FELL.has(s)){ FELL.add(s); if (s.k === 'col' && fx && run.t - s.t < 2) fx.push({k: 'topple', sx: s.x, sy: s.y, x: s.x + .5, y: s.y + .5, dir: s.dx - s.dy < 0 ? -1 : 1, B: b.B, bx: b.x, by: b.y, t: 0, life: ROOMSCARS.fall}); } b.B = A; if (s.t != null && s.k === 'col' && run.t - s.t < ROOMSCARS.fall && fx && fx.some(f => f.k === 'topple' && f.sx === s.x && f.sy === s.y && f.t < f.life*.86)) b.a = 0; }      /* (the heap lies there once the shaft is down) */
+  return add.length ? (B || []).concat(add) : B; }
+/* a shaft on its way down: its own picture turned about its foot, faster as it goes, gone as the dust takes it */
+export function drawTopple(g, f, S, now){ const u = Math.min(1, f.t/f.life), [tx, ty] = S(f.bx, f.by), [px, py] = S(f.x, f.y), c = f.B.cv, g0 = g.getTransform(); g.save(); g.globalAlpha = u > .8 ? (1 - u)*5 : 1; g.translate(Math.round(px), Math.round(py) - 14); g.rotate(f.dir*u*u*1.45); const cut = Math.round(py - 14 - ty - f.B.oy);
+  if (u > .86 && !f.shook){ f.shook = 1; kickShake(now, WEIGHT.shake.px, WEIGHT.shake.life); }      /* (it lands) */
+  if (u < .86){ g.save(); g.setTransform(g0); g.drawImage(c, 0, cut, c.width, c.height - cut, Math.round(tx + f.B.ox), Math.round(ty + f.B.oy) + cut, c.width, c.height - cut); g.restore(); }      /* (its foot stays) */
+  if (cut > 0) g.drawImage(c, 0, 0, c.width, cut, Math.round(tx + f.B.ox - px), -cut, c.width, cut); g.restore(); }
+/* what is thrown up as a thing breaks: stone or splinters in the air, lumps that bounce and come to rest, and the dust, which
+   rolls out low along where it fell, hangs, and comes down again */
+export function scarFx(e, fx){ const col = e.k === 'col', big = col || e.k === 'great', wait = col ? ROOMSCARS.fall*.9 : 0, n = big ? 26 : e.k === 'burn' ? 0 : 14, R = Math.random, parts = [], puffs = [], lumps = []; for (let i = 0; i < n; i++) parts.push([(R() - .5)*(big ? 4.2 : 2.6), -1 - R()*(big ? 2.4 : 1.6), R()]);
+  for (let i = 0; i < (big ? 13 : 6); i++) puffs.push([col ? R()*1.7 : 0, (R() - .5)*(big ? 26 : 12), (R() - .5)*(big ? 12 : 6), R()*.18, R()]); if (n && e.k !== 'smash') for (let i = 0; i < (big ? 9 : 4); i++) lumps.push([col ? R()*1.5 : 0, (R() - .5)*(big ? 34 : 20), (R() - .4)*(big ? 14 : 8), 9 + R()*12, R()]);
+  if (n) fx.push({k: 'smash', x: e.x + (col ? e.dx*1.1 : 0), y: e.y + (col ? e.dy*1.1 : 0), t: -wait, life: .8, parts, kind: e.k === 'smash' ? 'crate' : 'stone'}); fx.push({k: 'settle', x: e.x, y: e.y, dx: e.dx, dy: e.dy, t: -wait, life: big ? 2.6 : 1.4, puffs, lumps}); return e.k === 'great'; }
+export function drawSettle(g, f, S){ const u = f.t/f.life; if (u < 0) return;
+  for (const [a, vx, vy, up, c] of f.lumps){ const [x, y] = S(f.x + f.dx*a, f.y + f.dy*a), t = f.t/.5, h = t < 1 ? Math.sin(t*Math.PI)*up : t < 1.6 ? Math.sin((t - 1)/.6*Math.PI)*up*.25 : 0, w = c < .4 ? 3 : 2, k = Math.min(1, t/1.6), px = Math.round(x + vx*k), py = Math.round(y - 3 + vy*k); g.globalAlpha = Math.min(1, (1 - u)*4); g.fillStyle = 'rgba(20,16,22,.35)'; g.fillRect(px, py + 1, w, 1); g.fillStyle = '#6c665e'; g.fillRect(px, py - Math.round(h) - 1, w, 2); g.fillStyle = '#b0a896'; g.fillRect(px, py - Math.round(h) - 1, w - 1, 1); }
+  for (const [a, vx, vy, lag, c] of f.puffs){ const q = Math.max(0, Math.min(1, (u - lag)/(1 - lag))); if (!q) continue; const [x, y] = S(f.x + f.dx*a, f.y + f.dy*a), o = 1 - (1 - q)**3, r = 2.5 + o*(5 + c*5); g.globalAlpha = Math.min(1, q*9)*(1 - q)*(.3 + c*.2); g.fillStyle = c < .5 ? '#8f8778' : '#b3aa98'; g.beginPath(); g.ellipse(Math.round(x + vx*o), Math.round(y - 4 + vy*o*.7 - Math.sin(q*Math.PI)*5), r, r*.55, 0, 0, 7); g.fill(); }
+  g.globalAlpha = 1; }

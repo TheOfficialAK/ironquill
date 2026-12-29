@@ -38,6 +38,7 @@ import { trimSave } from './sim/trim.js';      // what grows without end, kept t
 import { awayLived, AWAY_MAX, settleAway, fitsAway } from './sim/awaytime.js';      // how much of the realm's life time away is worth (iq-m5-072)
 import { as3d, dungeon3d, inside3d, dungeonPieces, lairBedding } from './world/catalogue.js';
 import { reskin } from './view/dunskin.js';      // a dungeon's pieces in its setting's shape (the art pass of 11 Dec)
+import { scarBuildings } from './view/roomscars.js';
 import { doorBuildings, barBuildings } from './view/dundoors.js';
 import { gateBuildings, trapBuildings } from './view/dungates.js';      /* (R1-C, R1-D) */
 import { SEASON, viewSeason, GIANT_SCALE } from './world/rules.js';
@@ -1289,6 +1290,7 @@ function frameBody(now){
     towerSight(run, guild, hourF());      /* the tower's floors: the hour outside, whose pennants hang there, before the floor is dressed (view/towerlife.js, 448) */
     if (run && run.d){ const d = run.d; if (!d._d3 && !run.home && !run.raid) lairBedding(d.props, run.where && run.where.set); if (!d._d3) d._d3 = dungeonPieces(d.props, (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1, {lie: giantOf(run) > 1 ? d.props.filter(p => !GIANT_SCALE.beds.includes(p.type)) : d.props, open: !!(floorLook(run, d) || {}).open, dress: propsOf(d, run)}); if (!(floorLook(run, d) || {}).open && !run.home && !run.raid){ const fl = (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1; d._d3 = d._d3.concat(reskin(d, run.where && run.where.set, propsOf(d, run), d._d3, fl)); }      /* the setting's own pieces and the rooms' furniture in 3D facing out from its wall (view/dunskin.js, the art pass of 11 Dec) */      // the dungeon's 3D pieces, as they are seen (src/world/catalogue.js; under the open sky its yard's things too, iq-m5-216)
       run.buildings = d._d3.length ? d._d3.filter(q => seenCells(run)[q.y*d.W + q.x] && !sweptAt(run, q)).map(q => ({x: q.x, y: q.y, B: art(q.type, q.v, q.cond), a: 1, birds: 0})) : null; }
+    if (run && run.d && !run.home && !run.raid) run.buildings = scarBuildings(run, run.buildings, view.fx);      /* what fights broke here, as it lies or as it was mended (view/roomscars.js) */
     if (run && run.d){ const CB = campBuildings(run); if (CB.length) run.buildings = (run.buildings || []).concat(CB); }
     if (run && run.d){ const DB = dressBuildings(run); if (DB && DB.length) run.buildings = (run.buildings || []).concat(DB); }
     if (run && run.d && run.d.rooms){ const G = gateBuildings(run, vt, view.fx), TB = trapBuildings(run); run.gatesTook = G.took; if (G.out.length || TB.length) run.buildings = (run.buildings || []).concat(G.out, TB);

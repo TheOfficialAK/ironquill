@@ -69,6 +69,7 @@ import { mechLine, mechKind, MECH_REPLY, MECH_TALK_GAP } from './mechtalk.js';
 import { isGrand, isForm, grandLine, GRAND as GRAND_SAY } from './grandtalk.js';      /* a grand skill remarked on (iq-m5-308) */
 import { WD, watchTick } from './watchdog.js';      // the stillness watchdog: only reads, only while a check has it on (iq-m5-232)
 import { progressTick, studyStep, endOut } from './progress.js';
+import { scarStep } from './scars.js';
 import { fits as wordsFit } from './wordfit.js';      // words that fit the speaker: one gate for every bubble (iq-m5-232)      // the progress watchdog: something new every quarter hour, or the way forced (iq-m5-232)
 import { RED } from './redrift.js';      // Red Rifts (15 Dec)
 import { NORTH_TRAITS, northTrait, northHurt } from './northfoes.js';
@@ -290,7 +291,7 @@ export function newRun(opts){
   const run = {
     seed, epic: opts.epic || null, epicKit: (opts.epic && opts.epic.kit) || null, grade: opts.grade || 8, gen: opts.gen || 1, floors: opts.floors || 3, floorIdx: 0, t: 0, tick: 0, big: opts.big || 0, grand: opts.grand || 0,
     level: opts.level || 90, site: opts.site || null, finalBoss: opts.finalBoss || 'boss', lts: opts.lts || null, deathmarkOn: opts.deathmark !== false,
-    best: opts.best || null, arena: false, xpLog: [], remember: opts.remember || 0, metMaster: !!opts.metMaster, doorPick: opts.door || null, doorAt: opts.doorAt != null ? opts.doorAt : null, tale: opts.tale || null, tenants: opts.tenants || null, story: opts.story || null, setDrop: opts.setDrop || null, region: opts.region || null, named: opts.named || null, namedGot: false, mwHeld: (opts.mwHeld || []).slice(), setNeed: opts.setNeed ? JSON.parse(JSON.stringify(opts.setNeed)) : null, setQuest: opts.setQuest || null, setGot: null,
+    best: opts.best || null, scars: opts.scars || null, arena: false, xpLog: [], remember: opts.remember || 0, metMaster: !!opts.metMaster, doorPick: opts.door || null, doorAt: opts.doorAt != null ? opts.doorAt : null, tale: opts.tale || null, tenants: opts.tenants || null, story: opts.story || null, setDrop: opts.setDrop || null, region: opts.region || null, named: opts.named || null, namedGot: false, mwHeld: (opts.mwHeld || []).slice(), setNeed: opts.setNeed ? JSON.parse(JSON.stringify(opts.setNeed)) : null, setQuest: opts.setQuest || null, setGot: null,
     name: opts.name || 'Crypt of Ash', r: rng(hashSeed(seed, 'run')), br: rng(hashSeed(seed, 'banter')),
     heroes: [], foes: [], shots: [], drops: [], events: [], log: [], bubbles: [],
     supplies: {pot_hp: 10, pot_mp: 6, bandage: 8, bread: 12, torch: 4, scroll: 1, key: 0, bomb: 3, rope: 0, antidote: 0},      /* (rope and antidotes on real contracts only, sim/itemuse.js packFor, iq-m5-334t: test runs keep the M1 packs) */
@@ -3953,7 +3954,7 @@ function speak(run){
 /* ------------------------------------------------------------------ the tick */
 export function step(run){ if (run.where && run.where.unique) uniqueTick(run, uqApi(run));      // the north's one-of-a-kind dungeons (sim/northunique.js, M6.11c)
   if (auroraDawn(run)){ run.state = 'lost'; run.endT = 3; logLine(run, 'Dawn reaches the vault: the light goes out of the walls, and the party is standing in the snow with what it carries.', 'warn'); }      // the Aurora Vault's dawn (sim/northspecial.js, M6.11b)
-  mendMark(run); stepCore(run); mendCut(run); if (run.through) throughTick(run); rallyTick(run, DT); if (run.emOn) emTick(run); progressTick(run, gApi(run)); if (WD.on) watchTick(run); }
+  mendMark(run); stepCore(run); mendCut(run); if (run.through) throughTick(run); rallyTick(run, DT); if (run.emOn) emTick(run); progressTick(run, gApi(run)); if (WD.on) watchTick(run); scarStep(run); }      /* (last, and read only: what the step's blows broke, sim/scars.js) */
 /* what the north's uniques may do (sim/northunique.js) */
 const UQA = new WeakMap();
 function uqApi(run){ let A = UQA.get(run); if (A) return A;

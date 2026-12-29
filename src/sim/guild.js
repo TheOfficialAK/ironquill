@@ -83,6 +83,7 @@ import { keepSlotsFor } from './keepsakes.js';      // the keepsake slots (R8 G2
 import { gearOrder, holdsOf, heldFrom, keepWhy, stashPlan, inCompany } from './gearfirst.js';      // who gear goes to first, what the stash keeps (iq-m5-324b)
 import { CALLINGS } from './classes.js';
 import { refillAfter } from './refill.js';
+import { mergeScars } from './scars.js';
 import { taleGold, settleTale } from './tales.js';
 import { setSettle, keepSetPiece, sealFrom, setFor, shortOf } from './sets.js';
 import { nameHeld } from './naming.js';
@@ -413,6 +414,7 @@ function settleSite(g, run){
   if (R.won){ st.clears++; st.grown = 0; st.quietUntil = (g.clock || 0) + (2 + (run.seed % 3)) * RDAY*(s.late ? HIGH.rest : 1); if (!run.squadName) st.wonAt = g.clock || 0; }      // (the Company's own win, for a giant beyond the lair: sim/beasts.js, iq-m5-277)
   if (R.won && !run.squadName){ const K = doorKey(g, s.id, (run.heroes.find(h => !h.dead && !h.ally) || {}).name, s.name); if (K) RL.feed.push({day: dayNo(g), text: `${K.name.replace(/^./, m => m.toUpperCase())} comes home from ${s.name}, for the cabinet.`, good: true}); }      // a door the old seat locked (sim/highdungeons.js)
   refillAfter(g, s, R.won, !run.squadName); if (R.won) winBack(g, s.id, run.squadName ? The(run.squadName) : null);      /* (what a horde from here dragged off, sim/lostraid.js) */
+  if (st.scars || run.scar) mergeScars(st, run, dayNo(g));      /* (what the fights broke: sim/scars.js) */
   if (!run.squadName) settleTale(g, run);      // the Company has seen for itself: the rumour settled in the quest book (sim/tales.js)      // a clear empties it until it fills again; a fall back leaves it whole (sim/refill.js, iq-m5-188)
   // a Deathmark call: turned back at the lair door, or fell back out of the arena (the boss heals, and remembers them)
   if (R.won) st.remember = 0;
