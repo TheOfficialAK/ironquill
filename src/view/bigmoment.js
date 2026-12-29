@@ -5,7 +5,7 @@
    View only: a clock's pace and where the picture is taken from. The same seed gives the same fight. */
 export const BIG = {k: .3, ease: .6, in: .45, out: .8, hand: .2, most: 3.4, low: .12, up: .2,
   kinds: {master: {t: 2.3, z: 1.4, near: 1.7, gap: 0}, last: {t: 1.9, z: 1.35, near: 1.6, gap: 0}, saved: {t: 1.7, z: 1.3, near: 1.5, gap: 45}, lt: {t: 1.5, z: 1.2, near: 1.25, gap: 10},
-    horn: {t: 3.6, z: 1.4, near: 1.8, gap: 20, k: .5}, ride: {t: 5.4, z: 1.55, near: 2, gap: 8, k: .7}, charge: {t: 4.8, z: 1.56, near: 1.9, gap: 0}}};
+    horn: {t: 3.6, z: 1.55, near: 2, gap: 20, k: .5}, ride: {t: 5.4, z: 1.55, near: 2, gap: 8, k: .7}, charge: {t: 4.8, z: 1.56, near: 1.9, gap: 0}}};
 /* k: the share of the game's speed; ease: seconds back to it; in, out, hand: seconds to lean in, to lean back, to lean
    back from under a finger; most: never nearer than this in all; low, up: a hero with less health than low who is given up
    or more with a foe on them is saved; t: seconds; z: how much nearer than his own zoom, near: and at the least so near, from far out; gap: seconds since the last moment before one of that kind;

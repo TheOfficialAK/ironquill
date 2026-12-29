@@ -107,9 +107,9 @@ function basket(g, X, Y, now, k){ X = Math.round(X); Y = Math.round(Y); const c 
 
 /* the way a loose horse takes from where its rider jumped down: on through them, round in a wide curve, and out by the way it
    came to its place on the verge. Worked out once a horse */
-function looseWay(R, M){ if (M.way) return M.way; const d = R.d, h = M.run, [x, y, a] = h.off, free = (X, Y) => { const c = Math.floor(Y)*d.W + Math.floor(X); return X > 1 && Y > 1 && X < d.W - 1 && Y < d.H && d.tiles[c] === 1 && !d.block[c]; };
-  const side = M.side || 1, px = -Math.sin(a)*side, py = Math.cos(a)*side, P = [[x, y]]; let on = 0; while (on < 4.2 && free(x + Math.cos(a)*(on + .6), y + Math.sin(a)*(on + .6))) on += .6; let f = [x + Math.cos(a)*on, y + Math.sin(a)*on]; P.push(f);
-  for (let k = 5; k > 1; k--){ const q = [f[0] + px*k - Math.cos(a)*k*.5, f[1] + py*k - Math.sin(a)*k*.5]; if (free(q[0], q[1])){ P.push(q); f = q; break; } }
+function looseWay(R, M){ if (M.way) return M.way; const d = R.d, h = M.run, [x, y] = h.off, free = (X, Y) => { const c = Math.floor(Y)*d.W + Math.floor(X); return X > 1 && Y > 1 && X < d.W - 1 && Y < d.H && d.tiles[c] === 1 && !d.block[c]; };
+  const side = M.side || 1, a = h.off[2] + side*(.12 + .3*(M.i >> 1)), px = -Math.sin(a)*side, py = Math.cos(a)*side, P = [[x, y]]; let on = 0; while (on < 3 + (M.i*7 % 3)*1.3 && free(x + Math.cos(a)*(on + .6), y + Math.sin(a)*(on + .6))) on += .6; let f = [x + Math.cos(a)*on, y + Math.sin(a)*on]; P.push(f);
+  for (let k = 4 + (M.i >> 1)*2; k > 1; k--){ const q = [f[0] + px*k - Math.cos(a)*k*.5, f[1] + py*k - Math.sin(a)*k*.5]; if (free(q[0], q[1])){ P.push(q); f = q; break; } }
   const E = wayIn(d, M.p), W = findPath(d, f[0], f[1], E[0] + .5, E[1] + .5, {cap: d.W*d.H, gateOpen: true}) || []; for (let i = 5; i < W.length - 3; i += 5) P.push(W[i]); P.push([E[0] + .5, E[1] + .5], [E[0] + .5 + (M.wait[0] - E[0])*.35, (E[1] + M.wait[1])/2 + .5], [M.wait[0], M.wait[1]]);
   let Q = P; for (let n = 0; n < 2; n++){ const N = [Q[0]]; for (let i = 0; i < Q.length - 1; i++){ const [ax, ay] = Q[i], [bx, by] = Q[i + 1]; N.push([ax*.75 + bx*.25, ay*.75 + by*.25], [ax*.25 + bx*.75, ay*.25 + by*.75]); } N.push(Q[Q.length - 1]); Q = N; }
   const L = [0]; for (let i = 1; i < Q.length; i++) L.push(L[i - 1] + Math.hypot(Q[i][0] - Q[i - 1][0], Q[i][1] - Q[i - 1][1])); return M.way = {Q, L, len: L[L.length - 1]}; }

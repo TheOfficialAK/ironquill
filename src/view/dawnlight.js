@@ -14,7 +14,7 @@ export function hourLight(h, sky){ const rain = sky ? Math.max(sky.rain || 0, sk
   const dawn = bell(h, 4.2, 5.4, 7.6, 9), dusk = bell(h, 16.4, 17.6, 19.4, 20.6), noon = bell(h, 7.6, 9, 16.4, 17.6), K = [[dawn, [255, 134, 34], .9, 1], [dusk, [255, 104, 44], .88, .85], [noon, [255, 236, 190], .34, .26], [Math.max(0, 1 - dawn - dusk - noon), [128, 158, 224], .2, .3]];
   let w = 0, c = [0, 0, 0], a = 0, shade = 0; for (const [k, C, A, S] of K){ w += k; for (let i = 0; i < 3; i++) c[i] += C[i]*k; a += A*k; shade += S*k; }
   const wet = Math.min(1, rain*1.6), dull = Math.max(wet*.24, fog*.3, cloud*.16); c = c.map((v, i) => Math.round(v/w + ([226, 156, 92][i] - v/w)*dull*.8));
-  return {c, a: a/w*(1 - dull*.4), shade: shade/w, low: Math.max(dawn, dusk), torn: rain > .15, night: dawn + dusk + noon < .3, mist: Math.min(1, .55 + fog*.6 + wet*.3)*Math.max(dawn, dusk*.7, .12)}; }
+  return {c, a: a/w*(1 - dull*.4), shade: shade/w*.8, low: Math.max(dawn, dusk), torn: rain > .15, night: dawn + dusk + noon < .3, mist: Math.min(1, .55 + fog*.6 + wet*.3)*Math.max(dawn, dusk*.7, .12)}; }
 
 /* where the light has come to, t seconds into a raid whose first riders come at `at` (null: nobody comes, only the shade).
    ey: where the road comes in, dy: the hall's doors. front: its edge, lit on the road's side of it */
