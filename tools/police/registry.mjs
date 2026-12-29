@@ -352,6 +352,7 @@ import * as RF459 from './roadfolk.mjs';      // people met again on the road: e
 import * as NRW from './narrows.mjs';      // a barred road: no way round it, a way through when it opens
 import * as RWD from './roadword.mjs';      // his word on the road: taken back whole, never paid for, played whole, remembered by the road
 import * as MEET461 from './roadmeet.mjs';      // people met on the road come their own way and go on after
+import * as RC460 from './roadchange.mjs';      // a road that changes: every set drawn, off the road, in its month, and only where the realm has it
 import * as RW457 from './roadwalk.mjs';      // on the road with the Company: watching writes nothing, the road whole, what is met ends as settled
 import * as OL426 from './openland426.mjs';      // the open country's own grounds (world growth batch 2)
 import * as CV429 from './caves429.mjs';      // the natural floors and the broken walls (world growth batch 5)
@@ -573,6 +574,7 @@ export function registry(o = {}){
     ['world', 'a barred road has no way round it', () => NRW.world()],
     ['sim', 'his word on the road: taken back whole, never paid more for, remembered by the road', () => RWD.sim()],
     ['live', 'people met on the road: each comes and goes their own way, and the meeting ends as it was settled', () => MEET461.live()],
+    ['live', 'a road that changes: every set by the road, in its month, only where the realm has it', () => RC460.live()],
     ['live', 'on the road with the Company: watching writes nothing, what is met ends as settled', () => RW457.live()],
     ['live', 'the great beasts, living: their hours, who flees, the village near one', () => BL450.live()],
     ['live', 'the war, before and after: who comes, the nights, the field', () => WC451.live()],

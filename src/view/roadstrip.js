@@ -13,6 +13,8 @@ import { REGIONS } from '../sim/world.js';
 import { regionAt } from '../sim/changes.js';
 import { WORDS, markNear } from '../sim/roadword.js';
 import { gapBlock } from '../sim/narrows.js';
+import { DAY } from '../sim/realm.js';
+import { SETS, changeOf, realmNow } from './roadchange.js';
 
 /* cells a second of the realm's clock, on foot and by coach; the stretches laid at once; the cells a told scene walks */
 export const ROADSTRIP = {sec: 46, n: 9, pace: {foot: 1, coach: 1.55}, span: 31, in: 7.5};
@@ -50,11 +52,15 @@ function movedAt(G, X){ let x0 = 0, m0 = G.t0; for (const q of G.ev){ const x1 =
 /* where the middle of stretch n lies on the map */
 function ptOf(T, G, n){ const f = Math.max(0, Math.min(1, movedAt(G, (n + .5)*SEC)/G.M)); let l = f; for (const L of G.legs) if (f <= L.t1){ l = L.l0 + (L.l1 - L.l0)*(L.t1 > L.t0 ? Math.max(0, f - L.t0)/(L.t1 - L.t0) : 1); break; }
   const p = T.path || []; return p.length > 1 ? pathAt(T.phase === 'back' && !T.path ? p.slice().reverse() : p, l) : null; }
+/* what is true of the country and of the road on stretch n (view/roadchange.js), read once a journey */
+const NOW = new WeakMap(); export const nowOf = (g, T) => { let N = NOW.get(T); if (!N) NOW.set(T, N = Object.assign(realmNow(g, Math.floor(T.start/DAY) + 1), {at: new Map()})); return N; };
+function changed(g, T, G, n, pt, region, seed){ const N = nowOf(g, T), k = G.key + ':' + n; let C = N.at.get(k); if (C) return C; const near = p => { const d = pt ? Math.hypot(p[0] - pt[0], p[1] - pt[1]) : Infinity; for (const i of [n - 1, n + 1]){ const q = ptOf(T, G, i); if (q && !G.ev.some(e => e.n === i)){ const z = Math.hypot(p[0] - q[0], p[1] - q[1]); if (z < d || z === d && i < n) return null; } } return d; };
+  C = changeOf(N, {pt, region, seed}, n, near); if (C.map && G.ev.some(q => STREAMS[q.e.scene.o.map])) C.map = null; N.at.set(k, C); return C; }
 /* what lies on stretch n of a leg */
 export function stretchOf(g, T, G, n){ const E = G.ev.find(q => q.n === n); if (E){ const o = E.e.scene.o; return {n, map: o.map, seed: o.areaSeed != null ? o.areaSeed >>> 0 : o.seed >>> 0, land: Object.assign({}, o.land), e: E.e, region: (o.land && o.land.region) || null}; }
   const pt = ptOf(T, G, n), region = pt ? regionAt(pt[0], pt[1]) : 'vellmarch', ground = groundOf(region), seed = hashSeed('longroad', g.realm.seed, T.start | 0, n), L = LIE[ground] || LIE.farm;
-  const mark = pt ? markOf(g, T, G, n, pt) : null; if (mark && mark.gap) return {n, map: 'road', seed: mark.s, land: {terrain: mark.on, region, gap: mark.gap}, region, pt, mark};      // (the very place it was: the same narrow ground)
-  return {n, map: L[seed % L.length], seed, land: {terrain: ground === 'wood' ? 'forest' : ground, region}, region, pt, mark}; }
+  const mark = pt ? markOf(g, T, G, n, pt) : null, C = changed(g, T, G, n, pt, region, seed), going = C.going; if (mark && mark.gap) return {n, map: 'road', seed: mark.s, land: {terrain: mark.on, region, gap: mark.gap}, region, pt, mark, going};      // (the very place it was: the same narrow ground)
+  return {n, map: !mark && C.map || L[seed % L.length], seed, land: {terrain: ground === 'wood' ? 'forest' : ground, region}, region, pt, mark, going, change: mark ? null : C.set}; }
 /* two countries whose ground is the same underfoot can lie on one piece of road */
 const look = S => { const r = S.region, t = S.land.terrain; return r === 'frostspine' || t === 'peaks' ? 'snow' : r === 'cinder' || t === 'ash' ? 'ash' : r === 'gloamfen' || t === 'marsh' ? 'fen' : 'green'; };
 
@@ -80,11 +86,13 @@ export function layRoad(g, T, G, n0){ const secs = []; let river = null, lk = nu
     for (const c of A.ford || []) d.ford.push(Math.floor(c/SEC)*W + c % SEC + dx);
     for (const q of A.decals) d.decals.push(Object.assign({}, q, {c: q.c + dx}));
     for (const q of A.props){ q.x += dx; d.props.push(q); }
-    if (S.mark) markLaid(A, S); else if (!S.e) byTheWay(A, S);
+    if (S.mark) S.set = Object.assign({k: S.mark.k, id: 'rm' + S.mark.day, seed: hashSeed('mark', S.mark.x*10, S.mark.y*10)}, MARKS[S.mark.k]); else if (S.change) S.set = Object.assign({k: S.change, id: 'rc' + S.n, seed: hashSeed('change', S.seed), change: true}, SETS[S.change]);
+    if (S.set) laid(A, S); if (!S.e && !S.seen && !S.mark) byTheWay(A, S);
     for (const q of fieldDressOf(A)) if (q.x >= 0 && q.x < SEC) d.dress.push(Object.assign({}, q, {x: q.x + dx}));
     for (const q of A.objs){ q.x += dx; d.objs.push(q); }
     for (const q of A.olights || []) d.olights.push(Object.assign({}, q, {x: q.x + dx}));
     S.x0 = dx; S.spots = along(A.spots, dx); S.gap = A.gap && along(A.gap, dx); });
+  if (secs.some(S => S.going)) d.going = secs.map((S, i) => S.e ? (secs[i - 1] || secs[i + 1] || S).going || null : S.going);
   if (snow) d.snow = snow; d.low = d.objs.slice(); d.rooms = [{id: 0, x: 0, y: 0, w: W, h: H, cx: W/2, cy: H/2}]; d.spots = secs[0].spots; d.start = d.spots.start;
   return {d, n0, n: K, secs, W}; }
 /* where somebody is met, no tree stands between them and the eye: those whose crown would lie over the ground they stand on
@@ -111,15 +119,15 @@ export const MARKS = {
 /* the stretch that lies nearest to where it was */
 function markOf(g, T, G, n, pt){ if (!(g.realm.roadmarks || []).length) return null; const m = markNear(g, pt); if (!m || !MARKS[m.k]) return null; const d = Math.hypot(m.x - pt[0], m.y - pt[1]);
   for (const k of [n - 1, n + 1]){ const p = ptOf(T, G, k); if (p && !G.ev.some(q => q.n === k)){ const z = Math.hypot(m.x - p[0], m.y - p[1]); if (z < d || z === d && k < n) return null; } } return m; }
-/* its pieces side by side on the far side of the road, on ground cleared for them */
-function markLaid(A, S){ const M = MARKS[S.mark.k], W = A.W, r = rng(hashSeed('mark', S.mark.x*10, S.mark.y*10)), P = M.objs.filter(t => !A.gap || t !== 'tollchain').map(t => { const v = Math.floor(r()*256); return {t, v, f: footOf(t, v)}; }), need = P.reduce((a, q) => a + q.f[0] + 1, 0), deep = Math.max(...P.map(q => q.f[1]));
-  if (A.gap){ for (const o of gapBlock(A.gap)){ if (o.type === 'tollchain') o.v |= 1; else if (o.h < 2 && S.mark.k !== 'toll') continue; o.view = undefined; A.objs.push(o); } }      // (nobody bars it now: the chain hangs down, or the bar stands up)
+/* the pieces of a set, side by side on the far side of the road, on ground cleared for them */
+function laid(A, S){ const M = S.set, W = A.W, r = rng(M.seed), P = M.objs.filter(t => !A.gap || t !== 'tollchain').map(q => { const [t, own] = q.split('#'), z = Math.floor(r()*256), v = own ? +own : z; return {t, v, f: footOf(t, v)}; }), need = P.reduce((a, q) => a + q.f[0] + 1, 0), deep = Math.max(...P.map(q => q.f[1]));
+  if (A.gap){ for (const o of gapBlock(A.gap)){ if (o.type === 'tollchain') o.v |= 1; else if (o.h < 2 && M.k !== 'toll') continue; o.view = undefined; A.objs.push(o); } }      // (nobody bars it now: the chain hangs down, or the bar stands up)
   for (let k = 0; k < 60; k++){ const x = A.gap && k < 24 ? Math.max(2, A.gap.x - 1 - need - k) : 8 + Math.floor(r()*Math.max(1, W - 16 - need)); let y0 = 99; for (let xx = x; xx < x + need; xx++) for (let y = 0; y < H; y++) if (A.road[y*W + xx]){ y0 = Math.min(y0, y); break; } if (y0 > 90 || y0 - 3 - deep < 1) continue;
-    const yb = y0 - 3; let ok = true; for (let yy = yb - deep; ok && yy <= yb; yy++) for (let xx = x - 1; ok && xx <= x + need; xx++) if (A.tiles[yy*W + xx] !== 1 || A.road[yy*W + xx]) ok = false;
+    const yb = y0 - 3 - (k > 29 && !A.gap ? 1 + k % 5 : 0); if (yb - deep < 1) continue; let ok = true; for (let yy = yb - deep; ok && yy <= yb; yy++) for (let xx = x - 1; ok && xx <= x + need; xx++) if (A.tiles[yy*W + xx] !== 1 || A.road[yy*W + xx]) ok = false;
     if (!ok || A.objs.some(o => o.x < x + need && x < o.x + (o.w || 1) + 1 && o.y < yb + 2 && yb - deep < o.y + (o.h || 1) + 1)) continue;
     A.props = A.props.filter(p => { const tree = isTree(p.type), a = tree ? 2.5 : .5; if (p.x < x - a || p.x > x + need + a || p.y < yb - deep - a || p.y > yb + (tree ? 7 : 2)) return true; A.block[Math.floor(p.y)*W + Math.floor(p.x)] = 0; return false; });
     if (A.block.subarray((yb + 1)*W + x, (yb + 1)*W + x + need).some(v => v)) continue;      // (room to work at it)
-    let cx = x; for (const q of P){ const [w, h] = q.f, y = yb - h + 1 - (r() < .4 && h < deep ? 1 : 0); for (let yy = y; yy < y + h; yy++) for (let xx = cx; xx < cx + w; xx++) A.block[yy*W + xx] = 1; A.objs.push({type: q.t, x: cx, y, w, h, v: q.v, front: 's'}); cx += w + 1; }
+    let cx = x; for (const q of P){ const [w, h] = q.f, y = yb - h + 1 - (r() < .4 && h < deep ? 1 : 0); for (let yy = y; yy < y + h; yy++) for (let xx = cx; xx < cx + w; xx++) A.block[yy*W + xx] = 1; A.objs.push({type: q.t, x: cx, y, w, h, v: q.v, front: 's', guild: q.t === 'bannerpole'}); cx += w + 1; }
     S.seen = {x: x + need/2, y: yb + 1.2, w: need}; return; } }
 /* something standing by the way on a plain stretch, on ground nothing else has */
 function byTheWay(A, S){ const L = BY[groundOf(S.region)] || BY.farm, r = rng(hashSeed('bytheway', S.seed)); if (r() > .7) return; const type = L[Math.floor(r()*L.length)], v = Math.floor(r()*256), [w, h] = footOf(type, v), W = A.W;
@@ -134,5 +142,5 @@ export function areaOf(R, S){ const a = Object.create(R.d); a.spots = S.spots; a
 export const ROAD_TIPS = {
   roadWord: {title: 'YOUR WORD ON THE ROAD', what: 'Something waits a little way ahead, and you may say what the Company does about it. What can be done goes by who is walking: somebody with the words for it, or the back for it.',
     forWhat: 'Settling it your way: whose regard you have after, how the heroes feel about it, and what stands by that road when they next pass. It never pays more than the Steward\'s own choice would have.', how: 'While you walk with the Company, tap a choice before they get there; tap the green button to take it back. Say nothing and the Steward decides, as he always has. A greyed choice says what is missing. Tap the question to fold it away.'},
-  companyRoad: {title: 'ON THE ROAD WITH THEM', what: 'The Company between two places, walking or riding the road it is really on: the country, the season, the weather and the hour are those of the journey, and so are the people it passes.',
+  companyRoad: {title: 'ON THE ROAD WITH THEM', what: 'The Company between two places, walking or riding the road it is really on: the country, the season, the weather and the hour are those of the journey, and so are the people it passes. The road changes with them: work in the fields by the month, mud in the thaw, what the Cult and the war have done, and what the guild has paid for.',
     forWhat: 'Seeing the journey itself: how the heroes get on, who they meet, and what comes of it where it happens.', how: 'Tap COMPANY while the Company travels by road, or tap it on the realm map and choose WALK WITH THEM. It ends in their camp at nightfall and at the gate when they arrive. Somebody they met may cross their way again on a later journey, and be seen by name in the town they settle in. Drag to look about; BACK TO MAP leaves them to it. Watching never slows the journey or changes how it ends.'}};

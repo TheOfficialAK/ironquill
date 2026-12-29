@@ -457,14 +457,16 @@ function dirt(I, wc, wr, X, Y, lift, rut){
   if (hp > .985) return DIRT[Math.max(0, Math.min(7, Math.floor(t*8) - 1))];    // scuffs and specks
   return DIRT[Math.max(0, Math.min(7, Math.floor(t*8)))];
 }
+/* how the long road lies, stretch by stretch (view/roadchange.js): 'mud' in the soft months, 'paved' where the guild paid */
 function road(I, wc, wr, X, Y){
-  const s = I.seed, a = Math.abs(ROADS), edge = ROADHW - a;
+  const s = I.seed, a = Math.abs(ROADS), edge = ROADHW - a, GO = I.d && I.d.going, go = GO && GO[Math.max(0, Math.min(GO.length - 1, Math.floor((wc + (vn(wc*.3, wr*.8, s + 69) - .5)*9 + (h2(X, Y, s + 70) - .5)*1.6)/46)))];
   // the verge creeps in at the edges in tufts
   if (edge < .3){ const n = vn(wc*2.4, wr*2.4, s + 74)*.65 + h2(X, Y, s + 75)*.35; if (n < (1 - edge/.3)*.95) return -1; }
+  if (go === 'paved') return edge < .16 && vn(wc*3, wr*3, s + 73) > .45 ? GROUT : cobble(I, wc, wr, X, Y);
   // two wheel ruts, a little darker, with a lighter lip; the crown between them greens over in places
   const rd = Math.abs(a - .4 - (vn(wc*.7, wr*.7, s + 76) - .5)*.08); let rut = rd < .05 ? .19 : rd < .085 ? .07 : rd < .12 ? -.04 : 0;
   if (a < .14){ const g = vn(wc*1.6, wr*1.6, s + 77); if (g > .64 && h2(X, Y, s + 78) < (g - .64)*2) return -1; }
-  return dirt(I, wc, wr, X, Y, (I.ground === M_SAND ? .04 : .1) - Math.max(0, .3 - edge)*.2, rut);
+  return dirt(I, wc, wr, X, Y, (I.ground === M_SAND ? .04 : .1) - Math.max(0, .3 - edge)*.2 - (go === 'mud' ? .2 + vn(wc*1.1, wr*1.1, s + 72)*.16 : 0), go === 'mud' ? rut*2.1 : rut);
 }
 function stone(I, wc, wr, X, Y){
   // the dungeon's cobbles: about three stones a cell (iso_sprites.py cobble), each with its own tone
