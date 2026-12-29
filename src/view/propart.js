@@ -2901,9 +2901,9 @@ export const MODELS = {
   // a toll chain across a road (iq-m5-116; the audit: "the toll without a chain"): two stout posts either side of the
   // way, iron-capped, a ring on each, a heavy chain sagging between them in links, a board on the first; v >= 4 along x
   tollchain: (v) => { const s = [], Y0 = .3, Y1 = 3.7, ZT = 17, open = v & 1, bar = v & 2;
-    // v & 1 open (the chain let down on the road, the bar swung up); v & 2 a toll bar, a painted pole on a forked post
+    // v & 1 open (the chain let down on the road, the bar swung aside along the road, never higher than the men who keep it); v & 2 a toll bar, a painted pole on a forked post
     if (bar){ s.push(cyl(.5, Y0, .13, 0, 19, 'oak'), box(.36, Y0 - .16, 0, .64, Y0 + .16, 3, 'stone', {noLine: true}), cyl(.5, Y1, .09, 0, 13, 'oak'), box(.4, Y1 - .12, 12, .6, Y1 - .05, 16, 'oak'), box(.4, Y1 + .05, 12, .6, Y1 + .12, 16, 'oak'));
-      const at = t => open ? [.5, Y0 - .28 + t*.95, 13 + t*46] : [.5, Y0 - .28 + t*(Y1 - Y0 + .5), 15 - t*1.5]; for (let k = 0; k < 9; k++) s.push(rod(at(k/9), at((k + 1)/9), 1.5, k % 2 ? 'red' : 'cream', {noLine: true})); s.push(box(.3, Y0 - .5, 9, .7, Y0 - .2, 16, 'stone')); }
+      const at = t => open ? [.28 + t*3.3, Y0, 15 - t*1.5] : [.5, Y0 - .28 + t*(Y1 - Y0 + .5), 15 - t*1.5]; for (let k = 0; k < 9; k++) s.push(rod(at(k/9), at((k + 1)/9), 1.5, k % 2 ? 'red' : 'cream', {noLine: true})); s.push(open ? box(-.02, Y0 - .2, 9, .28, Y0 + .2, 16, 'stone') : box(.3, Y0 - .5, 9, .7, Y0 - .2, 16, 'stone')); }
     else { for (const y of [Y0, Y1]){ s.push(cyl(.5, y, .1, 0, 22, 'oak'), cone(.5, y, .11, .04, 22, 25, 'iron'), cyl(.5, y, .11, 15.5, 17.5, 'iron')); }
       const at = t => open ? (t < .09 ? [.5, Y1, ZT*(1 - t/.09) + 1] : [.5 + .32*Math.sin(t*9), Y1 - (t - .09)*3.3, .9]) : [.5, Y0 + (Y1 - Y0)*t, 10.5 + (ZT - 10.5)*Math.pow(2*t - 1, 2)];
       for (let k = 0; k < 14; k++){ const a = at(k/14), b = at((k + 1)/14); s.push(rod(a, b, .8, 'iron', {noLine: true})); if (k % 2) s.push(sph(...at((k + .5)/14), 1.3, 'iron', {noLine: true})); } }
