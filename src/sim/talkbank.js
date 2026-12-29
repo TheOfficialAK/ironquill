@@ -1585,7 +1585,7 @@ export const TOPICS = [
     ex: L(['won|Did you see {by} run?', 'Back the way they came, carrying their own.'],
       ['lost|tense|What did {by} take?', 'Enough to hurt. Not enough to stop us.'],
       ['won|Why stand back from the gate like that?', 'So they come out of it with one of us on every side.'], ['won|weary|I thought they\'d turn tail sooner.', 'Would you have?'],
-      ['round|How did they get behind us?', 'Along the wall, while we were all looking at the noise.'], ['lastdoor|Who said to fall back to the door?', 'I don\'t know, but I was already running when I heard it.'], ['rested|Why did your squad pull out?', 'Half of us couldn\'t lift an arm. We went back in, didn\'t we?']),
+      ['round|How did they get behind us?', 'Along the wall, while we were all looking at the noise.'], ['lastdoor|Who said to fall back to the door?', 'I don\'t know, but I was already running when I heard it.'], ['rested|What made your lot fall back?', 'Half of us couldn\'t lift an arm. We went back in, didn\'t we?']),
     folk: L('won|Heard the «G» hall saw off raiders. Good for them.', 'lost|They say raiders got into the «G» vault. Shocking.'),
     house: L('won|Sweep the yard. Raiders leave a mess even when they lose.', 'lost|grieving|Tidy what they broke. Quietly now.')},
   /* item sets: a piece found, a set's quest in the book, a set made whole (iq-m5-217, sim/sets.js; the dungeon's own word
@@ -2067,7 +2067,7 @@ export const WARD_SAY = {gate: L('Raiders on the road! Bar the gate!', 'To me! T
 /* monsters at the hall (sim/run.js MONRAID): turning out, waves, rooms torn up, the hunt through the grounds, their master */
 /* a squad's captain calling an order in a raid (sim/captains.js order, sim/run.js orderSay): any side's, so nobody's hall is named */
 /* what the captains did in the last raid on the hall (sim/captains.js order; run.result.calls) */
-const callsOf = last => { const [us, them] = last.calls || [[], []]; return {round: them.includes('flank'), covered: them.includes('cover'), lastdoor: us.includes('line'), rested: us.includes('back')}; };
+const callsOf = last => { const [us, them] = last.calls || [[], []]; return {c1: them.includes('flank') && 'round', c2: them.includes('cover') && 'covered', c3: us.includes('line') && 'lastdoor', c4: us.includes('back') && 'rested'}; };
 export const ORDER_SAY = {
   back: L('We\'re hurt. Out of the line!', 'Give them our place, we need a breath!', 'Back a little! Stay together!', 'Walk, don\'t run! Shields last!', 'Pull the hurt ones out!', 'Swap out! Let the others through!'),
   again: L('Breath\'s back. In we go!', 'Up again, all of you!', 'Our turn. Close the gap!', 'They missed us. Go!', 'Patched up? Good. Forward!'),
@@ -2373,7 +2373,7 @@ export const SAMPLES = {
   set_forge: [{k: 'made', who: 'Brann', set: 'the Oathbound', piece: 'Oathbound Helm'}, {k: 'refit', who: 'Brynja', set: 'the Oathbound', piece: 'Oathbound Cuirass'}, {k: 'renew', who: 'Wren', set: 'the Rimewalker', piece: 'Rimewalker Hood'}, {k: 'plan', who: 'Odrin', set: 'the Fenwitch\'s Weeds', piece: 'Fenwitch\'s Cowl'}],
   set_types: [{who: 'Odrin', path: 'Pyromancer', set: 'the Cinderborn', type: 'slayer'}, {who: 'Brynja', path: 'Ravager', set: 'the Oathbound', type: 'front line'}],
   sets: [{set: 'the Oathbound', k: 'found'}, {set: 'the Oathbound', site: 'Sixth Dawn', k: 'quest'}, {set: 'the Oathbound', k: 'whole'}],
-  raid_coming: [{by: 'The Gilded Horn', cap: 'Halvard', road: true}, {by: 'The Gilded Horn', cap: null, road: false}], raid_after: [{by: 'The Gilded Horn', won: true}, {by: 'The Gilded Horn', won: false}, {by: 'The Gilded Horn', won: true, round: true, rested: true, covered: true}, {by: 'The Gilded Horn', won: true, lastdoor: true}],
+  raid_coming: [{by: 'The Gilded Horn', cap: 'Halvard', road: true}, {by: 'The Gilded Horn', cap: null, road: false}], raid_after: [{by: 'The Gilded Horn', won: true}, {by: 'The Gilded Horn', won: false}, {by: 'The Gilded Horn', won: true, c1: 'round', c4: 'rested', c2: 'covered'}, {by: 'The Gilded Horn', won: true, c3: 'lastdoor'}],
   reunion: ['mend', 'company', 'loan', 'squad', 'standin', 'trip', 'epic'].flatMap(from => ['them', 'me'].flatMap(side => ['glad', 'worry', 'sober'].map(tone => ({side, who: 'Brynja', from, tone, stand: 'Halvard', guild: 'The Gilded Horn', squad: 'Grave Tidings', rec: {names: ['Brynja'], from, t: 0, since: 0}}))))};
 Object.assign(SAMPLES, NEW_SAMPLES, NORTH_SAMPLES, NORTH_DEEP_SAMPLES, NORTH_SET_SAMPLES);
 /* the guild's guards on their rounds (iq-m5-336a; the user: "a couple of guards ... that patrol the compound but greet people
