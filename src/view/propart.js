@@ -2054,7 +2054,7 @@ export const MODELS = {
   /* a war horse at the gallop (29 Dec; view/riderroad.js, riders at dawn), lighter than the lists' destrier and built from the
      bone out: chest, ribs and quarters, the neck stretched and pumping, legs of two lengths that reach, take the weight and
      fold, mane and tail streaming; a cloth over its quarters and its chest in the rider's livery (red and gold here), its hem
-     blown back. v & 7: six beats of the gallop (0 stretched, 3 gathered), 6 standing; v & 32 the four beats of a walk;
+     blown back. v & 7: six beats of the gallop (0 stretched, 3 gathered), 6 standing; v & 32 the four beats of a walk; v & 64 bare, in a halter;
      its coat by (v >> 3) & 3. Never placed */
   courser: (v) => { const s = [], walk = !!(v & 32), fr = walk ? v & 3 : Math.min(6, v & 7), still = walk || fr === 6, coat = ['bay', 'chestnut', 'dapple', 'black'][(v >> 3) & 3], hair = coat === 'dapple' ? 'cream' : 'mane', D = Math.PI/180;
     const W = k => [[20, 12], [0, -2], [-20, -27], [10, -44]][(fr + k) & 3], F = walk ? {p: 0, l: fr & 1 ? .6 : 0, n: -.35 + (fr & 1)*.15, g: [W(0), W(2), W(1), W(3)]} : [      /* the body's pitch and lift, the neck's reach; then near hind, far hind, near fore, far fore: [upper, cannon] in degrees off straight down, forward + */
@@ -2079,6 +2079,7 @@ export const MODELS = {
     L(P(nu + 4.6, nz - 4.4 + F.n, 0), P(nu + 6.2, nz - .9 + F.n*.6, 0), 2.6, 'leather', {noLine: true, noShadow: true});      // the bridle's noseband
     const blow = still ? 0 : 1; for (let i = 0; i < 5; i++){ const t = i/4, u = 11 + (nu - 11)*t, z = 27 + (nz + 3 - 27)*t; L(P(u, z), P(u - (3 + blow*3.6), z - (still ? 4 : 0) + Math.sin(i*2 + fr)*blow), 1.7, hair, {noLine: i % 2 === 1}); }      // the mane
     const w = still ? [[-17, 25], [-20, 20], [-20.5, 13], [-20, 7]] : [[-16.5, 25], [-21.5, 26.4 + Math.sin(fr*1.05)*1.2], [-26.5, 24.6 + Math.sin(fr*1.05 - .9)*1.8], [-31, 21.6 + Math.sin(fr*1.05 - 1.8)*2.4]]; for (let i = 0; i < 3; i++) L(P(...w[i]), P(...w[i + 1]), [1.9, 2.5, 1.5][i], hair);      // the tail
+    if (!(v & 64)){
     /* the cloth: over the quarters from the saddle back, and across the chest; its hem gold and blown back with the stride */
     const cloth = (u, z, ru, ry, rz, lo, x0, x1, back) => { const [X, Y, Z] = P(u, z), far = 9, cut = [box(X - far, Y - far, -40, X + far, Y + far, lo, 'red'), box(X - far, Y - far, -40, 1.5 + x0/K, Y + far, 90, 'red'), box(1.5 + x1/K, Y - far, -40, X + far, Y + far, 90, 'red')];
       s.push(ell(X, Y, Z, ru/K, ry/K, rz, 'red', {cut})); s.push(ell(X, Y, Z, (ru + .5)/K, (ry + .5)/K, rz + .3, 'gold', {noLine: true, cut: cut.concat([box(X - far, Y - far, lo + 2.3, X + far, Y + far, 90, 'red')])})); };
@@ -2086,6 +2087,7 @@ export const MODELS = {
     if (!still) for (const y of [-5, 0, 5]) L(P(-17.6, 17, y*.8), P(-22.4 + Math.abs(y)*.3, 15.4 + Math.sin(fr*1.05 + y)*1.4, y), 1.7, 'red');      // its skirts flying behind
     s.push(ell(...P(1.6, 26.6), 5/K, 4.6/K, 1.8, 'leather')); L(P(-3, 26.4, -2.6), P(-3, 26.4, 2.6), 1.9, 'leather'); L(P(-3.4, 28.6, -2), P(-3.4, 28.6, 2), 1.5, 'leather', {noLine: true}); L(P(6, 27.6, -1.6), P(6, 27.6, 1.6), 1.3, 'leather');      // the saddle: seat, cantle, pommel
     for (const y of [-5.7, 5.7]) L(P(1.6, 25, y*.86), P(1.4, 15, y), .8, 'leather', {noLine: true});      // girth
+    } else for (const y of [-1.5, 1.5]) L(P(nu - .6, nz + 2.2, y), P(nu + 4.4, nz - 4, y), .7, 'leather', {noLine: true, noShadow: true});      // (bare: no cloth nor saddle, the cheek of its halter)
     return {w: 3, h: 1, solids: s}; },
   /* the herald's box at the top of the ring's far arc: a booth raised on four posts with a ladder up its side, a half-wall
      at its front hung with blue cloth and a gold trumpet-banner, a shingled peaked roof, a pennant on its gable. Front +y (3x2) */

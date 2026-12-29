@@ -61,8 +61,8 @@ export const GAITS = [0, 1, 2, 3, 4, 5], WALKS = [32, 33, 34, 35];
 export const noseAt = dir => [dir === 0 || dir === 3 ? 22 : -22, dir < 2 ? -16 : -38];
 
 /* the horse and who is on it. dir: 0 +x, 1 +y, 2 -x, 3 -y (view/propart.js courserArt). At the gallop they ride low, rising and
-   falling with it, their weight thrown forward */
-export function horse(g, X, Y, M, dir, o){ const still = o.still, look = (still ? 6 : o.frame) | M.coat << 3; if (!courserReady(look, dir) && !still && !o.now) return false;
+   falling with it, their weight thrown forward. o.bare: no cloth nor saddle, a halter only (a horse led, at grass or in a stall) */
+export function horse(g, X, Y, M, dir, o){ const still = o.still, look = (still ? 6 : o.frame) | M.coat << 3 | (o.bare ? 64 : 0); if (!courserReady(look, dir) && !still && !o.now) return false;
   const A = liveryCloth(courserArt(look, dir), M.cols), x = Math.round(X - A.ax), y = Math.round(Y - A.ay); if (A.sh) g.drawImage(A.sh.cv, Math.round(X - A.shx), Math.round(Y - A.shy));
   const run = !still && o.frame < 6, up = run ? [3, 1, 0, 4, 2, 1][o.frame] : 0, W = A.cv.width, H = A.cv.height;
   if (still){ const b = o.breath, cut = Math.round(H*.55); g.drawImage(A.cv, 0, 0, W, cut, x, y + b, W, cut); g.drawImage(A.cv, 0, cut, W, H - cut, x, y + cut, W, H - cut); if (b){ g.drawImage(A.cv, 0, cut - 1, W, 1, x, y + cut, W, 1); } } else g.drawImage(A.cv, x, y);
