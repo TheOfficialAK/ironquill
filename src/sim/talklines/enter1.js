@@ -1,4 +1,5 @@
-/* Words on the way in to a great beast (459, view/entrance.js), one topic a beginning, in the hall library's form
+/* Words on the way in to a great beast (459, view/entrance.js), one topic a beginning (and by the place for the rest,
+   view/arrive.js sayOf: a bout, a deck, a way through ruins, caves and wild country), in the hall library's form
    (sim/lifefacts.js parseTalk): A, B, C stand or walk near one another; for bait, D is the one it is after. A line
    asks for a.n.Wren, a.c.mage, a.v.dry (any letter), snow, ash, fen, wood, night, rain, many (more than six),
    giant (beyond a lair), or ! none of it. About fourteen seconds: three to five short turns. Private. */
@@ -104,4 +105,92 @@ You brought cheese to this. / I bring cheese to everything. / ... / Is there mor
 [giant] Tidy house, for a giant. / Don't touch anything. / I've touched a spoon. / Put the oar down.
 [a.v.poetic] It's peaceful, if you leave out why. / I'd left it out. You've put it back.
 [rain] Rain'll cover the sound of us. / It'll cover the sound of it as well. / ... / I preferred your first half.
+# bout
+Is that crowd for us? / It's for anybody. They'd clap a dog. / Then let's do better than the dog.
+Sand's been raked. / So? / So the last lot left something worth raking over.
+[a.n.Brann] Everybody walk off after. That's all I ask. / Us or them? / I said everybody.
+[a.n.Wren] The near rail's loose. Third post along. / Do we use that? / We don't get thrown into it.
+[a.n.Odrin] I have been asked to sign a programme. / Did you? / Both sides. And the back of the child.
+[a.n.Brynja] At home you fight until somebody's mother says stop. / Whose mother? / Any mother. They took it in turns.
+[b.n.Brynja] They want us to wave. / Why? I do not know them. / It's manners. / ... / I have waved.
+[a.v.nervous] Everyone's looking at my feet. / Nobody's looking at your feet. / They are now. You looked.
+[a.v.grand] Do you hear that? They know the name. / They're shouting for pies. / They may do both.
+[a.v.sly] Limp a little on the way in. / Why would I limp? / So they come at you first, and I don't have to run.
+[a.v.eager] Can I go first? / There's no first. We all go. / Then can I go a bit in front?
+[a.v.dry] My boots are full of sand already. / We've been here a minute. / I fell in with both feet.
+[a.c.mage] Nothing on fire that isn't meant to be. / Meaning the stands. / Meaning last time, yes. The stands.
+[a.c.cleric] I've laid the bandages out in order. / Order of what? / Of who I think will need them. Don't look.
+[a.c.berserker] They gave me a blunted one. / Good. / I gave it back. It was rude to the axe.
+[a.c.ranger] Wind drops when you pass the big stand. / Remember it for us, then. / I'm telling you so you remember it.
+[a.c.knight] Somebody up there is wearing my colours. / Somebody's washing line has your colours. / I bowed to it.
+[a.c.rogue] Fellow by the gate takes bets on the first one down. / And who is it? / I didn't like to tell you.
+[rain] They've come out in this just to watch us get wet. / They've got a roof. / Then they've come out to watch us get wet.
+[rain] It's gone to porridge underfoot. / Short steps. / I only have the one length of step.
+[snow] Somebody swept the whole ring. / I saw them at it. Two old boys and a broom. / Then we'd better be worth the broom.
+[night] All these torches and I can't see past the rail. / They can see you. / That's what I dislike about it.
+[many] We look like a wedding coming in. / Whose? / Nobody's yet. Mind the step.
+Smell that? Fried dough. / Not before. / I know not before. I'm making a plan for after.
+Which of them worries you? / The quiet one tying a shoe. / ... It's been the same shoe since we came in.
+If I go down, leave me down till the bell. / You'd want a hand up. / I'd want people to think I was resting.
+There's an old fellow in the front row asleep. / Wake that one up for us. / That's the nicest thing anyone's asked me to do today.
+# deck
+How deep is it here? / Deep enough. / For what? / For you to stop asking.
+[a.n.Brann] Off with anything heavy you can't get off in the water. / You first. / ... I'll stand in the middle.
+[a.n.Wren] The birds went quiet a while ago. / There were birds? / That's what I mean.
+[a.n.Odrin] That rope is called a sheet. / And what do they call a sheet? / A sail. No. I shall ask again.
+[a.n.Brynja] My gran could row this. / This has a mast. / She would row it beside the ones with a mast, to annoy them.
+[b.n.Odrin] Your papers are getting damp. / They are in wax cloth. / And your hat? / ... The hat was a decision.
+[b.n.Wren] What are you looking at? / Same bit of water. / What's it doing? / Nothing. All the others are doing something.
+[a.v.nervous] Is it meant to creak like that? / Ask the crew. / I did. They asked me what creak.
+[a.v.gruff] Floor's moving. / That's the boat. / I know what it is. I'm lodging a complaint.
+[a.v.warm] The lad at the rope hasn't slept. / You asked? / I took a turn on it. My hands won't close now.
+[a.v.cheerful] I could do this for a living. / You've been aboard an hour. / And look how well it's gone.
+[a.v.superstitious] Don't whistle. / I wasn't going to. / You had the mouth for it.
+[a.c.berserker] No room to swing on here. / There's room if you mind the ropes. / I have never once minded a rope.
+[a.c.cleric] Anybody green, come and see me. / What do you do for it? / I stand well back.
+[a.c.ranger] A bow's no friend to a rocking floor. / So don't miss. / Shoot on the top of the roll. Then don't miss.
+[a.c.mage] Nobody has asked me about fire. / On a wooden boat? / I was waiting to be asked so I could say no.
+[a.c.knight] If I go over in this, I walk home along the bottom. / Which way's home? / That is the part I was working on.
+[night] Whose light is that out there? / Ours, on the water. / Ours is over here.
+[night] Keep your voice down, it carries. / Who to? / Whoever I just heard laugh.
+[rain] Wet above, wet below. / And you in the middle. / And me in the middle, wet.
+Captain says it's the slow part of the trip. / How do they tell? / They looked at the cargo, not at us.
+The cook dropped a ladle over the side. / Bad luck? / For the ladle. We get it with a boot now.
+You've tied yourself to that post. / I've tied the post to me. / Which of you is the steady one? / We're finding out.
+How far to the bank from here? / Fair swim. / I didn't ask how it would be. I asked how far.
+They paint an eye on the front, look. / What for? / So it can see where it's going. / Then why's it facing up?
+Something knocked on the hull. / Driftwood. / Twice? / Polite driftwood.
+# way
+Mind that stone, it rocks. / Which? / The one you're... yes. That one.
+Someone came this way before us. / How long before? / Long enough that the moss has covered for them.
+[a.n.Brann] Sing out if anybody drops back. / And if it's you? / I'll be too short of breath. Look round now and then.
+[a.n.Wren] Hold up. / What? / ... Nothing. Go on. I like to ask it twice.
+[a.n.Odrin] I have read about this very spot. / What did it say? / That the writer turned back here. A thin book.
+[a.n.Brynja] I will go in front. / Why? / The one behind sees only backs. I have seen all your backs.
+[b.n.Brynja] Are you cold? / No. / You're holding your own hands. / They asked me to.
+[b.n.Brann] You've been favouring that knee. / It's favouring me. / Sit when we sit, then. No walking about.
+[b.n.Wren] What have you found? / Don't know yet. / Is that your tracks face? / It's my only face.
+[b.n.Odrin] What are you scratching on that wall? / The date. And a small arrow. / Pointing where? / Out.
+[a.v.warm] Give me your pack for a while. / I'm all right. / I know you are. Give me the pack.
+[a.v.dry] Lovely place. I'd come back for my rest. / You never rest. / Hence.
+[a.v.gruff] Stop humming. / I stopped a while ago. / ... / Then who's humming?
+[a.v.nervous] What if there's another way in? / Then we use it. / I meant behind us.
+[a.v.blunt] We're lost. / We're not lost. There's one way. / Then we're lost on it.
+[a.v.poetic] It's as if it had been waiting for somebody. / For us? / For somebody with better boots.
+[a.v.eager] I'll look round the corner. / Slowly. / I looked. There's another corner.
+[a.c.cleric] Drink something, all of you. / I'm not thirsty. / I didn't ask what you were.
+[a.c.rogue] Put your feet where I put mine. / You've got small feet. / Then put some of your feet where I put mine.
+[a.c.mage] Can you smell tin? / I can smell you. / Under that. Tin. I don't care for it.
+[a.c.ranger] Leave a mark every turn. / We've had one turn. / Then you've had it easy so far. Mark it.
+[snow] Kick your toes in, like this. / Like that? / Like that, but without falling over after.
+[snow] Rope's gone stiff as a poker. / Breathe on the knot. / I've no breath to spare for a knot.
+[ash] It gets in your teeth. / Shut your mouth, then. / I can't tell you about it with my mouth shut.
+[fen] Something's got my boot. / Mud. / It pulled. / Mud does. Lift your heel, not your toe.
+[wood] Did that branch move? / There's a wind. / Not down here there isn't.
+[rain] Under here a moment. / It's dripping. / It's dripping less. That's what a roof is.
+[night] How's the lamp? / Half. / Half full? / Half as much as I'd like.
+[many] Count off. / One. Two. / ... / Somebody say three so I can stop worrying.
+How did they carry all this up here? / One piece each, for a hundred years. / I've carried one piece today and it's my lunch.
+You've gone quiet. / I'm listening. / To what? / To you, now.
+There's a name cut here. / Whose? / It's worn. An A, maybe. / ... / Somebody stood right here and had a knife and time.
 `;

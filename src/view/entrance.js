@@ -12,6 +12,7 @@
      ring     from all round their side of it, closing in
      bait     the quickest run back with it after them, the rest standing ready
      laid     there before it: at rest where they wait, up as it comes in by its own way */
+import { ARRIVE, PLACES, arrive } from './arrive.js';
 import { newScene, sceneStep } from '../sim/run.js';
 import { findPath, lineCells, passable } from '../sim/path.js';
 import { hashSeed } from '../sim/rng.js';
@@ -20,12 +21,12 @@ import { parseTalk, hash } from '../sim/lifefacts.js'; import { voiceFor } from 
 
 export const ENTER = {on: true, far: 17, run: 1.9, beast: 13, gap: .8, room: .7, late: 1.6};      // far: how far off they are first seen, run: a run against their walk; beast: how far off it comes from; gap: nobody nearer another than this on the way in; room: what two passing make for one another; late: the last of them in this long before the scene goes on (s)
 const HUNT = ['tracks', 'parted', 'cover', 'ring', 'bait', 'laid'];
-export const BEGINNINGS = {beasthunt: HUNT, beyond_beasthunt: HUNT, longhunt: HUNT, legend: HUNT, giantboss: ['parted', 'cover', 'laid', 'ring', 'tracks'], beyond_beast: ['parted', 'laid', 'bait', 'ring']};
+export const BEGINNINGS = Object.assign({beasthunt: HUNT, beyond_beasthunt: HUNT, longhunt: HUNT, legend: HUNT, giantboss: ['parted', 'cover', 'laid', 'ring', 'tracks'], beyond_beast: ['parted', 'laid', 'bait', 'ring']}, ARRIVE);      // (a bout, a deck, a place come to: view/arrive.js)
 const LAST = [], MADE = new Map(), ENT = new WeakMap();      // the last few beginnings shown, and which each scene had, so one watched again begins as it did
 const KEPT = ['x', 'y', 'px', 'py', 'facing'];
 
 /* a scene's beginnings in the order to try them: from its own seed, one of the last two shown only when nothing else can be laid on its ground */
-export const entrances = o => { const L = BEGINNINGS[o.id]; if (!L || (o.id === 'legend' && !(o.foes || []).length)) return []; const was = MADE.get(o.id + '|' + (o.seed >>> 0)); if (was) return [was]; return L.map(k => [k, LAST.lastIndexOf(k), hashSeed('enter', o.seed >>> 0, k)]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(k => k[0]); };
+export const entrances = o => { const L = BEGINNINGS[o.id] || /^epic:/.test(o.id) && BEGINNINGS['epic:' + o.id.split(':').pop()]; if (!L || (o.id === 'legend' && !(o.foes || []).length)) return []; const was = MADE.get(o.id + '|' + (o.seed >>> 0)); if (was) return [was]; return L.map(k => [k, LAST.lastIndexOf(k), hashSeed('enter', o.seed >>> 0, k)]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(k => k[0]); };
 function choose(o){ for (const k of entrances(o)){ const P = planEntrance(o, k) || planEntrance(o, k, true); if (!P) continue; const key = o.id + '|' + (o.seed >>> 0); if (!MADE.has(key)){ MADE.set(key, k); LAST.push(k); if (LAST.length > 2) LAST.shift(); if (MADE.size > 60) MADE.delete(MADE.keys().next().value); } return P; } return null; }
 
 /* a way over open ground as a line with its lengths: straight where nothing stands between, corners taken wide */
@@ -47,15 +48,18 @@ function plan(d, stops, v, end, late, first){
 export function whereAt(S, t){ for (const q of S) if (t < q.t1){ if (q.at) return {p: q.at, pose: q.pose, face: q.face}; return {p: along(q.R, q.L, q.s0 + (t - q.t0)*q.v), pose: 0}; } return {p: S.last, pose: t - S.end > .5 ? 'ready' : 0}; }
 
 /* the beginning worked out: the plain scene played to the end of its walk (a few ms), then everyone's way there */
-export function planEntrance(o, kind, other){
+export function groundOf(o, bare){
   const q = newScene(o), S = q.scene; if (!S || q.camp || !S.beats[0] || S.beats[0][0] !== 'walk' || S.open || q.ride) return null;
   const x0 = q.heroes.map(h => [h.x, h.y]); let n = 0; while (S.bi === 0 && !q.result && n++ < 400) sceneStep(q); if (S.bi === 0 || q.tick < 60) return null;
-  const d = q.d, sp = d.spots, end = q.t, H = q.heroes, N = H.length, B = q.foes.filter(f => !f.hidden && f.alive), M = B.find(f => f.wb || f.great || f.boss) || B[0]; if (!M || !N) return null;
-  const h01 = k => (hashSeed('enterat', q.seed, k) % 1000)/1000, v = Math.max(1.6, Math.max(...H.map((h, i) => Math.hypot(h.x - x0[i][0], h.y - x0[i][1])))/end), C = [H.reduce((a, h) => a + h.x, 0)/N, H.reduce((a, h) => a + h.y, 0)/N], G = [M.x, M.y];
+  const d = q.d, sp = d.spots, end = q.t, H = q.heroes, N = H.length, B = q.foes.filter(f => !f.hidden && f.alive), M = B.find(f => f.wb || f.great || f.boss) || B[0]; if (!M && !bare || !N) return null;
+  const h01 = k => (hashSeed('enterat', q.seed, k) % 1000)/1000, v = Math.max(1.6, Math.max(...H.map((h, i) => Math.hypot(h.x - x0[i][0], h.y - x0[i][1])))/end), C = [H.reduce((a, h) => a + h.x, 0)/N, H.reduce((a, h) => a + h.y, 0)/N], D = [0, 1].map(k => H.reduce((a, h, i) => a + h[k ? 'y' : 'x'] - x0[i][k], 0)/N), Dl = Math.hypot(...D) || 1, G = M ? [M.x, M.y] : [C[0] + D[0]/Dl*5, C[1] + D[1]/Dl*5];
   const open = new Uint8Array(d.W*d.H), Q = [Math.floor(C[1])*d.W + Math.floor(C[0])]; open[Q[0]] = 1; while (Q.length){ const i = Q.pop(), x = i % d.W; for (const j of [x ? i - 1 : -1, x < d.W - 1 ? i + 1 : -1, i - d.W, i + d.W]) if (j >= 0 && j < open.length && !open[j] && d.tiles[j] === T.FLOOR && !d.block[j]){ open[j] = 1; Q.push(j); } }
   const took = [], free = (p, gap = 1.3) => { let best = null, bd = 1e9; for (let y = Math.max(1, Math.floor(p[1] - 11)); y <= Math.min(d.H - 2, p[1] + 11); y++) for (let x = Math.max(1, Math.floor(p[0] - 11)); x <= Math.min(d.W - 2, p[0] + 11); x++){ if (!open[y*d.W + x]) continue; const c = [x + .5, y + .5], k = Math.hypot(c[0] - p[0], c[1] - p[1]); if (k < bd && !took.some(z => Math.hypot(z[0] - c[0], z[1] - c[1]) < gap)){ bd = k; best = c; } } if (best) took.push(best); return best; };
   // behind a rock, a log, whatever stands within a few steps of there; else the spot itself
   const by = p => { let b = p, m = 4.5; for (let y = Math.max(1, Math.floor(p[1] - 4)); y <= Math.min(d.H - 2, p[1] + 4); y++) for (let x = Math.max(1, Math.floor(p[0] - 4)); x <= Math.min(d.W - 2, p[0] + 4); x++){ if (!open[y*d.W + x]) continue; const k = Math.hypot(x + .5 - p[0], y + .5 - p[1]), ux = Math.sign(Math.round((G[0] - x)/9)), uy = Math.sign(Math.round((G[1] - y)/9)); if (k < m && (ux || uy) && d.block[(y + uy)*d.W + x + ux] && !took.some(z => Math.hypot(z[0] - x - .5, z[1] - y - .5) < 1.3)){ m = k; b = [x + .5, y + .5]; } } return free(b); };
+  return {q, d, sp, end, H, N, B, M, C, G, x0, v, h01, open, took, free, by}; }
+export function planEntrance(o, kind, other){
+  const Y = groundOf(o, PLACES.has(kind)); if (!Y) return null; if (PLACES.has(kind)) return arrive(Y, kind, other, finish); const {H, N, B, M, C, G, v, h01, end, free, by} = Y;
   const a0 = Math.atan2(C[1] - G[1], C[0] - G[0]), from = (a, r, c = C) => [c[0] + Math.cos(a)*r, c[1] + Math.sin(a)*r], home = h => ({at: [h.x, h.y]}), side = (h01(1) < .5) !== !!other ? -1 : 1, W = {}, F = {}, face = G; let eye = null;
   const order = H.slice().sort((a, b) => Math.hypot(a.x - G[0], a.y - G[1]) - Math.hypot(b.x - G[0], b.y - G[1])), beast = (a, r, vv, late, pose, via, wait) => { for (const f of B){ const p = free(from(a, r + (f === M ? 0 : 2), [f.x, f.y]), f === M ? .5 : 1.2); if (p) F[f.id] = {stops: [{at: p, pose, face: C}, {at: via(), pose, wait, face: C}, home(f)], v: vv, late}; } };
   // a phone shows far more up and down than across: of the ways round from lo to hi, one that keeps them on the screen longest (its x is c - r)
@@ -69,8 +73,11 @@ export function planEntrance(o, kind, other){
     const back = seen(a0 + Math.PI, -1.1, 1.1, 40), turn = side*(.55 + h01(4)*.3), mid = r => free(from(back, r, G), 1), run = kind === 'bait' ? H.slice().sort((a, b) => (a.cls === 'ranger' || a.cls === 'rogue' ? 0 : 1) - (b.cls === 'ranger' || b.cls === 'rogue' ? 0 : 1)).slice(0, N > 6 ? 2 : 1) : [], SEAT = ['sit', 'mend', 'eatsit', 'look', 'sipsit', 'wipe'], O = from(a0, 4.5);
     order.forEach((h, i) => { if (run.includes(h)) W[h.id] = {stops: [{at: free(from(back + turn, ENTER.far - 2 + run.indexOf(h)*1.4, G))}, {at: mid(7.5 - run.indexOf(h)), v: ENTER.run, pose: 'look', wait: .5, face: from(back, 30, G)}, Object.assign(home(h), {v: ENTER.run})], late: end*.5}; else if (kind === 'laid') W[h.id] = {stops: [{at: free(from(a0 + i/N*6.28, 2.4 + (N > 7 ? 1.2 : 0), O)), pose: i ? SEAT[(i + Math.floor(h01(5)*6)) % 6] : 'look', face: i ? O : face}, home(h)], late: end*.45 - i*.2}; else W[h.id] = {stops: [{at: free([h.x + Math.cos(a0)*2, h.y + Math.sin(a0)*2], .9), pose: i % 2 ? 'look' : 0, face}, home(h)], late: end*.5 + 1 - i*.15}; });
     if (kind === 'bait') beast(back + turn, ENTER.beast + 6, v*ENTER.run*.96, .3, 0, () => mid(4), end*.5 - 2.5); else beast(back + turn, ENTER.beast, v*1.05, .5, 0, () => mid(4.5), 9); eye = from(back, 4.5, G); }
+  const P = finish(Y, W, F, kind, eye); if (P && kind === 'bait') P.run = Number(Object.keys(W).find(id => W[id].v)) || order.find(h => W[h.id].stops[1] && W[h.id].stops[1].v).id; return P; }
+/* everyone's stops made into ways that all end as the scene goes on; null where the ground will not have it */
+function finish(Y, W, F, kind, eye){ const {q, d, end, C, G, v} = Y;
   const P = {end, kind, look: eye ? [(C[0] + eye[0])/2, (C[1] + eye[1])/2] : [C[0] + (G[0] - C[0])*.5, C[1] + (G[1] - C[1])*.5], at: {}}, V = L => { for (const [id, w] of Object.entries(L)){ if (w.stops.some(s => !s.at)) return false; const p = plan(d, w.stops, w.v || v, end, w.late ?? ENTER.late*(.2 + .8*(Number(id) % 5)/4), true); if (!p) return false; P.at[id] = p; } return true; };
-  if (!V(W) || !V(F)) return null; if (kind === 'bait') P.run = Number(Object.keys(W).find(id => W[id].v)) || order.find(h => W[h.id].stops[1] && W[h.id].stops[1].v).id;
+  if (!V(W) || !V(F)) return null;
   // nobody through anybody: whoever comes too near another on the way goes a little later, then a little earlier
   const ids = Object.keys(W), hits = (id, S) => { let k = 0; for (const j of ids) if (j !== id && P.at[j]) for (let t = 0; t < end; t += .25){ const a = whereAt(S, t).p, b = whereAt(P.at[j], t).p; if (Math.hypot(a[0] - b[0], a[1] - b[1]) < ENTER.gap) k++; } return k; };
   for (const id of ids){ let k = hits(id, P.at[id]); for (const late of [2.4, 1.2, .3, 3.2, .8]){ if (!k) break; const S = plan(d, W[id].stops, W[id].v || v, end, W[id].late ? Math.max(.3, W[id].late + late - 1.6) : late, true), m = S ? hits(id, S) : 1e9; if (m < k){ k = m; P.at[id] = S; } } }
@@ -80,10 +87,10 @@ export function planEntrance(o, kind, other){
    those near one another, never one heard lately; hung over their heads by the view alone, broken off as the scene goes on */
 let LIB = null; const HEARD = [];
 export const library = () => LIB || (LIB = parseTalk([ENTER_TALK]));
-const FROST = new Set(['frostspine', 'rimefields', 'hoarfast', 'fells']), LAND = {snow: (L, m) => FROST.has(L.region) || L.terrain === 'peaks' || /lake|icefall/.test(m), ash: (L, m) => L.region === 'cinder' || m === 'bf_vents', fen: (L, m) => m === 'bf_mere', wood: (L, m) => m === 'bf_clearing', rain: L => /rain|drizzle|storm/.test(L.wx || '')};      // (by the ground they stand on: a burnt village in the fen is no fen)
+const UNDER = m => m === 'gallery', FROST = new Set(['frostspine', 'rimefields', 'hoarfast', 'fells']), LAND = {snow: (L, m) => !UNDER(m) && L.flora !== 'alpine' && (FROST.has(L.region) || L.terrain === 'peaks' || /lake|icefall/.test(m)), ash: (L, m) => L.region === 'cinder' || m === 'bf_vents', fen: (L, m) => m === 'bf_mere' || m === 'fen', wood: (L, m) => m === 'bf_clearing' || m === 'woods', rain: (L, m) => !UNDER(m) && /rain|drizzle|storm/.test(L.wx || '')};      // (by the ground they stand on: a burnt village in the fen is no fen)
 export const TALK_WORDS = [...Object.keys(LAND), 'night', 'many', 'giant'];
 export function holds(tok, W, o){ const not = tok[0] === '!', k = not ? tok.slice(1) : tok, m = /^([a-d])\.([ncv])\.(.+)$/.exec(k); let r; if (m){ const h = W[m[1]]; r = !!h && (m[2] === 'n' ? h.name : m[2] === 'c' ? h.cls : voiceFor(h)) === m[3]; } else r = k === 'many' ? o.party.length > 6 : k === 'giant' ? o.id === 'giantboss' : k === 'night' ? !!o.night : o.id !== 'giantboss' && !!(LAND[k] && LAND[k](o.land || {}, o.map)); return r !== not; }
-export function pickTalk(run, o, P){ const L = library().find(q => q.id === P.kind); if (!L) return null; const at = id => whereAt(P.at[id], 2.5).p, H = run.heroes.filter(h => h.alive && P.at[h.id]), D = P.run && H.find(h => h.id === P.run), S = H.filter(h => h !== D), R = [];
+export function pickTalk(run, o, P){ if (P.say === null) return null; const L = library().find(q => q.id === (P.say || P.kind)); if (!L) return null; const at = id => whereAt(P.at[id], 2.5).p, H = run.heroes.filter(h => h.alive && P.at[h.id]), D = P.run && H.find(h => h.id === P.run), S = H.filter(h => h !== D), R = [];
   for (const a of S) for (const b of S){ if (a === b) continue; const p = at(a.id), q = at(b.id); if (Math.hypot(p[0] - q[0], p[1] - q[1]) > 6) continue; const W = {a, b, d: D};
     for (const l of L.lines){ const key = hash(l.turns.map(t => t[1]).join('/')); if (!HEARD.includes(key) && l.cond.every(c => holds(c, W, o)) && l.turns.every(t => t[1] === '...' || fits(t[1], W[t[0]]))) R.push([hashSeed('entersay', run.seed, key, a.id, b.id) % 1000 - l.cond.length*110, l, W, key]); } }
   if (!R.length) return null; R.sort((x, y) => x[0] - y[0]); const [, l, W, key] = R[0]; HEARD.push(key); if (HEARD.length > 60) HEARD.shift();
