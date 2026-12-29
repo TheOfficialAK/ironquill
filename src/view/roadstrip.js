@@ -86,10 +86,10 @@ export function layRoad(g, T, G, n0){ const secs = []; let river = null, lk = nu
     if (A.line && A.line.cross != null) d.line.cross = A.line.cross + dx;
     for (const c of A.ford || []) d.ford.push(Math.floor(c/SEC)*W + c % SEC + dx);
     for (const q of A.decals) d.decals.push(Object.assign({}, q, {c: q.c + dx}));
-    for (const q of A.props){ q.x += dx; d.props.push(q); }
     if (S.mark) S.set = Object.assign({k: S.mark.k, id: 'rm' + S.mark.day, seed: hashSeed('mark', S.mark.x*10, S.mark.y*10)}, MARKS[S.mark.k]); else if (S.change) S.set = Object.assign({k: S.change, id: 'rc' + S.n, seed: hashSeed('change', S.seed), change: true}, SETS[S.change]);
     if (S.set) laid(A, S); if (!S.e && !S.seen && !S.mark) byTheWay(A, S);
     if (!S.e){ const w = (g.realm.wild || []).length && S.pt && wildOn(g, dayNo(g), S.pt, stretchOf(g, T, G, S.n - 1).pt, stretchOf(g, T, G, S.n + 1).pt); if (w) S.wild = wildHere(A, S, w); }      /* (trees a hard fight here broke: view/wildscars.js) */
+    for (const q of A.props){ q.x += dx; d.props.push(q); }      /* (only now: what is laid by the road clears its own ground, and the broken trees are found, by where they stand on the stretch) */
     for (const q of fieldDressOf(A)) if (q.x >= 0 && q.x < SEC) d.dress.push(Object.assign({}, q, {x: q.x + dx}));
     for (const q of A.objs){ q.x += dx; d.objs.push(q); }
     for (const q of A.olights || []) d.olights.push(Object.assign({}, q, {x: q.x + dx}));

@@ -588,7 +588,7 @@ function stageScenes(g, out, c, dest, r){
     if (res.foeK) o.foeK = res.foeK;      // an ambushed guild's heroes fight at their own level against the Company's
     const pt = placePast(g, id, c.party, dayNo(g), c.wx); if (pt) Object.assign(o, pt);      /* (the talk round the scene: who was there before, what was said, sim/placetalk.js) */
     const R = resolveScene(o).result; if (e.later) e.said = R.said || []; else noteHeard(g, R.said);      /* (a sight's stop is only planned here: heard once the Company has been there, sim/sights.js sightFire) */
-    e.scene = {o, time: R.time, fought: !!R.fought, ...(R.fought && CAUSE[id] ? {end: {lost: R.lost, duelWon: R.duelWon, downed: R.downed.slice()}} : null)}; if (R.wild) e.wild = R.wild; else delete e.wild; e.halt = R.time; if (e.call) e.hp = R.hp;      /* (a squad's answer to a call keeps who went down, sim/callsquads.js) */      /* (fought: iq-m5-296, only a fight is shown as a scene) */
+    e.scene = {o, time: R.time, fought: !!R.fought, ...(R.fought && CAUSE[id] ? {end: {lost: R.lost, duelWon: R.duelWon, downed: R.downed.slice()}} : null)}; if (R.wild || 'wild' in e) e.wild = R.wild || undefined; e.halt = R.time; if (e.call) e.hp = R.hp;      /* (a squad's answer to a call keeps who went down, sim/callsquads.js) */      /* (fought: iq-m5-296, only a fight is shown as a scene) */
     if (R.fought){ res.fx = Object.assign({}, res.fx); delete res.fx.hp; res.hpOf = {};
       for (const [n, f] of Object.entries(R.hp)) res.hpOf[n] = Math.round((1 - (1 - f)*.6)*100)/100;      // bandaged and walked off a little before the next stop
       hpStart = Object.assign({}, res.hpOf); }

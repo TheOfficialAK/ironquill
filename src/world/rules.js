@@ -393,7 +393,7 @@ export const SCALE = {
   buttercross: {h: [2.4, 3.4], across: [4, 5], clear: HEAD}, cross: {h: [1.4, 2.2], across: [2, 2]}, well: {h: [1.1, 1.6], across: [1, 1]},
   townwell: {h: [.85, 1.45], across: [1, 1]}, townfount: {h: [.7, 2.2], across: [2, 2]}, towntower: {h: [2.3, 4.3], across: [3, 3]}, townstatue: {h: [1.75, 3.1], across: [2, 2]}, worksplaque: {h: [.45, .62], across: [1, 1]},      /* the guild's town works by country (iq-m5-341) */
   monument: {h: [2.15, 3.2], across: [2, 3]}, statue_small: {h: [1.3, 1.9]}, pillory: {h: [1, 1.4]}, gallows: {h: [1.6, 2.2]},
-  tollchain: {h: [.6, 1.1], up: [1.4, 2.2]}, weddingarch: {h: [1.25, 2]},
+  tollchain: {h: [.6, 1.1]}, weddingarch: {h: [1.25, 2]},
   slagheap: {h: [.9, 1.8]}, chainwinch: {h: [.6, 1.1]},
   // the fen's and the Cinder Reach's working country (iq-m5-209): a peat stack to the chin, its bank's face to the knee (the slane stuck in it to the chest), a
   // withy fence to the chest; a spoil heap about a man's height, an old adit's mouth just over his head, a fallen
@@ -543,7 +543,7 @@ export const LIE_IN3D = ['f_bunk', 'f_cot', 'f_bedroll', 'f_massage', 'ianvil'];
    when the model has none) */
 export function scaleFaults(id, md){ const Z = !sizeExempt(id) && sizeOf(id), R = SCALE[id] || (Z && {h: Z}); if (!R) return [{what: 'rule', got: null, want: null}]; const out = [];
   let hz = 0; for (const s of md.solids) hz = Math.max(hz, s.bb[5]); const h = hz/PERSON, a = Math.max(md.w, md.h);
-  const RH = Z ? Z.map(v => +(v/HERO_CM).toFixed(3)) : (md.up && R.up || R.h).map(v => +(v*WORLD_K).toFixed(3));      // (its size in life against a hero where src/world/sizes.js has it, iq-m5-403; else the whole height in the old person: the world kept its size, iq-m5-137)
+  const RH = Z ? Z.map(v => +(v/HERO_CM).toFixed(3)) : R.h.map(v => +(v*WORLD_K).toFixed(3));      // (its size in life against a hero where src/world/sizes.js has it, iq-m5-403; else the whole height in the old person: the world kept its size, iq-m5-137)
   if (h < RH[0] - 1e-6 || h > RH[1] + 1e-6) out.push({what: 'height', got: +h.toFixed(2), want: RH});
   if (R.across && (a < R.across[0] || a > R.across[1])) out.push({what: 'across', got: a, want: R.across});
   for (const k of ['bed', 'counter', 'clear', 'door', 'long', 'lie', 'seat', 'top']) if (R[k]){ const d = md.dims && md.dims[k]; if (d == null) out.push({what: k, got: null, want: R[k]}); else if (d/PERSON < R[k][0] - 1e-6 || d/PERSON > R[k][1] + 1e-6) out.push({what: k, got: +(d/PERSON).toFixed(2), want: R[k]}); }

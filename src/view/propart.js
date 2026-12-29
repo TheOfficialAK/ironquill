@@ -2934,7 +2934,7 @@ export const MODELS = {
       const at = t => open ? (t < .09 ? [.5, Y1, ZT*(1 - t/.09) + 1] : [.5 + .32*Math.sin(t*9), Y1 - (t - .09)*3.3, .9]) : [.5, Y0 + (Y1 - Y0)*t, 10.5 + (ZT - 10.5)*Math.pow(2*t - 1, 2)];
       for (let k = 0; k < 14; k++){ const a = at(k/14), b = at((k + 1)/14); s.push(rod(a, b, .8, 'iron', {noLine: true})); if (k % 2) s.push(sph(...at((k + .5)/14), 1.3, 'iron', {noLine: true})); } }
     s.push(box(.42, Y0 + .1, 18, .44, Y0 + .62, 22, 'oak'), box(.41, Y0 + .14, 18.6, .42, Y0 + .58, 21.4, 'cream', {noLine: true}));
-    return {w: 1, h: 4, solids: turn(s, v >= 4), up: !!(open && bar)}; },
+    return {w: 1, h: 4, solids: turn(s, v >= 4)}; },
   /* a mining and forge town's industry (iq-m5-145, Cinderhold's proposal of iq-m5-085), set by the World Builder in the
      mine yards and the forges' yards (view/citymap.js industry), never on a street:
      a slag heap (2x2): the clinker tipped from the forges and the smelters, a mound of lumps fused into a ragged crest
