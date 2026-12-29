@@ -19,8 +19,8 @@
    draws from its own stream and changes nothing but what is heard. To add talk: another file in FILES, or a topic for a new
    scene; nothing else to join up. Guide: world-growth/talk-guide.md */
 import { rng, hashSeed } from './rng.js'; import { parseTalk, factsOf, first, hash } from './lifefacts.js'; import { condition as deepCondition, mouthOk } from './deeptalk.js'; import { warmMap } from './fellows.js'; import { breachOf, digOf, cultMood } from './newplaces.js';
-import s1 from './talklines/place1.js'; import s2 from './talklines/place2.js';
-const FILES = [s1, s2];
+import s1 from './talklines/place1.js'; import s2 from './talklines/place2.js'; import s3 from './talklines/place3.js';
+const FILES = [s1, s2, s3];
 /* most: conversations a scene; room: past this many seconds into a scene none begins; chance by moment: silence is allowed;
    near: how close two must stand to talk; gap: a breath after the last word */
 export const PLACETALK = {max: 84, most: 3, room: 80, near: 6.5, gap: .8, chance: {in: .6, work: .7, after: .85, out: .6}, keep: 160};
