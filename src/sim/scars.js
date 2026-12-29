@@ -15,7 +15,7 @@
 import { hashSeed } from './rng.js';
 import { T } from './dungeon.js';
 
-export const SCAR = {on: true, room: 3, raw: 2, floor: 1, visit: 2, place: 6, open: 4, stand: 2, weight: 4, again: 6, reach: 3.2, near: 1.9, far: 2.6, crash: 2.2, fall: 3, drag: 4, mend: 8, last: {col: 84, wall: 84, crack: 70, burn: 56, smash: 9, great: Infinity}, hurt: .7, close: .35, hard: 45, quiet: .5, worn: 5};
+export const SCAR = {on: true, room: 3, raw: 2, floor: 1, visit: 2, place: 6, open: 4, stand: 2, weight: 4, again: 6, reach: 3.2, near: 1.9, far: 2.6, crash: 2.2, fall: 3, drag: 4, mend: 8, last: {col: 84, wall: 84, crack: 70, burn: 56, smash: 9, great: Infinity}, hurt: .77, close: .4, hard: 45, quiet: .5, worn: 5};
 /* the days, by how the Company really returns to a place (half its returns within five days): it lies as
    it fell for four, is dragged aside by the eighth, and then stands mended till the season has turned (84 days). room,
    place: all the marks a room or a place may carry, the mended with them; raw, open: how many of those may still lie broken */
@@ -112,12 +112,12 @@ const BREAK = {
 const TURNS = [['col', 'wall', 'smash', 'crack'], ['smash', 'crack', 'wall', 'col'], ['wall', 'crack', 'col', 'smash'], ['crack', 'col', 'smash', 'wall']];
 const turnOf = (run, r, fire, rush) => fire ? ['burn'] : rush ? ['wall', 'smash', 'col', 'crack'] : TURNS[hashSeed(run.d.seed || 0, r.id, 'scar') & 3];
 export function scarStep(run){ if (!scarRun(run)) return; const L = laid(run);      /* (found their places the step the floor is entered, before anything on it is searched) */
-  if (trouble(run)) L.hard = run.t; if (!run.events.length || run.t - L.hard > SCAR.hard) return; const d = run.d, all = blows(run);
+  if (trouble(run)) L.hard = run.t; if (!run.events.length) return; const d = run.d, all = blows(run), hard = run.t - L.hard <= SCAR.hard;      /* (what a room has taken all fight counts; it gives only when the fight goes hard) */
   if (all) for (const [x, y, , w, fire, great, rush] of all){ const r = great && roomAt(d, x, y); if (!r || r.type === 'vault' || !room4(run, L, r)) continue;
-    const n = (L.load.get(r.id) || 0) + w; L.load.set(r.id, n); if (n < SCAR.weight) continue;
+    const h = (L.load.get(r.id) || 0) + w, n = hard ? h : Math.min(h, SCAR.weight); L.load.set(r.id, n); if (!hard || n < SCAR.weight) continue;
     const far = c => Math.hypot(c[0] + .5 - x, c[1] + .5 - y), free = c => !L.list.some(s => s.x === c[0] && s.y === c[1]), B = {x, y, n, far, free, away: c => { const a = c[0] + .5 - x, b = c[1] + .5 - y, l = Math.hypot(a, b) || 1; return {dx: a/l, dy: b/l}; },
       fit: (re, reach) => best(d.props.filter(p => loose(p, re) && (p.searched || !p.search)).map(at).filter(c => far(c) <= reach && free(c) && d.roomOf[c[1]*d.W + c[0]] === r.id), far)};
     for (const k of turnOf(run, r, fire, rush)) if (BREAK[k](run, L, r, B)){ L.load.set(r.id, -SCAR.again); break; } }
   // the one mark that stays, where a master first fell in a fight they had to dig deep for
-  if (d.lastFloor && !run.metMaster) for (const e of run.events) if (e.type === 'die'){ const f = run.foes.find(q => q.id === e.id); if (!f || !f.boss) continue; const r = roomAt(d, f.x, f.y); if (!r || L.list.some(s => s.k === 'great')) continue;
+  if (hard && d.lastFloor && !run.metMaster) for (const e of run.events) if (e.type === 'die'){ const f = run.foes.find(q => q.id === e.id); if (!f || !f.boss) continue; const r = roomAt(d, f.x, f.y); if (!r || L.list.some(s => s.k === 'great')) continue;
     const c = best(groundsOf(d, r), c => Math.hypot(c[0] + .5 - f.x, c[1] + .5 - f.y)); if (c) mark(run, L, 'great', c[0], c[1], r); } }
