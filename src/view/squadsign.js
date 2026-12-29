@@ -10,6 +10,7 @@
 import { flagAt } from './bannerart.js';
 import { NAMELOOK } from './namelook.js';
 import { squadRaid } from './floatnums.js';
+import { RIDEIN } from './riderroad.js';      // a town's plain cloth
 import { crowdNext } from './fxbudget.js';
 
 export const SIGN = {pole: 41, w: 17, h: 13, raise: 5, back: 4,      // the standard: how high over the shoulder, its cloth, how far it goes up with an order, how far behind the shoulder
@@ -18,8 +19,7 @@ export const SIGN = {pole: 41, w: 17, h: 13, raise: 5, back: 4,      // the stan
 const raidOf = run => run.siege || run, OWN = ['#24386e', '#e0bc5c'], SPLIT = ['pale', 'chevron'], hyp = Math.hypot;
 /* the squad this one leads, or null */
 export const leads = (run, e, foe) => { if (!squadRaid(run) || e.id == null || e.sq == null) return null; const q = raidOf(run).raid.cap[foe ? 1 : 0].squads[e.sq]; return q && q.lead === e.id ? q : null; };
-const guestOf = (run, e) => { const W = e.rider != null && raidOf(run).raid.dawn, q = W && W.parties.find(z => z.p.key === e.rider); return q ? q.p : null; }, HOMESPUN = ['#b8a888', '#6a5238'];      // riders at dawn stand under their own colours, a town's under undyed cloth (sim/riders.js)
-const colsOf = (run, e, foe) => { const G0 = guestOf(run, e); if (G0) return G0.heroes.length > 1 ? G0.cols || HOMESPUN : null;      /* (somebody come alone carries none) */ const ours = foe === !!raidOf(run).raid.away, G = NAMELOOK.guild; return !ours && e.banner ? e.banner : ours ? G ? [G[1], G[0]] : OWN : (raidOf(run).raid.host || {}).cols || null; };
+const colsOf = (run, e, foe) => { const ours = foe === !!raidOf(run).raid.away, G = NAMELOOK.guild; if (e.rider){ const q = leads(run, e, foe); return q && q.help ? q.cols || RIDEIN.plain[0] : G ? [G[1], G[0]] : OWN; } return !ours && e.banner ? e.banner : ours ? G ? [G[1], G[0]] : OWN : (raidOf(run).raid.host || {}).cols || null; };
 export function standardOver(g, run, e, foe, RG, fc, sc, now){ if (!leads(run, e, foe) || RG.rot) return false; const C = colsOf(run, e, foe); if (!C) return false;
   const up = e.anim.order > 0 ? Math.min(1, e.anim.order*3) : 0, x = Math.round(RG.x + (RG.body ? RG.body[0] : 0)) - SIGN.back*fc, y0 = Math.round(RG.y - 13*sc), y1 = Math.round(RG.y - 13*sc - SIGN.pole - up*SIGN.raise), a = g.globalAlpha;
   g.fillStyle = '#2a1a12'; g.fillRect(x - 1, y1, 4, y0 - y1); g.fillStyle = '#a87c48'; g.fillRect(x, y1, 1, y0 - y1); g.fillStyle = '#6e4a2a'; g.fillRect(x + 1, y1, 1, y0 - y1);

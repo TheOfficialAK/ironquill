@@ -29,7 +29,7 @@ export const litAt = (L, y) => L && L.a > 0 ? ease((y - L.front)/FIRSTLIGHT.soft
    in patches with the shade between them */
 const SHEETS = new Map(), N = 128;
 const lump = (x, y) => .5 + .25*Math.sin(x*1.7 + Math.sin(y*1.1 + .6)*1.4) + .25*Math.sin(y*2.3 + Math.sin(x*1.3 + 2.1)*1.7);
-function sheetOf(c, torn){ const key = c.join() + torn; let s = SHEETS.get(key); if (s) return s; s = document.createElement('canvas'); s.width = s.height = N; const g = s.getContext('2d'), I = g.createImageData(N, N), sx = FIRSTLIGHT.wide/N, sy = FIRSTLIGHT.long/N;
+function sheetOf(c, torn){ const key = c.join() + torn; let s = SHEETS.get(key); if (s) return s; s = document.createElement('canvas'); /* (drawlint: painted once, kept in SHEETS) */ s.width = s.height = N; const g = s.getContext('2d'), I = g.createImageData(N, N), sx = FIRSTLIGHT.wide/N, sy = FIRSTLIGHT.long/N;
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++){ const x = i*sx, y = j*sy, rag = (lump(x*.14, 3) - .5)*9 + (lump(x*.41, 8) - .5)*3; let a = ease((y - 3 - rag)/FIRSTLIGHT.soft)*ease((FIRSTLIGHT.long - y)/20)*ease(x/14)*ease((FIRSTLIGHT.wide - x)/14); if (torn) a *= .3 + .7*ease((lump(x*.13 + 1, y*.12) - .34)*3.4); else a *= .86 + .14*lump(x*.2, y*.07);
     const o = (j*N + i)*4; I.data[o] = c[0]; I.data[o + 1] = c[1]; I.data[o + 2] = c[2]; I.data[o + 3] = Math.round(a*255); }
   g.putImageData(I, 0, 0); if (SHEETS.size > 3) SHEETS.delete(SHEETS.keys().next().value); SHEETS.set(key, s); return s; }
@@ -39,7 +39,7 @@ export function layFirst(L2, S, L, cx, now, k = 1){ if (!L || L.a <= 0) return; 
 
 /* long shadows ahead of everybody, one soft still shape stretched along the ground, painted once */
 let STREAK = null;
-function streak(){ if (STREAK) return STREAK; STREAK = document.createElement('canvas'); STREAK.width = 16; STREAK.height = 64; const g = STREAK.getContext('2d'), I = g.createImageData(16, 64);
+function streak(){ if (STREAK) return STREAK; STREAK = document.createElement('canvas'); /* (drawlint: painted once, kept in STREAK) */ STREAK.width = 16; STREAK.height = 64; const g = STREAK.getContext('2d'), I = g.createImageData(16, 64);
   for (let j = 0; j < 64; j++) for (let i = 0; i < 16; i++){ const v = (64 - j - .5)/64, head = v > .78 ? Math.sqrt(Math.max(0, 1 - ((v - .89)/.12)**2))*.62 : v < .36 ? .56 : .92, u = Math.abs(i - 7.5)/7.5, a = ease((head - u)*3)*(1 - v*.72); const o = (j*16 + i)*4; I.data[o] = 16; I.data[o + 1] = 18; I.data[o + 2] = 46; I.data[o + 3] = Math.round(a*255); }
   g.putImageData(I, 0, 0); return STREAK; }
 export function longShadow(g, S, L, x, y, kind){ const a = litAt(L, y)*L.a*FIRSTLIGHT.dark*(.25 + .75*L.H.low)/.7; if (a < .03) return; const [w, l] = FIRSTLIGHT[kind || 'person'], len = l*(.4 + .6*L.H.low), [X, Y] = S(x, y); g.save(); g.globalAlpha = Math.min(.6, a); g.imageSmoothingEnabled = true;
@@ -47,7 +47,7 @@ export function longShadow(g, S, L, x, y, kind){ const a = litAt(L, y)*L.a*FIRST
 
 /* mist low over the grass and breath, lit from behind: soft puffs, drawn over the light */
 const PUFFS = new Map();
-function puff(c){ const k = c.join(); let s = PUFFS.get(k); if (s) return s; s = document.createElement('canvas'); s.width = 64; s.height = 32; const g = s.getContext('2d'), I = g.createImageData(64, 32); for (let j = 0; j < 32; j++) for (let i = 0; i < 64; i++){ const u = (i - 31.5)/32, v = (j - 15.5)/16, r = Math.hypot(u, v) + (lump(i*.16, j*.3) - .5)*.34, a = ease(1 - r)*.9; const o = (j*64 + i)*4; I.data[o] = c[0]; I.data[o + 1] = c[1]; I.data[o + 2] = c[2]; I.data[o + 3] = Math.round(a*255); }
+function puff(c){ const k = c.join(); let s = PUFFS.get(k); if (s) return s; s = document.createElement('canvas'); /* (drawlint: painted once, kept in PUFFS) */ s.width = 64; s.height = 32; const g = s.getContext('2d'), I = g.createImageData(64, 32); for (let j = 0; j < 32; j++) for (let i = 0; i < 64; i++){ const u = (i - 31.5)/32, v = (j - 15.5)/16, r = Math.hypot(u, v) + (lump(i*.16, j*.3) - .5)*.34, a = ease(1 - r)*.9; const o = (j*64 + i)*4; I.data[o] = c[0]; I.data[o + 1] = c[1]; I.data[o + 2] = c[2]; I.data[o + 3] = Math.round(a*255); }
   g.putImageData(I, 0, 0); if (PUFFS.size > 3) PUFFS.delete(PUFFS.keys().next().value); PUFFS.set(k, s); return s; }
 const pale = c => c.map(v => Math.round(v + (255 - v)*.35));
 export function mistOver(g, S, L, road, ey, dy, now, W, H){ if (!L || L.a <= 0) return; { const s = FIRSTLIGHT.haze*L.H.low; if (s > .01) layFirst(g, S, L, road(ey) ?? 55, now, s); } if (L.H.mist < .1) return; const s = puff(pale(L.H.c)), n = FIRSTLIGHT.mist; g.save(); g.imageSmoothingEnabled = true;

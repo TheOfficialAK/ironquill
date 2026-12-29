@@ -608,8 +608,9 @@ function raidView(dt = 0){
   // the camera follows the raiders on whichever level holds most of them (the hall above or the vault level below)
   const zx = raidRun.d.raid.zoneX, all = raidRun.foes.filter(f => f.alive).length ? raidRun.foes.filter(f => f.alive) : raidRun.heroes.filter(h => !h.downed).length ? raidRun.heroes.filter(h => !h.downed) : raidRun.heroes;
   const below = all.filter(e => e.x >= zx), pool = below.length * 2 >= all.length && below.length ? below : all.filter(e => e.x < zx);
-  const RL = !raidRun.raid.away && roadLook(raidRun, raidRun.t);      // (the first of those riding to the hall coming up the road, view/riderroad.js)
-  const mid = pool.length ? [pool.reduce((a, e) => a + e.x, 0) / pool.length, pool.reduce((a, e) => a + e.y, 0) / pool.length] : raidRun.raid.loot.slice(), thick = raidFight(raidRun, zx), look = raidLooks(raidRun, mid, zx); raidRun.cam = raidHold(RL || look || thick || mid, dt, zx, !RL && look, !RL && thick, !!RL !== !!raidCam.road, RL); if (RL) hallView.cam = null; raidCam.road = !!RL;      // (to the road and back is a true cut, never a sweep over the whole grounds)
+  const mid = pool.length ? [pool.reduce((a, e) => a + e.x, 0) / pool.length, pool.reduce((a, e) => a + e.y, 0) / pool.length] : raidRun.raid.loot.slice(), thick = raidFight(raidRun, zx), look = raidLooks(raidRun, mid, zx),
+    RL = !raidRun.raid.away && roadLook(raidRun, raidRun.t);      // (the first of those riding to the hall coming up the road, view/riderroad.js)
+  raidRun.cam = raidHold(RL || look || thick || mid, dt, zx, !RL && look, !RL && thick, !!RL !== !!raidCam.road, RL); if (RL) hallView.cam = null; raidCam.road = !!RL;      // (to the road and back is a true cut, never a sweep over the whole grounds)
   // never locked to anyone (the user, 11 Nov): a drag looks around freely, a tap on someone follows them (iq-m5-203)
   if (raidCam.follow != null){ const u = raidRun.heroes.concat(raidRun.foes).find(e => e.id === raidCam.follow); if (u && (u.alive !== false || u.hero)) raidCam.free = [u.x, u.y]; else raidCam.follow = null; }
   if (raidCam.free) raidRun.cam = raidCam.free.slice();
