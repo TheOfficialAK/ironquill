@@ -2,8 +2,9 @@
    goes only so far: past it the hall is there and unseen. On a vast floor open ground nobody has lit yet is plain dark
    (view/rockart.js lays its rock only where there is rock), and the lit floor sinks into it over a few paces, so no edge
    of what has been seen is ever cut along the cells. View only. */
+import { drawStairNight } from './vaststair.js';
 const TW = 16, TH = 8;
-export const VDARK = {reach: 5.5, rgb: [7, 6, 10]};      // (over how many cells the lit floor sinks into the dark)
+export const VDARK = {reach: 5.5, rgb: [7, 6, 10], far: .8};      // (over how many cells the lit floor sinks into the dark)
 /* open ground of a vast floor the party has not lit */
 export const openDark = (d, exp, i) => !exp[i] && d.tiles[i] !== 0;
 const vn = (x, y) => { const h = (a, b) => { let k = Math.imul(a, 374761393) ^ Math.imul(b, 668265263); k = Math.imul(k ^ k >>> 13, 1274126177); return ((k ^ k >>> 16) >>> 0)/4294967296; }, i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j; return (h(i, j)*(1 - u) + h(i + 1, j)*u)*(1 - v) + (h(i, j + 1)*(1 - u) + h(i + 1, j + 1)*u)*v; };
@@ -27,13 +28,38 @@ export function darkMask(d, exp){
 /* laid over the lit floor: (ox, oy) is cell (0, 0)'s top corner on the screen */
 export function drawVastDark(g, d, exp, ox, oy){ if (!d.vast) return; const cv = darkMask(d, exp); if (!KEPT.get(d).any) return;
   g.save(); g.transform(TW, TH, -TW, TH, ox, oy); g.imageSmoothingEnabled = true; g.drawImage(cv, 0, 0); g.restore(); }
+/* how far the place goes, told by its edges: the walls past the light and the lips of the gorge, a breath paler than the
+   dark they stand in, in patches, as the eye picks them out once it is used to the dark. Little strips three cells long,
+   each painted once: a wall going up from its foot, the gorge's inner face going down from its lip, and a near lip */
+const STRIPS = {}, EDGE = 3;
+function strip(kind, dir, len, soft){ const id = kind + dir + len + soft; if (STRIPS[id]) return STRIPS[id]; const up = kind === 'wall' ? 74 : 4, dn = kind === 'face' ? 92 : 4, w = len*TW, cv = document.createElement('canvas') /* (drawlint: made once a kind, in STRIPS) */; cv.width = w; cv.height = up + dn + len*TH + 1;
+  const im = new ImageData(cv.width, cv.height), px = im.data; for (let x = 0; x < w; x++) for (let y = 0; y < cv.height; y++){ const t = dir > 0 ? x : w - x, v = y - up - t/2, q = (y*w + x)*4, n = vn(x/7 + (kind === 'wall' ? 9 : 0), y/5), row = Math.floor((v + 400)/9), joint = ((v + 400) % 9) < 1 || (x + (row & 1)*7) % 16 < 1; let a = 0;
+    if (kind === 'wall' && v <= 0) a = Math.pow(1 + v/up, 1.4)*(.75 + .5*n)*(joint ? .45 : 1); else if (kind === 'face' && v >= 0) a = v < 2 ? 1.5 : Math.pow(Math.max(0, 1 - v/dn), 1.7)*(.6 + .7*n)*((x + row*5) % 23 < 1 ? .5 : 1); else if (kind === 'lip' && v >= -1 && v < 1.5) a = 1;
+    if (soft & 1) a *= Math.min(1, t/w*(.7 + .6*n)); if (soft & 2) a *= Math.min(1, (1 - t/w)*(.7 + .6*n));      // (where a run of it ends it sinks away, never cut)
+    px[q] = 74; px[q + 1] = 82; px[q + 2] = 122; px[q + 3] = Math.max(0, Math.min(255, a*120)); }
+  cv.getContext('2d').putImageData(im, 0, 0); return STRIPS[id] = {cv, up, w}; }
+const EDGES = new WeakMap();
+function edgesOf(d){ let L = EDGES.get(d); if (L) return L; EDGES.set(d, L = []); const W = d.W, big = new Set([d.vast.hall, d.vast.from, d.vast.ahead]), own = i => d.chasm[i] ? -2 : big.has(d.roomOf[i]) ? d.roomOf[i] : null;
+  const wallN = (i, k) => own(i) !== null && (d.chasm[i] ? !d.chasm[i + k] : !d.tiles[i + k] && !d.chasm[i + k]), lip = (i, k) => d.chasm[i] && !d.chasm[i + k];
+  /* every straight run along one way, cut into strips of three cells or what is left; its ends go soft but where it meets the run round the corner */
+  const run = (dir, test, kind, off, corner) => { const step = dir > 0 ? 1 : W, a1 = dir > 0 ? d.H : W, b1 = dir > 0 ? W : d.H; for (let a = 2; a < a1 - 2; a++) for (let b = 2; b < b1 - 2; b++){ const i0 = dir > 0 ? a*W + b : b*W + a; if (!test(i0)) continue; let n = 1; while (b + n < b1 - 2 && test(i0 + n*step) && own(i0 + n*step) === own(i0)) n++;
+    for (let k = 0; k < n; k += EDGE){ const i = i0 + k*step, len = Math.min(EDGE, n - k), c = i % W, r = (i/W) | 0; L.push({kind: kind || (d.chasm[i] ? 'face' : 'wall'), dir, len, soft: (k || corner(i0, 0) ? 0 : 1) | (k + EDGE < n || corner(i0 + (n - 1)*step, 1) ? 0 : 2), c: c + off[0], r: r + off[1], room: own(i), i, a: .35 + .9*vn(c/6.3, r/6.3)}); }
+    b += n; } };
+  run(1, i => wallN(i, -W), '', [0, 0], (i, e) => !e && wallN(i, -1)); run(-1, i => wallN(i, -1), '', [0, 0], (i, e) => !e && wallN(i, -W));
+  run(1, i => lip(i, W), 'lip', [0, 1], (i, e) => e ? lip(i, 1) : wallN(i, -1)); run(-1, i => lip(i, 1), 'lip', [1, 0], (i, e) => e ? lip(i, W) : wallN(i, -W));
+  return L; }
+function farEdges(g, d, exp, seen, at, W, H){ const pit = seen.has(d.vast.ahead) || seen.has(d.vast.hall); g.save(); g.globalCompositeOperation = 'lighter';
+  for (const e of edgesOf(d)){ if (exp[e.i] || (e.room === -2 ? !pit : !seen.has(e.room))) continue; const s = strip(e.kind, e.dir, e.len, e.soft), [x, y] = at(e.c, e.r), X = e.dir > 0 ? x : x - s.w; if (X > W || X + s.w < 0 || y - s.up > H || y + s.cv.height < 0) continue; g.globalAlpha = Math.min(1, e.a)*VDARK.far; g.drawImage(s.cv, Math.round(X), Math.round(y) - s.up); }
+  g.restore(); }
 /* the hall's far fires (its braziers nobody has come to yet) seen through the dark as points of light, each with a faint
    pool on the floor and the columns by it touched down one side: the only sign of how far the hall goes. Shown once the
    party has set foot in that room */
 export function drawFarFires(g, d, exp, ox, oy, now, W, H){ if (!d.vast) return; darkMask(d, exp); const K = KEPT.get(d);
-  if (K.firesAt !== K.n){ K.firesAt = K.n; const seen = new Set(); for (let i = 0; i < exp.length; i++) if (exp[i] && d.roomOf[i] >= 0) seen.add(d.roomOf[i]);
-    K.fires = d.props.filter(p => p.type === 'f_brazier_stone' && !exp[(p.y | 0)*d.W + (p.x | 0)] && seen.has(d.roomOf[(p.y | 0)*d.W + (p.x | 0)])).map(p => ({c: p.x, r: p.y, near: d.vast.cols.filter(q => Math.hypot(q[0] + 1.5 - p.x, q[1] + 1.5 - p.y) < 9).map(q => [q[0] + 1.5, q[1] + 1.5])})); }
+  if (K.firesAt !== K.n){ K.firesAt = K.n; const seen = new Set(); for (let i = 0; i < exp.length; i++) if (exp[i]){ if (d.roomOf[i] >= 0) seen.add(d.roomOf[i]); else if (d.tread[i]) seen.add(d.vast.hall).add(d.vast.from), K.stair = true; if (d.bridge[i] || d.chasm[i]) seen.add(d.vast.hall).add(d.vast.ahead); }
+    K.seen = seen;
+    K.fires = d.props.filter(p => p.type === 'f_brazier_stone' && !d.tread[(p.y | 0)*d.W + (p.x | 0)] && !exp[(p.y | 0)*d.W + (p.x | 0)] && seen.has(d.roomOf[(p.y | 0)*d.W + (p.x | 0)])).map(p => ({c: p.x, r: p.y, near: d.vast.cols.filter(q => Math.hypot(q[0] + 1.5 - p.x, q[1] + 1.5 - p.y) < 9).map(q => [q[0] + 1.5, q[1] + 1.5])})); }
   const at = (c, r) => [ox + (c - r)*TW, oy + (c + r)*TH];
+  farEdges(g, d, exp, K.seen, at, W, H); if (K.seen.has(d.vast.from) || K.stair) drawStairNight(g, d, exp, K.n, at, now);
   g.save(); for (const f of K.fires){ const [x, y] = at(f.c, f.r); if (x < -160 || y < -140 || x > W + 160 || y > H + 90) continue;
     const fl = .82 + .18*Math.sin(now*7.3 + f.c*2.1)*Math.sin(now*4.1 + f.r);
     g.globalCompositeOperation = 'lighter';
