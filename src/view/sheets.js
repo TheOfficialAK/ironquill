@@ -203,6 +203,7 @@ export function sceneTab(k, q){
   if (k === 'realm') return q && q.co ? 'company' : 'map';
   if (k === 'town') return CO.place && (((q && q.place) || 'town') === CO.place) ? 'company' : 'map';
   if (k === 'camp') return !(q && q.war) && CO.place && String(CO.place).startsWith('camp:') ? 'company' : 'map';
+  if ((k === 'road' || k === 'bivouac') && q && q.sq != null) return 'map';      /* (a squad's own road: the map's, view/squadwalk.js) */
   return SCENES[k] ? SCENES[k].tab : null;
 }
 /* the tab that owns what is on screen: the sheet's own, else what opened it (down the sheets under it, then the scene
@@ -211,7 +212,7 @@ export function tabOf(m, mode){
   for (let q = m; q; q = q.prev){
     if (SCENES[q.k]) return sceneTab(q.k, q);
     const R = SHEETS[q.k]; if (R && R.tab) return R.tab;
-    if (q.back && SCENES[q.back]) return sceneTab(q.back, {k: q.back, place: q.townAt, co: q.realmCo});
+    if (q.back && SCENES[q.back]) return sceneTab(q.back, {k: q.back, place: q.townAt, co: q.realmCo, sq: q.sqBack});
   }
   return mode === 'hall' ? 'hall' : mode === 'realm' ? 'map' : mode === 'town' || mode === 'camp' ? sceneTab(mode, null) : 'company';
 }

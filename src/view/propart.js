@@ -583,8 +583,12 @@ function cart(o, out){ const {x0, len, y0, wid, kind, sd} = o, bz = o.bz || 12, 
     if (o.prop) out.push(rod([sx - .08, ym, ez], [sx + .02, ym, 0], 1, 'oak'), rod([sx - .08, ym - .27, ez], [sx - .08, ym + .27, ez], .8, 'oak', {noLine: true})); }
   if (o.horse){ horse(x1 + .25, ym, o.coat || 'bay', o.frame || 0, out);
     for (const y of [ym - .22, ym + .22]) out.push(rod([x1 + .9, y, 21], [x1 + .02, y, bz + 2], .55, 'leather', {noLine: true})); }         // the traces
-  if (o.driver){ const dx = x1 - .25; out.push(box(dx - .12, ym - .25, top, dx + .12, ym + .25, top + 2, 'wood'), ell(dx, ym, top + 8, .13, .12, 7, o.driver), sph(dx + .02, ym, top + 17.5, 3.4, 'skin'), cone(dx + .02, ym, .17, .1, top + 19.5, top + 23.5, 'straw'),
-    rod([dx + .05, ym - .1, top + 7], [dx + .3, ym - .08, top + 5], 1, o.driver, {noLine: true}), rod([dx + .05, ym + .1, top + 7], [dx + .3, ym + .08, top + 5], 1, o.driver, {noLine: true})); }
+  if (o.driver){ const dx = x1 + (kind === 'cover' ? .1 : kind === 'hay' ? -.02 : -.16), z = top;       /* whoever drives it, sat on the board: boots on the footboard, a brimmed hat, the reins in both hands to the horse's bit */
+    out.push(box(dx - .16, ym - .27, z - 1, dx + .1, ym + .27, z + 1.4, 'wood'), ell(dx - .01, ym, z + 8, .15, .17, 7.2, o.driver), rod([dx - .01, ym - .12, z + 3.6], [dx - .01, ym + .12, z + 3.6], 2.5, 'leather', {noLine: true}),
+      sph(dx - .02, ym, z + 17.6, 3.3, 'leather', {noLine: true}), sph(dx + .04, ym, z + 17.2, 3.2, 'skin'), ell(dx + .01, ym, z + 20.2, .25, .25, 1, 'straw'), cyl(dx - .01, ym, .13, z + 20.4, z + 21.6, 'red', {noLine: true}), ell(dx - .01, ym, z + 21.8, .13, .13, 2.8, 'straw'));
+    for (const e of [-1, 1]){ const y = ym + e*.1; out.push(rod([dx + .02, y, z + 3], [dx + .27, y, z + 2.6], 1.7, 'soot', {noLine: true}), rod([dx + .27, y, z + 2.6], [dx + .32, y, z - 4.5], 1.5, 'soot'), rod([dx + .3, y, z - 5], [dx + .4, y, z - 5], 1.4, 'leather', {noLine: true}),
+      rod([dx + .01, ym + e*.19, z + 12], [dx + .1, ym + e*.2, z + 7.6], 1.5, o.driver), rod([dx + .1, ym + e*.2, z + 7.6], [dx + .3, ym + e*.09, z + 8.4], 1.3, o.driver, {noLine: true}), sph(dx + .32, ym + e*.08, z + 8.6, 1.3, 'skin', {noLine: true}));
+      if (o.horse) out.push(rod([dx + .33, ym + e*.08, z + 8.6], [x1 + 1.36, ym + e*.12, 30], .4, 'leather', {noLine: true})); } }
 }
 const xm0 = (x0, x1) => x0 + (x1 - x0)*.58;
 /* a striped awning on a frame over (x0, y0)-(x1, y1), high at the back (y0) and low at the front (y1), a scalloped

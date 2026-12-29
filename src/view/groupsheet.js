@@ -26,7 +26,7 @@ import { nine } from '../gfx/draw.js';
 import { onDay } from '../sim/calendar.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { avgLv, standWord, STYLE_WORD, STAND_WORD_LINE, rivalNow, ambushWhyNot, ambushFor, layAmbush, callOffAmbush, AMBUSH } from '../sim/rivals.js';
-import { squadLine } from '../sim/squads.js';
+import { squadLine, squadAt } from '../sim/squads.js'; import { onSquadRoad } from './squadwalk.js';
 import { beastById, beastName, beastLines } from '../sim/beasts.js';      // a great beast's card (iq-m5-277)
 import { TIERS } from '../sim/beastdata.js';
 import { beastBlocks } from './huntsheet.js';      // the beast's card's actions (iq-m5-330)
@@ -154,6 +154,7 @@ export function groupSheet(h, g, x, y, w, ht, closeBtn){
       if (q.trip && q.trip.sq) B.push(h.tb(g, `Their own work: ${q.trip.sq.title}. It pays the guild a share and moves none of the Company's quests.`, x + 10, w - 20, DIM, 3, 'squadQuests'));      // (iq-m5-071)
       { const QQ = q.quests || {done: 0, gold: 0}; B.push(h.tb(g, `${q.record.won} contracts cleared, ${q.record.lost} fell back, ${plural(QQ.done, 'quest')} of their own done; ${whole((q.record.gold + QQ.gold))} gold to the guild.`, x + 10, w - 20, FAINT, 3)); }
       B.push({h: 24, draw: by => { h.button(g, x + 10, by, w - 20, 'FOLLOW THEM ON THE MAP', null); h.hits[h.hits.length - 1].fn = () => { h.modal = null; h.followSquadOn(q.id); }; h.withTip('followSquad'); }});
+      if (onSquadRoad(G, q)) B.push({h: 24, draw: by => { h.button(g, x + 10, by, w - 20, squadAt(G, q).mode === 'camp' ? 'SIT AT THEIR FIRE' : 'WALK WITH THEM', null); h.hits[h.hits.length - 1].fn = () => h.walkSquad(q.id); h.withTip('squadRoad'); }});      /* (29 Dec, view/squadwalk.js) */
       B.push(h.tbGo(g, 'Heroes outside the Company serve in squads on their own contracts and their own quests, a little under their level; they bring the guild a share of gold and renown. You can call them home.', x + 10, w - 20, FAINT, 2, 'SQUADS', () => h.open({k: 'company', tab: 'squads', prev: h.modal}), 'company', 'squads')); } }
   else if (U.k === 'courier'){ const c = ((R.couriers || {}).list || []).find(z => z.id === U.id && z.state !== 'done'); title = c && c.kind === 'teacher' ? 'THE TRAINER' : 'THE GUILD\'S RIDER';
     B.push(h.tb(g, c ? courierLine(G, c) : 'Home again.', x + 10, w - 20, CREAM, 3, 'couriers'), ...undoBlocks(h, g, x, w, c && c.kind === 'rider' ? 'RIDER SENT' : 'COURIER SENT', courierBack(G, c), 'It turns for home.', 'couriers')); }
@@ -170,8 +171,8 @@ export function groupSheet(h, g, x, y, w, ht, closeBtn){
   else if (U.k === 'company'){ const T0 = R.trip, names = ((T0 && T0.party) || []).filter(n => G.heroes[n]); title = 'THE COMPANY';
     B.push(h.tb(g, U.mode === 'delve' && T0 && T0.phase === 'delve' ? `Inside ${(siteById(T0.site) || {}).name || 'a dungeon'} on a contract; its banner stands by the way in.` : T0 && T0.phase === 'home' ? `${T0.why ? 'The Company ' + T0.why : 'At rest'}.` : T0 ? `On the road to ${T0.kind === 'move' ? placeName(T0.dest) : (siteById(T0.site) || {}).name || 'a dungeon'}${U.mode === 'camp' ? ', camped by the road for the night' : U.mode && U.mode !== 'foot' ? `, by ${U.mode}` : ''}.` : 'On the road.', x + 10, w - 20, CREAM, 3));
     if (names.length) B.push(h.tb(g, listOf(names.map(n => `${n} (${G.heroes[n].cls}, level ${G.heroes[n].lv || 1})`)) + '.', x + 10, w - 20, DIM, 3));
-    if (campWatch(G)) B.push({h: 24, draw: by => { h.button(g, x + 10, by, w - 20, 'WATCH THE CAMP', null); h.hits[h.hits.length - 1].fn = () => h.open({k: 'bivouac'}); h.withTip('companyCamp'); }});      // (view/campwatch.js, iq-m5-100)
-    else if (h.onRoad(G)) B.push({h: 24, draw: by => { h.button(g, x + 10, by, w - 20, 'WALK WITH THEM', null); h.hits[h.hits.length - 1].fn = () => h.open({k: 'road'}); h.withTip('companyRoad'); }});
+    if (campWatch(G)) B.push({h: 24, draw: by => { h.button(g, x + 10, by, w - 20, 'WATCH THE CAMP', null); h.hits[h.hits.length - 1].fn = () => h.open({k: 'bivouac', sq: null}); h.withTip('companyCamp'); }});      // (view/campwatch.js, iq-m5-100)
+    else if (h.onRoad(G)) B.push({h: 24, draw: by => { h.button(g, x + 10, by, w - 20, 'WALK WITH THEM', null); h.hits[h.hits.length - 1].fn = () => h.open({k: 'road', sq: null}); h.withTip('companyRoad'); }});
     B.push({h: 24, draw: by => { h.button(g, x + 10, by, w - 20, 'THE COMPANY', null); h.hits[h.hits.length - 1].fn = () => h.open({k: 'company', prev: m}); }}); }
   else if (U.k === 'ferry'){ title = String(U.name || 'A ferry').toUpperCase(); B.push(h.tb(g, `${U.name || 'A ferry'} over ${U.river || 'the river'}: a flat-bottomed ferry boat poled across on its rope between two landings, the ferryman's hut on one bank and a bell at each to call him over.`, x + 10, w - 20, CREAM, 3, 'ferries'));
     B.push(h.tb(g, 'When the Company\'s road crosses here, it rings for the ferryman and he takes it over.', x + 10, w - 20, DIM, 3)); }

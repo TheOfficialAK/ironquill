@@ -5,6 +5,7 @@ import { crumbBegin, crumb, lastProblem } from './crumb.js';      // where HEROE
 import { wholeSetOf } from './setfx.js';
 import { trophyChestTip } from './trophyplace.js';      // the chest of trophies with no place yet (iq-m5-337b)
 import { sightNow, sightAhead } from '../sim/sights.js';      // a sight on the way (iq-m5-309)
+import { onSquadRoad, squadById, squadGuild, squadHead, squadShare } from './squadwalk.js';
 import { roadWord } from './roadword.js';      // his word on what is ahead, under the walk
 import { onWayLine } from '../sim/onway.js';      // what the Company carries for somebody
 import { TAP, swallow } from './tapslop.js';
@@ -516,6 +517,7 @@ export class Hud {
     if (m && m.back === 'realm' && m.realmCo == null) m.realmCo = this.realmCo;      // the map it was opened over: the Company's (COMPANY) or the map to browse (MAP), so closing it goes back to the same (iq-m5-172)
     if (this.cardOpen && (!m || !this.modal || m.k !== this.modal.k)){ this.cardOpen = null; this.cardOut = null; this._cardWas = null; }      // a piece's card belongs to the sheet it was opened on: another sheet opening never shows it on top (410, the guild tiles under a shop card)
     if (m){ if (m.k === 'realm' || m.k === 'town') this.sceneHeld = false; else if (this.watchScene) this.sceneHeld = true; }      /* (412: a page opened over a road scene being watched: closing it goes back to the scene, never to the map under it) */
+    if (m){ const M = this.modal, on = k => k === 'road' || k === 'bivouac'; if (on(m.back) && !(M && on(M.back))) this.walkBack = this.walkSq; if (on(m.back)) m.sqBack = this.walkBack; if (on(m.k) && m.sq === undefined) m.sq = M && on(M.back) ? this.walkBack ?? null : null; }      /* (a sheet over a squad's road closes back onto that squad's, view/squadwalk.js) */
     this.modal = m; this.sel = null; if (m) this.watchScene = false; this.peek = null; if (m && m.k !== 'hallmap'){ this.npc = null; this.trophy = null; } }
   /* ---------------------------------------------------------------- what waits for you (iq-m5-184, the UI redesign's B1) */
   /* everything waiting now (view/waits.js), read at most a few times a second and again as soon as a sheet opens */
@@ -566,6 +568,9 @@ export class Hud {
   get inCamp(){ for (let m = this.modal; m; m = m.prev) if (m.k === 'camp' || m.back === 'camp') return true; return false; }
   /* that camp is the ground outside Highmoor, before or after the Ashfall War (view/warcamp.js, iq-m5-450) */
   get campWar(){ for (let m = this.modal; m; m = m.prev) if (m.k === 'camp'){ this._campWar = !!m.war; break; } return !!this._campWar && this.inCamp; }
+  /* whose road or camp is on screen: null the Company's, else a squad's id (view/squadwalk.js) */
+  get walkSq(){ for (let m = this.modal; m; m = m.prev) if (m.k === 'road' || m.k === 'bivouac') return m.sq ?? null; return this.modal && ['road', 'bivouac'].includes(this.modal.back) ? this.walkBack ?? null : null; }
+  walkSquad(id){ const q = squadById(this.guild, id); if (!q || !onSquadRoad(this.guild, q)) return; this.follow = null; this.followSquad = null; this.open({k: squadAt(this.guild, q).mode === 'camp' ? 'bivouac' : 'road', sq: id}); }
   get inRoad(){ for (let m = this.modal; m; m = m.prev) if (m.k === 'road' || m.back === 'road') return true; return false; }      // on the road with the Company (view/roadwalk.js)
   get inBivouac(){ for (let m = this.modal; m; m = m.prev) if (m.k === 'bivouac' || m.back === 'bivouac') return true; return false; }      // the Company's camp, watched (view/campwatch.js)
   /* true while the realm map, or a sheet opened from it, is showing */
@@ -949,8 +954,8 @@ export class Hud {
     const P = G ? companyPlace(G) : null;
     if (P && P !== 'hall' && isSettlement(P)){ this.open({k: 'town', place: P}); this.onCompanyTown && this.onCompanyTown(P); return; }      // (iq-m5-275) the camera brought to the Company in its town
     if (P && String(P).startsWith('camp:') && theCamp(G)) return this.open({k: 'camp'});
-    if (this.onRoad()) return this.open({k: 'road'});      // (on the road on foot or by coach: with them, 28 Dec; by night their camp)
-    if (G && campWatch(G)) return this.open({k: 'bivouac'});
+    if (this.onRoad()) return this.open({k: 'road', sq: null});      // (on the road on foot or by coach: with them, 28 Dec; by night their camp)
+    if (G && campWatch(G)) return this.open({k: 'bivouac', sq: null});
     this.open({k: 'realm', co: true}); this.onCompanyMap && this.onCompanyMap(); }
   onRoad(){ const G = this.guild, T = G && G.realm && G.realm.trip, A = T && (T.phase === 'out' || T.phase === 'back') ? partyAt(G) : null; return !!A && (A.mode === 'foot' || A.mode === 'coach'); }
   /* the hall view: the map fills the screen; a slim card on top, room plates to tap, the tabs below */
@@ -2484,10 +2489,10 @@ export class Hud {
     const w = W - 16, iw = w - 16, A = squadAt(G, q), names = ((q.trip && q.trip.party) || q.members).filter(n => G.heroes[n]);
     const L1 = wrap(squadLine(G, q) + '.', iw), L2 = wrap(`${ledBy(G, q)}, with ${names.filter(n => n !== q.leader).map(n => `${n} (${G.heroes[n].cls} ${G.heroes[n].lv || 1})`).join(', ') || 'nobody else fit'}.`, iw);
     const Q = q.trip && q.trip.sq, L3 = Q ? wrap(`Their own work: ${Q.title}. It pays the guild a share and moves none of the Company's quests.`, iw) : q.lastQuest && !q.trip ? wrap(`Last of their own work: ${q.lastQuest.title}, ${q.lastQuest.ok ? `done (${q.lastQuest.gold} gold to the guild)` : 'not done'}.`, iw) : [];
-    const ch = 16 + (L1.length + L2.length + L3.length)*10 + 26; void A;
-    return {q, x: 8, y: bottom - ch, w, h: ch, L1, L2, L3}; }
+    const walk = onSquadRoad(G, q), ch = 16 + (L1.length + L2.length + L3.length)*10 + 26 + (walk ? 22 : 0); void A;
+    return {q, x: 8, y: bottom - ch, w, h: ch, L1, L2, L3, walk}; }
   squadCard(g, W, bottom){
-    const C = this.squadCardGeom(W, bottom); if (!C) return bottom; const {q, x, y, w, h, L1, L2, L3} = C, G = this.guild, list = fixSquads(G).list;
+    const C = this.squadCardGeom(W, bottom); if (!C) return bottom; const {q, x, y, w, h, L1, L2, L3, walk} = C, G = this.guild, list = fixSquads(G).list;
     panel(g, x, y, w, h); g.fillStyle = q.cols[0]; g.fillRect(x + 8, y + 5, 4, 9); g.fillStyle = q.cols[1]; g.fillRect(x + 9, y + 8, 2, 3);
     this.tipT(g, `FOLLOWING ${q.name.toUpperCase()}`, x + 16, y + 5, GOLD, 'left', 'followSquad');
     const st = {hall: 'AT THE HALL', mending: 'MENDING', camp: 'CAMPED', dungeon: 'IN A DUNGEON', work: 'AT THEIR WORK', road: 'ON THE ROAD', raid: 'ON A RAID'}[squadState(G, q)] || '';
@@ -2496,6 +2501,7 @@ export class Hud {
       if (to) this.hits.push({x: x + 6, y: ly - 2, w: w - 12, h: (L1.length + L2.length)*10 + 2, fn: () => this.glideTo(to), tip: 'followSquad'}); }
     L1.forEach(l => { T(g, l, x + 8, ly, CREAM); ly += 10; }); L2.forEach(l => { T(g, l, x + 8, ly, DIM); ly += 10; });
     if (L3.length){ this.tipHit(x + 6, ly - 2, w - 12, L3.length*10 + 2, 'squadQuests'); L3.forEach(l => { T(g, l, x + 8, ly, FAINT); ly += 10; }); }
+    if (walk){ nine(g, 'plate', x + 8, y + h - 42, w - 16, 16, 4); T(g, squadAt(G, q).mode === 'camp' ? 'SIT AT THEIR FIRE' : 'WALK WITH THEM', x + w/2, y + h - 37, GOLD, 'center'); this.hits.push({x: x + 6, y: y + h - 44, w: w - 12, h: 20, fn: () => this.walkSquad(q.id), tip: 'squadRoad'}); }      /* (29 Dec, view/squadwalk.js) */
     const E = this.squadBeyond(q), btns = [['STOP FOLLOWING', () => { this.followSquad = null; }], ['NEXT SQUAD', () => { const i = list.indexOf(q); this.followSquad = {id: list[(i + 1) % list.length].id, at: performance.now()/1000}; }]];
     if (E) btns.push(['WATCH', () => { this.followSquad = null; this.onWatchBeyond && this.onWatchBeyond(E); }]);
     const by = y + h - 20, bw = Math.floor((w - 16 - (btns.length - 1)*8)/btns.length);
@@ -2615,8 +2621,8 @@ export class Hud {
     const CW = this.guild && this.guild.realm && campWatch(this.guild); if (!CW) return 0; const where = CW.rec.kind === 'site' ? 'AT CAMP BY THE DUNGEON' : 'AT CAMP BY THE ROAD';
     const txt = `${where}${CW.slot ? ': ' + CW.title : ''}  ·  WATCH`, CL = wrap(txt, W - 28), ch = CL.length*10 + 4, _up = (ry -= ch - 14), tw = Math.min(W - 16, Math.max(...CL.map(l => textWidth(l))) + 20), x = 8;
     g.fillStyle = '#0a0b0e'; g.fillRect(x, ry - 1, tw + 2, ch + 2); g.fillStyle = '#1e2430'; g.fillRect(x + 1, ry, tw, ch); g.fillStyle = '#e88a3a'; g.fillRect(x + 1, ry, 3, ch);
-    CL.forEach((l, i) => T(g, l, x + 8, ry + 4 + i*10, GOLD)); this.hits.push({x, y: ry - 2, w: tw + 4, h: ch + 4, fn: () => this.open({k: 'bivouac'}), tip: 'companyCamp'}); return ch + 4; }
-  bivouacTitle(){ const CW = this.guild && campWatch(this.guild); return !CW ? 'The Company\'s camp' : CW.rec.kind === 'site' ? `Camp at ${(siteById(CW.rec.site) || {}).name || 'the dungeon'}` : 'Camp by the road'; }
+    CL.forEach((l, i) => T(g, l, x + 8, ry + 4 + i*10, GOLD)); this.hits.push({x, y: ry - 2, w: tw + 4, h: ch + 4, fn: () => this.open({k: 'bivouac', sq: null}), tip: 'companyCamp'}); return ch + 4; }
+  bivouacTitle(){ if (this.walkSq != null) return 'A squad\'s camp'; const CW = this.guild && campWatch(this.guild); return !CW ? 'The Company\'s camp' : CW.rec.kind === 'site' ? `Camp at ${(siteById(CW.rec.site) || {}).name || 'the dungeon'}` : 'Camp by the road'; }
   /* the Company's camp, watched (view/campwatch.js draws it; layout A): the strip, a card saying where and what is going
      on with the speed at its right, the way back to the map */
   /* QUESTS on a plate beside BACK TO MAP (the forward camp and the Company's camp by the road, iq-m5-289; the user, 14 Nov:
@@ -2625,33 +2631,33 @@ export class Hud {
     nine(g, 'plate', bx, navY - 22, bw, 16, 4); T(g, 'QUESTS', bx + bw/2, navY - 17, GOLD, 'center'); this.hits.push({x: bx - 2, y: navY - 26, w: bw + 4, h: 22, fn: () => this.open({k: 'quests', back}), tip: 'quests'}); this.tallLast();
     this.dotIf(g, 'company', 'QUESTS', bx + bw, navY - 22); }
   bivouacHud(g, W, H, top, cloud){
-    const G = this.guild, CW = campWatch(G), navY = H - 40 - (this.bottom || 0), w = W - 8, cw = w - 88;
-    const y0 = statusStrip(this, g, W, top, {place: this.bivouacTitle(), cloud, tip: 'companyCamp'}) + 3, rows = [];
+    const sq = this.walkSq, SQ = sq != null ? squadHead(this.guild, sq) : null, G = SQ ? squadGuild(this.guild, sq) : this.guild, CW = campWatch(G), navY = H - 40 - (this.bottom || 0), w = W - 8, cw = w - 88;
+    const y0 = statusStrip(this, g, W, top, {place: this.bivouacTitle(), cloud, tip: SQ ? 'squadRoad' : 'companyCamp'}) + 3, rows = [];
     const add = (t, col) => { for (const l of wrap(t, cw - 16)) rows.push([l, col]); };
-    if (this.campStrike) add(this.campStrike === 'pack' ? 'Striking camp: bedrolls rolled, the fire put out, the packs loaded.' : 'Camp struck. They gather and set out along the road.', CREAM);      // (the camp struck on screen: never "a quiet hour" over it, iq-m5-290)
-    else if (!CW) add('The Company has struck camp and moved on.', FAINT);
-    else { add(CW.slot ? CW.title.charAt(0) + CW.title.slice(1).toLowerCase() : 'A quiet hour at the camp.', CREAM); add(campLine(G) || '', DIM);
+    if (SQ) add(SQ.name, GOLD); if (this.campStrike) add(this.campStrike === 'pack' ? 'Striking camp: bedrolls rolled, the fire put out, the packs loaded.' : 'Camp struck. They gather and set out along the road.', CREAM);      // (the camp struck on screen: never "a quiet hour" over it, iq-m5-290)
+    else if (!CW) add(SQ ? 'They have struck camp and moved on.' : 'The Company has struck camp and moved on.', FAINT);
+    else { add(CW.slot ? CW.title.charAt(0) + CW.title.slice(1).toLowerCase() : 'A quiet hour at the camp.', CREAM); add(SQ ? SQ.line : campLine(G) || '', DIM);
       const R = CW.rec, h = Math.floor(((G.clock || 0) % DAY)/(DAY/24)); if (h >= 22 || h < 5){ const w0 = R.party.length ? R.party[Math.floor(CW.hour/2) % R.party.length] : null; if (w0) add(`${w0} has the watch.`, FAINT); }
       const up = upAgain(G), LY = R.carry.filter(n => !up.includes(n)); if (LY.length) add(`${LY.length > 1 ? LY.slice(0, -1).join(', ') + ' and ' + LY[LY.length - 1] + ' lie' : LY[0] + ' lies'} on a litter by the fire.`, FAINT); }
     const ph = 8 + rows.length*10 + 2; panel(g, 4, y0, cw, ph); rows.forEach(([l, c], i) => T(g, l, 12, y0 + 6 + i*10, c)); speedBox(this, g, 4 + cw + 4, y0, w - cw - 4);
-    this.tipHit(8, y0 + 4, cw - 8, rows.length*10, 'companyCamp');
+    this.tipHit(8, y0 + 4, cw - 8, rows.length*10, SQ ? 'squadRoad' : 'companyCamp');
     this.headerB = y0 + Math.max(ph, 18); this.barUnder(g, W); this.footerT = navY - 26;      // (the space the camp is framed in, view/campframe.js, iq-m5-285)
-    nine(g, 'plate', 12, navY - 22, 88, 16, 4); T(g, 'BACK TO MAP', 56, navY - 17, GOLD, 'center'); this.hits.push({x: 8, y: navY - 28, w: 96, h: 26, fn: () => this.open({k: 'realm', co: true})});      // (the map following the Company, its card on top: iq-m5-172)
-    this.questsPlate(g, navY, 'bivouac');      // the quest book one tap from the Company's camp too (iq-m5-289)
+    nine(g, 'plate', 12, navY - 22, 88, 16, 4); T(g, 'BACK TO MAP', 56, navY - 17, GOLD, 'center'); this.hits.push({x: 8, y: navY - 28, w: 96, h: 26, fn: () => SQ ? this.followSquadOn(sq) : this.open({k: 'realm', co: true})});      // (the map following the Company, its card on top: iq-m5-172)
+    if (!SQ) this.questsPlate(g, navY, 'bivouac');      // the quest book one tap from the Company's camp too (iq-m5-289)
     this.drawNav(g, W, H, navY); this.hits.push(...this.navHits);
     this.drawNote(g, W, navY - 26);
     if (cloud && cloud.overlay) this.cloudOverlay(g, cloud.overlay, W, H);
   }
   /* with the Company on the road (view/roadwalk.js draws it): the strip, where they are bound and what is going on, the speed */
-  roadTitle(){ const T = this.guild && this.guild.realm.trip; return T && T.phase === 'back' ? 'On the road home' : 'On the road'; }
+  roadTitle(){ if (this.walkSq != null) return 'A squad on the road'; const T = this.guild && this.guild.realm.trip; return T && T.phase === 'back' ? 'On the road home' : 'On the road'; }
   roadHud(g, W, H, top, cloud){
-    const navY = H - 40 - (this.bottom || 0), w = W - 8, cw = w - 88, y0 = statusStrip(this, g, W, top, {place: this.roadTitle(), cloud, tip: 'companyRoad'}) + 3, rows = [], add = (t, col) => { for (const l of wrap(t, cw - 16)) rows.push([l, col]); };
-    if (this.roadNow) add(this.roadNow.scene.o.title || sceneTitle(this.roadNow.scene.o.id), GOLD); const [line, prog] = this.partyLine(); add(line.replace(/^The Company is on the road to (the )?/, (m, t) => 'To ' + (t || '')), CREAM); const n0 = rows.length, held = onWayLine(this.guild); if (held) add(held, DIM);
+    const sq = this.walkSq, SQ = sq != null ? squadHead(this.guild, sq) : null, tk = SQ ? 'squadRoad' : 'companyRoad', navY = H - 40 - (this.bottom || 0), w = W - 8, cw = w - 88, y0 = statusStrip(this, g, W, top, {place: this.roadTitle(), cloud, tip: tk}) + 3, rows = [], add = (t, col) => { for (const l of wrap(t, cw - 16)) rows.push([l, col]); };
+    if (SQ) add(SQ.name, GOLD); if (this.roadNow) add(this.roadNow.scene.o.title || sceneTitle(this.roadNow.scene.o.id), GOLD); const [line, prog] = SQ ? [SQ.line, squadShare(this.guild, sq)] : this.partyLine(); add(line.replace(/^The Company is on the road to (the )?/, (m, t) => 'To ' + (t || '')), CREAM); const n0 = rows.length, held = SQ ? null : onWayLine(this.guild); if (held) add(held, DIM);
     const ph = 8 + rows.length*10 + 2 + (prog != null ? 5 : 0); panel(g, 4, y0, cw, ph); rows.forEach(([l, c], i) => T(g, l, 12, y0 + 6 + i*10, c)); speedBox(this, g, 4 + cw + 4, y0, w - cw - 4);
     if (prog != null){ g.fillStyle = '#0a0b0e'; g.fillRect(12, y0 + ph - 7, cw - 16, 3); g.fillStyle = GOLD; g.fillRect(12, y0 + ph - 7, Math.round((cw - 16)*Math.max(0, Math.min(1, prog))), 3); }
-    this.tipHit(8, y0 + 4, cw - 8, n0*10, 'companyRoad'); if (held) this.tipHit(8, y0 + 4 + n0*10, cw - 8, (rows.length - n0)*10, 'onWay'); this.headerB = y0 + Math.max(ph, 18); this.barUnder(g, W); const wy = roadWord(this, g, W, navY - 26); this.footerT = wy;
-    nine(g, 'plate', 12, navY - 22, 88, 16, 4); T(g, 'BACK TO MAP', 56, navY - 17, GOLD, 'center'); this.hits.push({x: 8, y: navY - 28, w: 96, h: 26, fn: () => { this.open({k: 'realm', co: true}); this.onCompanyMap && this.onCompanyMap(); }});
-    this.questsPlate(g, navY, 'road'); this.drawNav(g, W, H, navY); this.hits.push(...this.navHits); this.drawNote(g, W, wy); if (cloud && cloud.overlay) this.cloudOverlay(g, cloud.overlay, W, H);
+    this.tipHit(8, y0 + 4, cw - 8, n0*10, tk); if (held) this.tipHit(8, y0 + 4 + n0*10, cw - 8, (rows.length - n0)*10, 'onWay'); this.headerB = y0 + Math.max(ph, 18); this.barUnder(g, W); const wy = SQ ? navY - 26 : roadWord(this, g, W, navY - 26); this.footerT = wy;
+    nine(g, 'plate', 12, navY - 22, 88, 16, 4); T(g, 'BACK TO MAP', 56, navY - 17, GOLD, 'center'); this.hits.push({x: 8, y: navY - 28, w: 96, h: 26, fn: () => { if (SQ) return this.followSquadOn(sq); this.open({k: 'realm', co: true}); this.onCompanyMap && this.onCompanyMap(); }});
+    if (!SQ) this.questsPlate(g, navY, 'road'); this.drawNav(g, W, H, navY); this.hits.push(...this.navHits); this.drawNote(g, W, wy); if (cloud && cloud.overlay) this.cloudOverlay(g, cloud.overlay, W, H);
   }
   /* the forward camp's name for the strip */
   campTitle(){ if (this.campWar) return 'Outside Highmoor'; const C = theCamp(this.guild); return C ? `Camp at ${placeName(C.place)}` : 'The forward camp'; }

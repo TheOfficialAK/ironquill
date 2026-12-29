@@ -2071,6 +2071,7 @@ export const MON_SAY = {turnout: L('Everyone out! Blades in front!', 'Get the ho
 /* ---------------------------------------------------------------- what each build is answered by (the language engine) */
 const GROWN_STAGES = new Set(['lift', 'chains', 'matriarch', 'moot', 'keepers', 'skyiron', 'burrow', 'greatlamp', 'horns', 'cornice', 'eyrie', 'library', 'mate', 'summit', 'raft', 'honey', 'lanterns', 'firebreak', 'heartwood', 'herders', 'deerrun', 'lightsring', 'barrows', 'gale', 'blizzard', 'oldlevels', 'roots', 'ledge', 'stilts', 'shrine', 'cellars', 'barracks', 'avalanche', 'allycamp']);
 export const FEATURES = {
+  'iq-m5-465': {what: 'a squad on its own road or by its fire, watched: what they are out for, the goods and wagons with them, how it went and who is carried home (sim/talklines/squadroad.js, said by view/squadwalk.js)', topics: []},
   'iq-m5-462': {what: 'what the Company did about something it met on the road, and what came of it', topics: ['road_word']},
   'iq-m5-460': {what: 'somebody in a town near by asks for the guild at a sight: waiting, helped, or beaten back and to try again', topics: ['sight_ask']},
   'iq-m5-459': {what: 'how a road scene begins: something heard at a halt, a scout back with word, a chase, going to ground, parting to come from two sides (sim/staging.js SAY); and the way in to a great beast, its trail, the wait, the runner it is after (sim/talklines/enter1.js)', topics: []},
