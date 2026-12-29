@@ -16,7 +16,8 @@ H.RAMPS.update({
  'melt': ['#fffdf4', '#fff3b4', '#ffcf62', '#fc9438', '#d8542c', '#8a2c2c'], 'hairb': ['#8c7264', '#6a5450', '#4e3e42', '#3a2f38', '#29222c', '#1c1822'],
  'hairg': ['#eceae8', '#c8c4c6', '#9c98a2', '#706e7e', '#4e4c5e', '#343344'], 'hairr': ['#e09868', '#b86c48', '#8c4c3c', '#623638', '#42262e', '#2b1a25'],
  'wood': ['#c8a47c', '#9c7858', '#745644', '#533e38', '#392c30', '#261f26'], 'ember2': ['#fffdf4', '#fff3b4', '#ffcf62', '#fc9438', '#d8542c', '#8a2c2c'], 'dark': ['#4a4250', '#383240', '#2a2632', '#201d28', '#181620', '#121018']})
-H.GLOW |= {'wick', 'melt'}
+H.RAMPS['amber'] = ['#fff2b8', '#ffd878', '#f8b044', '#dc8430', '#a45a2c', '#6a3a2a']; H.RAMPS['pew'] = ['#f4f8fa', '#b8c6d2', '#7e8c9e', '#566276', '#3a4358', '#272d40']
+H.GLOW |= {'wick', 'melt', 'amber'}
 HAIR = ['hairb', 'hairg', 'hairr', 'hairb']; GRIT = {'rough': .24, 'k': .5}
 def seg(m, a, b, r0, r1=None, o=None): return (m, cap(a, b, r0, r0 if r1 is None else r1), o or {})
 def ball(m, c, r, o=None): return (m, ell(c, (r, r, r) if np.isscalar(r) else r), o or {})
@@ -113,22 +114,22 @@ def lampman(v=0):
     P += head(hc, 'pallor' if v % 2 else 'ash') + (hood(hc, sh, 5.2) if v in (0, 3) else scarfhead(hc, 'tick') if v == 2 else flatcap((0, y + 4.4, 4), 'slate') + beard(hc, 'hairg', l=9))
     # yoke across the shoulders, three lamps, the tall one in front
     P += path('wood', [(-22, 45, -2), (-11, 46.4, -3.4), (0, 45.6, -4), (11, 46.4, -3.4), (20, 45, -2)], 1.6, 1.6) + arm(sh, (-8.4, 38.6, 1.6), (-14, 34, 4), (-15.4, 42, 4), 3, 'pallor', 2.3) + arm(sh, (8.4, 38.6, 1.6), (13, 32, 4), (13.4, 33, 12.6), 3, 'pallor', 2.4)
-    def lamp(x, y0, z, k=1.): return [seg('iron', (x, y0 + 10*k, z), (x, y0 + 14*k, z), .5), ('iron', cone(y0 + 7.6*k, y0 + 10*k, 3.7*k, 1.1*k, x, z, 1), {}), ('wick', cap((x, y0 + 2.4*k, z), (x, y0 + 5.8*k, z), 2.5*k), {}), ('iron', cone(y0, y0 + 1.4*k, 3.4*k, 3.4*k, x, z, 1), {})] + [seg('iron', (x + np.cos(a)*3.1*k, y0, z + np.sin(a)*3.1*k), (x + np.cos(a)*3.1*k, y0 + 8*k, z + np.sin(a)*3.1*k), .42) for a in (.5, 1.57, 2.64, 4.7)]
-    P += lamp(-21.6, 27 + (v % 2)*2, -1.6) + [seg('iron', (-21.6, 40, -1.6), (-21.6, 45, -2), .4)] + lamp(19.8, 24 + (v == 2)*4, -1.6, .84) + [seg('iron', (19.8, 35, -1.6), (19.8, 45, -2), .4)]
-    P += [seg('wood', (13.6, 2, 14), (14.4, 56, 13.4), 1.25), seg('iron', (14.4, 56, 13.4), (14.4, 57.6, 13.4), 2, 2.6)] + lamp(14.4, 57.6, 13.4, 1.1)
+    def lamp(x, y0, z, k=1.): return [seg('iron', (x, y0 + 10*k, z), (x, y0 + 14*k, z), .5), ('iron', cone(y0 + 7.6*k, y0 + 10*k, 3.7*k, 1.1*k, x, z, 1), {}), ('amber', cap((x, y0 + 2*k, z), (x, y0 + 6.4*k, z), 3.1*k), {}), ('wick', cap((x, y0 + 3*k, z + 2.6*k), (x, y0 + 5*k, z + 2.6*k), 1.2*k), {}), ('iron', cone(y0, y0 + 1.4*k, 3.4*k, 3.4*k, x, z, 1), {})] + [seg('iron', (x + np.cos(a)*3.1*k, y0, z + np.sin(a)*3.1*k), (x + np.cos(a)*3.1*k, y0 + 8*k, z + np.sin(a)*3.1*k), .42) for a in (.5, 1.57, 2.64, 4.7)]
+    P += lamp(-21.6, 22 + (v % 2)*2, -1.6, 1.45) + [seg('iron', (-21.6, 40, -1.6), (-21.6, 45, -2), .4)] + lamp(20.6, 23 + (v == 2)*2, -1.6, 1.3) + [seg('iron', (20.6, 40, -1.6), (20.6, 45, -2), .4)]
+    P += [seg('wood', (13.6, 2, 14), (14.4, 56, 13.4), 1.25), seg('iron', (14.4, 56, 13.4), (14.4, 57.6, 13.4), 2, 2.6)] + lamp(14.4, 57.6, 13.4, 1.3)
     return P, (14.4, 62, 14), 24
 def chainer(v=0):
     """a slinger off the hoists: more harness than man, the chain wound on him and the hook swung low"""
     skin, vest = [('pallor', 'hideb'), ('ash', 'hidea'), ('pallor', 'slate'), ('ash', 'brick')][v]; w = [1.12, 1.24, 1.06, 1.18][v]; y = [50, 48, 52, 49][v]; hc = (0, y, 5)
     P = legs('drab' if v % 2 else 'slate', 'dark', 24, 5, ((-9, 4), (8.4, -1)) if v % 2 else ((-8.4, -1), (9, 4)), 4.1, 'iron')
-    P += [(skin if v < 2 else vest, cap((0, 25, 0), (0, 37, 1.6), 8*w, 10.4*w), {}), (skin if v < 2 else vest, ell((0, 41, .6), (13.4*w, 5.8, 8)), {}), (vest, cone(20, 29, 9.6*w, 8.6*w, 0, .4, .86, .7, 5), {}), ('hidea', ring((0, 28, .8), 9*w, 1.7), {}), ('iron', ring((0, 28, 10.4*w), 2.6, .9, (1.57, 0, 0)), {})]
+    P += [(['drab', 'slate'][v] if v < 2 else vest, cap((0, 25, 0), (0, 37, 1.6), 8*w, 10.4*w), {}), (['drab', 'slate'][v] if v < 2 else vest, ell((0, 41, .6), (13.4*w, 5.8, 8)), {}), (vest, cone(20, 29, 9.6*w, 8.6*w, 0, .4, .86, .7, 5), {}), ('hidea', ring((0, 28, .8), 9*w, 1.7), {}), ('iron', ring((0, 28, 10.4*w), 2.6, .9, (1.57, 0, 0)), {})]
     P += [seg('hidea', (s*8.6*w, 45, 4), (0, 34, 10.8*w), 1.7) for s in (-1, 1)] + [('iron', ring((0, 34, 11.4*w), 2.2, .9, (1.57, 0, 0)), {}), seg('hidea', (0, 34, 10.8*w), (0, 28, 10*w), 1.6)] + [seg('hidea', (s*8.6*w, 45, -4), (0, 30, -9), 1.7) for s in (-1, 1)]
     P += head(hc, skin, 4.8, jaw=.7)
     if v == 0: P += [('iron', cut(ell((0, y + 3.4, 3.6), (5.8, 4.6, 6)), box((0, y - 1.6, 4), (9, 4, 12))), {}), ('iron', ell((0, y + 2.6, 3.6), (7, .8, 7.4)), {})] + [seg('dark', (0, y + 7.4, 1), (0, y + 7.4, 7), .8)]
     elif v == 1: P += beard(hc, 'hairr', 4.8, 9) + [ball('hairr', (0, y + 1, 1), (5.2, 3.4, 5.2), GRIT)]
     elif v == 2: P += [('hidea', cut(ell((0, y + .8, 4.4), (5.7, 6.4, 5.9)), box((0, y - 2, 11), (3.6, 5, 5), 1)), {'tex': ROWS(.3, .12)}), ('brass', ring((-2, y + .4, 9.6), 1.6, .6, (1.57, 0, 0)), {}), ('brass', ring((2, y + .4, 9.6), 1.6, .6, (1.57, 0, 0)), {})]
     else: P += scarfhead(hc, 'drab', 4.8)
-    P += arm(vest, (-12*w, 42, 0), (-18*w, 32, 3), (-15, 24, 11), 4, skin, 3, .1) + arm(vest, (12*w, 42, 0), (19*w, 34, 2), (18, 37, 13), 4, skin, 3, .1) + [('iron', ring((-16*w, 27.6, 7.4), 3.3, 1.1, (.8, 0, .2)), {}), ('iron', ring((18.4*w, 35.4, 7.6), 3.3, 1.1, (1.2, 0, 0)), {})]
+    P += arm(vest, (-12*w, 42, 0), (-18*w, 32, 3), (-15, 24, 11), 4, skin, 3, .7) + arm(vest, (12*w, 42, 0), (19*w, 34, 2), (18, 37, 13), 4, skin, 3, .7) + [('iron', ring((-16*w, 27.6, 7.4), 3.3, 1.1, (.8, 0, .2)), {}), ('iron', ring((18.4*w, 35.4, 7.6), 3.3, 1.1, (1.2, 0, 0)), {})]
     # wound shoulder to hip, then from hand to hand, then the hook
     for k in range(2): P += [('iron', ring((0, 36 + k*2.4, 0), 12.4*w + k*.4, 1.15, (.06*k, 0, .66)), {'tex': lambda p: .3*np.sign(np.sin(np.arctan2(p[..., 2], p[..., 0])*17)), 'rough': .04})]
     P += chain((18, 34, 15), (-14, 22, 14), 13, 1.35, 4) + chain((18, 40, 15), (25, 52, 13), 5, 1.35, -.6) + path('iron', [(25.4, 53, 13), (26, 58, 13), (29.6, 60.6, 13), (33, 58, 13), (32.6, 53, 13), (30, 51.4, 13)], 1.9, .7) + [('rust', ring((25.2, 52, 13), 1.9, .9, (1.57, 0, 0)), {})] + chain((-15, 21, 14), (-17, 4, 15), 7, 1.35, 0)
@@ -163,7 +164,7 @@ def casting(v=0):
     P += path('melt' if hot else 'dark', crack, 1.05, .5)
     if v == 2: P += path('melt', [(17, 34, 6), (20, 30.6, 6), (18, 27, 9)], .9, .5)
     # a maul cast with the hand
-    P += [(m, cap((17, 20, 10), (21.4, 47, 12), 1.9), o), (m, box((22, 52, 12), (4.2, 5.4, 7), 1, (0, 0, -.12)), o), (m, box((22, 52, 12), (.6, 6, 7.4), .2, (0, 0, -.12)), o)] if v != 1 else [(m, cap((17, 20, 10), (21.4, 53, 12), 1.8), o), (m, box((22.4, 57, 12), (2, 7, 5), .8, (0, 0, -.12)), o)]
+    P += [('wood', cap((17, 14, 10), (21.4, 54, 12), 1.7), {})] + ([('iron', cap((13, 56, 11), (30.6, 54.6, 13), 4.6), {}), ('rust', cap((19.6, 55.4, 12), (24, 55, 12), 4.9), {})] if v != 1 else path('iron', [(8, 50, 10), (14, 55, 11), (21.6, 56.6, 12), (29, 55, 13), (35, 49.6, 14)], 2.2, .8))
     return P, ((crack[1][0], crack[1][1], 18) if hot else (0, -99, 0)), 13
 def blank(v=0):
     """the last of them down: white metal and no face, the feeders it was poured through still branching off it, one hand out for whatever is given"""
@@ -173,20 +174,20 @@ def blank(v=0):
     P += path(m, [(0, 30, 6), (-.4, 38, 8.2), (0, 45, 6.4)], .6, .6, o)
     P += [(m, cap((-9.4, 45, 0), (-14.4, 35, 3), 3.1, 2.5), o), (m, cap((-14.4, 35, 3), (-11, 34, 14), 2.5, 1.9), o), (m, ell((-10.4, 34.4, 16.6), (2.6, 1.3, 3)), o)] + [(m, cap((-10.4 + d, 34.6, 18.6), (-10.4 + d*1.8, 35.6, 22.6), .8, .55), o) for d in (-1.6, 0, 1.6)]
     P += [(m, cap((9.4, 45, 0), (15, 36, 2), 3.1, 2.5), o), (m, cap((15, 36, 2), (17, 40, 11), 2.5, 2), o), (m, ell((17.4, 41, 13), (2.4, 2.4, 2.4)), o)]
-    # the feeders: up from the shoulders and the crown, cut off square, no two trees alike
-    g = np.random.default_rng(40 + v)
-    for s, n in ((-1, 3 - v % 2), (0, 1), *(((1, 1),) if v % 2 else ())):
-        a = np.array((s*8., 47, -2.4) if s else (0, y + 4, -1.6)); d = N3(np.array((s*.5 + g.uniform(-.2, .2), 1, -.24)))
-        for i in range(n):
-            b = a + d*(g.uniform(5, 8)); P.append((m, cut(cap(a, b, 1.7 - i*.22, 1.5 - i*.22), box(b + d*1.6, (3, .8, 3), 0, (0, 0, -np.arctan2(d[0], d[1])))), o))
-            if i < n - 1 or s: e = b + N3(np.array((s*.9 + g.uniform(-.6, .6), .5, g.uniform(-.4, .3))))*g.uniform(3, 5.4); P.append((m, cap(b, e, 1.1, 1.3), o))
-            a = b; d = N3(d + np.array((g.uniform(-.45, .45), 0, g.uniform(-.2, .2))))
+    # where the metal went in: short square stubs sawn off at the crown and the shoulders, and the parting line all round
+    for x, y0, z, l in [((-2.4, y + 5.6, .4, 4.6), (7.6, 49, -.6, 4)), ((2, y + 5.8, .6, 6), (-8, 49, -.6, 5)), ((0, y + 6, .4, 3.6), (-7, 49, -.4, 6), (7, 49, -.4, 3)), ((-1, y + 6, .4, 7), (8, 48.6, -.4, 5))][v]: P.append((m, box((x, y0 + l/2, z), (1.9, l/2, 1.9), .3), o))
+    P += path('dark', [(0, y + 6.4, 6), (0, y + 2, 7.6), (0, y - 4, 6.6)], .28, .28) + [('dark', ell((s_*1.9, y + .8, 7.2), (1.3, .5, .6)), {}) for s_ in (-1, 1)]
+    P += [(m, ring((0, 29.6, .4), 6.4, .9), o)] + [(m, ell((s_*x, y0, z), (2.9, 2.9, 2.9)), o) for s_, x, y0, z in ((-1, 14.4, 35, 3), (1, 15, 36, 2), (-1, 5, 16, 2), (1, 6, 16, 1))]
     # its blade: a runner of metal, set as it ran
-    P += path(m, [(17.4, 37, 13.4), (18, 46, 13.6), (20.6, 55, 13.4), (19.4, 63, 13.2), (22.6, 71 + v % 2*3, 13)], 1.5, .5, o) + path(m, [(20, 53, 13.4), (24, 58, 13.4), (24.4, 62, 13.2)], 1, .4, o)
+    P += path(m, [(17.4, 37, 13.4), (18, 46, 13.6), (20.6, 55, 13.4), (19.4, 63, 13.2), (22.6, 71 + v % 2*3, 13)], 1.5, .5, o) + path(m, [(20, 53, 13.4), (24, 58, 13.4), (24.4, 62, 13.2)], 1, .4, o) + path('melt', [(20, 60, 14.2), (19.6, 63, 14.2), (22.4, 70, 14)], .8, .5)
     P += path('melt', [(-2.6 + t*20, y + 1.4, 7.1), (0, y - .4, 7.6), (2.4 + t*10, y + 1, 7.2)], .5, .4) if v == 1 else []
     return P, (0, -99, 0), 1
 WARM, WIN = (255, 150, 70), (255, 206, 120)
 KINDS = {'kept': (kept, 56, 72, 26, 66, WARM), 'lodger': (lodger, 58, 72, 28, 66, WARM), 'caller': (caller, 56, 78, 26, 72, WIN), 'lampman': (lampman, 62, 84, 31, 78, WIN), 'chainer': (chainer, 72, 72, 29, 66, WARM), 'ladler': (ladler, 72, 72, 29, 65, WARM), 'casting': (casting, 60, 74, 27, 68, WARM), 'blank': (blank, 56, 84, 26, 78, WARM)}
+# the Kept are people still, drawn nearer a hero's size than the Poured are (sim/monsters.js B.big the same)
+SMALL = {k: .86 for k in ('kept', 'lodger', 'caller', 'lampman', 'ladler')}; SMALL['chainer'] = .84; SMALL['casting'] = .95; SMALL['blank'] = .94
+def sized(f, z):
+    P, at, reach = f(); return [(q[0], lambda p, g=q[1]: g(p/z)*z, dict(q[2], tex=(lambda p, t=q[2]['tex']: t(p/z))) if q[2].get('tex') else q[2]) for q in P], tuple(a*z for a in at), reach*z
 H.PAGE[:] = ['legend.png', 3]
-H.FIGS.clear(); H.FIGS.update({f'cu_{k}{v}': ((lambda f=q[0], v=v: f(v)),) + q[1:] for k, q in KINDS.items() for v in range(4)})
+H.FIGS.clear(); H.FIGS.update({f'cu_{k}{v}': ((lambda f=q[0], v=v, z=SMALL.get(k, 1): sized(lambda: f(v), z)),) + q[1:] for k, q in KINDS.items() for v in range(4)})
 if __name__ == '__main__': H.main()
