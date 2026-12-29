@@ -54,6 +54,8 @@ import { SHADE, SUN, contactBlob, blurA, fillPoly, hull, shadeCanvas } from '../
 import { wallArt, standArt, drawArt, standSlots, trophyFrame } from './trophy3d.js';      // trophies modelled in the room's own angle (iq-m5-337b)
 import { drawPyreBrazier, drawMount, drawStanding, drawGreatMount, drawShelf, drawPlaque, drawMountMd, drawPlaqueTrophy, drawRail, drawCase, drawTierStand, drawGateArch, drawJaw, CASE_SLOTS, STAND_SLOTS, drawShardCase, SHARD_SLOTS } from './trophyart.js';
 import { foeIngest, drawFoeFx, drawDanger, dangerRim, foeShield, foeOnHero, phoenixState, FOE_FX, THEIRS } from './foefx.js';
+import { waterAt } from '../sim/elements.js';
+import { currentIngest, drawCurrent, drawCurrentFloor, currentLights, drawWet } from './elementsfx.js';      // lightning through water, and the soaked (sim/elements.js)
 import { reworkIngest, drawReworkFx, drawReworkLasting } from './reworkfx.js';      // the reworked skills' own moves (15 Dec)
 import { towerDanger, towerAbove, towerIngest, drawTowerFx, drawAshRise } from './towerfx.js';      // the Unending's band hazards (R10 U4)
 import { affixIngest, drawAffixFx, drawAffixMarks } from './affixfx.js';
@@ -724,6 +726,7 @@ export class WorldView {
       if (Math.hypot(R.x0 + dx*f - x, R.y0 + dy*f - y) > 1.8) return 0; const life = Math.min(1150, 260 + 150*Math.sqrt(L2)), u = f <= 0 ? 0 : f >= 1 ? 1 : (() => { let a = 0, b = 1; for (let i = 0; i < 12; i++){ const m = (a + b)/2; if (m*m*(3 - 2*m) < f) a = m; else b = m; } return (a + b)/2; })();
       return performance.now() + life*u; };      /* (when the drawn charger, eased as the view draws it, passes that point) */
     for (const e of run.events){
+      if (currentIngest(e, this.fx, run)) continue;
       if (reworkIngest(e, this.fx)) continue;      // a reworked skill's move: chain, wave, burst, trap (view/reworkfx.js)
       if (foeIngest(e, this.fx, this.nums, run)) continue;
       if (founderIngest(e, this.fx, this.nums, this.wNow)) continue;
@@ -1495,6 +1498,7 @@ export class WorldView {
         const [c1, q1] = mk(), [c2, q2] = mk(); for (const b of BL) shadeB(q1, b); if (L && SLon){ q2.drawImage(L.c, dx - SM, dy - SM); q2.fillStyle = 'rgba(20,16,34,.2)'; for (const b of BL) if (!still(b)) shadeB(q2, b); } else for (const b of BL) shadeB(q2, b);
         const A = q1.getImageData(0, 0, W, H).data, Bd = q2.getImageData(0, 0, W, H).data; let bad = 0, lit = 0; for (let i = 0; i < A.length; i += 4){ if (A[i + 3]) lit++; for (let k = 0; k < 4; k++) if (Math.abs(A[i + k] - Bd[i + k]) > 2){ bad++; break; } }
         globalThis.__IQ_SHLRES = {bad, lit, n: BL.length, layer: !!(L && SLon), dx, dy}; } }
+    if (run.elm) drawCurrentFloor(g, this.fx, S, (x, y) => waterAt(run, x, y) > 0);
     if (FILM) drawFilmGround(g, FILM, cells, isFloor);      /* the water over the floor and every shadow lying on it (view/films.js) */
     // marked ground: the warning fills up as the hit gets closer; ash keeps burning
     gmark('marks');      // (the floor's marks, auras, the lights gathered)
@@ -1868,6 +1872,7 @@ export class WorldView {
     for (const f of this.fx.filter(q => q.k === 'burst').slice(-4)){ const [x, y] = S(f.x, f.y), r = 60 * (1 - f.t/f.life) + 10; if (soft) light(f.x, f.y, x, y - 14, r*1.3, r*1.3, '255,140,50', 1, null, .3); else plainLight(x, y - 14, r, '255,140,50', 1); }
     for (const [ex, ey, col, k, up, rr] of towerLights(run)){ if (!exp[Math.floor(ey)*d.W + Math.floor(ex)]) continue; const [x, y] = S(ex, ey); if (soft) light(ex, ey, x, y - up, rr, rr, col, k, null, .3); else plainLight(x, y - up, rr*.7, col, k); }      // the day through a tower's gaps (448)
     const LAIRLIT = lairLights(run, now, waitAlpha, waiting); for (const [f, col, k] of LAIRLIT){ const ex = lerp(f, 'x'), ey = lerp(f, 'y'), [x, y] = S(ex, ey); if (soft) light(ex, ey, x, y - 6, 118, 118, col, .72*k, null, .22, f.id); else plainLight(x, y - 6, 74, col, .7*k); }      // the light a master sits in, out with it (view/lairlife.js, 446)
+    for (const f of this.fx) if (f.k === 'current') for (const [lx, ly, r, a] of currentLights(f)){ const [x, y] = S(lx, ly); if (soft) light(lx, ly, x, y - 3, r, r, '150,180,255', a, null, .1); else plainLight(x, y - 3, r*.7, '150,180,255', a*.8); }
     { const LP = e => [lerp(e, 'x'), lerp(e, 'y')], SL = []; for (const f of this.fx) if (f.k === 'skillfx') SL.push(...spellLights(f, run, LP).filter(l => l.kind === 'impact' || !(this.heldPrev && this.heldPrev.get(f.id)))); SL.sort((p, q) => q.a - p.a); for (const l of SL.slice(0, 4)){ const [x, y] = S(l.x, l.y); if (soft) light(l.x, l.y, x, y - l.z, l.r, l.r, l.c, l.a, null, .12); else plainLight(x, y - l.z, l.r*.6, l.c, l.a); } }      // (the four brightest a frame)      // a cast lights the scene: the hand, the impact (iq-m5-098)
     if (soft) for (const f of this.fx) if (f.k === 'skillfx' && SKILL_ANIM[f.sid]){ const e = run.heroes.find(h => h.id === f.id); if (!e || !(e.cls === 'mage' || e.cls === 'cleric' || e.cls === 'paladin' || e.cls === 'warlock' || e.cls === 'bard') || !e.alive) continue;
       const k = f.t/f.life, a = .9*Math.min(1, k*14)*(1 - k)*(1 - k), ex = lerp(e, 'x'), ey = lerp(e, 'y'), H = this.heldPrev.get(e.id), tip = H && H.hold.tip; if (a > .03 && tip){ light(ex, ey, tip[0], tip[1], 84, 84, SKILL_ANIM[f.sid][1], a, null, .12, e.id); this.heldLights.push({id: e.id, kind: 'cast', light: tip, src: tip}); } }      // from the head of the staff, mace or blade raised (iq-m5-082)
@@ -2094,6 +2099,7 @@ export class WorldView {
     const LPOS = e => [lerp(e, 'x'), lerp(e, 'y')]; setLive(this.fx.filter(f => f.k === 'skillfx').length);
     for (const e of run.foes) if ((e.haze || e.pyre) && e.alive && foeOn(e)) phoenixState(g, e, S, run, now);      // the phoenix's Heat Haze and its pyre while they hold (iq-m5-355)
     towerAir(g, run, S, now, exp); lairAir(g, run, S, now, waitAlpha, waiting);      // the air about a master in its lair, and the dust once it is dead (view/lairlife.js, 446)
+    if (run.elm) drawWet(g, run, S, LPOS, now, e => waterAt(run, e.x, e.y) > 0, e => !e.hidden && (e.team === 0 || foeOn(e)));      // the soaked, dripping (view/elementsfx.js)
     drawAffixMarks(g, run, S, LPOS, now);      // bleeds, burns and chills lasting on foes (iq-m5-170)      // casts follow who they are on; several at once share the light (iq-m5-098)
     /* (many on one spot never add up to white: the newest whole, the older ones there sharing what is left, view/fxbudget.js CROWD, iq-m5-434) */
     crowdClose(); const CRW = this.fx.length > 4 && (() => { const WHO = new Map(); for (const L of [run.heroes, run.foes]) for (const e of L || []) WHO.set(e.id, e);
@@ -2123,6 +2129,7 @@ export class WorldView {
       else if (f.k === 'coins'){ const [x, y] = S(f.x, f.y); for (const [vx, vy, c] of f.parts){ const tt = Math.min(f.t, .9), px = x + vx*tt*18, py = y - 6 - (vy*tt*30 - 30*tt*tt*.9); g.globalAlpha = Math.min(1, (1 - k)*2); g.fillStyle = c < .5 ? '#f2c55e' : '#fff0a8'; g.fillRect(Math.round(px), Math.round(py), 2, 1 + (c > .8 ? 1 : 0)); } g.globalAlpha = 1; }
       else if (f.k === 'skillfx') drawSkillFx(g, f, S, run, now, LPOS);
       else if (f.k === 'foefx') drawFoeFx(g, f, S, run, now, LPOS);
+      else if (f.k === 'current') drawCurrent(g, f, S, run, LPOS);
       else if (f.k === 'rwfx') drawReworkFx(g, f, S, run);
       else if (f.k === 'towerfx') drawTowerFx(g, f, S, run);
       else if (f.k === 'pickup') drawPickup(g, f, S, run, now, h => S(lerp(h, 'x'), lerp(h, 'y')));

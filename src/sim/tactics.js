@@ -30,6 +30,7 @@ import { CLASSES, classOf, isTank, isFront, isHealer, isBack, RANGE_K } from './
 import { passable, los } from './path.js';
 import { stanceOf } from './phases.js';
 import { witOf } from './bossmech.js';
+import { stormAim, STORM_SK } from './elements.js';
 
 export const TAC = {
   every: 10,                 // ticks between rethinks (half a second)
@@ -553,6 +554,9 @@ export function skillGate(run, h, q, X){
   const P = run.tac && run.tac.plan; if (!P || !TAC.use.skills) return X;
   if (!h.skHold || h.skHoldNo !== (run.fightNo || 0)){ h.skHoldNo = run.fightNo || 0; h.skHold = {}; }
   const S = h.skHold, t = run.t, low = h.hp < h.maxHp*.35;
+  // lightning where there is water: never through a friend, and where it runs to the most of them (sim/elements.js)
+  if (run.elm && STORM_SK.has(q.id)){ const f = stormAim(run, h, X.tgt, X.near, X.reach, (CLASSES[h.cls].dmg[0] + CLASSES[h.cls].dmg[1])/2*(h.mult || 1)*(h.lvF || 1)*(q.power || 1), () => t - (S[q.id] ?? (S[q.id] = t)));
+    if (f === false) return false; delete S[q.id]; if (f && f !== X.tgt) return Object.assign({}, X, {tgt: f}); }
   // the big ones kept for the master or lieutenant ahead (never when this hero is in trouble)
   if (P.save && bigSkill(q) && !low){ audit('save', run, h, q); return false; }
   // a stun or snare: kept for the foe about to do harm (a hard fight only; held at most TAC.stunHold, then on the focus)

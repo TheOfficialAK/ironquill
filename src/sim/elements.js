@@ -1,0 +1,109 @@
+// The room takes part in the fight (the user, 29 Dec: "what about enviroments like lightning in water"). Lightning that
+// lands on somebody standing in water runs through that water to everyone in it, friend and foe, weaker the further it
+// goes; whoever is soaked draws the next bolt a short way over dry ground too. One rule for both sides and no dice: each
+// one caught takes a share of the blow through their own armour. Water is where the sim already has it: the low rooms of a
+// flooded floor, the Tide Halls' sea, the rising water (sim/films.js) and a river's shallows. Only a run whose options say
+// so (opts.ground) plays by it, so one begun before plays out as it began. sim/run.js hands its functions over in `A`.
+import { T } from './dungeon.js';
+import { depthAt } from './films.js';
+
+export const EL = {
+  reach: 6,          // how far the current runs through water, in tiles
+  share: .55,        // of the blow at the strike, falling to nothing at its reach
+  jump: 1.8, jumpK: .3,      // to someone soaked, over dry ground
+  soak: 9,           // seconds somebody stays wet once out of the water
+  rest: 1.2,         // a caster's lightning runs once in this long
+  mind: .05, few: 2, wait: 2.2, look: 4};      // the wits: a friend's harm that is too much (of the health left), foes for each friend caught, how long to wait for them to wade in, and how near to it counts
+
+/* skills that are lightning, whatever the sim calls their blow */
+export const STORM_SK = new Set(['m_arc', 's_thunder', 'm_shatterfall']);
+/* made of storm: their every blow is lightning, and it does them no harm */
+export const stormBorn = e => !!(e && ((e.m && e.m.look === 'stormsp') || e.look === 'stormsp' || e.beast === 'thunderelk'));
+
+export const elInit = (run, opts, A) => { run.elm = opts && opts.ground ? {A, now: null, busy: false, rain: /rain|storm/.test((opts.land && opts.land.wx) || ''), last: new Map(), said: new Set()} : null; };
+const cellOf = (d, x, y) => Math.floor(y)*d.W + Math.floor(x);
+
+/* how deep the water is where someone stands: 0 dry, to 1 (a chest) */
+export function waterAt(run, x, y){ const d = run.d, i = cellOf(d, x, y);
+  if (d.shallow && d.shallow[i]) return .4;
+  if (run.flm){ const z = depthAt(run, x, y); if (z > .06) return z; }
+  const F = run.elm.A.flooded(run); return F && F.has(d.roomOf[i]) ? .35 : 0; }
+export const inWater = (run, e) => waterAt(run, e.x, e.y) > 0;
+export const isWet = (run, e) => run.elm.rain || (e.wetT || 0) > run.t;
+
+/* the water joined to a spot, each cell with its steps from it (deep water carries it too); null on dry ground */
+export function poolFrom(run, x, y, reach = EL.reach){
+  if (!waterAt(run, x, y)) return null;
+  const d = run.d, W = d.W, i0 = cellOf(d, x, y), P = new Map([[i0, 0]]); let ring = [i0];
+  for (let n = 1; n <= reach && ring.length; n++){ const next = [];
+    for (const i of ring) for (const j of [i - 1, i + 1, i - W, i + W]){ if (P.has(j) || j < 0 || j >= d.tiles.length) continue;
+      if (d.tiles[j] !== T.WATER && !(d.tiles[j] !== T.VOID && waterAt(run, j % W + .5, Math.floor(j/W) + .5))) continue; P.set(j, n); next.push(j); }
+    ring = next; }
+  return P;
+}
+const bodies = run => run.heroes.concat(run.foes).filter(e => e.alive && !e.safe && e.kind !== 'cage');
+/* who a bolt landing at (x, y) would run on to, and with what share of the blow: [who, share] */
+export function caught(run, src, at){
+  const P = poolFrom(run, at.x, at.y), out = []; if (!P && !isWet(run, at)) return out;
+  for (const e of bodies(run)){ if (e === at || e === src && stormBorn(e)) continue;
+    const D = Math.hypot(e.x - at.x, e.y - at.y), n = P ? P.get(cellOf(run.d, e.x, e.y)) : null;
+    const k = n != null ? EL.share*(1 - Math.max(D, n*.8)/(EL.reach + 1)) : isWet(run, e) && D < EL.jump ? EL.jumpK*(1 - D/EL.jump*.5) : 0;
+    if (k > .02 && !stormBorn(e)) out.push([e, k]); }
+  return out;
+}
+/* what a blow is made of */
+const isStorm = (run, src, kind) => run.elm.now === 'storm' || kind === 'storm' || (kind !== 'rot' && kind !== 'thorns' && kind !== 'fire' && stormBorn(src));
+
+/* a blow has landed (sim/run.js hurt): amount as it left the hand, before anybody's armour */
+export function elementHit(run, src, tgt, amount, kind){
+  const E = run.elm; if (E.busy || !isStorm(run, src, kind)) return;
+  const id = src ? src.id : 0; if (run.t - (E.last.get(id) ?? -99) < EL.rest) return;
+  const L = caught(run, src, tgt); if (!L.length && !inWater(run, tgt)) return;
+  E.last.set(id, run.t); runThrough(run, src, tgt, L, amount, kind === 'fire' ? 'storm' : kind, tgt);
+}
+/* marked ground of lightning landing in water (a storm spirit's cast, the Thunder Elk's call): a share of their health, as such ground is */
+export function elementZone(run, z){
+  const E = run.elm; if (z.el !== 'storm' && z.fx !== 'bolt' || !waterAt(run, z.x, z.y)) return;
+  const at = {x: z.x, y: z.y, id: 0}, src = run.foes.find(f => f.id === z.by) || null, inIt = e => Math.hypot(e.x - z.x, e.y - z.y) <= (z.r || 1);
+  runThrough(run, src, at, caught(run, src, at).filter(([e]) => !(e.team === 0 && inIt(e))), null, 'mech', null, z.pct);
+}
+function runThrough(run, src, at, L, amount, kind, struck, pct){
+  const E = run.elm, P = poolFrom(run, at.x, at.y); E.busy = true;
+  const mean = pct ? run.heroes.reduce((a, h) => a + h.maxHp, 0)/Math.max(1, run.heroes.length) : 0;
+  run.events.push({type: 'current', by: src ? src.id : 0, x: at.x, y: at.y, seed: run.tick, pool: P ? [...P] : null, hits: L.map(([e, k]) => ({id: e.id, x: e.x, y: e.y, k}))});
+  for (const [e, k] of L){ const aim = e.target; E.A.hurt(run, src, e, pct ? (e.team === 0 ? e.maxHp : mean)*pct*k : amount*k, kind);
+    if (src && src.team === e.team) e.target = aim;      // (struck by a friend: no quarrel over it)
+  }
+  E.busy = false;
+  const ours = L.filter(([e]) => e.team === 0).map(([e]) => e), theirs = L.filter(([e]) => e.team !== 0).length;
+  if (L.length && !E.said.has(run.fightNo || 0)){ E.said.add(run.fightNo || 0);
+    E.A.log(run, ours.length ? `The lightning runs through the water and finds ${ours.map(h => h.name).join(' and ')}${theirs ? ' and the foe alike' : ''}.` : 'The lightning runs through the water into everything standing in it.', ours.length ? 'bad' : 'gold'); }
+  E.A.after(run, src, struck, ours, theirs);
+}
+
+/* twice a second: who is standing in water, and so soaked for a while after */
+export function elementTick(run){ if (run.tick % 10) return; for (const e of bodies(run)) if (run.elm.rain || inWater(run, e)) e.wetT = run.t + EL.soak; }
+
+/* ---- the wits, for heroes and for foes sharp enough to plan (sim/tactics.js skillGate; captains may ask too) ---- */
+/* what a bolt at f would do: foes caught, friends caught, and the worst harm to a friend as a share of the health left */
+export function weigh(run, me, f, blow){ let foes = 1, friends = 0, worst = 0;
+  for (const [e, k] of caught(run, me, f)) if (e.team !== me.team) foes++; else { friends++; worst = Math.max(worst, blow*k/Math.max(1, e.hp)); }
+  return {foes, friends, worst}; }
+export const kindly = W => !W.friends || W.worst < EL.mind && W.foes >= W.friends*EL.few;
+/* lightning kept, or sent where the water does the most: false holds it, a foe is where it goes, null leaves it as it was */
+export function stormAim(run, h, tgt, near, reach, blow, hold){
+  if (!near.some(f => inWater(run, f) || isWet(run, f))) return null;
+  let best = null; for (const f of near){ if (f.kind === 'cage' || Math.hypot(f.x - h.x, f.y - h.y) > reach || !run.elm.A.los(run, h, f)) continue;
+    const W = weigh(run, h, f, blow); if (!kindly(W)) continue; const s = W.foes - W.worst*2 + (f === tgt ? .5 : 0); if (!best || s > best.s) best = {f, s, n: W.foes}; }
+  if (!best) return false;
+  // more of them about to wade in: a moment's patience, once
+  const coming = near.filter(f => !inWater(run, f) && f.aware && f.target && inWater(run, f.target) && Math.hypot(f.x - f.target.x, f.y - f.target.y) < EL.look).length;
+  if (coming >= 2 && best.n < 3 && hold() < EL.wait) return false;
+  return best.f; }
+/* the water a storm gathering over it would run through: ground to be out of (sim/run.js dodgeStep) */
+export function stormPool(run, z){ if (!run.elm || z.el !== 'storm' && z.fx !== 'bolt' || !waterAt(run, z.x, z.y)) return; z.pool = new Set(poolFrom(run, z.x, z.y, 4).keys()); z.poolW = run.d.W; }
+export const inPool = (z, e) => !!(z.pool && z.pool.has(Math.floor(e.y)*z.poolW + Math.floor(e.x)));
+
+export const EL_TIPS = {
+  elWater: ['Lightning in water', 'Lightning that strikes someone in water runs through it to everyone standing there, yours and theirs, weaker further off.', 'Send a mage who carries Arc Spark to a flooded place. They wait until your own are clear of the water.'],
+  elWet: ['Soaked', 'Whoever has waded or fallen in stays wet for a few seconds, and the next lightning can jump to them on dry ground.', 'It dries by itself. Heroes who see lightning gathering step out of the water.']};

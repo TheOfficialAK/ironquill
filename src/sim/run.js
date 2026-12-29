@@ -49,6 +49,7 @@ import { PUZZLES, PZ, STASH, pzKey, puzzleBegin, puzzleStep, wingCall, WING_GO, 
 import { siteById } from './realm.js';
 import { talHurt, talHeals, talFight, talFightEnd, talGuild, meterOut } from './meter.js';      // the fight's meter, read only (the owner, 14 Dec)
 import { BODY, BIG, bigBody, bodyR, hyp, stepAround, friends, RANK } from './bodies.js';
+import { elInit, elementHit, elementZone, elementTick, stormPool, inPool, STORM_SK } from './elements.js';      // the room takes part: lightning in water
 import { filmFloor, filmTick, filmPace, filmGoal, filmMaster, filmOut, filmHurry, filmResult, WATER, filmOn } from './films.js';      /* a dungeon with a story of its own (29 Dec) */
 import { questInit, questIntro, questFloor, questGoal, questHold, questArrive, questBreak, questBusy, questTick, questChip, questResult } from './questrun.js';
 import { meetInit, meetFloor, meetTick, meetResult, meetFoe, meetEnd } from './meet.js';
@@ -75,7 +76,7 @@ import { RED } from './redrift.js';      // Red Rifts (15 Dec)
 import { NORTH_TRAITS, northTrait, northHurt } from './northfoes.js';
 import { BASE_TRAITS, baseTrait, baseHurt, sporeZone } from './basefoes.js';
 import { subRide } from './subriders.js';      // the paths' marks on the calling's own skills (15 Dec)      // the first eight families' own tricks (skills rework, 15 Dec)
-import { tidePace, auroraDawn } from './northspecial.js';
+import { tidePace, tideRooms, auroraDawn } from './northspecial.js';
 import { uniqueInit, uniquePace, uniqueHurt, uniqueHear, uniqueSpawn, uniqueTick } from './northunique.js';      // the north's specials (M6.11b)      // the north's seven families' tricks (M6.8)
 import { EPIC_TRAITS, EF, epicTrait, epicHurt, epicAfter, greatStep, WAKE_WORDS } from './epicfoes.js';      // the epic quests' foes and great beasts (E4)      // camping inside a long dungeon (iq-m5-130)      // others in a dungeon, the whole way (iq-m5-067, iq-m5-110)
 import { dropPiece } from './sets.js';
@@ -352,7 +353,7 @@ export function newRun(opts){
     Object.assign(run.supplies, P.n); run.plan = Object.assign({}, P.n, {casters: run.heroes.filter(usesMana).length}); run.packWhy = P.why; run.pkSupplied = true; }      /* the Steward's packing list: what this place and this party need, each with its reason (sim/itemuse.js, 15 Dec); it counts every head, so the party's size does not scale it again */
   run.tower = opts.tower || null;      /* (a floor of the Unending: the way and the wardens felled on it, G26) */
   run.allyShort = opts.allyShort || 0; run.allyLater = opts.allyLater || 1;      /* (a Rival or raiding guild beside the Company keeps a little more than its heads' share, R10 U6) */
-  run.turning = opts.film || null; run.flm = null; run.filmMark = opts.filmMark || null;      /* (sim/films.js) */
+  run.turning = opts.film || null; run.flm = null; run.filmMark = opts.filmMark || null;      /* (sim/films.js) */ elInit(run, opts, elApi(run));      /* (sim/elements.js) */
   if (opts.cow) cowInit(run); run.misfit = opts.misfit || null; run.denPick = opts.den || null; run.denAt = opts.denAt != null ? opts.denAt : null;      /* (a Company far above the place: sim/cowed.js) */
   run.graid = opts.graid || null; run.crowd = opts.crowd != null ? opts.crowd : run.allies ? crowdOf(run.heroes.length) : 0;      /* (the floors laid for the head count, sim/dungeon.js, iq-m5-330b) */
   run.formOn = run.heroes.some(h => h.fk);      // a higher form in the party (iq-m5-319): its always-on skills read in every blow
@@ -475,6 +476,8 @@ function pwKill(run, h){ const K = h.pwK; if (!K || !h.alive || h.downed) return
   if (K.killHaste){ h.buffs = (h.buffs || []).filter(b => !(b.pwHaste && b.until > run.t)); h.buffs.push({k: 'aspd', v: K.killHaste, until: run.t + 4, pwHaste: true}); pwFire(run, h, pwOfKind(h, 'killHaste')); }
   if (K.killCd){ for (const q of h.skills || []) if (q.kind !== 'passive' && q.cdT > 0) q.cdT = Math.max(0, q.cdT - K.killCd); pwFire(run, h, pwOfKind(h, 'killCd')); }
   if (K.killCrit || K.wisp || K.stoop || K.pullDeep || K.moonFrenzy) armKill(run, h, armA(run)); }
+/* what the room's part in a fight plays through (sim/elements.js) */
+const elApi = run => ({hurt, flooded: q => { const S = tideRooms(q); return S ? S.set : floodedRooms(q); }, log: logLine, los: (q, a, b) => los(q.d, a.x, a.y, b.x, b.y), after: () => {}});
 const pwOfKind = (h, k) => Object.keys(h.pw || {}).find(id => PWR[id] && PWR[id][3] === k);
 /* the api the set powers' mechanics play through (sim/armouryfx.js; no dice: a blow's strength the calling's middle) */
 function armA(run){ return run.armApi || (run.armApi = {fire: (h, k, o) => pwFire(run, h, pwOfKind(h, k), o), dist, hurt: (h, f, dm, k) => hurt(run, h, f, dm, k),
@@ -2057,7 +2060,7 @@ function blowGo(run, a, t, reach, melee, rate){ const go = blowReady(run, a, t, 
 const chanceRound = (run, x) => { const n = Math.floor(x); return n + (run.r() < x - n ? 1 : 0); };
 function hurt(run, src, tgt, amount, kind){
   if (!tgt.alive || tgt.downed || tgt.safe) return;      // (a warden fallen back to the hall is out of it, iq-m5-218)
-  if (tgt.ashT > run.t && !(src && src.target === tgt)) return;      // an Emberling in its ash: only a blow meant for it puts it out (iq-m5-337e)
+  const amt0 = amount; if (tgt.ashT > run.t && !(src && src.target === tgt)) return;      // an Emberling in its ash: only a blow meant for it puts it out (iq-m5-337e)
   const H0 = tgt.team === 0 || tgt.hh;      // a hero, or a rival's hero raiding: both sides of a hero raid follow the heroes' rules, gear, level and skills alike (11 Dec 2026)
   if (globalThis.__IQ_TOOK && tgt.team === 0 && src && src.team === 1 && amount > 0){ const T = globalThis.__IQ_TOOK, r = T[tgt.id] || (T[tgt.id] = {n: 0, raw: 0, lost: 0}); r.n++; r.raw += amount; if (KF(src).proj) r.shot = (r.shot || 0) + 1; }      /* (a tool's tally of the blows aimed at each hero, before armour or ward, 15 Dec) */
   const k = H0 ? CLASSES[tgt.cls] : KF(tgt);
@@ -2175,6 +2178,7 @@ function hurt(run, src, tgt, amount, kind){
   if (tgt.aura === 'thorns' && run.lad && kind !== 'thorns') thornsBack(run, src, tgt, dmg, lApi(run));
   if (isH(tgt) && tgt.cls === 'berserker' && dmg > 0 && !raw){ tgt.rage = Math.min(CLASS_TUNE.rage.max, (tgt.rage || 0) + 1); tgt.rageT = run.t; }
   run.events.push({type: 'dmg', x: tgt.x, y: tgt.y, n: dmg, crit, blocked, team: tgt.team, kind});
+  if (run.elm) elementHit(run, src, tgt, amt0, kind);      /* the room takes part (sim/elements.js) */
   if (hero && !raw && kind !== 'rot2' && (tgt.team === 1 || (bothHeroes(run) && hero.hh && tgt.team === 0)) && dmg > 0 && tgt.kind !== 'cage') blowAffix(run, hero, tgt, dmg);      // bleeding, searing and chilling blows; the finisher's spark (iq-m5-170)
   if (hero && !raw && kind !== 'rot2' && kind !== 'storm' && tgt.team !== hero.team && dmg > 0 && tgt.kind !== 'cage' && hero.pwK && hero.pwK.proc && !run.pwProc && run.r() < hero.pwK.proc){      // Stormcall (iq-m5-199)
     run.pwProc = true; const amt = dmg*PWT.procK/(hero.lvF || 1), o = run.foes.filter(f => f !== tgt && f.alive && f.team !== hero.team && f.kind !== 'cage' && dist(f, tgt) < PWT.procR).sort((a, b) => dist(a, tgt) - dist(b, tgt))[0];
@@ -2843,7 +2847,7 @@ function skillStep(run, h, tgt, foesNear, allies){
     const X = skillGate(run, h, q, X0); if (!X) continue;      // kept back for a reason: the master ahead, a stun for danger, a blow waiting for its mark (sim/tactics.js)
     const pre = h.pwSk && h.pwSk[q.id], qq = pre ? pwPre(h, q, pre) : q, snap = pre ? pwSnap(run, h, X) : null;      // a power tied to the skill (iq-m5-199)
     const armS = h.pwK && (h.pwK.castCd || h.pwK.lowHeal || h.pwK.condHeal || h.pwK.star || h.pwK.overWard || h.pwK.tide || h.pwK.wetHeal || h.pwK.rooted || h.pwK.highWater || h.pwK.starShard) ? armSnap(run) : null;      // (the new set powers read the allies' health round a cast, iq-m5-353)
-    const used = castOne(run, h, qq, X);
+    if (run.elm && STORM_SK.has(q.id)) run.elm.now = 'storm'; const used = castOne(run, h, qq, X); if (run.elm) run.elm.now = null;
     if (used && pre) pwPost(run, h, q, qq, X, pre, snap);
     if (used && armS) armCast(run, h, q, armS, armA(run));
     if (used && (h.skT || {})[q.id]) cue(run, h, 'skill', {sid: q.id});      // a skill-tied affix at work (iq-m5-170)
@@ -3351,7 +3355,7 @@ function monsterAct(run, f, k, heroes, tgt){
   if (f.role === 'caster' && f.roleCD <= 0 && dist(f, tgt) < 7*RANGE_K && los(run.d, f.x, f.y, tgt.x, tgt.y)){ f.roleCD = 8 + run.mr.range(0, 2); f.anim.cast = .6;
     // the blast lands for about one and a half of its hits (as a share of the party's health, so armour does not change it)
     const hit = (k.dmg[0] + k.dmg[1])/2*f.scale*1.5, mh = heroes.reduce((q, h) => q + h.maxHp, 0)/heroes.length;
-    addZone(run, {kind: 'blast', shape: 'circle', x: tgt.x, y: tgt.y, r: 1.2, t: 1.5, pct: Math.max(.02, Math.min(.07, hit/mh))}); return true; }
+    addZone(run, {kind: 'blast', shape: 'circle', x: tgt.x, y: tgt.y, r: 1.2, t: 1.5, pct: Math.max(.02, Math.min(.07, hit/mh)), el: run.elm && f.m && f.m.look === 'stormsp' ? 'storm' : undefined, by: f.id}); return true; }
   if (f.role === 'healer'){
     if (f.roleCD <= 0){ const w = allies.filter(q => !q.kit && !q.boss && q.hp < q.maxHp*.75 && dist(f, q) < 6).sort((a, b) => a.hp/a.maxHp - b.hp/b.maxHp)[0];
       if (w){ f.roleCD = 6; f.anim.cast = .5; const n = Math.round(Math.min(w.maxHp - w.hp, (k.dmg[0] + k.dmg[1])/2*f.scale*run.mr.range(k.heal[0], k.heal[1]))); w.hp = Math.min(w.maxHp, w.hp + n); run.events.push({type: 'heal', x: w.x, y: w.y, n, id: w.id}); return true; } }
@@ -3470,12 +3474,12 @@ function inZone(z, e){
   return along > -.3 && along < z.len && across < z.w/2;
 }
 function addZone(run, z){ if (z.t > 0 && z.t <= BLOW.tele.upTo && (z.kit || /^beast_/.test(z.kind || ''))) z.t *= BLOW.tele.k;      // a heavy move's marked ground lasts longer, in step with its drawing back (sim/blows.js tele)
-  z.pct *= tune(z.kit, 'mech'); if (z.selfPct) z.selfPct *= tune(z.kit, 'mech'); z.id = run.nextZone++; z.dur = z.t; run.zones.push(z); return z; }
+  z.pct *= tune(z.kit, 'mech'); if (z.selfPct) z.selfPct *= tune(z.kit, 'mech'); z.id = run.nextZone++; z.dur = z.t; run.zones.push(z); if (run.elm) stormPool(run, z); return z; }
 /* a hero standing in a marked area steps out once they have read it */
 function dodgeStep(run, h){
   // of the marked areas this hero stands in, the one they have read that lands soonest (ash last)
   let z = null;
-  for (const q of run.zones) if (q.follow !== h.id && (q.t > 0 || q.ash) && !(h.dodgeOff && h.dodgeOff.id === q.id && h.dodgeOff.until > run.t) && inZone(q, h) && noticed(run, h, q, zm(q)) && (!z || (q.t > 0 ? q.t : 99) < (z.t > 0 ? z.t : 99))) z = q;
+  for (const q of run.zones) if (q.follow !== h.id && (q.t > 0 || q.ash) && !(h.dodgeOff && h.dodgeOff.id === q.id && h.dodgeOff.until > run.t) && (inZone(q, h) || inPool(q, h)) && noticed(run, h, q, zm(q)) && (!z || (q.t > 0 ? q.t : 99) < (z.t > 0 ? z.t : 99))) z = q;
   if (!z){
     h.dodge = null;
     // standing just outside a marked area the hero has read: hold there rather than walk back in
@@ -3519,7 +3523,7 @@ function safeSpot(run, h, z, loose){
       const x = h.x + cx*k, y = h.y + cy*k;
       if (loose ? !passable(d, Math.floor(x), Math.floor(y), run.gateOpen) || solidAt(run, x, y) : !roomy(run, x, y)) break;
       if (bodies.some(f => Math.hypot(f.x - x, f.y - y) < (f.boss || f.kit ? .85 : .45) && Math.hypot(f.x - h.x, f.y - h.y) > Math.hypot(f.x - x, f.y - y))) break;
-      if (zoneGap(z, {x, y}) > (loose ? .3 : .45) && !run.zones.some(q => q !== z && q.t > 0 && inZone(q, {x, y}))){ if (!best || k < best.k) best = {x, y, k}; break; }
+      if (zoneGap(z, {x, y}) > (loose ? .3 : .45) && !inPool(z, {x, y}) && !run.zones.some(q => q !== z && q.t > 0 && inZone(q, {x, y}))){ if (!best || k < best.k) best = {x, y, k}; break; }
     }
   }
   return best || (loose ? null : safeSpot(run, h, z, true));   // boxed in: squeeze past bodies and corners
@@ -3704,6 +3708,7 @@ function zoneStep(run){
         if (z.dim) for (const h of heroes) if (inZone(z, h)) h.dimT = run.t + z.dim;
         if (z.web) for (const h of heroes) if (inZone(z, h) && !h.caged){ const c = spawnFoe(run, 'cage', h.x, h.y, 0, {aware: true}); c.name = 'Web'; c.web = true; c.hp = c.maxHp = Math.round(h.maxHp*.3); c.t = z.web; c.holds = h.id; h.caged = c.id; h.path = null;      // Mother Loom's Web Snare: held fast until a friend cuts it (2 Dec)
           run.events.push({type: 'cage', id: c.id, hero: h.id, web: true}); logLine(run, `${h.name} is caught fast in the web!`, 'bad'); }      // the phoenix's Ash Wings dim the sight of those it caught (iq-m5-337e)
+        if (run.elm) elementZone(run, z);
         run.events.push({type: 'zone_hit', id: z.id, x: z.x, y: z.y, kind: z.kind, fx: z.fx});
         if (z.ash){ z.ashT = z.ash; z.ash = true; z.pct = 0; } else z.done = true; } }
     else if (z.ash === true){ z.ashT -= DT; if (z.ashT <= 0) z.done = true;
@@ -4074,6 +4079,7 @@ function stepCore(run){
   if (run.quest && (!N || N.phase === 'go' || fighting)) questTick(run, heroes, fighting, qApi(run));
   if (run.meet){ if (N){ if (run.meet.O) run.meet.O.lastT = run.t; } else meetTick(run, heroes, fighting, mApi(run)); }      // (the others rest while the Company does)
   if (run.den) denTick(run);
+  if (run.elm) elementTick(run);
   if (run.flm) filmTick(run, heroes, fighting, fmApi(run));      /* (what this dungeon is turning into: sim/films.js) */
   if (run.cow && !N) cowTick(run, DT, cwApi(run));      /* (those who gave way, running or lying low: sim/cowed.js) */
   if (run.lad && !N) ladderTick(run, heroes, fighting, lApi(run));      // auras, a floor's fires and collapse, a happening (iq-m5-077)      // and what passes when they meet      // the captive or escort with the party, kept behind it and guarded
@@ -5421,7 +5427,7 @@ export function newScene(o){
     charter: Object.assign({}, CHARTER, o.charter || {}), warm: {}, memory: [], bb: [], notables: [], focus: {}, roster: null, famB: {}, mon: {seen: new Set(), slain: [], champion: null},
     stats: {caches: 0, searches: 0, nat20: 0, flawless: 0, elites: 0, lts: 0, boss: 0, rooms: 0, xp: 0, levels: 0}, inFight: false, d, useSkills: true,
     explored: new Uint8Array(d.W*d.H).fill(1), visible: new Uint8Array(d.W*d.H).fill(1), trail: [], heading: [1, 0], order: []};
-  run.gs = powerAt(run.level) / 720; run.ns = numScale(run.level); run.mr = rng(hashSeed(seed, 'scenemon'));
+  run.gs = powerAt(run.level) / 720; run.ns = numScale(run.level); run.mr = rng(hashSeed(seed, 'scenemon'));  elInit(run, o, elApi(run));
   // a line the Company does not cross while it will not or cannot pass (a toll's chain: iq-m5-156): along the road from
   // its start, S.line paces past the scene's middle; the branch the Company turns back on, or any fight it might lose
   if (S.line != null && (run.scene.back || (run.scene.backLost && beats.some(b => b && b[0] === 'fight')))){ const a = d.spots.start, b = d.spots.end, m = d.spots.mid;
@@ -5901,6 +5907,7 @@ function sceneCore(run){
   run.tick++; run.t += DT; run.events.length = 0;
   for (const e of [...run.heroes, ...run.foes, ...run.npcs]){ e.px = e.x; e.py = e.y; for (const a in e.anim) if (a !== 'walk' && a !== 'work') e.anim[a] = Math.max(0, e.anim[a] - DT); e.pathT -= DT; }
   for (const b of run.bubbles) b.t -= DT; run.bubbles = run.bubbles.filter(b => b.t > 0);
+  if (run.elm) elementTick(run);
   const S = run.scene; if (run.result) return;
   if (S.endT > 0){ S.endT -= DT; if (S.endT <= 0) finishScene(run); return; }
   for (const h of run.heroes){ if (h.dance > 0){ h.dance -= DT; if (run.tick % 8 === 0) h.facing = -h.facing; } if (S.wait <= 0 && h.anim.work && S.phase === 'beats' && S.beats[S.bi] && S.beats[S.bi][0] !== 'act' && S.beats[S.bi][0] !== 'split') h.anim.work = 0; }

@@ -19,7 +19,7 @@ import { rng } from './rng.js';
 /* b, the beast; h: {seed, party, lead (whose words they are), parties (how many), at (the hour it is fought, realm clock),
    charter, and the scene's own words: id, title, sub, log, vars} */
 export function huntScene(g, b, h){ const K = KINDS[b.kind], T = TIERS[b.tier], P = placeById(b.near);
-  return {seed: h.seed, id: h.id || 'beasthunt', map: rng(h.seed).pick(K.fields), land: {terrain: P && P.kind === 'mining' ? 'ash' : 'farm', region: b.region, wx: weatherAt(g, Math.floor(h.at/DAY) + 1).k, beast: b.kind},
+  return {seed: h.seed, ground: 1, id: h.id || 'beasthunt', map: rng(h.seed).pick(K.fields), land: {terrain: P && P.kind === 'mining' ? 'ash' : 'farm', region: b.region, wx: weatherAt(g, Math.floor(h.at/DAY) + 1).k, beast: b.kind},
     level: T.lv, party: h.party, luck: 0, grade: T.grade, night: false, charter: h.charter || null, noMatch: true,
     foes: [{kind: 'wb_' + b.kind, n: 1, at: 'set', bo: {learned: b.learned, answer: b.answer, remember: b.remember, parties: h.parties || 1, ret: RET_K.beast}}].concat(retinueFoes(b.kind)),
     vars: Object.assign({hero: h.lead || (h.party[0] || {}).name, dest: P ? P.name : 'the wilds', beast: K.name}, h.vars || {}), title: h.title, sub: h.sub, place: b.near, logTitle: h.log || null}; }

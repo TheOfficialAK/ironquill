@@ -1039,7 +1039,7 @@ export function sceneOpts(g, O, N){
   if (P.allies && (N.kind === 'leg' || N.kind === 'set' || N.kind === 'haven')){ const A = ((g.realm.rivals || {}).list || []).filter(q => q.alive && (q.stand || 0) >= 25).slice(0, 2);
     for (const q of A) npcs.push({look: q.id % 2 ? 'tf_man_b' : 'tf_woman_b', at: npcs.length ? 'south' : 'north', name: `${q.name}'s blade`}); }
   const hpStart = N.kind === 'carried' ? Object.fromEntries(names.map(n => [n, .4])) : Object.assign({}, O.hp || {});
-  return {seed: hashSeed('epicscene', O.seed, O.si, N.kind, N.i || 0, O.try, O.seq) >>> 0, id: 'epic:' + O.id + ':' + S.id + ':' + N.kind, map, land, level, party, hpStart,
+  return {ground: 1, seed: hashSeed('epicscene', O.seed, O.si, N.kind, N.i || 0, O.try, O.seq) >>> 0, id: 'epic:' + O.id + ':' + S.id + ':' + N.kind, map, land, level, party, hpStart,
     luck: 1, branch: null, grade: P.grade, night: false, charter: g.charter ? {care: g.charter.care, edicts: (g.charter.edicts || []).slice()} : null,
     kit: kitOf(P, S), foes, npcs, vars: {hero: N.kind === 'set' ? (setHero(O) || names[0]) : names[Math.floor(r()*names.length)] || names[0]}, spec, title: S.name.toUpperCase(), sub: P.name, kinds}; }
 /* the kit as the view draws it on the heroes (view/epickit.js): furs in the snow and the high country, rope, the lantern underground */

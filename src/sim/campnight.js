@@ -167,7 +167,7 @@ export function sceneOpts(g, rec, s, q){
   const ph = phaseOf(s.h % 24), gr = rng(hashSeed('campgarnish', g.realm.seed || 0, rec.key, s.h)), op = q && q.kind !== 'fights' ? gr.pick(GARNISH.open[ph]) : [], cl = q ? gr.pick(GARNISH.close[ph]) : [];
   const vs = q ? [...op, ...q.vs[s.v % q.vs.length], ...cl] : [B_('wait', 6)], cc = Object.assign({}, c, {phase: ph});
   const hpStart = Object.assign({}, ((trip(g) || {}).mods || {}).hpOf || {});
-  return {seed: hashSeed('campscene', g.realm.seed || 0, rec.key, s.h, s.id || 'quiet') >>> 0, areaSeed: hashSeed('camparea', g.realm.seed || 0, rec.key) >>> 0, id: 'camp:' + (s.id || 'quiet'), map: 'bivouac', land: rec.land, level, party, hpStart, grade: c.danger || 1, night: phaseOf(s.h % 24) === 'night',
+  return {ground: 1, seed: hashSeed('campscene', g.realm.seed || 0, rec.key, s.h, s.id || 'quiet') >>> 0, areaSeed: hashSeed('camparea', g.realm.seed || 0, rec.key) >>> 0, id: 'camp:' + (s.id || 'quiet'), map: 'bivouac', land: rec.land, level, party, hpStart, grade: c.danger || 1, night: phaseOf(s.h % 24) === 'night',
     spec: {beats: {any: vs}, yields: 0}, title: q ? q.title : 'THE COMPANY\'S CAMP', foes: q && q.foes ? q.foes(cc) : [], npcs: q && q.npcs ? q.npcs(cc) : [],
     camp: {roles: R.roles, watch: R.watch, stay: rec.carry.slice()}, vars: V, charter: g.charter ? {care: g.charter.care, edicts: (g.charter.edicts || []).slice()} : null}; }
 const B_ = (...a) => a;
