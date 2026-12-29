@@ -9,6 +9,7 @@
 import { legOf, cellAt, layRoad, stretchOf, areaOf, ROADSTRIP, MARKS } from './roadstrip.js';
 import { recallSay } from '../sim/roadword.js';
 import { newScene, sceneStep, DT } from '../sim/run.js';
+import { openGap, gapView } from '../sim/narrows.js';
 import { partyAt } from '../sim/trip.js';
 import { movedFrac } from '../sim/company.js';
 import { partyOf, charterOf } from '../sim/placescenes.js';
@@ -61,14 +62,14 @@ export class RoadWalk {
     const M0 = movedFrac(T, g.clock), G0 = this.G, span = Math.max(1, T.end - T.start), halts = (T.events || []).reduce((s, e) => s + (e.halt || 0), 0), moved = M0*Math.max(1, span - halts), G = legOf(T, moved); if (!G){ if (this.run) this.clear(); return null; }
     if (G.key !== this.key){ this.clear(); this.key = G.key; }
     this.G = G; this.T = T; const met = new Set((T.events || []).filter(e => e.done)); this.target = cellAt(G, moved, met); if (G0 !== G && this.x == null || Math.abs(this.target - (this.x == null ? this.target : this.x)) > 70){ this.x = this.target; this.folk = []; this.men = null; }
-    this.lay(g, T, G); for (const [e, q] of this.scenes) if (e.scene.o !== q.o && !e.done){ try { q.sr = newScene(Object.assign({}, e.scene.o, {area: areaOf(this.R, q.S), knot: SPREAD})); markTravel(q.sr, true); } catch (err){ /* as it was laid */ } q.o = e.scene.o; }      /* (his word on what is ahead, sim/roadword.js: the same ground, other business) */
+    this.lay(g, T, G); for (const [e, q] of this.scenes) if (e.scene.o !== q.o && !e.done){ try { const V = q.sr.d.vobjs; q.sr = newScene(Object.assign({}, e.scene.o, {area: areaOf(this.R, q.S), knot: SPREAD})); q.sr.d.vobjs = V; markTravel(q.sr, true); } catch (err){ /* as it was laid */ } q.o = e.scene.o; }      /* (his word on what is ahead, sim/roadword.js: the same ground, other business) */
     return this.run; }
   /* the road under them, laid again from where they are before they come to its end: the same country, so nothing moves */
   lay(g, T, G){ const n = Math.floor(this.x/SEC), R = this.R, end = R && (R.n0 + R.n)*SEC; if (R && this.x < end - (R.n >= ROADSTRIP.n ? 60 : 0) && this.x >= R.n0*SEC) return;
     let a = n - 1; { const p = stretchOf(g, T, G, a), c = stretchOf(g, T, G, n); if (STREAMS[p.map] && (STREAMS[c.map] || STREAMS[stretchOf(g, T, G, n + 1).map])) a = n; }
     let N = layRoad(g, T, G, a); if ((N.n0 + N.n)*SEC <= this.x) N = layRoad(g, T, G, n); this.R = N; this.dip = R ? 1 : 0; this.laid = (this.laid || 0) + 1;
     const d = N.d, names = (T.party || []).concat((T.carry || []).filter(x => !(T.party || []).includes(x))); this.scenes = new Map();
-    for (const S of N.secs) if (S.e){ let sr = null; try { sr = newScene(Object.assign({}, S.e.scene.o, {area: areaOf(N, S), knot: SPREAD})); } catch (err){ sr = null; } if (!sr) continue; d.props.push(...sr.d.props); d.vobjs.push(...(sr.d.vobjs || [])); markTravel(sr, true); this.scenes.set(S.e, {sr, S, o: S.e.scene.o}); }
+    for (const S of N.secs) if (S.e){ let sr = null; try { sr = newScene(Object.assign({}, S.e.scene.o, {area: areaOf(N, S), knot: SPREAD})); } catch (err){ sr = null; } if (!sr) continue; if (S.e.done && !S.e.turnBack) openGap(sr.d); d.props.push(...sr.d.props); d.vobjs.push(...(sr.d.vobjs || [])); markTravel(sr, true); this.scenes.set(S.e, {sr, S, o: S.e.scene.o}); }
     const F = this.F = fileOf(g), was = this.run, C = this.run = newScene({id: 'road', spec: {beats: {any: []}}, seed: hashSeed('roadwalk', G.key), area: Object.assign(Object.create(d), {vobjs: [], props: d.props}), party: partyOf(g, names), level: 1, land: {}, charter: charterOf(g)});
     C.d = d; markTravel(C, true); C.bubbles = this.bubbles; const x0 = this.x - N.n0*SEC, order = [...F.fighters, ...F.bed]; this.men = order.map(nm => C.heroes.find(h => h.name === nm)).filter(Boolean); if (!this.men.length) this.men = C.heroes.slice();
     this.men.forEach((h, i) => { const q = FILE[i % FILE.length], o = was && was.heroes.find(z => z.name === h.name); h.slot = q; h.k = hashSeed(h.name, 'pace') % 100/100; h.nameTag = true; h.hurt = (T.carry || []).includes(h.name) && F.bed.includes(h.name); if (h.hurt && h.gear) { const A = gearLayers(h); h.layers = Object.assign(A.filter(n => !/^h[cow]_/.test(n)), {build: A.build, brute: A.brute}); }      /* (lying hurt: their arms are packed) */
@@ -80,7 +81,7 @@ export class RoadWalk {
   /* the 3D things along it, painted as a scene's are */
   build(d){ d._r3 = as3d(d.props, () => true).concat(inside3d(d.props, (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1)); this.things = d.objs.filter(o => !o.low && !o.live).concat(d._r3, d.vobjs, d.dress); this.built = new Map(); }
   /* what is within sight, painted only as they come to it */
-  near(x){ const out = []; for (const o of this.things){ if (Math.abs(o.x - x) > 30) continue; let b = this.built.get(o); if (!b || b.se !== SEASON.now){ b = {type: o.type, x: o.x, y: o.y, B: art(o.type, o.v, null, SEASON.now), a: 1, birds: 0, baked: !o.from, se: SEASON.now}; this.built.set(o, b); } b.a = 1; out.push(b); }
+  near(x){ const out = []; for (const o of this.things){ if (Math.abs(o.x - x) > 30) continue; let b = this.built.get(o); if (!b || b.se !== SEASON.now || b.v !== o.v){ b = {type: o.type, v: o.v, x: o.x, y: o.y, B: art(o.type, o.v, null, SEASON.now), a: 1, birds: 0, baked: !o.from, se: SEASON.now}; this.built.set(o, b); } b.a = 1; out.push(b); }
     if (this.built.size > 400) for (const [o] of this.built) if (Math.abs(o.x - x) > 70) this.built.delete(o); return out; }
   /* what came of something settled here before (roadstrip.js MARKS), and whoever is about there now */
   marked(g, S, north){ const M = MARKS[S.mark.k], q = S.seen; if (!q) return; M.who.forEach(([role, work], k) => { const id = `rm${S.mark.day}_${k}`, u = unit(id, S.mark.k === 'mend' ? ['tf_man_d', 'tf_man_a'][k] : lookFor(id + role, role, north)); u.x = u.px = S.x0 + q.x - q.w/2 + (k + .7)*q.w/(M.who.length + .4); u.y = u.py = q.y; u.facing = k ? -1 : 1; u.anim.work = work; u.work0 = work; u.ph = k*7; this.still.push(u); }); }
@@ -148,9 +149,9 @@ export class RoadWalk {
     if (!L){ const x = lifeTalk(g, T[0], T[1], null, {where: 'road', soft}); if (x) L = x.turns.map(([p, t]) => [p.name, t]); }
     if (!L || L.length < 2 || !L.every(([, t]) => t && ok(t))) return; let at = 0; this.tq = L.map(([name, text]) => { const q = {name, text, at}; at += lineTime(text); return q; }); this.talkT += at;
     const b = this.men.find(h => h.name === L[1][0]); if (b){ this.pair = [a, b]; b.by = Math.sign(b.slot[1] - a.slot[1] || 1)*-.12; } }
-  pan(sx, sy){ if (!this.cam) return; const dX = (sx/16 + sy/8)/2, dY = (sy/8 - sx/16)/2; this.cam[0] -= dX; this.cam[1] = Math.max(3, Math.min(29, this.cam[1] - dY)); this.hand = ROADWALK.hand; }
+  pan(sx, sy){ if (!this.cam || !(sx || sy)) return; const dX = (sx/16 + sy/8)/2, dY = (sy/8 - sx/16)/2; this.cam[0] -= dX; this.cam[1] = Math.max(3, Math.min(29, this.cam[1] - dY)); this.hand = ROADWALK.hand; }
   hold(){ this.hand = ROADWALK.hand; }
-  frameCam(dt){ const P = this.playing, X = this.x - this.shift; let at; if (P){ const H = P.sr.heroes.filter(h => !h.downed), m = P.S.spots.mid; let x = H.reduce((a, h) => a + h.x, 0)/(H.length || 1), y = H.reduce((a, h) => a + h.y, 0)/(H.length || 1); if (P.sr.ride === 'coach' && P.ride && P.ride.aboard){ x = P.ride.coach.x; y = P.ride.coach.y; } if (m && Math.abs(m[0] - x) < 9){ x = (x*2.2 + m[0])/3.2; y = (y*2.2 + m[1])/3.2; } at = [x, y]; } else { const x = X - (this.G.mode === 'coach' || this.F.tier === 3 ? 0 : this.F.tier === 1 ? 3.8 : 2.8); at = [x, this.road(x)]; }
+  frameCam(dt){ const P = this.playing, X = this.x - this.shift; let at; if (P){ const H = P.sr.heroes.filter(h => !h.downed), m = P.S.spots.mid, gap = P.S.gap; let x = H.reduce((a, h) => a + h.x, 0)/(H.length || 1), y = H.reduce((a, h) => a + h.y, 0)/(H.length || 1); if (P.sr.ride === 'coach' && P.ride && P.ride.aboard){ x = P.ride.coach.x; y = P.ride.coach.y; } if (gap && Math.abs(gap.x - x) < 9) [x, y] = gapView(gap, x, y); else if (m && Math.abs(m[0] - x) < 9){ x = (x*2.2 + m[0])/3.2; y = (y*2.2 + m[1])/3.2; } at = [x, y]; } else { const x = X - (this.G.mode === 'coach' || this.F.tier === 3 ? 0 : this.F.tier === 1 ? 3.8 : 2.8); at = [x, this.road(x)]; }
     if (!this.cam){ this.cam = at.slice(); return; } if ((this.hand -= dt) > 0) return; const far = Math.hypot(at[0] - this.cam[0], at[1] - this.cam[1]), k = 1 - Math.exp(-dt*((P ? 1.1 : 5) + Math.max(0, far - 4)*.5)); this.cam[0] += (at[0] - this.cam[0])*k; this.cam[1] += (at[1] - this.cam[1])*k; }
   /* what the renderer draws; o: {sky, ambient, vclock, real, coach: the guild's coach's body, lap} */
   view(g, o){ const run = this.run; if (!run || !this.R) return null; const d = this.R.d, X = this.x - this.shift, F = this.F, P = this.playing, near = q => Math.abs(q.x - X) < 34, buildings = this.near(this.cam ? this.cam[0] : X); let heroes, base = run, foes = [];

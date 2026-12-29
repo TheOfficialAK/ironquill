@@ -47,6 +47,7 @@ import { colourRoadK } from './colours.js';      /* bandits and rivals read the 
 import { folkOn, noteFolk, metAgain } from './roadfolk.js';      /* people met again on the road */
 import { mayStop } from './sights.js';
 import { roadTaleDanger } from './roadtales.js';      // true bandits on the way (iq-m5-265)      // the guild's waystations (Treasury II, W4)
+import { gapFor } from './narrows.js';
 import { wingOn } from './wings.js';      // the observatory's forecasts (Treasury II, H1)
 import { titleOn } from './houses.js';      // the Warden of the Ashcombe Roads (Treasury II, P1)
 
@@ -215,7 +216,7 @@ ev({id: 'bear', at: 'road', w: 5, cool: 4, danger: true, terrain: ['peaks', 'far
 ev({id: 'waystone', at: 'road', w: 5, cool: 3, need: c => CULT(c.g) >= 30, say: 'Cult marks. Scrub them off.',
   out: {text: 'Cult sigils in ash and blood on a waystone. The Company scrubs it clean and follows the marks a mile to a cold camp.', fx: {cult: -1, rumour: 1}}});
 ev({id: 'rivalblock', at: 'road', w: 4, cool: 4, danger: true, need: c => RIV(c.g, q => (q.stand || 0) < -15 || q.style === 'raider').length > 0, say: 'Out of our way.',
-  out: [[2, {text: 'Heroes of {rival} stand across the road and make the Company go round. Hands on hilts, nothing drawn.', fx: {stand: -4, mood: -.03, detour: .5}}],
+  out: [[2, {text: 'Heroes of {rival} stand across the road and make the Company wait while they come through first. Hands on hilts, nothing drawn.', fx: {stand: -4, mood: -.03, detour: .5}}],
         [1, {text: 'Heroes of {rival} block the road; words become shoves, shoves become blows. Both sides walk away bloodied.', fx: {stand: -6, hp: .92}}]]});
 ev({id: 'rivalcamp', at: 'road', w: 5, cool: 3, need: c => RIV(c.g, q => (q.stand || 0) > 10 || q.style === 'trader').length > 0, say: 'Room at your fire?',
   out: {text: 'The Company shares a camp with heroes of {rival}; maps are traded, and a rumour with them.', fx: {stand: 3, rumour: 1, mood: .04}}});
@@ -573,7 +574,8 @@ function stageScenes(g, out, c, dest, r){
     if (e.ferry) Object.assign(e.vars, {ferry: e.ferry.name, river: e.ferry.river});      // the map's own ferry (iq-m5-216)
     if (e.folk) Object.assign(e.vars, e.folk.vars);
     if (e.near) e.vars.near = e.near;      // the bridge being mended, or mended (iq-m5-216)
-    const o = {seed: e.again ? e.again.seed : hashSeed('scene', g.realm.seed, g.clock | 0, id, idx), id, map: e.water ? (e.quay ? 'quay' : e.water === 'sea' ? 'shipdeck' : 'riverdeck') : S.map, land: Object.assign({terrain: c.terrain, region: c.region}, e.ferry ? {ferry: e.ferry} : null, e.water ? {water: e.water} : null), level, ...(e.water ? {afloat: e.water} : {}), party, hpStart: Object.assign({}, hpStart),
+    const sd = e.again ? e.again.seed : hashSeed('scene', g.realm.seed, g.clock | 0, id, idx), gap = S.bars && !e.water ? e.again ? e.again.gap : gapFor(sd, c.terrain) : null;      // (a road somebody bars, where the land closes it in: sim/narrows.js)
+    const o = {seed: sd, id, map: e.water ? (e.quay ? 'quay' : e.water === 'sea' ? 'shipdeck' : 'riverdeck') : S.map, land: Object.assign({terrain: c.terrain, region: c.region}, gap ? {gap} : null, e.ferry ? {ferry: e.ferry} : null, e.water ? {water: e.water} : null), level, ...(e.water ? {afloat: e.water} : {}), party, hpStart: Object.assign({}, hpStart),
       ...(e.spec ? {spec: e.spec, ...(e.folk ? {title: e.folk.title} : {})} : {}),
       ...(e.ferry ? {sub: `At ${e.ferry.name}, over ${e.ferry.river}, on the road to ${dest.name}`} : {}),
       luck: sc.luck, branch: sc.branch, grade: sc.grade, night: !!S.night || c.night, charter: g.charter ? {care: g.charter.care, edicts: (g.charter.edicts || []).slice()} : null,
@@ -608,7 +610,7 @@ function stageScenes(g, out, c, dest, r){
    house and guild, from the hurts they had then; own is what it was settled as when they set out */
 export function restage(g, T, e, res, own){ const site = T.kind === 'move' ? null : siteById(T.site), P = T.kind === 'move' ? placeById(T.dest) : null, o = own.scene.o;
   const c = ctxOf(g, 'road', {party: T.party.filter(n => g.heroes[n]), terrain: site ? site.terrain : null, region: P ? P.region : site ? regionNear(site) : null}); c.houseKey0 = own.houseKey; c.rival = RIV(g).find(q => q.id === own.rivalId) || null;
-  e.res = res; e.again = {seed: o.seed, hp: o.hpStart}; stageScenes(g, [e], c, {id: site ? site.id : P ? P.id : 'hall', name: site ? site.name : P ? P.name : 'the hall'}, rng(hashSeed('word', o.seed, String(res.branch)))); delete e.again; }
+  e.res = res; e.again = {seed: o.seed, hp: o.hpStart, gap: o.land && o.land.gap}; stageScenes(g, [e], c, {id: site ? site.id : P ? P.id : 'hall', name: site ? site.name : P ? P.name : 'the hall'}, rng(hashSeed('word', o.seed, String(res.branch)))); delete e.again; }
 /* somebody met again on this journey (sim/roadfolk.js): put among its events where the road is quietest, on foot or by
    coach, staged from a stream of its own so nothing else on the journey changes. Not on an errand that can't wait
    (sights.js mayStop), nor on a road that already has two things on it */

@@ -50,7 +50,7 @@ export const WORDS = {
   rivalblock: {ask: 'Heroes of {rival} are standing across the road.', opts: [
     {k: 'way', label: 'GIVE THEM THE ROAD', say: 'They will talk about it.', is: [0], res: () => out('rivalblock', 0)},
     {k: 'talk', label: 'TALK THEM ASIDE', say: '{hero} has the words for it.', test: TALK, is: [], res: () => ({branch: 'talked', luck: 1, fx: {mood: .02}, text: 'Heroes of {rival} stand across the road. {hero} walks up alone, says something that makes the nearest of them laugh, and they let the Company by.'}),
-      npcs: [{look: 'rival', at: 'set'}, {look: 'rival', at: 'set'}, {look: 'rival', at: 'set'}], spec: {map: 'road', beats: {any: [['walk', 'mid'], ['say', 'npc0', 'Road\'s closed. Go round.'], ['say', 'hero', 'All of it? You have brought very little rope.'], ['act', 'npc1', 'cheer', 1.6], ['say', 'npc1', 'He has you there.'], ['say', 'npc0', 'Go on, then. Before I think of an answer.'], ['npc', 0, 'north'], ['npc', 1, 'north'], ['npc', 2, 'north'], ['act', 'hero', 'salute', 1.4], ['walk', 'end']]}}},
+      npcs: [0, 1, 2].map(i => ({look: 'rival', at: 'bar' + i, exact: 1})), spec: {map: 'road', beats: {any: [['walk', 'mid'], ['say', 'npc0', 'Road\'s closed. Go round.'], ['say', 'hero', 'All of it? You have brought very little rope.'], ['act', 'npc1', 'cheer', 1.6], ['say', 'npc1', 'He has you there.'], ['say', 'npc0', 'Go on, then. Before I think of an answer.'], ['npc', 0, 'north'], ['npc', 1, 'north'], ['npc', 2, 'north'], ['act', 'hero', 'salute', 1.4], ['walk', 'end']]}}},
     {k: 'fight', label: 'STAND FIRM', say: 'It will come to fists.', is: [1], res: () => out('rivalblock', 1)}]}};
 
 const optOf = (id, q) => { const b = q.res.branch != null ? q.res.branch : id === 'mud' ? (q.res.luck > 0 ? 'ok' : 'bad') : q.scene.o.branch; return (WORDS[id].opts.find(o => o.is.includes(b)) || {}).k || null; };
@@ -83,7 +83,7 @@ const AFTER = {toll: e => e.won === false ? 'toll' : ({free: 'eggs', bargain: 'e
   mud: e => optOf('mud', e) === 'push' ? 'cart' : 'planks', rivalblock: e => e.res.branch === 'talked' ? 'fire' : optOf('rivalblock', e) === 'way' ? 'flags' : 'ashes'};
 /* it has happened: the Steward's own choice let go, and the road remembers what came of it (from trip.js roadEvent) */
 export function wordDone(g, T, e){ if (e.own) delete e.own; if (!AFTER[e.id] || !e.scene || e.folk) return; if (!T.path || T.path.length < 2 || !T.legs) return; const p = along(T.path, legAt(T.legs, movedFrac(T, g.clock)).l), at = {x: p[0], y: p[1]}, day = Math.floor(g.clock/DAY), L = (g.realm.roadmarks || []).filter(m => day - m.day < WORD.keep && Math.hypot(m.x - at.x, m.y - at.y) > WORD.same);
-  L.push({id: e.id, k: AFTER[e.id](e), x: Math.round(at.x*10)/10, y: Math.round(at.y*10)/10, day, ...(e.word ? {word: 1} : {})}); g.realm.roadmarks = L.slice(-WORD.marks); }
+  L.push({id: e.id, k: AFTER[e.id](e), x: Math.round(at.x*10)/10, y: Math.round(at.y*10)/10, day, ...(e.word ? {word: 1} : {}), ...(e.scene.o.land && e.scene.o.land.gap ? {gap: e.scene.o.land.gap, s: e.scene.o.seed, on: e.scene.o.land.terrain} : {})}); g.realm.roadmarks = L.slice(-WORD.marks); }
 /* what the road remembers near a point of the map, a day or more after */
 export function markNear(g, p){ const day = Math.floor(g.clock/DAY); let b = null; for (const m of g.realm.roadmarks || []){ const d = Math.hypot(m.x - p[0], m.y - p[1]); if (d < WORD.near && day > m.day && day - m.day < WORD.keep && (!b || d < b.d)) b = {m, d}; } return b && b.m; }
 

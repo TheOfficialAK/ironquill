@@ -12,6 +12,7 @@ import { fieldDressOf } from '../world/scenedress209.js';
 import { REGIONS } from '../sim/world.js';
 import { regionAt } from '../sim/changes.js';
 import { WORDS, markNear } from '../sim/roadword.js';
+import { gapBlock } from '../sim/narrows.js';
 
 /* cells a second of the realm's clock, on foot and by coach; the stretches laid at once; the cells a told scene walks */
 export const ROADSTRIP = {sec: 46, n: 9, pace: {foot: 1, coach: 1.55}, span: 31, in: 7.5};
@@ -52,7 +53,8 @@ function ptOf(T, G, n){ const f = Math.max(0, Math.min(1, movedAt(G, (n + .5)*SE
 /* what lies on stretch n of a leg */
 export function stretchOf(g, T, G, n){ const E = G.ev.find(q => q.n === n); if (E){ const o = E.e.scene.o; return {n, map: o.map, seed: o.areaSeed != null ? o.areaSeed >>> 0 : o.seed >>> 0, land: Object.assign({}, o.land), e: E.e, region: (o.land && o.land.region) || null}; }
   const pt = ptOf(T, G, n), region = pt ? regionAt(pt[0], pt[1]) : 'vellmarch', ground = groundOf(region), seed = hashSeed('longroad', g.realm.seed, T.start | 0, n), L = LIE[ground] || LIE.farm;
-  return {n, map: L[seed % L.length], seed, land: {terrain: ground === 'wood' ? 'forest' : ground, region}, region, pt, mark: pt ? markOf(g, T, G, n, pt) : null}; }
+  const mark = pt ? markOf(g, T, G, n, pt) : null; if (mark && mark.gap) return {n, map: 'road', seed: mark.s, land: {terrain: mark.on, region, gap: mark.gap}, region, pt, mark};      // (the very place it was: the same narrow ground)
+  return {n, map: L[seed % L.length], seed, land: {terrain: ground === 'wood' ? 'forest' : ground, region}, region, pt, mark}; }
 /* two countries whose ground is the same underfoot can lie on one piece of road */
 const look = S => { const r = S.region, t = S.land.terrain; return r === 'frostspine' || t === 'peaks' ? 'snow' : r === 'cinder' || t === 'ash' ? 'ash' : r === 'gloamfen' || t === 'marsh' ? 'fen' : 'green'; };
 
@@ -70,7 +72,7 @@ export function layRoad(g, T, G, n0){ const secs = []; let river = null, lk = nu
     if (S.map === 'pass') openEnds(A);
     if (!i){ Object.assign(d, {region: A.region, terrain: A.terrain, coast: A.coast, rock: A.rock, bg: A.bg, line: Object.assign({}, A.line, {flat: null, cross: null})}); }
     for (const k of ['tiles', 'block', 'fk', 'wk', 'road']) for (let y = 0; y < H; y++) d[k].set(A[k].subarray(y*SEC, (y + 1)*SEC), y*W + dx);
-    if (S.e){ openView(A); const m = A.spots.mid; (d.glade = d.glade || []).push([m[0] + dx, m[1] - 1.5, 9]); }
+    if (S.e){ if (!A.gap) openView(A); const m = A.spots.mid; (d.glade = d.glade || []).push([m[0] + dx, m[1] - 1.5, 9]); }
     if (A.snow){ snow = snow || new Uint8Array(N); for (let y = 0; y < H; y++) snow.set(A.snow.subarray(y*SEC, (y + 1)*SEC), y*W + dx); }
     if (A.stream){ d.stream = Object.assign({}, A.stream, {x0: A.stream.x0 + dx}); d.line.flat = A.line.flat && {x: A.line.flat.x + dx, r: A.line.flat.r}; d.crossing = A.crossing; if (A.ferry) d.ferry = along(A.ferry, dx);
       if (A.bank){ d.bank = new Float32Array(N); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) d.bank[y*W + x] = x < dx ? -99 : x >= dx + SEC ? 99 : A.bank[y*SEC + x - dx]; } }
@@ -82,7 +84,7 @@ export function layRoad(g, T, G, n0){ const secs = []; let river = null, lk = nu
     for (const q of fieldDressOf(A)) if (q.x >= 0 && q.x < SEC) d.dress.push(Object.assign({}, q, {x: q.x + dx}));
     for (const q of A.objs){ q.x += dx; d.objs.push(q); }
     for (const q of A.olights || []) d.olights.push(Object.assign({}, q, {x: q.x + dx}));
-    S.x0 = dx; S.spots = along(A.spots, dx); });
+    S.x0 = dx; S.spots = along(A.spots, dx); S.gap = A.gap && along(A.gap, dx); });
   if (snow) d.snow = snow; d.low = d.objs.slice(); d.rooms = [{id: 0, x: 0, y: 0, w: W, h: H, cx: W/2, cy: H/2}]; d.spots = secs[0].spots; d.start = d.spots.start;
   return {d, n0, n: K, secs, W}; }
 /* where somebody is met, no tree stands between them and the eye: those whose crown would lie over the ground they stand on
@@ -110,8 +112,9 @@ export const MARKS = {
 function markOf(g, T, G, n, pt){ if (!(g.realm.roadmarks || []).length) return null; const m = markNear(g, pt); if (!m || !MARKS[m.k]) return null; const d = Math.hypot(m.x - pt[0], m.y - pt[1]);
   for (const k of [n - 1, n + 1]){ const p = ptOf(T, G, k); if (p && !G.ev.some(q => q.n === k)){ const z = Math.hypot(m.x - p[0], m.y - p[1]); if (z < d || z === d && k < n) return null; } } return m; }
 /* its pieces side by side on the far side of the road, on ground cleared for them */
-function markLaid(A, S){ const M = MARKS[S.mark.k], W = A.W, r = rng(hashSeed('mark', S.mark.x*10, S.mark.y*10)), P = M.objs.map(t => { const v = Math.floor(r()*256); return {t, v, f: footOf(t, v)}; }), need = P.reduce((a, q) => a + q.f[0] + 1, 0), deep = Math.max(...P.map(q => q.f[1]));
-  for (let k = 0; k < 60; k++){ const x = 8 + Math.floor(r()*Math.max(1, W - 16 - need)); let y0 = 99; for (let xx = x; xx < x + need; xx++) for (let y = 0; y < H; y++) if (A.road[y*W + xx]){ y0 = Math.min(y0, y); break; } if (y0 > 90 || y0 - 3 - deep < 1) continue;
+function markLaid(A, S){ const M = MARKS[S.mark.k], W = A.W, r = rng(hashSeed('mark', S.mark.x*10, S.mark.y*10)), P = M.objs.filter(t => !A.gap || t !== 'tollchain').map(t => { const v = Math.floor(r()*256); return {t, v, f: footOf(t, v)}; }), need = P.reduce((a, q) => a + q.f[0] + 1, 0), deep = Math.max(...P.map(q => q.f[1]));
+  if (A.gap){ for (const o of gapBlock(A.gap)){ if (o.type === 'tollchain') o.v |= 1; else if (o.h < 2 && S.mark.k !== 'toll') continue; o.view = undefined; A.objs.push(o); } }      // (nobody bars it now: the chain hangs down, or the bar stands up)
+  for (let k = 0; k < 60; k++){ const x = A.gap && k < 24 ? Math.max(2, A.gap.x - 1 - need - k) : 8 + Math.floor(r()*Math.max(1, W - 16 - need)); let y0 = 99; for (let xx = x; xx < x + need; xx++) for (let y = 0; y < H; y++) if (A.road[y*W + xx]){ y0 = Math.min(y0, y); break; } if (y0 > 90 || y0 - 3 - deep < 1) continue;
     const yb = y0 - 3; let ok = true; for (let yy = yb - deep; ok && yy <= yb; yy++) for (let xx = x - 1; ok && xx <= x + need; xx++) if (A.tiles[yy*W + xx] !== 1 || A.road[yy*W + xx]) ok = false;
     if (!ok || A.objs.some(o => o.x < x + need && x < o.x + (o.w || 1) + 1 && o.y < yb + 2 && yb - deep < o.y + (o.h || 1) + 1)) continue;
     A.props = A.props.filter(p => { const tree = isTree(p.type), a = tree ? 2.5 : .5; if (p.x < x - a || p.x > x + need + a || p.y < yb - deep - a || p.y > yb + (tree ? 7 : 2)) return true; A.block[Math.floor(p.y)*W + Math.floor(p.x)] = 0; return false; });
@@ -126,7 +129,7 @@ function byTheWay(A, S){ const L = BY[groundOf(S.region)] || BY.farm, r = rng(ha
     for (let i = A.props.length - 1; i >= 0; i--){ const p = A.props[i]; if (p.x >= x - .5 && p.x <= x + w + .5 && p.y >= y - .5 && p.y <= y + h + .5) A.props.splice(i, 1); }
     for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) A.block[yy*W + xx] = 1; A.objs.push({type, x, y, w, h, v}); return; } }
 /* the piece of the road a scene is played on: the long road itself, with that stretch's own places to stand */
-export function areaOf(R, S){ const a = Object.create(R.d); a.spots = S.spots; a.start = S.spots.start; a.map = S.map; a.x0 = S.x0; a.props = []; a.vobjs = []; a._r3 = null; return a; }
+export function areaOf(R, S){ const a = Object.create(R.d); a.spots = S.spots; a.start = S.spots.start; a.map = S.map; a.x0 = S.x0; a.gap = S.gap && Object.assign({}, S.gap); a.props = []; a.vobjs = []; a._r3 = null; return a; }
 
 export const ROAD_TIPS = {
   roadWord: {title: 'YOUR WORD ON THE ROAD', what: 'Something waits a little way ahead, and you may say what the Company does about it. What can be done goes by who is walking: somebody with the words for it, or the back for it.',
