@@ -84,7 +84,7 @@ export async function data(){
 /* one guild's journeys planned by sightOnWay as the trip engine plans them: the findings, and what was seen */
 function audit(S, R, C, TR, g, journeys, where){
   const out = [], bad = (k, t) => out.push(F('error', 'sights', `${t} (${where}).`, AT)), party = Object.keys(g.heroes).slice(0, 4), seen = {n: 0, stops: 0, by: {}}, mine = {};      // (the audit keeps its own record of each stop's day: a Steward who forgets is still caught)
-  for (const [a, b, o, clock] of journeys){ g.clock = clock; const path = TR.withNights(C.pathBetween(a, b, g), 9), e = S.sightOnWay(g, path, party, o); seen.n++;
+  for (const [a, b, o, clock] of journeys){ g.clock = clock; const path = TR.withNights(C.pathBetween(a, b, g), 9), heard = (g.realm.heard || []).slice(), e = S.sightOnWay(g, path, party, o); seen.n++;
     if (!e) continue; seen.stops++; seen.by[e.sight] = (seen.by[e.sight] || 0) + 1; const s = S.sightById(e.sight);
     if (!s) { bad('none', `A stop at a sight that is not one (${e.sight})`); continue; }
     if (o.pick || o.mend || (o.carry || []).length) bad('pick', `The Steward stopped at ${s.name} on the way to ${o.pick ? 'your pick' : o.mend ? 'the healers' : 'mend the wounded'}`);
@@ -94,8 +94,8 @@ function audit(S, R, C, TR, g, journeys, where){
     if (!e.scene && Math.abs(e.halt - e.stay - 2*e.walk) > 1) bad('halt', `A stop at ${s.name} whose halt is not its stay and its walk`);
     if (!(e.mf > .02 && e.mf < .98)) bad('ends', `A stop at ${s.name} at the very start or end of the journey`);
     const last = mine[s.id]; if (last != null && R.dayNo(g) - last < S.SIGHT.every) bad('twice', `The Company stopped at ${s.name} twice inside a month`); mine[s.id] = R.dayNo(g);
-    // the same journey planned again stops the same
-    const e2 = S.sightOnWay(g, path, party, o); if (JSON.stringify(e2) !== JSON.stringify(e)) bad('same', `The same journey to ${b} planned twice stops differently`);
+    // the same journey planned again stops the same (what was said there already is remembered from the first plan, and nobody says it twice: put back)
+    const after = g.realm.heard; g.realm.heard = heard; const e2 = S.sightOnWay(g, path, party, o); g.realm.heard = after; if (JSON.stringify(e2) !== JSON.stringify(e)) bad('same', `The same journey to ${b} planned twice stops differently`);
     // reached: what it gives, capped
     const T = {phase: 'out', kind: 'move', dest: b, party, start: clock, events: [e]}, H = party.map(n => g.heroes[n].mood || 0), gold = g.gold, ren = g.realm.renown || 0, xp = party.map(n => g.heroes[n].xp || 0);
     const L0 = JSON.stringify(((g.life || {}).places || {})[s.near] || {regard: 0}), feed = g.realm.feed.length;
