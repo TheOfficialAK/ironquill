@@ -82,9 +82,9 @@ export function unlock(){ if (A.failed) return false; return guard(() => {
 export function applyLevels(){ if (!A.ctx || !A.g) return; guard(() => { const t = A.ctx.currentTime, W = A.want, G = A.g, on = !A.hidden;
   G.master.gain.setTargetAtTime(on ? 1 : 0, t, .25);
   for (const s of [G.musicSend, G.recSend]) if (s) s.gain.setTargetAtTime(SOUND.lift*W.mv, t, .25);
-  G.music.gain.setTargetAtTime(W.music ? SOUND.levels.music*A.duck : 0, t, .4);
-  if (G.rec) G.rec.gain.setTargetAtTime(W.music ? SOUND.levels.music*A.duck : 0, t, .4);
-  const fxk = W.fx ? (A.duck < 1 ? 0 : W.fv) : 0; G.fx.gain.setTargetAtTime(SOUND.levels.fx*fxk, t, .2); G.amb.gain.setTargetAtTime(SOUND.levels.amb*fxk, t, .5); }); }
+  const hu = A.hush ?? 1; G.music.gain.setTargetAtTime(W.music ? SOUND.levels.music*A.duck*hu : 0, t, .4);
+  if (G.rec) G.rec.gain.setTargetAtTime(W.music ? SOUND.levels.music*A.duck*hu : 0, t, .4);
+  const fxk = W.fx ? (A.duck < 1 ? 0 : W.fv) : 0; G.fx.gain.setTargetAtTime(SOUND.levels.fx*fxk, t, .2); G.amb.gain.setTargetAtTime(SOUND.levels.amb*fxk*hu, t, .5); }); }
 /* a hidden page: the context suspended (no battery spent), resumed when the page is seen again */
 export function setHidden(h){ A.hidden = !!h; if (!A.ctx) return; applyLevels();
   guard(() => { if (h) setTimeout(() => { if (A.hidden && A.ctx.state === 'running') A.ctx.suspend().catch(() => {}); }, 400); else if (A.ctx.state !== 'running') A.ctx.resume().catch(() => {}); }); }

@@ -7,7 +7,7 @@ import { seenCells } from './lairlife.js';
 import { isOpenAir } from '../sim/settings.js';
 import { hashSeed } from '../sim/rng.js';
 import { DAY } from '../sim/hall.js';
-import { glow } from '../gfx/draw.js';
+import { glow, META } from '../gfx/draw.js';
 
 const near = (a, x, y) => Math.hypot(a.x - x, a.y - y), up = run => run.heroes.filter(h => h.alive !== false && !h.downed && !h.asleep);
 const at = (run, x, y) => Math.floor(y)*run.d.W + Math.floor(x), seen = (run, x, y) => x >= 0 && y >= 0 && x < run.d.W && y < run.d.H && !!run.explored[at(run, x, y)];
@@ -18,37 +18,68 @@ const frac = (...p) => (hashSeed(...p) % 997)/997;
 const specks = (g, L) => { g.beginPath(); for (const [x, y] of L) g.rect(Math.round(x), Math.round(y), 1, 1); g.fill(); };      /* motes and sparks of one brightness, laid at once */
 const eyes = (g, x, y, a, c = '255,214,120', w = 3) => { if (a < .04) return; x = Math.round(x); y = Math.round(y); g.fillStyle = `rgba(${c},${a.toFixed(2)})`; g.fillRect(x, y, 1, 1); g.fillRect(x + w, y, 1, 1); g.fillStyle = `rgba(${c},${(a*.3).toFixed(2)})`; g.fillRect(x, y + 1, 1, 1); g.fillRect(x + w, y + 1, 1, 1); };
 
+const smooth = (a, b, t) => { const u = Math.max(0, Math.min(1, (t - a)/(b - a))); return u*u*(3 - 2*u); };
+/* a small flame in somebody's hand, with its glow */
+const wick = (g, x, y, a, now, c = '255,196,110') => { if (a < .03) return; const X = Math.round(x), Y = Math.round(y), q = a*(.88 + .12*Math.sin(now*9 + x)); glow(g, X, Y, 9, c, .6*q); g.globalAlpha = a; g.fillStyle = '#ffb858'; g.fillRect(X - 1, Y - 1, 2, 3); g.fillStyle = '#fff2c8'; g.fillRect(X - 1, Y, 1, 2); g.globalAlpha = 1; };
+
 /* ---- at a master's door, from its side of it */
 addFilm({id: 'f1', share: .1,
   when: run => { if (!run.door || run.door.den) return false; const m = run.foes.find(f => f.boss && f.alive), q = m && run.d.rooms[m.room]; return !!q && q.w >= 6 && q.h >= 6 && !isOpenAir(run.site) && up(run).some(h => near(h, m.x, m.y) < 16); },
-  make(F, run){ const m0 = run.foes.find(f => f.boss && f.alive), q = run.d.rooms[m0.room], ex = F.R.explored = seenCells(run).slice(); for (let y = q.y - 1; y <= q.y + q.h; y++) for (let x = q.x - 1; x <= q.x + q.w; x++) if (run.d.tiles[y*run.d.W + x]) ex[y*run.d.W + x] = 1;      /* (its own picture of the room, whole; the contract's is left as it is) */
-    const pose = ['abase', 'attend', 'offer'];
-    F.R.foes = run.foes.map(f => f.alive && f.room === m0.room ? Object.assign({}, f, {anim: Object.assign({}, f.anim, {work: f === m0 ? 'brood' : pose[f.id % 3]}), px: f.x, py: f.y}) : f);
-    const m = F.R.foes.find(f => f.id === m0.id), S = F.R.foes.filter(f => f !== m && f.alive && f.room === m.room).sort((a, b) => near(a, F.lead.x, F.lead.y) - near(b, F.lead.x, F.lead.y)).slice(0, 6), D = F.lead;
-    for (const s of S) F.face(s, m);
-    const mid = [m.x*.62 + D.x*.38, m.y*.62 + D.y*.38], t0 = 2.7, last = t0 + .55*S.length + .5;
-    F.leave = 'cut'; F.amb = .5; F.R.partyLight = 0; F.cut(mid, 1).pan([m.x*.72 + D.x*.28, m.y*.72 + D.y*.28], last + 1, 'line'); F.blk = 1; F.sound('crackle', .5);
-    F.during(0, .9, u => { F.blk = 1 - u; });
-    F.during(.9, last, u => { F.R.partyLight = u*.95; });
-    S.forEach((s, i) => F.at(t0 + .55*i + .2*frac(s.id), () => { F.face(s, D); F.do(s, 'heed'); if (i < 2) F.sound('step', .5); }));
-    F.at(last + .9, () => { F.cut([m.x + .4, m.y + .4], 5/3); F.amb = .62; });
-    F.at(last + 2.5, () => { F.face(m, D); F.do(m, 'heed'); F.sound('thud', .8); });
-    F.at(last + 4, () => { F.blk = 1; }); F.end(last + 4.6); }});
+  make(F, run){ const m0 = run.foes.find(f => f.boss && f.alive), q = run.d.rooms[m0.room], W = run.d.W, ex = F.R.explored = seenCells(run).slice(); for (let y = q.y - 1; y <= q.y + q.h; y++) for (let x = q.x - 1; x <= q.x + q.w; x++) if (run.d.tiles[y*W + x]) ex[y*W + x] = 1;      /* (its own picture of the room, whole; the contract's is left as it is) */
+    F.R.foes = run.foes.map(f => f.alive && f.room === m0.room ? Object.assign({}, f, {aware: true, anim: Object.assign({}, f.anim, {work: 0}), px: f.x, py: f.y}) : f);
+    const m = F.R.foes.find(f => f.id === m0.id), D = F.lead, P = findPath(run.d, m.x, m.y, D.x, D.y, {gateOpen: true}) || [], k = Math.max(1, P.findIndex(p => run.d.roomOf[Math.floor(p[1])*W + Math.floor(p[0])] !== m0.room)), door = P[k - 1] || [m.x + 2, m.y], out = P[k] || door, n0 = [door[0] - out[0], door[1] - out[1]], nl = Math.hypot(...n0) || 1, n = nl > .2 ? [n0[0]/nl, n0[1]/nl] : [0, 1];
+    const S = F.extra = F.R.foes.filter(f => f !== m && f.alive && f.room === m.room).sort((a, b) => near(a, m.x, m.y) - near(b, m.x, m.y)).slice(0, 5), beast = /^mg[qc]_/.test((m.layers || [])[0] || ''), M = META[(m.layers || [])[0]] || [0, 0, 30, 38], big = m.bspec ? m.big || 1 : 2, wide = M[2]*big, tall = M[3]*big, zm = Math.max(2, Math.min(4, Math.round(402*.6/wide*3)/3)), ring = [[-46, 10], [40, 26], [-22, 34], [50, -8], [6, 44]], back = [[-70, 26], [66, 40], [-52, 52], [76, 4], [24, 70]], pose = ['abase', 'offer', 'abase', 'attend', 'abase'];
+    F.extra = [...S, m]; const cool = F.key(m, {dx: -.15, dy: 0, z: 6, r: wide*1.3, c: '176,196,236', a: 1}), warm = F.key(m, {dx: n[0]*-.5, dy: n[1]*-.5, z: 6, r: wide*1.5, c: '255,186,112', a: 0}), low = S.map(s => F.key(s, {r: 46, c: '196,188,232', a: .8}));
+    S.forEach((s, i) => F.place(s, F.mark(m, ring[i][0]*Math.max(1, wide/56), ring[i][1], m0.room), m, pose[i])); m.anim.work = beast ? 'sniff' : 'brood'; F.face(m, F.mark(m, n[0] - n[1] > 0 ? 30 : -30, 0));
+    /* out of the black, close on it with its head down, and those about it */
+    F.leave = 'cut'; F.amb = .96; m.drawn = [0, 0, 1, 1]; F.R.partyLight = 0; F.blk = 1; F.hush(.25); F.sound('thud', .5); F.cut(m, zm, [.52, .56, tall*.4]).push(zm + 1/3, 4); F.during(.2, 1.7, u => { F.blk = 1 - u; }); F.at(2.4, () => F.sound('thud', .35));
+    /* the doorway, seen from in here: a light comes up behind it and reaches in along the floor, with their shadows in it */
+    const beam = {len: 0, a: 0}, crew = F.crew.slice(0, 5);
+    F.at(4, () => { crew.forEach((h, i) => { const p = P[Math.min(P.length - 1, k + 2 + i)] || out; F.place(h, p, door); }); F.cut([door[0] + n[0]*2.4, door[1] + n[1]*2.4], 2, [.56, .56, 0]); F.ease(F.R, 'partyLight', .7, 2.6); F.ease(beam, 'a', 1, 1.6).ease(beam, 'len', 6.4, 3); F.sound('crackle', .6); });
+    crew.forEach((h, i) => { F.at(4.6 + .12*i, () => F.walk(h, P[Math.min(P.length - 1, k + 1 + i)] || out, .55)); F.at(5 + .5*i, () => F.sound('step', .4)); });
+    /* one of them hears, then all of them, and they get out of its way */
+    const s0 = S[0]; if (s0) F.at(7.2, () => { F.cut(s0, 4, [.42, .54]); }); if (s0) F.at(8, () => { F.face(s0, door); F.do(s0, 'heed'); });
+    F.at(8.9, () => { if (s0) F.walk(s0, F.mark(m, back[0][0]*Math.max(1, wide/56), back[0][1], m0.room), 1.3); });
+    const t0 = s0 ? 9.8 : 7.2;
+    F.at(t0, () => { F.cut([m.x + n[0]*-.4, m.y + n[1]*-.4], zm, [.5, .56, tall*.4]).push(zm + 2/3, 5.2, 'line'); beam.a = .55; });
+    S.forEach((s, i) => F.at(t0 + .3 + .28*i, () => { if (i){ F.walk(s, F.mark(m, back[i][0]*Math.max(1, wide/56), back[i][1], m0.room), 1.4, () => { F.face(s, m); F.do(s, 'huddle'); }); F.sound('step', .45); } }));
+    /* it: the head up, then round, the light in its eyes; and it comes */
+    const eye = {a: 0}; F.at(t0 + 1.5, () => { F.do(m, 'heed'); F.sound('thud', .7); F.ease(warm, 'a', .95, 1.6).ease(cool, 'a', .6, 1.6); }); F.at(t0 + 2.4, () => { F.face(m, door); F.do(m, 'heed'); F.ease(eye, 'a', 1, .5); });
+    F.at(t0 + 3.5, () => { F.do(m, 0); F.walk(m, beast ? [m.x - n[0]*1.25, m.y - n[1]*1.25] : F.mark(m, m.facing*16, 26, m0.room), beast ? .85 : .7);      /* (one on two legs comes towards us, or its back would be all there is to see) */ F.sound('thunder', .55); }); F.at(t0 + 4.05, () => { F.cut(m, Math.min(6, zm + 5/3), [beast ? m.facing > 0 ? .3 : .7 : .5, .5, tall*(beast ? .62 : .55)]); F.hold(m, 3); }); F.at(t0 + 3.6, () => F.sound('thud', .9)); F.at(t0 + 4.3, () => F.sound('thud', .9));
+    F.at(t0 + 5, () => { F.blk = 1; }); F.end(t0 + 5.7);
+    F.R.overlay = (g, S2, now) => { if (beam.a > .02 && beam.len > .2) shaftIn(g, S2, door, n, beam, crew.length, now);
+      const E = BEAST_EYES[(m.layers || [])[0]]; if (eye.a > .05 && E){ const [x, y, f, sc] = m.drawn, up = m.anim.work === 'heed' ? 2 : 0, a = eye.a*(.85 + .15*Math.sin(now*5)), X = x + f*E[0]*sc, Y = y + (E[1] - up)*sc; glow(g, X, Y, 9, '255,196,100', .32*a); eyes(g, X, Y, a, '255,238,180', 0); } }; }});
+/* where a beast's eye is, across and up from its feet, facing right */
+const BEAST_EYES = {mgq_beast_wolf: [21, -34], mgq_beast_boar: [21, -24], mgq_beast_bear: [22, -28], mgq_demon_hound: [22, -35], mgq_fey_stag: [19, -38], mgc_beast_centipede: [26, -20], mgc_beast_beetle: [23, -9], mgc_construct_cog: [15, -7], mgc_fungal_slug: [19, -23], mgc_brood_queen: [9, -12], mgc_lurker_maw: [18, -12], mgq_crag_oldhorn: [22, -28], mgq_crag_ledgewyrm: [24, -33]};
+/* a light through a doorway, lying along the floor: slats of it side by side, wider and fainter as they go, and where
+   somebody stands in the door a long shadow instead */
+function shaftIn(g, S, d, n, B, who, now){ const s = [-n[1], n[0]], N = 26, seg = 4, wob = Math.sin(now*7)*.04; g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = '#ffb066';
+  const P = (u, l) => S(d[0] + n[0]*l + s[0]*u*(.42 + l*.24), d[1] + n[1]*l + s[1]*u*(.42 + l*.24));
+  for (let i = 0; i < N; i++){ const a = i/N*2 - 1, b = (i + 1.06)/N*2 - 1, c = (a + b)/2, dark = who > 0 && [-.42, .1, .55].slice(0, who).some((q, j) => Math.abs(c - q + Math.sin(now*1.1 + j*2)*.05) < .11 - j*.015), side = Math.pow(1 - c*c, 1.2);
+    for (let j = 0; j < seg; j++){ const l0 = B.len*j/seg, l1 = B.len*(j + 1)/seg; g.globalAlpha = B.a*side*(.36 + wob)*(1 - (j + .3)/seg)*(dark ? .12 : 1); quad(g, P(a, l0), P(b, l0), P(b, l1), P(a, l1)); } }
+  g.restore(); }
+const quad = (g, a, b, c, d) => { g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.lineTo(c[0], c[1]); g.lineTo(d[0], d[1]); g.closePath(); g.fill(); };
 
 /* ---- somebody just set free, on the way out */
 addFilm({id: 'f2', keep: true,
   when: run => { const c = run.qnpc, Q = run.quest; if (!Q || Q.kind !== 'rescue' || !c || c.st !== 'follow' || c.downed || run.busy || !calm(run) || isOpenAir(run.site) || !run.qo) return false;
     const r = run.d.roomOf[at(run, c.x, c.y)], q = r >= 0 && run.d.rooms[r]; return !!q && r !== run.qo.room && q.w >= 6 && q.h >= 6 && near(c, q.cx, q.cy) < 3.2 && !!spotOf(run, c) && up(run).some(h => near(h, c.x, c.y) < 5); },
-  make(F, run, g){ const c = F.R.qnpc, B = spotOf(run, c), home = [c.x, c.y], H = F.crew.slice().sort((a, b) => near(a, c.x, c.y) - near(b, c.x, c.y)), by = H[0], hr = ((g.clock || 0)/DAY % 1)*24, day = hr > 6.5 && hr < 18.5, col = day ? '255,236,190' : '186,206,255', P = F.view.cam && [(F.view.cam[0]/16 + F.view.cam[1]/8)/2, (F.view.cam[1]/8 - F.view.cam[0]/16)/2] || [by.x, by.y];
-    let k = 0; const L = F.light({x: B[0], y: B[1], z: 6, r: 92, c: col, a: 0});
-    F.leave = 'flow'; F.z = null; F.cut(P).pan([(B[0] + c.x)/2, (B[1] + c.y)/2 - .6], 3.2);
-    F.during(1, 4.6, u => { k = u; L.a = .95*u; F.amb = 1 - .28*u; F.R.partyLight = 1 - .45*u; });
-    F.at(1.7, () => F.face(c, B)); F.at(2.5, () => F.walk(c, B, .8, () => F.do(c, 'look'))); H.forEach((h, i) => F.at(2.2 + .7*i, () => F.face(h, B)));
-    F.at(6.6, () => F.cut([B[0] - .1, B[1] - .5], 5/3).pan([B[0] - .5, B[1] - .9], 6.4)); F.at(8.2, () => F.do(c, 'sit')); F.at(9.4, () => F.say(by, 'Sit a while. There is no hurry now.', 2.8));
-    F.at(13.4, () => { F.do(c, 0); F.walk(c, home, 1.1); F.cut([(B[0] + c.x)/2, (B[1] + c.y)/2 - .6], null).pan(P, 3); F.z = null; }); F.during(13.6, 16.4, u => { k = 1 - u; L.a = .95*(1 - u); F.amb = .72 + .28*u; F.R.partyLight = .55 + .45*u; }); F.end(16.6);
+  make(F, run, g){ const c = F.R.qnpc, B = spotOf(run, c), home = [c.x, c.y], H = F.crew.slice().sort((a, b) => near(a, c.x, c.y) - near(b, c.x, c.y)), by = H[0], hr = ((g.clock || 0)/DAY % 1)*24, day = hr > 6.5 && hr < 18.5, col = day ? '255,236,190' : '186,206,255', room = run.d.roomOf[at(run, c.x, c.y)];
+    /* everyone has a place and something of their own to do while it lasts, out of the light and turned to it */
+    const MK = [[-46, 10], [62, -8], [-60, -30], [58, 30], [24, -46], [-20, 46]], POSE = ['kneel', 'look', 0, 'warm', 'stretch', 0], M0 = H.map((h, i) => F.mark(B, MK[i % 6][0], MK[i % 6][1], room));
+    let k = 0; const L = F.light({x: B[0], y: B[1], z: 6, r: 92, c: col, a: 0}), rim = F.key(c, {dx: 0, dy: 0, z: 4, r: 40, c: col, a: 0});
+    /* they are on their way; one of them stops. No cut: the camera finds why */
+    F.leave = 'flow'; F.hush(.45); F.cut(c, 8/3, [.42, .56]).hold(c, 2); const on = [B[0]*.35 + home[0]*.65, B[1]*.35 + home[1]*.65]; H.forEach((h, i) => { F.at(.2 + .35*i, () => F.walk(h, M0[i], 1.25, () => F.face(h, B))); });
+    F.walk(c, on, .7, () => F.face(c, B)); F.during(1.2, 5.4, u => { k = u; L.a = u; F.amb = 1 - .32*u; F.R.partyLight = 1 - .5*u; });
+    F.at(2.2, () => { F.do(c, 'look'); F.sound('chirp', .35); F.pan(B, 2.6); }); F.at(3.6, () => F.walk(c, B, .5, () => { F.face(c, [B[0] + 1, B[1]]); F.do(c, 'look'); }));
+    /* close: the face turned up into it, long enough to read, then down on the floor as if at home */
+    F.at(6.4, () => { F.cut(c, 5, [.44, .56, 17]).push(16/3, 5, 'line'); F.ease(rim, 'a', 1, 1); F.sound('chirp', .3); }); F.at(8.4, () => F.do(c, 'stretch')); F.at(10.3, () => { F.do(c, 'sit'); });
+    F.at(11.6, () => { F.cut([B[0] - .2, B[1] - .1], 8/3, [.5, .55]); rim.a = .7; H.forEach((h, i) => { if (i) F.do(h, POSE[i % 6]); F.face(h, B); }); }); F.at(12, () => F.do(by, POSE[0])); F.at(12.6, () => F.say(by, 'Sit a while. There is no hurry now.', 2.8));
+    /* and nobody moves: from far off, small, the one bright thing down here */
+    F.at(15.8, () => { F.cut(B, 4/3, [.5, .56, 0]); F.sound('chirp', .25); }); F.during(18.4, 20.2, u => { k = 1 - u; L.a = 1 - u; rim.a = .7*(1 - u); F.amb = .68 + .32*u; F.R.partyLight = .5 + .5*u; }); F.end(20.2);
     F.R.overlay = (g, S, now, W, H2) => { if (k < .02) return; const [x, y] = S(B[0], B[1]), y0 = -6, n = 34;      /* the light falling: slats of it side by side, faint at the sides, leaning a little */
       g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgb(${col})`;
-      for (let i = 0; i < n; i++){ const u = (i + .5)/n*2 - 1, a = k*.115*(1 - u*u)**1.5*(.8 + .2*Math.sin(now*.5 + i*.9)); if (a < .004) continue; const bx = x + u*21, tx = x + 46 + u*9, q = Math.sqrt(1 - u*u)*8; g.globalAlpha = a; g.beginPath(); g.moveTo(bx - .7, y + q*.6); g.lineTo(bx + .7, y + q*.6); g.lineTo(tx + .4, y0); g.lineTo(tx - .3, y0); g.closePath(); g.fill(); }
+      for (let i = 0; i < n; i++){ const u = (i + .5)/n*2 - 1, a = k*.2*(1 - u*u)**1.5*(.8 + .2*Math.sin(now*.5 + i*.9)); if (a < .004) continue; const bx = x + u*21, tx = x + 46 + u*9, q = Math.sqrt(1 - u*u)*8; g.globalAlpha = a; g.beginPath(); g.moveTo(bx - .7, y + q*.6); g.lineTo(bx + .7, y + q*.6); g.lineTo(tx + .4, y0); g.lineTo(tx - .3, y0); g.closePath(); g.fill(); }
       const M = [[], [], []]; for (let i = 0; i < 16; i++){ const p = (now*(.018 + .02*frac(i, 's')) + frac(i)) % 1, h = p*(y - y0)*.8, u = frac(i, 'u')*2 - 1; M[Math.min(2, Math.sin(p*Math.PI)*(1 - Math.abs(u)*.7)*3 | 0)].push([x + u*(19 - 9*p) + 46*h/(y - y0) + Math.sin(now*.6 + i)*2, y - h]); }
       M.forEach((L, i) => { g.globalAlpha = k*(.1 + .2*i); specks(g, L); }); g.restore(); }; }});
 /* where it falls: open floor two or three steps from them, nothing on it */
@@ -61,27 +92,31 @@ function spotOf(run, c){ const d = run.d, r = d.roomOf[at(run, c.x, c.y)], q = d
 addFilm({id: 'f3', share: .35,
   when: run => { const N = run.busy; if (!N || N.kind !== 'night' || N.phase !== 'sleep' || N.sentry == null || run.inFight || !N.lit || N.evs.some(e => !e.done && e.at - N.t < 90)) return false; const w = run.heroes.find(h => h.id === N.sentry); return !!w && !w.asleep && !w.downed && near(w, N.watch[0], N.watch[1]) < .4 && !!wayIn(run, w) && dark(run, w).length > 7; },
   make(F, run){ const w = F.R.heroes.find(h => h.id === run.busy.sentry), N = run.busy, W = wayIn(run, w), E = dark(run, w), m = {x: W[0][0], y: W[0][1], i: 0, sit: false, f: 1, a: 0}; F.R.busy = Object.assign({}, N, {sentry: -1});
-    F.R.stageLights = []; F.light({x: w.x, y: w.y, z: 10, r: 62, c: '255,190,120', a: .5}); F.R.partyLight = .4; F.amb = .8; F.cut([w.x*.5 + W[1][0]*.5, w.y*.5 + W[1][1]*.5], 2).pan([w.x - .2, w.y - .2], 6); F.do(w, 'sit'); F.face(w, W[0]);
-    const end = W[W.length - 1], b = {n: 0};
-    F.piece({get x(){ return m.x; }, get y(){ return m.y; }, dk: .02, draw: (g, x, y, now) => mouse(g, x, y, m, now)});
+    const end = W[W.length - 1], b = {n: 0, h: 1}, side = (end[0] - w.x) - (end[1] - w.y) >= 0 ? 1 : -1, by = F.key(w, {r: 60, c: '255,190,120', a: .85}), it = F.light({x: m.x, y: m.y, z: 4, r: 26, c: '255,206,150', a: .5});
+    F.piece({get x(){ return m.x; }, get y(){ return m.y; }, dk: .02, draw: (g, x, y, now) => { it.x = m.x; it.y = m.y; mouse(g, x, y, m, now); }});
     F.piece({x: end[0] + .25, y: end[1] - .1, dk: .01, draw: (g, x, y) => { if (b.n){ g.fillStyle = '#3a2410'; g.fillRect(Math.round(x) - 2, Math.round(y) - 1, 4, 2); g.fillStyle = '#c89a58'; g.fillRect(Math.round(x) - 2, Math.round(y) - 2, 3, 2); g.fillStyle = '#e8c88a'; g.fillRect(Math.round(x) - 1, Math.round(y) - 2, 1, 1); } }});
-    /* it comes in little runs, stopping to listen */
-    let gone = 0; const legs = [[1.2, 2.1, .4], [2.9, 3.6, .72], [4.6, 5.1, .9]]; let from = 0; for (const [a, z, to] of legs){ const f0 = from; F.during(a, z, u => { along(m, W, f0 + (to - f0)*u); m.run = u < 1; }); from = to; }
-    F.at(3.7, () => { F.do(w, 'look'); F.face(w, end); }); F.at(5.6, () => F.do(w, 'eatsit')); F.at(7.2, () => { F.do(w, 'give'); b.n = 1; F.sound('page', .4); });
-    F.during(8.4, 8.8, u => { along(m, W, .9 + .1*u); m.run = u < 1; }); F.at(9, () => { m.sit = true; b.n = 0; F.do(w, 'sit'); });
-    F.at(10.8, () => { F.cut([w.x, w.y], 4/3); F.amb = .5; F.R.partyLight = .25; F.R.wallLight = .45; gone = 0; });
-    const T0 = 11.8, open = E.map((q, i) => T0 + 2.2*(i/E.length)**.7), shut = E.map((q, i) => 17.4 + 1.1*frac(i, 'shut'));
-    F.at(14.2, () => { F.do(w, 'look'); }); F.at(14.9, () => { w.facing *= -1; }); F.at(15.6, () => { w.facing *= -1; F.say(w, 'One each, then.', 2.2); }); F.at(16.4, () => F.do(w, 'give'));
+    /* the watch, near, and supper; and something at the edge of the picture that was not there */
+    F.hush(.2); F.R.stageLights = [by, it]; F.R.partyLight = .5; F.amb = .82; F.cut(w, 4, [side > 0 ? .36 : .64, .55]); F.do(w, 'eatsit'); F.face(w, W[0]); F.sound('crackle', .5);
+    /* it comes in little runs, stopping to listen, close to the floor and we with it */
+    const legs = [[1.4, 2.1, .3], [2.9, 3.5, .55], [4.7, 5.2, .82]]; let from = 0; for (const [a, z, to] of legs){ const f0 = from; F.during(a, z, u => { along(m, W, f0 + (to - f0)*u); m.run = u < 1; }); F.at(a, () => F.sound('tap', .22)); from = to; }
+    F.at(2.5, () => { F.cut(m, 6, [side > 0 ? .62 : .38, .58, 4]); F.hold(m, 5); });
+    F.at(5.8, () => { F.cut(w, 5, [side > 0 ? .36 : .64, .55, 12]); F.do(w, 'look'); F.face(w, end); }); F.at(7, () => { F.do(w, 'give'); }); F.at(7.6, () => { b.n = 1; F.sound('page', .35); });
+    /* the bread, very near */
+    F.at(8.3, () => { F.cut(end, 8, [.5, .57, 4]); m.run = false; }); F.during(8.9, 9.3, u => { along(m, W, .82 + .18*u); m.run = u < 1; }); F.at(9.5, () => { m.sit = true; b.n = 0; F.do(w, 'sit'); }); F.at(9.9, () => F.sound('tap', .2)); F.at(10.5, () => F.sound('tap', .2));
+    /* and past its shoulder the dark opens its eyes, two by two, till there is no end of them */
+    F.at(12, () => { F.cut(w, 10/3, [side > 0 ? .4 : .6, .74]).push(8/3, 6.4); F.amb = .42; F.R.partyLight = .2; F.R.wallLight = .4; it.a = .3; F.do(w, 'eatsit'); F.sound('chirp', .3); });
+    const T0 = 12.7, open = E.map((q, i) => T0 + 2.6*(i/E.length)**.7), shut = E.map((q, i) => 18.9 + 1.1*frac(i, 'shut'));
+    F.at(15.2, () => { F.do(w, 'look'); }); F.at(15.8, () => { w.facing *= -1; }); F.at(16.4, () => { w.facing *= -1; F.do(w, 'hold'); }); F.at(16.8, () => { F.say(w, 'One each, then.', 2.4); }); F.at(17.8, () => F.do(w, 'give'));
     const K = E.map((q, i) => ({x: q[0], y: q[1], f: q[0] - w.x - (q[1] - w.y) >= 0 ? -1 : 1, sit: true, ph: frac(i, 'ph')*6}));      /* every one of them, up on its haunches */
     E.forEach((q, i) => F.piece({x: q[0], y: q[1], dk: .02, draw: (g, x, y, now) => { const t = F.t; if (t < open[i] || t > shut[i] + .3) return; const c = Math.min(1, (t - open[i])/.35), o = Math.max(0, (t - shut[i])/.3), off = (1 - c + o)*-12*K[i].f; K[i].run = c < 1 || o > 0; K[i].sit = !K[i].run; mouse(g, x + off, y, K[i], now + K[i].ph, true); }}));
-    F.R.overlay = (g, S, now) => { const t = F.t; E.forEach((q, i) => { if (t < open[i] || t > shut[i]) return; const bl = (now*.37 + frac(i, 'b')*3) % 3 < .12 ? 0 : 1, a = Math.min(1, (t - open[i])*4)*Math.min(1, (shut[i] - t)*6)*bl, [x, y] = S(q[0], q[1]); if (a > .1 && E[i][2] > 5) eyes(g, x + (K[i].f > 0 ? 1 : -4), y - 7, a*.8); }); };
-    F.leave = 'dark'; F.end(19.4); }});
+    F.R.overlay = (g, S, now) => { const t = F.t; E.forEach((q, i) => { if (t < open[i] || t > shut[i]) return; const bl = (now*.37 + frac(i, 'b')*3) % 3 < .12 ? 0 : 1, a = Math.min(1, (t - open[i])*4)*Math.min(1, (shut[i] - t)*6)*bl, [x, y] = S(q[0], q[1]); if (a > .1){ glow(g, x + K[i].f*2, y - 6, 6, '255,200,110', .3*a); eyes(g, x + (K[i].f > 0 ? 1 : -4), y - 7, a); } }); };
+    F.leave = 'dark'; F.end(20.8); }});
 const along = (m, W, u) => { const f = Math.max(0, Math.min(1, u))*(W.length - 1), i = Math.min(W.length - 2, Math.floor(f)), k = f - i, x = W[i][0] + (W[i + 1][0] - W[i][0])*k, y = W[i][1] + (W[i + 1][1] - W[i][1])*k; if (Math.hypot(x - m.x, y - m.y) > .001) m.f = (x - m.x) - (y - m.y) >= 0 ? 1 : -1; m.x = x; m.y = y; };
 /* its way: out of the dark to a step from whoever is on watch */
 function wayIn(run, w){ const d = run.d; let best = null; for (let k = 0; k < 24 && !best; k++){ const a = k/24*6.283 + frac(run.seed, 'way')*6.283, x = w.x + Math.cos(a)*4.4, y = w.y + Math.sin(a)*4.4; if (!seen(run, x, y) || !passable(d, Math.floor(x), Math.floor(y))) continue; const P = findPath(d, w.x, w.y, x, y, {}); if (P && P.length >= 4 && P.length <= 7 && P.every(q => seen(run, q[0], q[1]) && !run.heroes.some(h => h.id !== w.id && near(h, q[0], q[1]) < 1.3) && near(run.busy, q[0], q[1]) > 1.6)) best = P.reverse(); }
   if (!best) return null; const e = best[best.length - 1], l = near(w, e[0], e[1]) || 1; if (l < .9){ best.pop(); } return best.length >= 3 ? best : null; }
 /* the dark round the camp: floor they have seen, off from every bed, a few steps apart */
-function dark(run, w){ const d = run.d, out = []; for (let y = Math.max(0, Math.floor(w.y) - 13); y < Math.min(d.H, w.y + 13); y++) for (let x = Math.max(0, Math.floor(w.x) - 13); x < Math.min(d.W, w.x + 13); x++){ const X = x + .3 + .4*frac(x, y, 'x'), Y = y + .3 + .4*frac(x, y, 'y'), l = near(w, X, Y); if (l < 2.4 || l > 13 || Math.abs(X - w.x - (Y - w.y)) > 15 || !seen(run, X, Y) || !passable(d, x, y) || near(run.busy, X, Y) < 1.8 || run.heroes.some(h => near(h, X, Y) < 1.6) || out.some(q => Math.hypot(q[0] - X, q[1] - Y) < 1.1) || frac(x, y, run.seed) < .12) continue; out.push([X, Y, l]); }
+function dark(run, w){ const d = run.d, out = []; for (let y = Math.max(0, Math.floor(w.y) - 13); y < Math.min(d.H, w.y + 13); y++) for (let x = Math.max(0, Math.floor(w.x) - 13); x < Math.min(d.W, w.x + 13); x++){ const X = x + .3 + .4*frac(x, y, 'x'), Y = y + .3 + .4*frac(x, y, 'y'), l = near(w, X, Y); if (l < 1.9 || l > 13 || Math.abs(X - w.x - (Y - w.y)) > 15 || !seen(run, X, Y) || !passable(d, x, y) || near(run.busy, X, Y) < 1.8 || run.heroes.some(h => near(h, X, Y) < 1.6) || out.some(q => Math.hypot(q[0] - X, q[1] - Y) < .8) || frac(x, y, run.seed) < .12) continue; out.push([X, Y, l]); }
   return out.sort((a, b) => a[2] - b[2]).slice(0, 34); }
 /* it: a handful of pixels, ears and a tail, its breath, up on its haunches to eat */
 function mouse(g, x, y, m, now, wait){ x = Math.round(x); y = Math.round(y); const f = m.f, p = (dx, dy, c, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(f > 0 ? x + dx : x - dx - w + 1, y + dy, w, h); }, hop = m.run && Math.floor(now*14) % 2 ? 1 : 0, br = !m.run && Math.sin(now*7) > .4 ? 1 : 0;
@@ -92,17 +127,30 @@ function mouse(g, x, y, m, now, wait){ x = Math.round(x); y = Math.round(y); con
 /* ---- a thing taken back from those who stole it */
 addFilm({id: 'f4', keep: true,
   when: run => { const Q = run.quest, o = run.qo; if (!Q || Q.kind !== 'relic' || !o || o.state !== 'open' || run.busy || !calm(run) || !together(run, 6) || near(up(run)[0], o.x, o.y) > 7) return false; return !!lampsOf(run); },
-  make(F, run){ const L = lampsOf(run), P = L.path, G = F.crew, lead = G[0], n = L.at.length, on = L.at.map(() => 0), T = []; let t = 2.3; for (let i = 0; i < n; i++){ T.push(t); t += Math.max(.16, 1.15*.72**i); } const end = t;
-    F.amb = .38; F.R.partyLight = .3; F.blk = 1; F.cut(P[0], 1); F.during(0, 1, u => { F.blk = 1 - u; });
-    const Q = L.at.map(i => F.light({x: P[i][0], y: P[i][1], z: 12, r: 74, c: '150,226,255', a: 0}));
-    F.hold(() => { let i = 0; while (i < n - 1 && F.t > T[i + 1] - .1) i++; const u = i < n - 1 ? Math.max(0, Math.min(1, (F.t - T[i] - .3)/(T[i + 1] - T[i]))) : 1, a = P[L.at[i]], b = P[L.at[Math.min(n - 1, i + 1)]]; return F.t < T[0] + .5 ? P[L.at[0]] : [a[0] + (b[0] - a[0])*u, a[1] + (b[1] - a[1])*u]; }, 4.5);
-    T.forEach((q, i) => { F.at(q, () => F.sound('chirp', Math.min(.9, .35 + i*.06))); F.during(q, q + .5, u => { on[i] = u; Q[i].a = .85*u; }); });
-    F.at(end + .25, () => { F.blk = 1; F.sound('thud', .9); for (const q of Q) q.a = 0; on.fill(0); });
-    F.at(end + 1.5, () => { F.cut([lead.x, lead.y - .5], 5/3); F.R.partyLight = .5; F.amb = .5; G.forEach((h, i) => { F.face(h, G[(i + 1) % G.length]); F.do(h, 'hold'); }); }); F.during(end + 1.5, end + 2.3, u => { F.blk = 1 - u; });
-    F.at(end + 4, () => { G.forEach((h, i) => F.do(h, i ? 'look' : 0)); }); 
-    F.during(end + 4.4, end + 6.6, u => { const k = n - 1 - Math.floor(u*(Math.min(n, 6) - .01)); for (let i = Math.max(0, n - 6); i < n; i++) if (i >= k){ on[i] = Math.min(1, on[i] + .12); Q[i].c = '255,208,140'; Q[i].a = .85*on[i]; } F.amb = .5 + .3*u; });
-    F.at(end + 5, () => F.pan(P[L.at[Math.max(0, n - 3)]], 3.4)); F.at(end + 5.4, () => { G.forEach(h => { F.do(h, 0); F.face(h, P[L.at[n - 2]]); }); F.say(lead, 'It wants to go home. It is lighting the way.', 3); }); F.end(end + 9.2);
-    F.R.overlay = (g, S, now) => { L.at.forEach((i, k) => { if (on[k] < .02) return; const [x, y] = S(P[i][0], P[i][1]), warm = Q[k].c[0] === '2', yy = y - 13 + Math.sin(now*1.6 + k*1.9)*1.6; glow(g, x, yy, 13, Q[k].c, .5*on[k]); const s = on[k]; g.globalAlpha = s; g.fillStyle = warm ? '#fff0ce' : '#e2f8ff'; g.fillRect(Math.round(x), Math.round(yy) - 2, 1, 4); g.fillRect(Math.round(x) - 1, Math.round(yy) - 1, 3, 2); if (s > .6){ g.globalAlpha = .35*s; g.fillStyle = warm ? '#ffd08c' : '#96e2ff'; specks(g, [0, 1, 2].map(j => { const p = (now*.4 + frac(k, j)) % 1; return [x + Math.sin(now + j*2 + k)*4, yy - p*12]; })); } g.globalAlpha = 1; }); }; }});
+  make(F, run){ const L = lampsOf(run), P = L.path, G = F.crew, lead = G[0], n = L.at.length, on = L.at.map(() => 0), warm = L.at.map(() => false), o = run.qo, T = [], BLUE = '150,226,255', GOLD = '255,206,136', room = run.d.roomOf[at(run, lead.x, lead.y)], back = P[L.at[Math.max(0, n - 2)]], end0 = P[P.length - 1]; F.place(lead, F.stand(lead)); F.marks = [[lead.x, lead.y]];
+    let t = 3.6; for (let i = 0; i < n; i++){ T.push(t); t += Math.max(.17, 1.1*.74**i); } const end = Math.max(t + .3, T[0] + 3.4), home = [lead.x, lead.y];
+    const Q = L.at.map(i => F.light({x: P[i][0], y: P[i][1], z: 10, r: 104, c: BLUE, a: 0})), face = F.key(lead, {r: 46, c: '255,206,150', a: .85}), H = {a: 0, x: lead.x, y: lead.y}, hand = F.light({x: lead.x, y: lead.y, z: 6, r: 44, c: GOLD, a: 0});
+    /* at work round what they came for, each with a thing to do; the camera close, and nobody looking behind them */
+    F.R.partyLight = .35; F.amb = .85; F.face(lead, o); F.do(lead, 'hold'); const MK = [[-44, 20], [46, 12], [-56, -16], [60, -20], [6, 46]], DOES = ['kneel', 'look', 'rummage', 'warm', 0];
+    G.slice(1).forEach((h, i) => { F.place(h, F.mark(home, MK[i % 5][0], MK[i % 5][1]), o, DOES[i % 5]); }); const wide = G.slice(1).map(h => F.key(h, {r: 34, a: .4}));
+    F.cut(lead, 11/3, [.5, .55]).push(13/3, 3); F.blk = 1; F.during(0, .8, u => { F.blk = 1 - u; }); F.at(2.5, () => { F.hush(.15); F.sound('chirp', .3); }); F.at(2.9, () => { lead.facing *= -1; F.do(lead, 0); });
+    /* far off, where they came in: one. And then the next, and we go with them, faster than anyone could walk */
+    F.at(T[0] - .25, () => { F.cut(P[L.at[0]], 7/3, [.5, .56, 6]); F.amb = .6; F.R.partyLight = .12; F.hold(() => { let i = 0; while (i < n - 1 && F.t > T[i + 1] - .1) i++; const u = i < n - 1 ? Math.max(0, Math.min(1, (F.t - T[i] - .3)/(T[i + 1] - T[i]))) : 1, a = P[L.at[i]], b = P[L.at[Math.min(n - 1, i + 1)]]; return F.t < T[0] + .5 ? P[L.at[0]] : [a[0] + (b[0] - a[0])*u, a[1] + (b[1] - a[1])*u]; }, 4.5); });
+    T.forEach((q, i) => { F.at(q, () => F.sound('chirp', Math.min(.8, .3 + i*.05))); F.during(q, q + .45, u => { on[i] = u; Q[i].a = 1.2*u; }); });
+    /* their faces, and the blue coming up on them */
+    F.at(end, () => { F.cut(lead, 13/3, [.5, .55]).push(5, 1.6, 'line'); F.amb = .66; face.c = BLUE; face.a = .3; F.ease(face, 'a', 1.6, 1.3); wide.forEach(k => { k.c = BLUE; F.ease(k, 'a', .9, 1.3); }); G.forEach(h => { F.face(h, back); F.do(h, h === lead ? 'look' : 0); }); });
+    /* and then nothing at all */
+    const D = end + 1.7; F.at(D, () => { F.blk = 1; F.hush(0); F.sound('thud', .9); for (const q of Q) q.a = 0; on.fill(0); face.a = 0; wide.forEach(k => { k.a = 0; }); });
+    /* one, small, and warm, and close enough to touch */
+    F.at(D + .8, () => { F.cut(lead, 5, [.56, .55]); F.amb = .62; F.R.partyLight = .1; F.R.wallLight = .3; F.do(lead, 0); face.c = GOLD; H.f = lead.facing; }); F.during(D + .8, D + 2.2, u => { F.blk = Math.max(0, 1 - u*2); H.a = u; hand.a = u; face.a = 1.3*u; H.x = lead.x + H.f*.62; H.y = lead.y - H.f*.62 + .1; hand.x = H.x; hand.y = H.y; });
+    F.at(D + 1, () => F.sound('chirp', .3)); F.at(D + 2.4, () => F.do(lead, 'give')); F.at(D + 3.1, () => F.say(lead, 'It wants to go home.', 2));
+    /* it goes ahead of them, and wherever it has been stays lit: the whole way out */
+    const E = D + 5.4; F.at(E, () => { F.hush(.6); F.cut(lead, 8/3, [.5, .58]); F.amb = .72; F.R.wallLight = .8; F.do(lead, 0); wide.forEach(k => { k.c = GOLD; k.a = .8; }); face.a = .95; G.forEach(h => F.face(h, back)); H.a = 0; hand.a = 0; });
+    const last = Math.max(0, n - 9); for (let i = n - 1, k = 0; i >= last; i--, k++){ F.at(E + .3 + k*.36, () => { warm[i] = true; Q[i].c = GOLD; F.sound('chirp', Math.max(.12, .4 - k*.04)); }); F.during(E + .3 + k*.36, E + .8 + k*.36, u => { on[i] = u; Q[i].a = 1.15*u; }); }
+    F.at(E + 1.1, () => F.pan(P[L.at[Math.max(last, n - 5)]], 3.2)); F.at(E + .7, () => F.push(5/3, 3.6)); F.at(E + 1.6, () => F.walk(lead, P[Math.max(0, P.length - 5)], .9)); G.slice(1).forEach((h, i) => F.at(E + 2.1 + i*.35, () => F.walk(h, P[Math.max(0, P.length - 3 + (i % 2))], .8))); F.end(E + 5.6);
+    F.R.overlay = (g, S, now) => { L.at.forEach((i, k) => { if (on[k] > .02) mote(g, ...S(P[i][0], P[i][1]), on[k], warm[k], now, k); }); if (H.a > .02) mote(g, ...S(H.x, H.y), H.a, true, now, 99); }; }});
+/* a small light with no hand under it: blue and cold, or warm */
+const mote = (g, x, y, s, gold, now, k) => { const Y = y - 13 + Math.sin(now*1.6 + k*1.9)*1.6, X = Math.round(x), c = gold ? '255,206,136' : '150,226,255'; glow(g, x, Y, 20, c, .5*s); glow(g, x, Y, 9, c, .6*s); g.globalAlpha = s; g.fillStyle = gold ? '#fff0ce' : '#e2f8ff'; g.fillRect(X - 1, Math.round(Y) - 3, 2, 6); g.fillRect(X - 2, Math.round(Y) - 1, 4, 3); if (s > .6){ g.globalAlpha = .35*s; g.fillStyle = gold ? '#ffd08c' : '#96e2ff'; specks(g, [0, 1, 2].map(j => { const p = (now*.4 + frac(k, j)) % 1; return [x + Math.sin(now + j*2 + k)*4, Y - p*12]; })); } g.globalAlpha = 1; };
 /* the way out from where they stand, over floor they have walked, with a place for each light: from the far end to them */
 const LAMPS = new WeakMap();
 function lampsOf(run){ const d = run.d, h = up(run)[0], K = LAMPS.get(d); if (K && K.x === Math.floor(h.x) && K.y === Math.floor(h.y)) return K.v; let P = findPath(d, h.x, h.y, d.start[0], d.start[1], {gateOpen: run.gateOpen}), v = null;
@@ -112,19 +160,29 @@ function lampsOf(run){ const d = run.d, h = up(run)[0], K = LAMPS.get(d); if (K 
 /* ---- the edge of a chasm, between one fight and the next */
 addFilm({id: 'f5', share: .15,
   when: run => { if (run.busy || !(run.d.chasms || []).length || !calm(run) || !together(run, 7) || isOpenAir(run.site)) return false; return !!rimOf(run); },
-  make(F, run){ const A = rimOf(run), G = F.crew.slice(0, A.stand.length), lead = G[0], n = A.hole.length - 1, L = {u: 0, on: 0, lift: 0}, mid = A.hole[n >> 1];
-    G.forEach((h, i) => { const q = A.stand[i]; h.x = h.px = q[0] + A.out[0]*1.1; h.y = h.py = q[1] + A.out[1]*1.1; if (!F.free(h.x, h.y)){ h.x = h.px = q[0]; h.y = h.py = q[1]; } F.face(h, mid); });
-    const wick = k => { F.R.partyLight = .75*k + .03; F.R.wallLight = .1 + .5*k; F.amb = .2 + .42*k; }; wick(1); F.blk = 1; F.during(0, 1.6, u => { F.blk = 1 - u; });
-    F.cut([mid[0], mid[1]], 2); F.during(1.2, 2.2, u => { L.on = u; }); F.during(1.2, 6, u => { L.u = .08 + .4*u; });
-    G.forEach((h, i) => F.at(2.4 + .5*i, () => F.walk(h, [A.stand[i]], .9, () => { F.face(h, mid); F.do(h, i ? 0 : 'look'); })));
-    F.at(4.6, () => F.pan([(mid[0] + lead.x)/2, (mid[1] + lead.y)/2 - .5], 2.5)); F.at(6.2, () => { F.do(lead, 'hold'); F.sound('tap', .5); });
-    F.during(6.3, 7, u => wick(1 - u)); F.during(7.9, 8.2, u => { L.on = 1 - u; }); F.at(7.9, () => F.sound('tap', .25));
-    G.slice(1).forEach((h, i) => F.at(9 + .5*i, () => F.face(h, lead))); F.during(11, 12.2, u => wick(u)); F.at(11, () => { F.do(lead, 'light'); }); F.at(11.6, () => F.face(lead, mid));
-    F.during(13.2, 13.6, u => { L.on = u; }); F.during(14.2, 15.4, u => { L.lift = Math.abs(Math.sin(u*Math.PI*2))*5; }); F.at(15.6, () => { F.do(lead, 'bow'); });
-    F.at(17.2, () => { F.cut([(mid[0] + lead.x)/2, (mid[1] + lead.y)/2 - .4], 1); F.do(lead, 0); }); F.during(16.2, 20.4, u => { L.u = .48 + .5*u; }); F.during(19.4, 20.3, u => { L.on = 1 - u; }); F.end(21);
-    const lamp = F.light({x: mid[0], y: mid[1], z: -6, r: 46, c: '255,180,96', a: 0}), where = () => { const f = Math.max(0, Math.min(.999, L.u))*n, i = Math.floor(f), k = f - i, a = A.hole[i], b = A.hole[i + 1]; return [a[0] + (b[0] - a[0])*k, a[1] + (b[1] - a[1])*k]; };
-    F.during(0, 21, () => { [lamp.x, lamp.y] = where(); lamp.a = .8*L.on; });
-    F.R.overlay = (g, S, now) => { if (L.on < .02) return; const [x, y] = S(...where()), X = Math.round(x), Y = Math.round(y + 6 - L.lift + Math.sin(now*2.2)*.6), q = L.on*(.86 + .14*Math.sin(now*11)); glow(g, X, Y, 13, '255,186,104', .55*q); g.fillStyle = `rgba(255,170,90,${(q*.8).toFixed(2)})`; g.fillRect(X - 1, Y - 1, 3, 3); g.fillStyle = `rgba(255,236,190,${q.toFixed(2)})`; g.fillRect(X, Y - 1, 1, 3); }; }});
+  make(F, run){ const A = rimOf(run), mid = A.hole[A.hole.length >> 1], n = A.hole.length - 1, L = {u: .04, on: 0, lift: 0}, hor = A.out[0] === 0, K = hor ? 0 : 1;
+    /* along the edge, two paces apart as far as it goes, so each has a stretch of it */
+    const row = A.stand.slice().sort((a, b) => a[K] - b[K]), G = F.crew.slice(0, row.length), c = row.findIndex(q => q === A.stand[0]), gap = row.length >= G.length*2 ? 2 : 1, i0 = Math.max(0, Math.min(row.length - 1 - (G.length - 1)*gap, c - ((G.length - 1)*gap >> 1))), spot = G.map((h, i) => row[i0 + i*gap]), li = Math.min(G.length - 1, 1), ORDER = G.slice(1); ORDER.splice(li, 0, G[0]); const lead = G[0], at0 = new Map(ORDER.map((h, i) => [h, spot[i]]));
+    const WARM = '255,200,128', COLD = '122,150,214', keys = ORDER.map(h => F.key(h, {r: 50, c: WARM, a: 1.05, dx: .1, dy: .1})), lamps = ORDER.map(() => 1), my = keys[li];
+    ORDER.forEach((h, i) => { const q = at0.get(h), far = [q[0] + A.out[0]*1.6, q[1] + A.out[1]*1.6]; F.place(h, F.free(...far) ? far : q, mid); });
+    const line = [(spot[0][0] + spot[spot.length - 1][0])/2, (spot[0][1] + spot[spot.length - 1][1])/2], deep = [mid[0]*.5 + line[0]*.5, mid[1]*.5 + line[1]*.5], out = (i, t, secs = .5) => { F.during(t, t + secs, u => { lamps[i] = 1 - u; keys[i].a = 1.05*(1 - u) + .3*u; if (u > .6) keys[i].c = COLD; }); F.at(t, () => { F.do(ORDER[i], 'hold'); F.sound('tap', .3); }); }, up1 = (i, t, secs = .7) => { F.during(t, t + secs, u => { lamps[i] = u; keys[i].a = .3 + .9*u; keys[i].c = WARM; }); F.at(t, () => F.do(ORDER[i], 'light')); };
+    /* they come up to it with their lamps, and it goes down and down. The dark under them is most of the picture */
+    F.R.partyLight = .1; F.R.wallLight = .6; F.amb = .72; F.blk = 1; F.hush(.25); F.during(0, 1.2, u => { F.blk = 1 - u; }); F.cut(line, 8/3, [.5, .46]); ORDER.forEach((h, i) => F.at(.5 + .45*((i*3) % 4), () => F.walk(h, [at0.get(h)], .8, () => { F.face(h, mid); F.do(h, h === lead ? 'look' : 0); })));
+    /* and somebody else's lamp, a long way under, all by itself */
+    F.during(2.6, 3.4, u => { L.on = u; }); F.during(2.6, 9.4, u => { L.u = .04 + .4*u; }); F.at(3.6, () => F.pan(deep, 1.8)); F.at(5.6, () => { F.cut(lead, 5, [.5, .55]); F.do(lead, 'look'); my.a = 1; });
+    /* a hand over the flame. Then the next one's, and the next's */
+    F.at(6.9, () => F.hush(0)); out(li, 7.1, .6); F.at(8.1, () => { F.cut(line, 3, [.5, .52]); F.amb = .6; F.R.wallLight = .3; }); let t = 8.5; ORDER.forEach((h, i) => { if (i !== li){ out(i, t); t += .55; } });
+    /* nothing but the one below; and it has stopped; and it goes out too */
+    const B = t + .3; F.during(B, B + .4, u => { F.amb = .6 - .2*u; }); F.at(B, () => { const w = where(); F.cut(w, 10/3, [.5, .56, 0]); }); F.during(B + 1.5, B + 1.75, u => { L.on = 1 - u; }); F.at(B + 1.5, () => F.sound('tap', .15));
+    /* who would show a light first? */
+    const C = B + 3; F.at(C, () => { F.cut(lead, 5, [.5, .55]); }); F.at(C + .5, () => { const h = ORDER[li ? li - 1 : Math.min(1, ORDER.length - 1)]; F.face(lead, h); }); up1(li, C + 1.3, .9); F.at(C + 2.3, () => { F.face(lead, mid); F.sound('crackle', .4); F.do(lead, 'hold'); my.a = 1; });
+    F.at(C + 3.2, () => { const w = where(); F.cut(w, 10/3, [.5, .56, 0]); }); F.during(C + 3.6, C + 4, u => { L.on = u; }); F.during(C + 4.5, C + 6, u => { L.lift = Math.abs(Math.sin(u*Math.PI*2))*7; }); F.at(C + 4.5, () => F.sound('tap', .15));
+    /* two lamps lifted, two lifted back, and each goes on their way */
+    const Z = C + 6.2; F.at(Z, () => { F.hush(.5); F.cut(deep, 7/3, [.5, .52]).push(4/3, 5); F.amb = .66; F.R.wallLight = .45; F.do(lead, 'bow'); }); let k = 0; ORDER.forEach((h, i) => { if (i !== li) up1(i, Z + .3 + .4*k++); }); F.at(Z + 2.2, () => ORDER.forEach(h => { F.do(h, h === lead ? 0 : 'look'); })); F.during(Z + .6, Z + 5, u => { L.u = .44 + .54*u; }); F.during(Z + 4.3, Z + 5, u => { L.on = 1 - u; }); F.end(Z + 5.4);
+    const where = () => { const f = Math.max(0, Math.min(.999, L.u))*n, i = Math.floor(f), q = f - i, a = A.hole[i], b = A.hole[i + 1]; return [a[0] + (b[0] - a[0])*q, a[1] + (b[1] - a[1])*q]; };
+    const low = F.light({x: mid[0], y: mid[1], z: 2, r: 30, c: '255,180,96', a: 0}); F.during(0, Z + 5.4, () => { const w = where(); low.x = w[0] + A.out[0]*.9; low.y = w[1] + A.out[1]*.9; low.a = .7*L.on; });      /* (it lights the hole's own wall behind it, not the floor on our side) */
+    F.R.overlay = (g, S, now) => { ORDER.forEach((h, i) => { const [x, y] = S(h.x, h.y); if (lamps[i] > .03) wick(g, x + h.facing*7, y - 11, lamps[i], now + i); else if (h.anim.work === 'hold') glow(g, x + h.facing*6, y - 11, 4, '200,70,30', .28); });
+      if (L.on < .02) return; const [x, y] = S(...where()); wick(g, x, y + 7 - L.lift + Math.sin(now*2.2)*.6, L.on, now); }; }});
 /* a place at the rim for each of them, in front of the hole's longest open stretch */
 const RIM = new WeakMap();
 function rimOf(run){ const d = run.d, h = up(run)[0], K = RIM.get(d); if (K && Math.hypot(K.x - h.x, K.y - h.y) < 1) return K.v; let v = null; const ok = (x, y) => seen(run, x, y) && passable(d, Math.floor(x), Math.floor(y)) && !d.bridge[at(run, x, y)];
