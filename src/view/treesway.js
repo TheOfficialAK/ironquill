@@ -10,13 +10,15 @@ import { LEAF_LOOKS, leafName } from '../gfx/leafart.js';
 import { groundSnowLv } from './ground.js';
 import { REALM_SEASON, SEASON } from '../world/rules.js';
 export const SWAY = {on: true, len: 26, pace: 5.2, drop: 41};      // (a gust's length and pace in cells; the seconds between one tree's falls of snow)
-const FIRS = new Set(['f_pine', 'f_pine_snow', 'f_spruce']), DEAL = [1, 5, 2, 6, 3, 0, 4, 1, 2, 6, 6, 3, 0];      // (no two beside each other alike)
+const FIRS = new Set(['f_pine', 'f_pine_snow', 'f_spruce']);
+/* which look stands where, by how many a kind has: no two alike beside or behind each other, where there are looks enough */
+const DEALS = ['1111000111000', '1220011220011', '1300211330221', '0021342031144', '4055132214033', '1526304126630'].map(q => [...q].map(Number));
 export const TREES = /^f_(fir|lf_(?!charred))/;
 const hash = (x, y) => { let h = Math.imul(Math.floor(x) + 7, 374761393) ^ Math.imul(Math.floor(y) + 3, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0)/4294967296; };
 /* the picture of tree n standing at cell (x, y) of map d */
 const fall = () => SEASON.month == null ? '' : (REALM_SEASON[((SEASON.month | 0) % 12 + 12) % 12] || {}).leaf;
 export function treeName(n, d, x, y){ const fir = FIRS.has(n); if (!fir && !LEAF_LOOKS[n]) return n;
-  const X = Math.floor(x), Y = Math.floor(y), q = DEAL[(((X*3 + Y*5) % 13) + 13) % 13], snow = groundSnowLv(d) > .15 + hash(x, y)*.45, L = fall(), gold = n === 'f_birch' && hash(x + 11, y) < (L === 'autumn' || L === 'fall' ? .9 : L === 'turn' ? .45 : 0), hips = n === 'f_bush_flower' && (snow || L === 'autumn' || L === 'fall' || L === 'turn'), k = fir ? firName(q, n === 'f_pine_snow' || snow) : leafName(gold ? 'own_birchgold' : hips ? 'f_bush_berry' : n, q, snow);      /* (a birch goes gold as its month has it; a flowering bush is in berry once summer is over) */ return META[k] ? k : n; }
+  const X = Math.floor(x), Y = Math.floor(y), at = (((X*3 + Y*5) % 13) + 13) % 13, q = k => DEALS[k - 2][at], snow = groundSnowLv(d) > .1 + hash(x, y)*.12, L = fall(), gold = n === 'f_birch' && hash(x + 11, y) < (L === 'autumn' || L === 'fall' ? .9 : L === 'turn' ? .45 : 0), hips = n === 'f_bush_flower' && (snow || L === 'autumn' || L === 'fall' || L === 'turn'), own = gold ? 'own_birchgold' : hips ? 'f_bush_berry' : n, k = fir ? firName(q(7), n === 'f_pine_snow' || snow) : leafName(own, q(LEAF_LOOKS[own][0]), snow);      /* (a birch goes gold as its month has it; a flowering bush is in berry once summer is over) */ return META[k] ? k : n; }
 /* how far over the gust has it now: 0, or 1 at its height (wind: the eased sky's, view/wxmix.js) */
 export function gustAt(x, y, now, wind){ if (!SWAY.on || !(wind > 0)) return 0; const h = hash(x, y), u = (x*.8 - y*.6)/SWAY.len - now*SWAY.pace*(.6 + wind*.8)/SWAY.len + h*.05, s = Math.sin(u*6.283) + .35*Math.sin(u*2.4 + 1.7);
   return s > 1.02 - wind*.75 && Math.sin(now*(3.1 + h) + h*6.3) > -.35 ? 1 : 0; }

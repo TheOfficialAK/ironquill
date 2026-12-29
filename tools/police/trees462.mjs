@@ -21,6 +21,9 @@ export async function world(){ const out = [], bad = (m, f = FILE) => out.push(F
   const d = {W: 40, H: 40}; let same = 0, all = 0; const {META} = await imp('src/gfx/draw.js'); const own = A.FIRS.map((f, q) => A.firName(q)).filter(k => !META[k]); for (const k of own) META[k] = [0, 0, 1, 1];
   for (let y = 0; y < 30; y++) for (let x = 0; x < 30; x++){ const a = T.treeName('f_pine', d, x, y); if (META[a]) for (const [i, j] of [[1, 0], [0, 1]]){ all++; if (T.treeName('f_pine', d, x + i, y + j) === a) same++; } } for (const k of own) delete META[k];
   if (!all || same > all*.02) bad(`${same} of ${all} neighbouring firs are the same tree.`, 'src/view/treesway.js');
+  { const look = 'f_autumn', n = L.LEAF_LOOKS[look][0], mine = Array.from({length: n}, (_, q) => L.leafName(look, q)).filter(k => !META[k]); for (const k of mine) META[k] = [0, 0, 1, 1]; let twin = 0, of = 0;
+    for (let y = 0; y < 30; y++) for (let x = 0; x < 30; x++) for (const [i, j] of [[1, 1], [1, 0], [0, 1]]){ of++; if (T.treeName(look, d, x, y) === T.treeName(look, d, x + i, y + j)) twin++; } for (const k of mine) delete META[k];
+    if (twin > of*.06) bad(`${twin} of ${of} autumn trees stand beside or behind their own twin.`, 'src/view/treesway.js'); }
   let still = 0; for (let k = 0; k < 400; k++) if (T.gustAt(k % 20, k/20, k*.37, 0)) still++; if (still) bad('A tree leans with no wind.', 'src/view/treesway.js'); let lean = 0; for (let k = 0; k < 4000; k++) if (T.gustAt(k % 20, k/20, k*.37, .8)) lean++; if (!lean) bad('No tree ever leans in a wind.', 'src/view/treesway.js');
   return out; }
 export async function canary(){ const w = 30, h = 50, px = new Uint8ClampedArray(w*h*4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ const t = Math.abs(x - 15), r = y < 40 ? y*.35 : 2; if (t <= r){ const e = t > r - 1; px.set(e ? [190, 200, 180, 255] : [40, 90, 60, 255], (y*w + x)*4); } } return faults({w, h, ax: 15, px}, {snow: false, leafy: true}).length >= 3; }

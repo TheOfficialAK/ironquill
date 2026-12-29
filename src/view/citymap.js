@@ -1928,7 +1928,7 @@ function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
       for (const i of c.cells){ const x = i % W, y = (i / W) | 0; ZN[i] = 3; if (stilt) continue; open(x, y, ground, true); }
       if (stilt){ for (const i of c.cells){ const h0 = hashSeed('st', i) % 12, x = i % W, y = (i / W) | 0; if (h0 < 4) PL.put('f_reeds', x, y, 0, {water: true}); else if (h0 === 4 && hashSeed('st4', i) % 2 && allWet('punt', x, y, faced(hashSeed('st2', i) % 2, (i >> 2) & 1))) PL.put('punt', x, y, faced(hashSeed('st2', i) % 2, (i >> 2) & 1), {water: true}); else if (h0 === 5 && c.n >= 20 && (PL.wn || 0) < 6 && hashSeed('st3', i) % 3 === 0 && PL.put('weir', x, y, (i & 1) ? 0 : 4, {water: true})) PL.wn = (PL.wn || 0) + 1; } continue; }      // (iq-m5-143: the open water between the houses: reed beds, a punt, now and then a weir across a channel)
       for (const i of c.cells){ const x = i % W, y = (i / W) | 0, h0 = hashSeed('lo', P.id, x, y) % 100;
-        if (kindL === 'orchard'){ if ((x + y*2) % 3 === 0 && y % 2 === 0) obj('fruittree', x, y, h0 % 8); else if (h0 < 12) decal('d_leaves', x, y); }
+        if (kindL === 'orchard'){ if ((x + y*2) % 3 === 0 && y % 2 === 0) obj('fruittree', x, y, (x + (y >> 1)*3) % 8); else if (h0 < 12) decal('d_leaves', x, y); }
         else if (kindL === 'allot'){ if (h0 < 55) decal('g_veg', x, y, h0); else if (h0 < 60) obj('shed', x, y, h0 % 8); else if (h0 < 64) put('f_bucket', x, y); }
         else if (kindL === 'snow'){ if (h0 < 6) tree(x, y, 'green', h0) || put('f_pine_snow', x, y); else if (h0 < 14) put('f_pine_snow', x, y); else if (h0 < 22) obj('woodstack', x, y, h0 % 8) || put('f_woodpile', x, y); else decal(h0 % 2 ? 'd_snow0' : 'd_snow1', x, y); }
         else if (kindL === 'ash'){ if (h0 < 12) put(r.pick(['f_rubble', 'f_stump', 'f_woodpile']), x, y); else if (h0 < 40) decal(h0 % 2 ? 'd_ash' : 'd_dirt', x, y); }
@@ -2055,7 +2055,7 @@ function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
         const crop = NT ? (hashSeed('hf', P.id, fx, fy) % 3 ? 'hayfield' : 'pasture') : farm ? r.pick(['g_crop', 'g_crop', 'g_green', 'g_plough', 'pasture', 'orchard']) : snowy ? 'snowfield' : ashy ? 'ashfield' : 'fenfield';      /* (the north's: hay meadows with their drying fences, iq-m5-352) */
         for (let y = fy + 1; y < fy + fh - 1; y++) for (let x = fx + 1; x < fx + fw - 1; x++){ used[at(x, y)] = 0;
           if (crop.startsWith('g_')) { decal(crop, x, y, (x + y) & 3); used[at(x, y)] = 1; }
-          else if (crop === 'orchard'){ if ((x - fx) % 2 === 1 && (y - fy) % 2 === 1) obj('fruittree', x, y, (x*3 + y) % 8); }
+          else if (crop === 'orchard'){ if ((x - fx) % 2 === 1 && (y - fy) % 2 === 1) obj('fruittree', x, y, ((x >> 1)*3 + (y >> 1)*2) % 8); }
           else if (crop === 'pasture'){ if (hashSeed('pa', x, y) % 23 === 0) obj('haystack', x, y, 0); }
           else if (crop === 'hayfield'){ if ((y - fy) % 3 === 1 && (x - fx) % 3 === 1) obj('hesje', x, y, 0); else if (hashSeed('hy', x, y) % 7 === 0) decal('d_straw', x, y); }
           else if (crop === 'snowfield'){ decal('d_snow0', x, y); }

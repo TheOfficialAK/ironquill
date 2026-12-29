@@ -547,7 +547,7 @@ export class HallMap {
     if (gd){ if (c >= 2){ for (let x = gd.x + 1; x < gd.x + gd.w - 1; x += 3) put('flowerbed', x, gd.y + gd.h - 1, (x >> 1) % 4); put('beehives', gd.x + gd.w - 2, gd.y + gd.h - 1, 0); if (rk >= 2) put('rainbarrel', gd.x, gd.y + 2, 0); }
       if (c <= 2){ for (const [fx, fy] of [[.15, .7], [.25, .5], [.1, .3], [.4, .8]]) if (put('coop', gd.x + Math.floor(gd.w*fx), gd.y + Math.floor(gd.h*fy), c)){ this.coopAt = [gd.x + Math.floor(gd.w*fx) + .5, gd.y + Math.floor(gd.h*fy) + 1.2]; break; } } }
     // the orchard: fruit trees in rows once the grounds are restored (rank C), a few old gnarled ones before
-    const O = R.orchard; if (O){ if (O.tier > 0){ for (let y = O.y; y < O.y + O.h - 1; y += 2) for (let x = O.x + ((y >> 1) % 2); x < O.x + O.w - 1; x += 2) put('fruittree', x, y, (x + y) % 4); put('beehives', O.x + O.w - 1, O.y + O.h - 1, 1); }
+    const O = R.orchard; if (O){ if (O.tier > 0){ for (let y = O.y; y < O.y + O.h - 1; y += 2) for (let x = O.x + ((y >> 1) % 2); x < O.x + O.w - 1; x += 2) put('fruittree', x, y, ((x >> 1)*3 + (y >> 1)*2) % 8); put('beehives', O.x + O.w - 1, O.y + O.h - 1, 1); }
       else for (const [fx, fy, k] of [[.2, .3, 0], [.7, .6, 1], [.45, .8, 2]]) put('autumntree', O.x + Math.floor(O.w*fx), O.y + Math.floor(O.h*fy), k); }
     // the stables and the paddock (rank B): a hitching rail, a trough, hay
     if (R.stables && R.stables.tier > 0){ const S = R.stables; put('hitchrail', S.x - 1, S.y + S.h + 2, 1); put('trough', S.x + S.w - 2, S.y + S.h + 3, 0); }
