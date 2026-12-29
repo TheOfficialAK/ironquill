@@ -46,7 +46,7 @@ import { hashSeed } from './rng.js';
 import { NORTH_SIGS } from './northplaces.js';
 import { the, The } from './words.js';
 import { sparTents, mootTents, mootLines } from './moot.js';
-import { DOWNS_SIGS, DOWNS_PRIZES, DOWNS_PRIZE_HOW, downsLines } from './downsigs.js'; import { SOUND_SIGS, SOUND_PRIZES, SOUND_PRIZE_HOW, soundLines } from './soundsigs.js';
+import { DOWNS_SIGS, DOWNS_PRIZES, DOWNS_PRIZE_HOW, downsLines } from './downsigs.js'; import { SOUND_SIGS, SOUND_PRIZES, SOUND_PRIZE_HOW, soundLines } from './soundsigs.js'; import { MERES_SIGS, MERES_PRIZES, MERES_PRIZE_HOW, meresLines } from './meressigs.js';
 
 export const NEW_TUNE = {bar: {days: 6}, snare: {days: 6, bite: .1}, span: {days: 6}, breach: {full: 24, stages: 8, knock: .08}, dig: {full: 18, stages: 6, slip: .08}, herd: {days: 6}, prize: 13, spar: {edge: 1.12, clear: 1.6}, word: {days: 6}};
 const dayOf = g => Math.floor(((g && g.clock) || 0)/1800) + 1;
@@ -346,7 +346,7 @@ export const NEW_SIGS = [
         'A little after two somebody stands at the edge of the trees by {place} and looks at the fence. {hero} looks back. Nobody says anything, and in a while there are only trees.'] : [
         '{hero} learns at {place} which of the night birds is not a bird. There are three of them. Only two are birds.',
         'The hills over {place} are dark all night. "Dark is good," says the woman on the fence, and gives {hero} half her loaf. "It\'s when they sing that you want to put your boots on."'])}; }},
-  ...DOWNS_SIGS, ...SOUND_SIGS
+  ...DOWNS_SIGS, ...SOUND_SIGS, ...MERES_SIGS
 ];
 /* the prizes, given now and then for a thing done well (sim/places.js PRIZES), and how each is got (view/placetips.js) */
 export const NEW_PRIZES = [
@@ -367,7 +367,7 @@ export const NEW_PRIZES = [
   ['pz_bluntpoint', 'The tip of a blunt sword', 'prizes', 'guildmoot', ['mootring'], 'nail', ['#9a9aa4', '#6a5a4a'], 'A round steel tip as big as a hazelnut, knocked off in the ring and found in the grass. Two guilds have asked for it back.'],
   ['pz_mootcup', 'A cup with nine marks', 'prizes', 'guildmoot', ['mootfire'], 'charm', ['#a07848', '#c8b07a'], 'A wooden cup from the moot fire, scratched underneath with the marks of nine guilds. There is room for one more.'],
   ['pz_altarpeel', 'A crust off the first loaf', 'prizes', 'barefold', ['altarbread'], 'stone', ['#c08a4a', '#5a3a24'], 'A crust as hard as a roof slate, off the first loaf that came out of the altar. Nobody has ever been able to break it, which they say is the point.'],
-  ['pz_shoetag', 'A shoe tag with no name', 'prizes', 'barefold', ['coldwatch'], 'card', ['#d8c8a4', '#7a3a2a'], 'A card tag on a loop of thread, the kind that is tied to every pair in the shoe house. This one was cut for whoever comes next.'], ...DOWNS_PRIZES, ...SOUND_PRIZES];
+  ['pz_shoetag', 'A shoe tag with no name', 'prizes', 'barefold', ['coldwatch'], 'card', ['#d8c8a4', '#7a3a2a'], 'A card tag on a loop of thread, the kind that is tied to every pair in the shoe house. This one was cut for whoever comes next.'], ...DOWNS_PRIZES, ...SOUND_PRIZES, ...MERES_PRIZES];
 export const NEW_PRIZE_HOW = {pz_barpin: 'Given now and then by the bar-keeper of Sallowbar to a hero who winds the king\'s bar well.', pz_barquill: 'Given now and then by the bar-keeper of Sallowbar to a hero who keeps the bar through a night.',
   pz_snarewire: 'Given now and then by the menders of Hartsmend to a hero who walks the snare lines with them.', pz_mendsplint: 'Given now and then by the menders of Hartsmend to a hero who sits up with a hurt beast.',
   pz_thumbmortar: 'Given now and then by the masons of Breachwall to a hero who lays a course in the breach well.', pz_garrisonwhistle: 'Given now and then by the old sergeant of Breachwall to a hero who stands the wall watch.',
@@ -376,7 +376,7 @@ export const NEW_PRIZE_HOW = {pz_barpin: 'Given now and then by the bar-keeper o
   pz_feastring: 'Given now and then by the merchants of the Rise to a hero who stands guard at a feast.', pz_miniature: 'Given now and then by the painter of Merchants\' Rise to a hero who sits for a portrait.',
   pz_orrincord: 'Given now and then by the keepers of Orrinsrest to a hero who carries one of the small things round the cloister.', pz_vigilwick: 'Given now and then by the keepers of Orrinsrest to a hero who sits the vigil.',
   pz_bluntpoint: 'Given now and then by the marshal of the Guildmoot to a hero who does well in the ring.', pz_mootcup: 'Given now and then at the moot fire of the Guildmoot to a hero who sits up at it.',
-  pz_altarpeel: 'Given now and then by the baker of Barefold to a hero who bakes at the altar.', pz_shoetag: 'Given now and then by the watch at Barefold to a hero who stands the fence with them.', ...DOWNS_PRIZE_HOW, ...SOUND_PRIZE_HOW};
+  pz_altarpeel: 'Given now and then by the baker of Barefold to a hero who bakes at the altar.', pz_shoetag: 'Given now and then by the watch at Barefold to a hero who stands the fence with them.', ...DOWNS_PRIZE_HOW, ...SOUND_PRIZE_HOW, ...MERES_PRIZE_HOW};
 /* the north's rows and these, for the registries that read both */
 export const PLACE_SIGS = [...NORTH_SIGS, ...NEW_SIGS];
 
@@ -409,7 +409,7 @@ export function newLines(g, P, svc, kept){ const id = P && P.id, R = (g.realm &&
     if (on('herd')) out.push({text: 'The roads have been looked over from the hill: the Frostspine\'s hold fewer surprises for now.', col: 'gold', tip: 'sig:tf-herd-down'}); }
   if (svc === 'longgallery'){ const A = (R.portraits || []).slice(-8), more = (R.portraits || []).length - A.length; out.push({text: A.length ? `Hung in the long gallery: ${A.length > 1 ? A.slice(0, -1).join(', ') + (more ? ', ' : ' and ') + A[A.length - 1] : A[0]}${more ? ` and ${more} more of the guild` : ''}.` : 'None of the guild hangs in the long gallery yet.', col: A.length ? 'gold' : 'faint', tip: 'sig:mr-portrait'}); }
   if (svc === 'smallhall' && kept) out.push({text: `One stand is kept empty with a card on it: ${kept}.`, col: 'faint', tip: 'sig:or-vigil'});
-  if (svc === 'marshalhall') out.push(...mootLines(g)); out.push(...downsLines(g, svc), ...soundLines(g, svc));
+  if (svc === 'marshalhall') out.push(...mootLines(g)); out.push(...downsLines(g, svc), ...soundLines(g, svc), ...meresLines(g, svc));
   if (svc === 'shoehouse') out.push(cultMood(g) === 'gone' ? {text: 'The Cult is broken. The last pairs are going off the lowest shelf.', col: 'gold', tip: 'sig:bf-cold-watch'} : on('word') ? {text: 'The watch will send word: the guild hears of the Cult\'s raids sooner for now. Only the Cult\'s.', col: 'gold', tip: 'sig:bf-cold-watch'}
     : {text: 'The watch sends word of the Cult\'s raids to those who have stood the fence with it.', col: 'faint', tip: 'sig:bf-cold-watch'});
   return out; }

@@ -31,7 +31,8 @@ import { PLACES_MORE } from './places.js';
 import { BOARD } from './board.js';
 import { DOWNS_MORE } from './downs.js';
 import { SOUND_MORE } from './sound.js';
+import { MERES_MORE } from './meres.js';
 
 export const MORE = {};
-for (const T of [HALL, TOWN, TOWNB, CAMP, DUN, TOWER, FIELD, PLACES_MORE, BOARD, DOWNS_MORE, SOUND_MORE]) for (const [id, e] of Object.entries(T)){ if (MORE[id]) throw new Error('more: ' + id + ' twice'); MORE[id] = e; }
+for (const T of [HALL, TOWN, TOWNB, CAMP, DUN, TOWER, FIELD, PLACES_MORE, BOARD, DOWNS_MORE, SOUND_MORE, MERES_MORE]) for (const [id, e] of Object.entries(T)){ if (MORE[id]) throw new Error('more: ' + id + ' twice'); MORE[id] = e; }
 export const MORE_IDS = Object.keys(MORE);

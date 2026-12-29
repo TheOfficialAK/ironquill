@@ -5275,6 +5275,7 @@ const SCENE_FOE = {
   m_undead: {mon: {fam: 'undead', look: 'skel', role: 'brute', el: 'physical'}, hp: 3.2, dmg: 1.2, name: 'Bone brute'}, m_cultist: {mon: {fam: 'cultist', look: 'red', role: 'brute', el: 'fire'}, hp: 3.2, dmg: 1.2, name: 'Cult zealot'},
   m_beast: {mon: {fam: 'beast', look: 'wolf', role: 'brute', el: 'physical'}, hp: 3.2, dmg: 1.2, name: 'Grave wolf'}, m_construct: {mon: {fam: 'construct', look: 'golem', role: 'brute', el: 'physical'}, hp: 3.2, dmg: 1.2, name: 'Stone golem'},
   m_fungal: {mon: {fam: 'fungal', look: 'myco', role: 'brute', el: 'poison'}, hp: 3.2, dmg: 1.2, name: 'Fungal hulk'}, m_drowned: {mon: {fam: 'drowned', look: 'drowned', role: 'brute', el: 'frost'}, hp: 3.2, dmg: 1.2, name: 'Drowned bosun'},
+  m_nixen: {mon: {fam: 'nixen', look: 'nixen', role: 'brute', el: 'frost'}, hp: 3.2, dmg: 1.2, name: 'Mere-man'},      // (the Hundred Meres, sim/meressightscenes.js)
   m_fey: {mon: {fam: 'fey', look: 'fey', role: 'brute', el: 'shadow'}, hp: 3.2, dmg: 1.2, name: 'Thorn knight'}, m_demon: {mon: {fam: 'demon', look: 'demon', role: 'brute', el: 'fire'}, hp: 3.2, dmg: 1.2, name: 'Ash brute'},
   bear: {mon: {fam: 'beast', look: 'bear', role: 'brute', el: 'physical'}, hp: 14, dmg: 5.5, name: 'She-bear'},
   boar: {mon: {fam: 'beast', look: 'boar', role: 'brute', el: 'physical'}, hp: 7, dmg: 2.6, name: 'Boar'},      // (the Company's camp, iq-m5-100)

@@ -6,7 +6,8 @@ import { T } from './dungeon.js';
 import { faced, footOf } from '../world/catalogue.js';
 import { openHands } from './downsightmaps.js';
 
-export const soundMaps = tools => { const {uv, SFK} = tools, {down, at2} = openHands(tools), F0 = faced(0, 0), F1 = faced(0, 1);
+/* the hands a place by the water is laid with, any land's (the Hundred Meres' too, sim/meressightmaps.js) */
+export const wetHands = tools => { const {uv, SFK} = tools, {down, at2} = openHands(tools);
   /* the flats and the shore: ground(f) lays each cell by its u, v: 'w' water, 's' sand, 'p' planks, 'x' none; else grass */
   const lay = (seed, id) => { const D = down(seed, id), {fk, tiles, used, ph} = D, KIND = {s: SFK.sand, p: SFK.plank, t: SFK.stone, c: SFK.cobble};
     const ground = f => D.each((i, u, v, x, y) => { const k = f(u, v, x, y); if (k === 'w'){ tiles[i] = T.WATER; used[i] = 0; } else if (k === 'x'){ tiles[i] = T.VOID; used[i] = 1; } else if (KIND[k] != null) fk[i] = KIND[k]; });
@@ -20,6 +21,15 @@ export const soundMaps = tools => { const {uv, SFK} = tools, {down, at2} = openH
     return Object.assign(D, {ground, wob, wet, set, scatter, wrack}); };
   const wayIn = (D, S) => { for (const [k, u, v] of S) D.spot(k, u, v); };
   const shore = (D, o, id, sight) => { if (o.cover){ const q = o.cover.filter(p => { const i = D.at(Math.floor(p[0]), Math.floor(p[1])); return D.tiles[i] === T.FLOOR && !D.block[i]; }); o.cover = q.length ? q : [D.s.mid.slice()]; } return D.end(Object.assign({region: 'sound', chalk: false, rock: 'plain', terrain: 'coast', coast: true, turf: {k: .6}}, o), id, Object.assign({k: 'estuary', of: id}, sight)); };
+  /* what is built over the water keeps its own edge, never a bank of earth (view/ground.js, as in a port) */
+  /* boards stand on piles, the water running on under them (view/overwater.js): every plank of these maps is laid over water;
+     they lie across the way they carry, and their legs shorten where the way comes down on a shore */
+  const decked = f => (...a) => { const d = f(...a), W = d.W; if (!d.fk || !d.fk.includes(SFK.plank)) return d; d.waterside = {}; const on = (x, y) => x >= 0 && y >= 0 && x < W && d.fk[Math.floor(y)*W + Math.floor(x)] === SFK.plank && d.tiles[Math.floor(y)*W + Math.floor(x)] === T.FLOOR, tiles = Uint8Array.from(d.tiles), along = new Uint8Array(tiles.length), land = [];
+    for (let i = 0; i < tiles.length; i++){ const x = i % W, y = i/W | 0; if (on(x, y)){ tiles[i] = T.WATER; let a = 1, b = 1; for (let k = 1; on(x + k, y); k++) a++; for (let k = 1; on(x - k, y); k++) a++; for (let k = 1; on(x, y + k); k++) b++; for (let k = 1; on(x, y - k); k++) b++; along[i] = a > b ? 1 : 0; } else if (d.tiles[i] === T.FLOOR && (on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1))) land.push([x + .5, y + .5]); }
+    d.over = {tiles, kind: 'boards', at: on, dir: (x, y) => along[Math.floor(y)*W + Math.floor(x)], bank: (x, y) => Math.min(9, ...land.map(l => Math.hypot(x - l[0], y - l[1])))/2.6 - .2}; return d; };
+  return {down, at2, lay, wayIn, shore, decked}; };
+
+export const soundMaps = tools => { const {uv, SFK} = tools, {at2, lay, wayIn, shore, decked} = wetHands(tools), F0 = faced(0, 0), F1 = faced(0, 1);
 
   /* the bell, tilted in its frame on the wet sand, the sea a little way behind it and pools left all round */
   const drownedbell = seed => { const D = lay(seed, 'drownedbell'), {set, spot, wob} = D;
@@ -111,10 +121,4 @@ export const soundMaps = tools => { const {uv, SFK} = tools, {down, at2} = openH
     const judge = D.PL.put('px_saltfigure', ...uv(21, .2).map(Math.round), 0), clerk = D.PL.put('px_saltfigure', ...uv(23.4, 1.6).map(Math.round), 1); D.PL.put('px_saltfigure', ...uv(24.2, -1.6).map(Math.round), 2); set('px_foundhole', 18.8, -4.8, 0, {}, 20); set('px_saltpillar', 21.6, 4, 0); set('px_saltpillar', 34.6, -5.2, 1); set('px_saltpillar', 35, 5.6, 2); set('px_saltpillar', 38.6, -1.6, 0);
     return shore(D, {coast: false, terrain: 'cave', under: true, bg: null, fk: null, wk: null, sky: null, cover: [uv(21.6, -4.8), uv(20.4, -3.4), uv(23, -4.4)], turf: {k: 0}}, 'saltcourt', {where: {set: 'saltern', kind: 'mine', terrain: 'hills'}, jury: fig, judge: at2(judge), clerk: at2(clerk), candles: [uv(22.4, -2), uv(22.4, 2.6), uv(30.6, -6), uv(31, 6.2), uv(37, 0)], cam: uv(28.4, .2)}); };
 
-  /* what is built over the water keeps its own edge, never a bank of earth (view/ground.js, as in a port) */
-  /* boards stand on piles, the water running on under them (view/overwater.js): every plank of these maps is laid over water;
-     they lie across the way they carry, and their legs shorten where the way comes down on a shore */
-  const decked = f => (...a) => { const d = f(...a), W = d.W; if (!d.fk || !d.fk.includes(SFK.plank)) return d; d.waterside = {}; const on = (x, y) => x >= 0 && y >= 0 && x < W && d.fk[Math.floor(y)*W + Math.floor(x)] === SFK.plank && d.tiles[Math.floor(y)*W + Math.floor(x)] === T.FLOOR, tiles = Uint8Array.from(d.tiles), along = new Uint8Array(tiles.length), land = [];
-    for (let i = 0; i < tiles.length; i++){ const x = i % W, y = i/W | 0; if (on(x, y)){ tiles[i] = T.WATER; let a = 1, b = 1; for (let k = 1; on(x + k, y); k++) a++; for (let k = 1; on(x - k, y); k++) a++; for (let k = 1; on(x, y + k); k++) b++; for (let k = 1; on(x, y - k); k++) b++; along[i] = a > b ? 1 : 0; } else if (d.tiles[i] === T.FLOOR && (on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1))) land.push([x + .5, y + .5]); }
-    d.over = {tiles, kind: 'boards', at: on, dir: (x, y) => along[Math.floor(y)*W + Math.floor(x)], bank: (x, y) => Math.min(9, ...land.map(l => Math.hypot(x - l[0], y - l[1])))/2.6 - .2}; return d; };
   return Object.fromEntries(Object.entries({drownedbell, singingbank, jawbonegate, oldconstant, stwades, greylag, woodencompany, coldmeg, meetingwaters, nightboats, congregation, saltcourt}).map(([k, f]) => ['st_' + k, decked(f)])); };

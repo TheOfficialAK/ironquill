@@ -9,7 +9,8 @@ import { overGround } from './overwater.js';
 import { daylight } from './hallmap.js';
 
 const TAU = Math.PI*2, sm = k => k <= 0 ? 0 : k >= 1 ? 1 : k*k*(3 - 2*k), lerp = (a, b, k) => a + (b - a)*k, uv = (u, v) => [u + v, u - v];
-export const soundPainters = ({hh, gull, dayK, speck, KEPT}) => {
+/* the brushes every lake or shore place is painted with (meressightview.js borrows them) */
+export const brushes = ({hh}) => {
   const px = (g, x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
   /* how many times the scene has done a thing, and how long since the last of them */
   const times = (sr, k, what) => { const S = sr.scene; return (S.beats || []).reduce((n, b, i) => { const q = b[0] === 'if' ? b[2] : b; return n + ((i < S.bi || S.phase === 'leave' || sr.over) && Array.isArray(q) && q[0] === k && (!what || q.includes(what)) && (b[0] !== 'if' || S.fxDone && S.fxDone[what] || k !== 'fx') ? 1 : 0); }, 0); };
@@ -29,6 +30,10 @@ export const soundPainters = ({hh, gull, dayK, speck, KEPT}) => {
   const lamp = (g, X, Y, now, s = 0) => { X = Math.round(X); Y = Math.round(Y); px(g, X - 2, Y - 6, 4, 6, '#3a2e26'); px(g, X - 1, Y - 5, 2, 4, Math.sin(now*7 + s) > .6 ? '#fff2b8' : '#ffd67a'); px(g, X - 1, Y - 7, 2, 1, '#6a5644'); };
   const splash = (g, X, Y, t) => { if (t < 0 || t > .9) return; for (let i = 0; i < 9; i++){ const a = i/9*TAU, r = t*15; px(g, X + Math.cos(a)*r, Y + Math.sin(a)*r*.4 - Math.sin(t/.9*Math.PI)*(7 + 5*hh(i, 1)), 2, 1, i % 2 ? '#e8f4f6' : '#a8ccd6'); } };
 
+  /* a lugger far off: a dark hull, a tan sail, a white line under her */
+  const sail = (g, X, Y, s, now, lit) => { X = Math.round(X); Y = Math.round(Y + Math.sin(now*1.3)); const f = s < 0 ? -1 : 1, q = (x, y, w, h, c) => px(g, f > 0 ? X + x : X - x - w, Y + y, w, h, c); q(-15, 3, 30, 1, 'rgba(236,246,248,.7)'); q(-13, 5, 24, 2, 'rgba(20,34,50,.28)'); q(-13, -2, 27, 3, '#33282a'); q(-11, 1, 22, 2, '#241d22'); q(-13, -3, 28, 1, '#8a5a3a'); q(0, -31, 1, 29, '#5a4636'); for (let i = 0; i < 24; i++) q(1, -29 + i, 2 + Math.round(i*.5), 1, i % 8 === 7 ? '#8a4630' : i < 8 ? '#cc7a4e' : '#b0603e'); for (let i = 0; i < 18; i++) q(-1 - Math.round(i*.45), -26 + i, 1 + Math.round(i*.45), 1, i % 9 === 8 ? '#8a4630' : '#a2563a'); if (lit) q(-9, -6, 2, 3, '#ffd67a'); };
+  return {px, times, doing, since, isWet, isDry, shade, piece, move, add, ring, line, flame, lamp, splash, sail}; };
+export const soundPainters = ({hh, gull, dayK, speck, KEPT}) => { const {px, times, doing, since, isWet, isDry, shade, piece, move, add, ring, line, flame, lamp, splash, sail} = brushes({hh});
   /* small creatures, each painted once a pose and kept */
   const PETS = new Map(), W = 26, H = 22;
   const pet = (key, paint) => { let c = PETS.get(key); if (!c && typeof document !== 'undefined'){ PETS.set(key, c = document.createElement('canvas')); c.width = W; c.height = H; paint(c.getContext('2d')); } return c; };      // kept in PETS
@@ -59,8 +64,6 @@ export const soundPainters = ({hh, gull, dayK, speck, KEPT}) => {
   /* gulls about the water: some wheeling, the rest stood where they please until somebody comes near or a fight starts */
   const gulls = (stage, sr, d, n, now, k, C) => { if (!C.birds){ C.birds = []; for (let j = 0; j < 400 && C.birds.length < n; j++){ const x = 14 + hh(j, 71)*30, y = 14 + hh(j, 72)*30, u = (x + y)/2; if (u > 16 && u < 42 && isDry(d, x, y) && C.birds.every(q => Math.hypot(q[0] - x, q[1] - y) > 3)) C.birds.push([x, y]); } }
     C.birds.forEach(([x, y], i) => { const near = sr.heroes.some(e => Math.hypot(e.x - x, e.y - y) < 2.6), wheel = i % 3 === 0 && k > .25 || near || C.up > .05; stage.push(wheel ? {x, y, dk: 50, draw: (g, X, Y) => { const a = now*(.4 + .1*(i % 3)) + i*2, r = 34 + 26*hh(i, 74); gull(g, X + Math.cos(a)*r, Y - 58 - 34*hh(i, 75) - 20*C.up + Math.sin(a)*r*.35, now + i*.7, true); }} : {x, y, dk: 0, draw: (g, X, Y) => { shade(g, X + 1, Y + 1, 7, .24); gull(g, X + Math.round(3*Math.sin(now*.2 + i)), Y + 1, now + i*3.1, false); }}); }); };
-  /* a lugger far off: a dark hull, a tan sail, a white line under her */
-  const sail = (g, X, Y, s, now, lit) => { X = Math.round(X); Y = Math.round(Y + Math.sin(now*1.3)); const f = s < 0 ? -1 : 1, q = (x, y, w, h, c) => px(g, f > 0 ? X + x : X - x - w, Y + y, w, h, c); q(-15, 3, 30, 1, 'rgba(236,246,248,.7)'); q(-13, 5, 24, 2, 'rgba(20,34,50,.28)'); q(-13, -2, 27, 3, '#33282a'); q(-11, 1, 22, 2, '#241d22'); q(-13, -3, 28, 1, '#8a5a3a'); q(0, -31, 1, 29, '#5a4636'); for (let i = 0; i < 24; i++) q(1, -29 + i, 2 + Math.round(i*.5), 1, i % 8 === 7 ? '#8a4630' : i < 8 ? '#cc7a4e' : '#b0603e'); for (let i = 0; i < 18; i++) q(-1 - Math.round(i*.45), -26 + i, 1 + Math.round(i*.45), 1, i % 9 === 8 ? '#8a4630' : '#a2563a'); if (lit) q(-9, -6, 2, 3, '#ffd67a'); };
   /* a sheet of thin water coming in over the sand as far as u = to, its edge foam and never straight */
   const tide = (g, S, d, to, now, k = 1) => { const a0 = g.globalAlpha; for (let y = 8; y < d.H - 8; y++) for (let x = 8; x < d.W - 8; x++){ const u = (x + y + 1)/2, v = (x - y)/2; if (d.tiles[y*d.W + x] !== 1 || Math.abs(v) > 13) continue; for (let j = 0; j < 8; j++){ const uu = u - .5 + j/8, e = to + 1.1*Math.sin(v*.7 + 1) + .5*Math.sin(v*1.9 + now*.5) + .25*Math.sin(now*1.1 + v*3); if (uu > e) continue; const w = (j < 4 ? j : 7 - j)*8 + 6, [X, Y] = S(x + .5, y + .5), dp = e - uu; g.globalAlpha = a0*k*(dp < .3 ? .75 : Math.min(.62, .3 + dp*.09)); g.fillStyle = dp < .3 ? '#eef6f6' : dp < .7 ? '#9cbcc4' : '#6c94a4'; g.fillRect(Math.round(X - w/2), Math.round(Y - 8 + j*2), w, 2); if (dp > .8 && j === 3 && hh(x*3 + y*7, Math.floor(now*.7 + hh(x, y))) < .3){ g.fillStyle = '#b4d0d6'; g.fillRect(Math.round(X - 6 + 5*Math.sin(now + x)), Math.round(Y - 2), 9, 1); } } } g.globalAlpha = a0; };
 

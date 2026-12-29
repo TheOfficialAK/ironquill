@@ -715,6 +715,7 @@ export const FEAST_LINE = {eelrun: P => `The eels run at the dark of the moon: a
   loafmass: P => `It is Loaf Mass at ${P.name}: House Varrow blesses the first loaves of the new flour, and the whole village eats in its great hall.`,
   roadfeast: P => `House Ashcombe keeps the Wayfarers' Feast at ${P.name}: its tables are set for everyone on the road today.`,
   holdnight: P => `It is Hold Night at ${P.name}: House Morrandt drinks to everyone who held the north this year, under its banners in the great hall.`,
+  longrow: P => `It is the Long Row at ${P.name}: five parishes are coming home from church by water, and every window has somebody leaning out of it.`,
   luggerday: P => `It is the Lugger Day at ${P.name}: the whole port is out on the quay, looking down the harbour, and nobody is minding the shops.`,
   flockfair: P => `It is the Flock Fair at ${P.name}: every flock on the Downs is in the street, and the bells can be heard from the next hill.`,
   // the lasting places' own (iq-m5-189, sim/pursuits1.js)
