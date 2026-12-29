@@ -480,6 +480,8 @@ export function placesModels(MODELS, MAT, P){
     for (let r = 0; r < 5; r++){ const z = 1.4 + r*7.4; s.push(box(.06, .2, z - 1, 1.94, .74, z, 'oak')); for (let i = 0; i < 6; i++){ if (r && (i*5 + r*3 + (sd % 7)) % 11 === 0) continue; shoes(s, .26 + i*.295, .46, z, i*3 + r*5 + (sd % 9)); s.push(rod([.26 + i*.295, .74, z - .2], [.26 + i*.295, .76, z - 1.4], .2, 'rope', NN), box(.225 + i*.295, .74, z - 3, .3 + i*.295, .77, z - 1.3, r ? 'cream' : 'whitewash', NN)); } }
     s.push(box(0, .12, 38, 2, .78, 39.4, 'oak', NL)); return {w: 2, h: 1, solids: s}; };
   /* ============ The sights by the roads (28 Dec; sim/sightmap.js) ============ */
+  /* the Slag Giant's own metals: brighter and plainer than the ash he stands in, so his shape is read at once */
+  Object.assign(MAT, Object.fromEntries(Object.entries({px_gslag: ['#a3adbe', '#7f899c', '#5d6678', '#414858', '#292d3a'], px_grust: ['#dc9a68', '#b86f42', '#91502e', '#673722', '#3e2218'], px_giron: ['#c3ccd8', '#929dae', '#69748a', '#474f62', '#2c3140']}).map(([k, L]) => [k, {r: L.map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16))), tex: 'rough'}])));
   Object.assign(MAT, {px_blacksand: {r: ['#5e5768', '#4d4656', '#3f3949', '#332e3c', '#28242f'].map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16))), tex: 'soil'},      /* the strand north of Saltmere */
     px_tarred: {r: ['#6d6472', '#514a59', '#3a3543', '#282531', '#1a1921'].map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16))), tex: 'grain'},      /* oak under three coats of pitch */
     px_maidstone: {r: ['#c6c8c2', '#a2a6a4', '#7d8286', '#5c6069', '#3e404c'].map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16))), tex: 'rough'}, px_dark: {r: ['#241e2c', '#1d1824', '#17131d', '#120f17', '#0d0b11'].map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)))}});
@@ -670,7 +672,7 @@ export function placesModels(MODELS, MAT, P){
   const GU = [Math.SQRT1_2, -Math.SQRT1_2, 0], GV = [Math.SQRT1_2, Math.SQRT1_2, 0];
   /* one lump: a px across the front, f cells toward the eye, z its middle; half sizes in px; tw turned, tl leaning */
   const lump = (s, a, f, z, hw, hd, hz, m, tw = 0, tl = 0, o) => { const c = Math.cos(tw), n = Math.sin(tw), u = GU.map((v, i) => v*c + GV[i]*n), v = GV.map((q, i) => q*c - GU[i]*n), lc = Math.cos(tl), ls = Math.sin(tl), w = [-u[0]*ls, -u[1]*ls, lc], u2 = [u[0]*lc, u[1]*lc, ls]; s.push(obox([.5 + a/32 + f, .5 - a/32 + f, z], u2, v, w, hw, hd, hz, m, o)); };
-  const SLAGS = ['slag', 'slag', 'basalt', 'slagrust', 'slag', 'rbasalt', 'slag'];
+  const SLAGS = ['px_gslag', 'px_giron', 'px_gslag', 'px_grust', 'px_giron', 'px_grust', 'px_gslag'];
   /* a limb or a trunk of lumps: from [a, f, z] to [a, f, z], half widths w0 to w1, courses n, side by side k */
   const clinker = (s, p, q, w0, w1, n, side, sd, e = 0) => { const tl = Math.atan2(p[0] - q[0], Math.abs(q[2] - p[2])) * .9, hz = Math.abs(q[2] - p[2])/n/2; for (let i = 0; i < n; i++){ const t = (i + .5)/n, a = p[0] + (q[0] - p[0])*t, f = p[1] + (q[1] - p[1])*t, z = p[2] + (q[2] - p[2])*t, w = w0 + (w1 - w0)*t;
       for (let j = 0; j < side; j++){ const h = H1(sd, i*7 + j, e + 1), h2 = H1(sd, i*5 + j, e + 2), ww = w/side*(1.02 + h*.2), x = a + (side > 1 ? (j - (side - 1)/2)*2*w/side : 0) + (h2 - .5)*2.4; lump(s, x, f + (h - .5)*.08, z + (h2 - .5)*1.6, ww, w*.62*(.86 + h2*.3), hz*(1.06 + h*.22), SLAGS[Math.floor(H1(sd, i + j*3, e + 3)*7)], (h - .5)*.42, tl + (h2 - .5)*.2, i % 3 ? NL : undefined);
@@ -678,23 +680,23 @@ export function placesModels(MODELS, MAT, P){
   const giantLeg = side => (lk, sd) => { const s = [];      // (his feet at 48 px either side, his hips at 17)
     clinker(s, [0, .06, 1], [-side*8, 0, 40], 12.5, 10.5, 6, 2, sd + side, 1); clinker(s, [-side*7, .08, 38], [-side*10, .06, 50], 12, 12, 2, 2, sd, 4); clinker(s, [-side*10, 0, 49], [-side*30, 0, 96], 11.5, 15, 7, 2, sd + 3*side, 6);
     for (let k = 0; k < 6; k++){ const h = H1(sd, k, 11 + side); lump(s, (k % 3 - 1)*8.4 + side*2, .3 + Math.floor(k/3)*.2, 4 - Math.floor(k/3)*1.6, 4.8, 6, 5 - Math.floor(k/3), SLAGS[k], (h - .5)*.4, 0, NL); }      // the toe caps of his boots
-    for (const z of [14, 30, 66]){ const a = z < 40 ? -side*8*z/40 : -side*(10 + 20*(z - 49)/47); lump(s, a, .02, z, z < 40 ? 13 : 14.5, 9.6, 1.1, 'iron', 0, side*.2, NL); }      // the iron bands that hold him together
+    for (const z of [14, 30, 66]){ const a = z < 40 ? -side*8*z/40 : -side*(10 + 20*(z - 49)/47); lump(s, a, .02, z, z < 40 ? 13 : 14.5, 9.6, 1.1, 'px_giron', 0, side*.2, NL); }      // the iron bands that hold him together
     for (let k = 0; k < 12; k++){ const h = H1(sd, k, 21), a = k*2.4; s.push(ell(.5 + Math.cos(a)*(.6 + h*.3), .5 + Math.sin(a)*(.6 + h*.3), 0, .16 + h*.14, .16 + h*.14, 2 + h*4, k % 3 ? 'slag' : 'ash', NL)); }
-    if (side > 0){ s.push(rod([.5 + 30/32 + .3, .5 - 30/32 + .3, 0], [.5 + 14/32 + .3, .5 - 14/32 + .3, 128], 2.1, 'iron')); }      // the pole of the rake he leans on
+    if (side > 0){ s.push(rod([.5 + 30/32 + .3, .5 - 30/32 + .3, 0], [.5 + 14/32 + .3, .5 - 14/32 + .3, 128], 2.1, 'px_giron')); }      // the pole of the rake he leans on
     return {w: 1, h: 1, solids: s}; };
   MODELS.px_giantlegl = giantLeg(-1); MODELS.px_giantlegr = giantLeg(1);
   MODELS.px_giantbody = (lk, sd) => { const s = [], P2 = (a, f, z) => [.5 + a/32 + f, .5 - a/32 + f, z];
     clinker(s, [0, 0, 90], [0, 0, 104], 25, 24, 2, 3, sd, 30); clinker(s, [0, 0, 103], [0, .02, 154], 23, 36, 7, 4, sd, 33); clinker(s, [0, -.02, 152], [0, -.02, 163], 34, 22, 2, 4, sd, 37);      // hips, the trunk widening to the shoulders, the yoke
-    for (let k = 0; k < 9; k++){ const z = 80 + k*7.2, w = k < 3 ? 13 + k*2 : 16.5; for (let j = 0; j < 3; j++) lump(s, (j - 1)*w*.68 + (H1(sd, k, j + 40) - .5)*1.6, .47, z, w*.36, 2.4, 3.9, k % 4 === 3 ? 'iron' : 'rbasalt', 0, (H1(sd, j, k + 41) - .5)*.1, NL); }      // the furnace man's long apron
+    for (let k = 0; k < 9; k++){ const z = 80 + k*7.2, w = k < 3 ? 13 + k*2 : 16.5; for (let j = 0; j < 3; j++) lump(s, (j - 1)*w*.68 + (H1(sd, k, j + 40) - .5)*1.6, .47, z, w*.36, 2.4, 3.9, k % 4 === 3 ? 'px_giron' : 'rbasalt', 0, (H1(sd, j, k + 41) - .5)*.1, NL); }      // the furnace man's long apron
     s.push(ell(...P2(0, .56, 134), .22, .22, 8.5, 'black', NN));      // the hollow in his chest
     for (const q of [-1, 1]){ clinker(s, [q*33, 0, 161], [q*42, 0, 146], 11, 10.5, 2, 2, sd, 50 + q); }      // shoulders
-    clinker(s, [-42, 0, 148], [-52, .1, 118], 10, 8.5, 4, 1, sd, 54); clinker(s, [-52, .12, 120], [-47, .3, 92], 8.6, 6.6, 4, 1, sd, 56); s.push(rod(P2(-47, .3, 94), P2(-45, .36, 80), 1.6, 'iron'), rod(P2(-49, .3, 93), P2(-50, .34, 84), 1.2, 'iron', NL));      // the arm that lost its hand: two bars out of the stump
+    clinker(s, [-42, 0, 148], [-52, .1, 118], 10, 8.5, 4, 1, sd, 54); clinker(s, [-52, .12, 120], [-47, .3, 92], 8.6, 6.6, 4, 1, sd, 56); s.push(rod(P2(-47, .3, 94), P2(-45, .36, 80), 1.6, 'px_giron'), rod(P2(-49, .3, 93), P2(-50, .34, 84), 1.2, 'px_giron', NL));      // the arm that lost its hand: two bars out of the stump
     clinker(s, [43, 0, 148], [66, .16, 128], 10, 8.5, 4, 1, sd, 58); clinker(s, [66, .18, 126], [66, .42, 138], 8.4, 7, 2, 1, sd, 60); clinker(s, [67, .3, 134], [64, .5, 148], 7, 6.4, 2, 1, sd, 61);      // the other, up to the rake
-    lump(s, 63, .56, 150, 7, 6, 6, 'iron', .2, .1); for (let k = 0; k < 4; k++) lump(s, 60.6 + k*.6, .78, 145.6 + k*3, 6, 2.2, 1.3, 'iron', .1, .1, NL);
-    s.push(rod(P2(62.3, .6, 126), P2(57.6, .6, 214), 2.1, 'iron'), rod(P2(44, .6, 212), P2(72, .6, 214), 2.6, 'iron')); for (let k = 0; k < 5; k++) s.push(rod(P2(45 + k*6.6, .6, 212.6 + k*.4), P2(44.6 + k*6.6, .66, 222), 1.3, 'iron', NL));
+    lump(s, 63, .56, 150, 7, 6, 6, 'px_giron', .2, .1); for (let k = 0; k < 4; k++) lump(s, 60.6 + k*.6, .78, 145.6 + k*3, 6, 2.2, 1.3, 'px_giron', .1, .1, NL);
+    s.push(rod(P2(62.3, .6, 126), P2(57.6, .6, 214), 2.1, 'px_giron'), rod(P2(44, .6, 212), P2(72, .6, 214), 2.6, 'px_giron')); for (let k = 0; k < 5; k++) s.push(rod(P2(45 + k*6.6, .6, 212.6 + k*.4), P2(44.6 + k*6.6, .66, 222), 1.3, 'px_giron', NL));
     clinker(s, [0, 0, 161], [0, .03, 170], 11, 10, 2, 2, sd, 62); clinker(s, [0, .06, 168], [0, .06, 194], 13.5, 13, 4, 2, sd, 64);      // neck, head
-    lump(s, 0, .06, 197, 14.4, 11, 3, 'iron', 0, .04); lump(s, 0, .02, 202, 11, 8.6, 3.4, 'slagrust', .1, .05, NL); lump(s, 0, .42, 188.6, 13.6, 2.8, 2.2, 'rbasalt', 0, .03, NL);      // a flat cap of iron and a brow under it
-    for (const q of [-1, 1]) s.push(ell(...P2(q*5.6, .44, 184), .11, .11, 2.5, 'black', NN), ell(...P2(q*5.6, .5, 184), .075, .075, 1.8, 'glassteal', NN)); lump(s, 0, .5, 180.4, 2.7, 2.6, 5, 'slag', .1, 0, NL); lump(s, 0, .46, 172.6, 7.6, 2, 1.1, 'black', 0, .03, NN); lump(s, 0, .44, 169, 9.4, 3, 2.4, 'slag', 0, 0, NL);      // eyes of blue slag, a nose, a mouth, a jaw
+    lump(s, 0, .06, 197, 14.4, 11, 3, 'px_giron', 0, .04); lump(s, 0, .02, 202, 11, 8.6, 3.4, 'px_grust', .1, .05, NL); lump(s, 0, .42, 188.6, 13.6, 2.8, 2.2, 'px_giron', 0, .03, NL);      // a flat cap of iron and a brow under it
+    for (const q of [-1, 1]) s.push(ell(...P2(q*5.6, .44, 184), .11, .11, 2.5, 'black', NN), ell(...P2(q*5.6, .5, 184), .075, .075, 1.8, 'glassteal', NN)); lump(s, 0, .5, 180.4, 2.7, 2.6, 5, 'px_gslag', .1, 0, NL); lump(s, 0, .46, 172.6, 7.6, 2, 1.1, 'black', 0, .03, NN); lump(s, 0, .44, 169, 9.4, 3, 2.4, 'px_gslag', 0, 0, NL);      // eyes of blue slag, a nose, a mouth, a jaw
     return {w: 1, h: 1, solids: s}; };
   // the hand he lost, on its back on the ground: iron plates riveted, the carters' coal in the palm of it (2x2)
   MODELS.px_ironhand = (lk, sd) => { const s = [ell(1, 1.02, 0, .74, .7, 5, 'iron'), ell(1, 1, 3.6, .5, .46, 2.6, 'px_dark', NN), rod([.3, 1.72, 4], [.62, 1.4, 4], 4.6, 'iron')];
