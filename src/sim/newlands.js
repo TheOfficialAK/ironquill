@@ -1,7 +1,7 @@
 /* The new lands west and south of today's map (Dec 2026, his pick of 28 Dec: "all six, one by one"; the plan:
    world-growth/bigger-map/plan.md). Pure data and the gates, no view. This is the groundwork: the shape of the land, the
    order the six open in, the ways into them and how far each lies. A land not built yet (built: false) never opens and no
-   journey is planned over it; each land's own build adds its places and turns it on (the White Downs: downs.js).
+   journey is planned over it; each land's own build adds its places and turns it on (the White Downs: downs.js; the Grey Sound: sound.js).
 
    What the groundwork settles, once for all six:
    - A land opens by the guild's rank (landOpen), never by where the hall stands, so one open before the seat moves
@@ -15,12 +15,13 @@
      anybody knows changes, and an older dungeon is never reached from a new road that runs by it (roadBeside). */
 import { rankIndex } from './ranks.js';
 import { DOWNS_NODES, DOWNS_ROADS } from './downs.js';
+import { SOUND_NODES, SOUND_ROADS } from './sound.js';
 
 /* the six, in the order they open. at, r: its heart and reach on the map, more than one where it is long; ground: what the
    view paints (view/newland.js); go: its going, the same scale as sim/travel.js GOING */
 export const LANDS = {
   downs: {name: 'The White Downs', rank: 'E', built: true, at: [[-640, 2880, 900]], go: 1},
-  sound: {name: 'The Grey Sound', rank: 'D', built: false, at: [[820, 3780, 1050], [2550, 3560, 900]], go: 1.1},
+  sound: {name: 'The Grey Sound', rank: 'D', built: true, at: [[820, 3780, 1050], [2550, 3560, 900]], go: 1.1},
   meres: {name: 'The Hundred Meres', rank: 'C', built: false, at: [[-780, 1640, 880]], go: 1.1},
   gorges: {name: 'The Red Gorges', rank: 'B', built: false, at: [[-2230, 2560, 1000]], go: 1.15},
   isles: {name: 'The Sunward Isles', rank: 'A', built: false, at: [[1880, 5180, 900]], go: 1.1},
@@ -51,7 +52,7 @@ export const LAND_NODES = {
   x_red: [-2050, 2480], x_red2: [-2560, 2900],
   x_isle: [1330, 4940], x_isle2: [1960, 5230],
   x_step: [-1880, 900], x_step2: [-2330, 480],
-  ...DOWNS_NODES
+  ...DOWNS_NODES, ...SOUND_NODES
 };
 /* [the waypoints, every land that must be open to walk it] */
 export const LAND_ROADS = [
@@ -61,7 +62,7 @@ export const LAND_ROADS = [
   [['x_downs2', 'x_red', 'x_red2'], ['downs', 'gorges']],
   [['x_isle', 'x_isle2'], ['isles']],
   [['x_mere2', 'x_step', 'x_step2'], ['meres', 'steps']], [['x_red', 'x_step'], ['gorges', 'steps']],
-  ...DOWNS_ROADS.map(w => [w, ['downs']])
+  ...DOWNS_ROADS.map(w => [w, ['downs']]), ...SOUND_ROADS.map(w => [w, ['sound']])
 ];
 /* the ship from the Sound's port out to the Isles */
 export const LAND_LANES = [{name: 'the island boats', ports: ['x_port', 'x_isle'], lands: ['sound', 'isles'], pts: [[600, 3780], [690, 3930], [740, 4190], [900, 4470], [1080, 4640], [1240, 4720], [1330, 4940]]}];

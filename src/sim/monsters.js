@@ -874,3 +874,17 @@ RETURN_LINE.chalkborn = 'Rain got into the heap, and the heap set, and the grass
 FAM_KIN.chalkborn = 'construct';
 GREAT.chalkborn = [{look: 'poles', great: 'mg_chalkborn_poles', master: true, gsize: 1, body: 2.3, size: 1, frames: ['warden', 'bulwark']}, ...GREAT.construct];
 FAM_WORDS.chalkborn = {adds: 'Knock on the Hill', feast: 'Fill the Hollow', hands: 'Hands from the Turf', sweep: 'Both Poles Round', charge: 'Down the Slope', bulwark: 'Hill Stands', slam: 'Pole Fall', prison: 'Buried to the Knees', ward: 'Fresh Turf', shell: 'Back in the Hill', ltmend: 'Pack It In', ltcall: 'Knock One Up', lash: 'Flint Rake', ltburst: 'White Dust'};
+/* the Grey Sound's own (sim/sound.js): the Heronkin, grey waders who stood so long in the marsh that they stood up. Patient:
+   a first blow from one that nobody has touched yet lands half as hard again (sim/run.js FT.still); hit it first and it never does */
+Object.assign(FAMILIES, {
+  heronkin: {name: 'The Heronkin', plural: 'Heronkin', elements: [['physical', 3], ['frost', 1]], weak: {fire: .15}, grade: 3, own: true, trait: 'still', x: 1.05,
+    what: 'Tall grey waders of the Sound who learned to stand on two legs, wear their wings like cloaks and carry an eel spear. They can stand in one place for a day and a night, and they do it until you are close enough.', how: 'Met in the dungeons of the Grey Sound. Fire frightens them. The first blow of one that has not been touched lands half as hard again, so get yours in first: an arrow or a spell will do.'}});
+Object.assign(B, {heronkin: {body: 'biped', look: 'heronkin', bodies: ['mt_heronkin'], big: 1.3}, lampwader: {body: 'biped', look: 'lampwader', sprite: 'mg_heronkin_lantern'}});
+ROLEBODY.heronkin = Object.fromEntries(ROLES.map(r => [r, ['heronkin']]));
+NOUN.heronkin = {brute: 'Heron stalker', skirmisher: 'Reed-strider', archer: 'Spear-caster', caster: 'Mist-wader', healer: 'Nest-tender', summoner: 'Marsh-caller'};
+Object.assign(TITLES, {heronkin: ['the Unmoved', 'the Long Wait'], lampwader: ['the Lamp Over the Water']});
+FORMS.heronkin = ['Still There', 'Twice-Risen', 'Thrice-Risen', 'the Ever-Waiting'];
+RETURN_LINE.heronkin = 'By the next morning something tall was standing in the same place, on one leg.';
+FAM_KIN.heronkin = 'beast';
+GREAT.heronkin = [{look: 'lampwader', great: 'mg_heronkin_lantern', master: true, gsize: 1, body: 2.3, size: 1, frames: ['warden', 'bulwark']}, ...GREAT.construct];
+FAM_WORDS.heronkin = {adds: 'Call Across the Marsh', feast: 'Swallow Whole', hands: 'Bills from the Mist', sweep: 'Wings Out', charge: 'Low Over the Water', bulwark: 'Not a Feather Moves', slam: 'The Strike', prison: 'Knee-Deep', ward: 'Folded Wings', shell: 'Head Under the Wing', ltmend: 'Preen', ltcall: 'Clap the Bill', lash: 'Spear Jab', ltburst: 'Marsh Damp'};

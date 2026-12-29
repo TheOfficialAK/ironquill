@@ -67,7 +67,7 @@ export const GRAND = {
     // the north's own (M6.8): the ice-locked city's frozen halls and cisterns, the ship-howe's feast hall, the Mattock Kings' forges and galleries
     icecity: {throne: 2, library: 2, cistern: 2, lake: 1}, shiphowe: {throne: 3, ossuary: 2}, karrow: {gallery: 3, forge: 2, throne: 2, cistern: 1}, rootdeep: {lake: 2, gallery: 2, ossuary: 1},
     crater: {lake: 2, forge: 2, throne: 1}, canopy: {throne: 2, library: 1, gallery: 2}, seacave: {lake: 3, cistern: 2, throne: 1}, icecave: {lake: 3, throne: 2, gallery: 1}, weald: {throne: 2, lake: 1, library: 1}, fells: {gallery: 3, throne: 1},
-    chalk: {gallery: 3, cistern: 2, ossuary: 1, throne: 1}, banks: {throne: 3, ossuary: 2, lake: 1}},
+    chalk: {gallery: 3, cistern: 2, ossuary: 1, throne: 1}, banks: {throne: 3, ossuary: 2, lake: 1}, staithe: {lake: 4, throne: 1, gallery: 1}, saltern: {cistern: 3, gallery: 2, throne: 1, ossuary: 1}},
   lean: {marsh: {cistern: 2}, fen: {cistern: 2}, ash: {forge: 2}, peaks: {lake: 1.5, gallery: 1.3}},
   role: {throne: 'guard', ossuary: 'crypt', library: 'library', forge: 'armoury', cistern: 'shrine', lake: 'shrine', gallery: 'guard'}
 };
