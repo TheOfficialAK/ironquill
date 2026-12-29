@@ -10,7 +10,7 @@ import { DAY } from '../sim/hall.js';
 import { glow, META } from '../gfx/draw.js';
 import { rigDraw } from './rig.js';
 import { heroLayers } from './world.js';
-import { greatEye, nearHand, dimWall, shaft, pathAt, SHAFT, folk, dab, smallOne, lowFloor, bigBoot } from './filmart.js';
+import { greatEye, nearHand, nearMoth, dimWall, shaft, pathAt, SHAFT, folk, dab, smallOne, lowFloor, bigBoot } from './filmart.js';
 
 export const near = (a, x, y) => Math.hypot(a.x - x, a.y - y), up = run => run.heroes.filter(h => h.alive !== false && !h.downed && !h.asleep);
 const at = (run, x, y) => Math.floor(y)*run.d.W + Math.floor(x), seen = (run, x, y) => x >= 0 && y >= 0 && x < run.d.W && y < run.d.H && !!run.explored[at(run, x, y)];
@@ -148,9 +148,9 @@ function mouse(g, x, y, m, now, wait){ x = Math.round(x); y = Math.round(y); con
 /* ---- a thing taken back from those who stole it */
 addFilm({id: 'f4', keep: true,
   when: run => { const Q = run.quest, o = run.qo; if (!Q || Q.kind !== 'relic' || !o || o.state !== 'open' || run.busy || !calm(run) || !together(run, 6) || near(up(run)[0], o.x, o.y) > 7) return false; return !!lampsOf(run); },
-  make(F, run){ const L = lampsOf(run), P = L.path, G = F.crew, lead = G[0], n = L.at.length, on = L.at.map(() => 0), warm = L.at.map(() => false), o = run.qo, T = [], BLUE = '150,226,255', GOLD = '255,206,136', room = run.d.roomOf[at(run, lead.x, lead.y)], back = P[L.at[Math.max(0, n - 2)]], end0 = P[P.length - 1]; F.place(lead, F.stand(lead)); F.marks = [[lead.x, lead.y]];
+  make(F, run){ const L = lampsOf(run), P = L.path, G = F.crew, lead = G[0], n = L.at.length, on = L.at.map(() => 0), o = run.qo, T = [], BLUE = '150,226,255', room = run.d.roomOf[at(run, lead.x, lead.y)], back = P[L.at[Math.max(0, n - 2)]], end0 = P[P.length - 1]; F.place(lead, F.stand(lead)); F.marks = [[lead.x, lead.y]];
     let t = 3.6; for (let i = 0; i < n; i++){ T.push(t); t += Math.max(.17, 1.1*.74**i); } const end = Math.max(t + .3, T[0] + 3.4), home = [lead.x, lead.y];
-    const Q = L.at.map(i => F.light({x: P[i][0], y: P[i][1], z: 10, r: 124, c: BLUE, a: 0})), face = F.key(lead, {r: 46, c: '255,206,150', a: .85}), H = {a: 0, x: lead.x, y: lead.y}, hand = F.light({x: lead.x, y: lead.y, z: 6, r: 44, c: GOLD, a: 0});
+    const Q = L.at.map(i => F.light({x: P[i][0], y: P[i][1], z: 10, r: 124, c: BLUE, a: 0})), face = F.key(lead, {r: 46, c: '255,206,150', a: .85});
     /* at work round what they came for, each with a thing to do; the camera close, and nobody looking behind them */
     F.R.partyLight = .35; F.amb = .85; F.face(lead, o); F.do(lead, 'hold'); const MK = [[-44, 20], [46, 12], [-56, -16], [60, -20], [6, 46]], DOES = ['kneel', 'look', 'rummage', 'warm', 0];
     G.slice(1).forEach((h, i) => { F.place(h, F.mark(home, MK[i % 5][0], MK[i % 5][1]), o, DOES[i % 5]); }); const wide = G.slice(1).map(h => F.key(h, {r: 34, a: .4}));
@@ -161,21 +161,32 @@ addFilm({id: 'f4', keep: true,
     /* their faces, and the blue coming up on them */
     F.at(end, () => { F.cut(lead, 13/3, [.5, .55]).push(5, 1.6, 'line'); F.amb = .66; face.c = BLUE; face.a = .3; F.ease(face, 'a', 1.6, 1.3); wide.forEach(k => { k.c = BLUE; F.ease(k, 'a', .9, 1.3); }); G.forEach(h => { F.face(h, back); F.do(h, h === lead ? 'look' : 0); }); });
     /* and then nothing at all */
-    const D = end + 1.7; F.at(D, () => { F.blk = 1; F.hush(0); F.sound('thud', .9); for (const q of Q) q.a = 0; on.fill(0); face.a = 0; wide.forEach(k => { k.a = 0; }); });
-    /* one, small, and warm, and close enough to touch */
-    F.at(D + .5, () => { F.cut(lead, 5, [.56, .55]); F.amb = .9; F.R.partyLight = .1; F.R.wallLight = .3; F.do(lead, 0); face.c = GOLD; H.f = lead.facing; }); F.during(D + .5, D + 5.4, (u, dt) => { const q = u*4.9, v = Math.min(1, q/1.3), w = smooth(1.7, 2.8, q), d = 1.05 - .5*w; F.blk = Math.max(0, 1 - v*2); H.a = v; hand.a = .5*v; face.a = 1.3*v; H.x = lead.x + H.f*d + .12*Math.sin(q*2.1)*(1 - w); H.y = lead.y - H.f*d + .1 + .12*Math.cos(q*1.7)*(1 - w); hand.x = H.x; hand.y = H.y; });
-    F.at(D + 1, () => F.sound('chirp', .3)); F.at(D + 2.4, () => F.do(lead, 'give')); F.at(D + 3.1, () => F.say(lead, 'It wants to go home.', 2));
+    const D = end + 1.7, E = D + 7; F.at(D, () => { F.blk = 1; F.hush(0); F.sound('thud', .9); for (const q of Q) q.a = 0; on.fill(0); face.a = 0; wide.forEach(k => { k.a = 0; }); });
+    /* one, and close enough to touch. A hand held out for it; and it thinks about that, and comes down */
+    const Z = {}; F.at(.03, () => { Z.hand = nearHand(run.seed); Z.moth = nearMoth(run.seed); Z.wall = dimWall(run.seed); }); F.at(D + .5, () => { F.cut(lead, 5/2, [.5, .56]); F.do(lead, 'give'); F.sound('chirp', .3); }); F.during(D + .5, D + .9, u => { F.blk = 1 - u; });
+    F.at(D + 2.9, () => F.sound('page', .25)); F.at(D + 4.1, () => { F.sound('chirp', .3); F.say(lead, 'It wants to go home.', 2.2); });
+    const near4 = (g, W, H, now) => { if (F.t > D + .5 && F.t < E && Z.moth) lands(g, W, H, now, F.t - D - .5, Z, BLUE); };
     /* it goes ahead of them, and wherever it has been stays lit: the whole way out */
-    const E = D + 5.4; F.at(E, () => { F.hush(.6); F.cut(lead, 8/3, [.5, .58]); F.amb = 1; F.R.wallLight = .8; F.do(lead, 0); wide.forEach(k => { k.c = GOLD; k.a = .8; }); face.a = .95; G.forEach(h => F.face(h, back)); H.a = 0; hand.a = 0; });
-    const last = Math.max(0, n - 9); for (let i = n - 1, k = 0; i >= last; i--, k++){ F.at(E + .3 + k*.36, () => { warm[i] = true; Q[i].c = GOLD; F.sound('chirp', Math.max(.12, .4 - k*.04)); }); F.during(E + .3 + k*.36, E + .8 + k*.36, u => { on[i] = u; Q[i].a = 1.15*u; }); }
-    F.at(E + 1.1, () => F.pan(P[L.at[Math.max(last, n - 5)]], 3.2)); F.at(E + .7, () => F.push(5/3, 3.6)); F.at(E + 1.6, () => F.walk(lead, P[Math.max(0, P.length - 5)], .9)); G.slice(1).forEach((h, i) => F.at(E + 2.1 + i*.35, () => F.walk(h, P[Math.max(0, P.length - 3 + (i % 2))], .8))); F.end(E + 5.6);
-    F.R.overlay = (g, S, now) => { L.at.forEach((i, k) => { if (on[k] > .02) mote(g, ...S(P[i][0], P[i][1]), on[k], warm[k], now, k); }); if (H.a > .02) mote(g, ...S(H.x, H.y), H.a, true, now, 99, 1); }; }});
-/* a small thing made of light, blue and cold, or warm: a body like a grain of barley, four wings you can see through, two feelers;
-   far off the bare shape of it, close to (big) all of it, and what it sheds as it beats */
-const MOTH = {far: ['a...a', 'aa.aa', '.aba.', '.aba.', 'aa.aa'], up: ['.a.......a.', 'aba.....aba', 'abba.c.abba', 'abcba.abcba', '.abcb.bcba.', '..abbwbba..', '..aabwbaa..', '.aba.w.aba.', '.ab..w..ba.', '..a.....a..'], half: ['...........', '..a..c..a..', '.aba...aba.', '.abba.abba.', '..abb.bba..', '...abwba...', '...abwba...', '..ab.w.ba..', '..a..w..a..', '...........'], down: ['...........', '.....c.....', '...........', '....a.a....', '..abb.bba..', '.abcbwbcba.', 'abbabwbabba', 'aa.ab.ba.aa', 'a..a.w.a..a', '...a...a...']};
-const mote = (g, x, y, s, gold, now, k, big) => { const Y = y - 13 + Math.sin(now*1.6 + k*1.9)*1.6, X = Math.round(x), c = gold ? '255,206,136' : '150,226,255', C = gold ? {a: '#e08a2c', b: '#ffc460', c: '#fff0ce', w: '#fffaf0'} : {a: '#4f9cc4', b: '#96e2ff', c: '#dff7ff', w: '#f6fdff'}, ph = big ? [0, 0, 0, 1, 2, 3][Math.floor(now*9) % 6] : Math.floor(now*13 + k*3) % 4, A = big ? MOTH[['up', 'half', 'down', 'half'][ph]] : MOTH.far; glow(g, x, Y, big ? 30 : 22, c, .42*s); glow(g, x, Y, big ? 13 : 10, c, .34*s); g.globalAlpha = s;
-  const oy = Math.round(Y) - (A.length >> 1), ox = X - (A[0].length >> 1); A.forEach((row, j) => { if (!big && ph === 1 && j === 0) return; for (let i = 0; i < row.length; i++) if (row[i] !== '.' && (big || ph !== 2 || i > 0 && i < 4)){ g.fillStyle = C[row[i]]; g.fillRect(ox + i, oy + j, 1, 1); } }); if (!big){ g.fillStyle = C.w; g.fillRect(X, Math.round(Y) - 1, 1, 3); }
-  g.globalAlpha = .5*s; g.fillStyle = C.b; specks(g, [0, 1, 2, 3, 4].map(j => { const p = (now*.35 + frac(k, j)) % 1; return [x + Math.sin(now*.9 + j*2 + k)*(3 + p*5), Y + 3 + p*15]; })); g.globalAlpha = 1; };
+     F.at(E, () => { F.hush(.6); F.cut(lead, 8/3, [.5, .58]); F.amb = 1; F.R.wallLight = .8; F.do(lead, 0); wide.forEach(k => { k.a = 1; }); face.a = 1.1; G.forEach(h => F.face(h, back)); });
+    const last = Math.max(0, n - 9); for (let i = n - 1, k = 0; i >= last; i--, k++){ F.at(E + .3 + k*.36, () => {  F.sound('chirp', Math.max(.12, .4 - k*.04)); }); F.during(E + .3 + k*.36, E + .8 + k*.36, u => { on[i] = u; Q[i].a = 1.15*u; }); }
+    F.at(E + 1.1, () => F.pan(P[L.at[Math.max(last, n - 5)]], 3.2)); F.at(E + .7, () => F.push(5/3, 3.6)); F.at(E + 1.6, () => F.walk(lead, P[Math.max(0, P.length - 5)], .9)); G.slice(1).forEach((h, i) => F.at(E + 2.1 + i*.35, () => F.walk(h, P[Math.max(0, P.length - 3 + (i % 2))], .8))); 
+    /* and there, up where the roof goes away into the dark, is everybody it knows */
+    const J = E + 5.1; F.during(J - .5, J, u => { F.blk = u; }); F.at(J, () => { F.cut(lead, 5/2); F.hush(.1); }); F.during(J, J + .6, u => { F.blk = 1 - u; }); for (let i = 0; i < 9; i++) F.at(J + 1.5 + i*.24 - i*i*.008, () => F.sound('chirp', .12 + i*.03)); F.during(J + 5.2, J + 6.2, u => { F.blk = u; }); F.end(J + 6.3);
+    F.R.overlay = (g, S, now, W, H) => { if (F.t > D && F.t < E) return near4(g, W, H, now); if (F.t >= J) return company(g, W, H, now, F.t - J, Z, BLUE); L.at.forEach((i, k) => { if (on[k] > .02) mote(g, ...S(P[i][0], P[i][1]), on[k], now, k); }); }; }});
+/* a small thing made of light, far off: the bare shape of it, and what it sheds as it beats */
+const MOTH = ['a.....a', 'ba...ab', 'bba.abb', '.bbabb.', '..bwb..', '.bbwbb.', 'ab.w.ba', 'a..b..a'], MC = {a: '#4f9cc4', b: '#96e2ff', w: '#f6fdff'};
+const mote = (g, x, y, s, now, k, l = 1) => { const Y = y - 14 + Math.sin(now*1.6 + k*1.9)*1.6, X = Math.round(x), c = '150,226,255', ph = Math.floor(now*11 + k*3) % 4; glow(g, x, Y, 26, c, .42*s*l); glow(g, x, Y, 11, c, .34*s*l); g.globalAlpha = s; const oy = Math.round(Y) - 4; MOTH.forEach((row, j) => { for (let i = 0; i < 7; i++) if (row[i] !== '.' && (ph !== 2 || i > 1 && i < 5) && (!(ph & 1) || i > 0 && i < 6)) dab(g, MC[row[i]], X - 3 + i, oy + j, 1, 1); });
+  g.globalAlpha = .5*s; g.fillStyle = MC.b; specks(g, [0, 1, 2, 3, 4].map(j => { const p = (now*.35 + frac(k, j)) % 1; return [x + Math.sin(now*.9 + j*2 + k)*(3 + p*5), Y + 3 + p*15]; })); g.globalAlpha = 1; };
+/* it comes down out of the dark round and round, and stands on the hand, and its wings go slower */
+function lands(g, W, H, now, t, Z, col){ const u = smooth(.2, 1.6, t), x = W/2 - 2, y = Math.round(H*.6), hx = x - 46*(1 - u) + Math.sin(now*1.1)*.7, hy = y + 30*(1 - u) + Math.sin(now*1.7)*.8, q = smooth(.5, 3, t), sit = smooth(2.7, 3.1, t), a = t*3.1, mx = hx + 2 + (1 - q)*46*Math.cos(a), my = hy - 26 - 74*(1 - q) + (1 - q)*16*Math.sin(a*1.3) + 7*sit, beat = sit < 1 ? 3 + 3*Math.sin(now*24) : 2.6 + 2.6*Math.sin((t - 3.1)*2.2 - 1.4);
+  g.fillStyle = '#05070b'; g.fillRect(-2, -2, W + 4, H + 4); const wh = Z.wall.height; g.globalAlpha = .55; for (let Y = y - 120 - wh*2; Y < H; Y += wh) if (Y > -wh) g.drawImage(Z.wall, Math.round(W/2 - 105), Y); g.globalAlpha = 1; glow(g, mx, my, 120, col, .3); glow(g, mx, my, 60, col, .34);
+  Z.hand(g, hx, hy, t < 1.4 ? 1 : 2); g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = '#5f86a8'; g.fillRect(-2, -2, W + 4, H + 4); g.restore(); glow(g, mx, my + 12, 54, col, .3 + .14*sit); Z.moth(g, mx, my, beat, now, Math.min(1, t*2));
+  for (let i = 0; i < 26; i++){ const p = (now*.22 + frac(i, 'm')) % 1, X = mx + (frac(i, 'x') - .5)*52 + Math.sin(now + i)*4, Y = my + 6 + p*62; g.globalAlpha = (1 - p)*.8; dab(g, '#bcefff', X, Y, 1, 1); } g.globalAlpha = 1; }
+/* one going up in the dark; and one more; and then hundreds, near ones and far ones, all the way up */
+function company(g, W, H, now, t, Z, col){ g.fillStyle = '#05070b'; g.fillRect(-2, -2, W + 4, H + 4); const wh = Z.wall.height, dn = Math.round(t*9); g.globalAlpha = .4; for (let Y = -wh + (dn % wh); Y < H; Y += wh) g.drawImage(Z.wall, Math.round(W/2 - 105), Y); g.globalAlpha = 1; g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = '#4f7698'; g.fillRect(-2, -2, W + 4, H + 4); g.restore();
+  const all = smooth(1.6, 3.6, t), hx = W/2 + 9*Math.sin(t*1.3), hy = H*.86 - H*.34*(1 - (1 - Math.min(1, t/4.6))**2); glow(g, W/2, H*.4, W*.95, col, .3*all); const P = [], Q = [];
+  for (let i = 0; i < 150; i++){ const z = i*.4143 % 1, on = Math.min(1, (t - 1.5 - 2.1*Math.sqrt(i*.2811 % 1))*3); if (on <= 0) continue; const w = now*(.5 + .4*frac(i, 'w')) + i, x = W*(i*.7549 % 1*1.1 - .05) + (3 + 9*z)*Math.sin(w), y = H*(.1 + .74*(i*.5698 % 1)) + (2 + 7*z)*Math.cos(w*1.3) + (1 - on)*8 - t*z*4; if (z > .9) mote(g, x, y + 14, on*.85, now, i, .45); else (z > .5 ? P : Q).push([x + Math.round(Math.sin(now*14 + i)), y], [x - Math.round(Math.sin(now*14 + i)), y], [x, y + 1]); }
+  g.fillStyle = '#4c88ac'; specks(g, Q); g.fillStyle = '#a6e6fc'; specks(g, P); glow(g, hx, hy, 58, col, .4); Z.moth(g, hx, hy, 3 + 3*Math.sin(now*13), now); }
 /* the way out from where they stand, over floor they have walked, with a place for each light: from the far end to them */
 const LAMPS = new WeakMap();
 function lampsOf(run){ const d = run.d, h = up(run)[0], K = LAMPS.get(d); if (K && K.x === Math.floor(h.x) && K.y === Math.floor(h.y)) return K.v; let P = findPath(d, h.x, h.y, d.start[0], d.start[1], {gateOpen: run.gateOpen}), v = null;
