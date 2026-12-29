@@ -6,6 +6,7 @@
    upper side and hangs lower for it; the foot stands in its roots, in a ring of fallen needles or a drift with a hollow.
    Pure pixels, no dice: the same tree every time. Painted once onto the painted sheet as the pictures load
    (gfx/tabletop.js paintedSheet) under the names below, so every view, shadow and check reads them as any sprite. */
+import { drift } from './leafart.js';
 const hex = c => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
 /* needles from the dark inside to the lit tips; snow from its blue shade to the sun; bark; dead twigs; fallen needles */
 const NEEDLE = ['#0e1e1c', '#142b2b', '#1a3a33', '#25503f', '#38694a', '#558453', '#7b9f60'].map(hex);
@@ -46,15 +47,15 @@ export function paintFir(look, snowy){
     if (snowy && !T.snap) put(at(T.h), cy - T.h - 1, SNOW[4]); };
   const bough = (T, b, at, cy, id) => { const far = b.dep < -.25, cs = Math.cos(b.a), L = b.L, x0 = at(b.z), y0 = cy - b.z, reach = cs*L, toward = b.dep*L*.42;      // (toward the eye: lower on the picture)
     const sag = L*(snowy ? .5 : .36)*(1.05 - b.z/T.h*.5), n = Math.max(3, Math.ceil(Math.abs(reach) + Math.abs(toward)*1.4 + sag*.6)), wide = far ? 0 : Math.max(0, b.dep)*(1 - Math.abs(cs))*L*.34, lit = -cs*(cs > 0 ? .95 : 1.2) + (far ? -1.5 : .5) + (b.z/T.h)*.6;      // (wide: a bough coming at the eye is seen as a fan, never as a line)
-    const low = cy + 1.5 + h2(b.k, id + 30)*2;
+    const c0 = FIR_AX + (T.dx || 0), skirt = x => cy - 2.6 + 4.4*Math.sqrt(Math.max(0, 1 - Math.pow((x - c0)/(T.r*1.08), 2))) + h2(Math.round(x) + 40, id + 41)*2.4;      // (where the ground is under its reach: a ring round the stem, lower toward the eye, never a line)
     const P = []; for (let i = 0; i <= n; i++){ const t = i/n; P.push([x0 + reach*t, y0 + toward*t + sag*(t*1.55 - t*t*.75) - (t > .8 ? (t - .8)*L*(snowy ? .2 : .45) : 0), t]); }
-    for (const q of P) if (q[1] > low - 2) q[1] = low - 2 + (q[1] - low + 2)*.15;      // (the lowest lie on the ground)
+    for (const q of P){ const low = skirt(q[0]) - 1.5; if (q[1] > low) q[1] = low + (q[1] - low)*.15; }      // (the lowest lie on the ground)
     // its shade on what is under it
     for (const [x, y, t] of P) for (let d = 2; d < 5 + L*.12; d++) dim(x + 1, y + d + 1, d < 4 ? 2 : 1);
     // the needles hanging from it, longest past the middle, ragged
     for (const [x, y, t] of P){ const i = Math.round(t*n), hang = Math.max(1, (1.1 + L*.27*Math.sin(Math.PI*Math.min(1, .16 + t*.8)))*T.full*(.55 + h2(b.k*31 + i, id + 5)*.75));
       if (t > .15 && h2(b.k*17 + i, id + 8) < .1) continue;      // a gap in it
-      for (let e = -Math.round(wide*Math.sin(Math.PI*Math.min(1, .25 + t*.7))), m = -e; e <= m; e++) for (let d = 0; d <= hang - Math.abs(e)*.4; d++) if (y + d <= cy + .6 + h2(Math.round(x + e) + 40, id + 41)*2.6) needle(x + e + d*cs*.18 + (d > 1 && h2(b.k + i, d) > .72 ? Math.sign(cs || 1) : 0), y + d + Math.abs(e)*.45, 3.1 + lit - e*.3 - d*.95/Math.max(1, hang*.32) + t*.9 + (h2(b.k*7 + i, d + 60) - .5)*1.1); }
+      for (let e = -Math.round(wide*Math.sin(Math.PI*Math.min(1, .25 + t*.7))), m = -e; e <= m; e++) for (let d = 0; d <= hang - Math.abs(e)*.4; d++) if (y + d <= skirt(x + e)) needle(x + e + d*cs*.18 + (d > 1 && h2(b.k + i, d) > .72 ? Math.sign(cs || 1) : 0), y + d + Math.abs(e)*.45, 3.1 + lit - e*.3 - d*.95/Math.max(1, hang*.32) + t*.9 + (h2(b.k*7 + i, d + 60) - .5)*1.1); }
     { const e = P[P.length - 1]; needle(e[0] + Math.sign(reach || 1), e[1] - (snowy ? 0 : 1), 3.6 + lit); if (L > 7) needle(e[0] + Math.sign(reach || 1)*2, e[1] + (snowy ? 1 : -1), 3 + lit); }
     // the snow on it: lumps on its upper side, thickest where it lies flat, needles showing between
     if (snowy){ let on = h2(b.k, id + 70) > .3; for (const [x, y, t] of P){ const i = Math.round(t*n); if (h2(b.k*13 + i, id + 71) > (on ? .8 : .52)) on = !on; if (!on || t < .1) continue;
@@ -65,7 +66,7 @@ export function paintFir(look, snowy){
   // the foot: roots going into the ground, and a ring of fallen needles or a drift round a hollow
   const foot = (T, cx, cy, id) => { const R = 4.5 + T.r*.42;
     for (let y = -4; y <= 4; y++) for (let x = -Math.ceil(R) - 2; x <= R + 2; x++){ const d = Math.hypot(x/R, (y - .5)/(R*.4)) + (h2(x + 60, y + 30 + id) - .5)*.34, q = h2(x + 90, y + 70 + id);
-      if (snowy){ if (d > 1) continue; put(cx + x, cy + y, d < .36 ? SNOW[0] : x > R*.25 ? SNOW[d > .8 ? 2 : 1] : SNOW[d > .82 ? 3 : y < -1 ? 3 : 4]); }
+      if (snowy) drift(put, cx, cy, x, y, d, q, R);
       else if (q < .78 - d*.62) put(cx + x, cy + y, LITTER[q < .12 ? 2 : x > 0 ? 0 : 1]); }
     for (const [dx, dy, l] of [[-3, 0, 2], [-2, 1, 2], [-2, 0, 3], [-3, 1, 1], [3, 0, 0], [2, 1, 0], [2, 0, 1], [0, 1, 1], [-1, 1, 2], [1, 1, 0], [1, 2, 0]]) if (!snowy || dy < 1) put(cx + dx, cy + dy, BARK[l]); };
   const T = FIRS[look % FIRS.length]; one(T, 1); if (T.with) one(T.with, 2);

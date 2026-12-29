@@ -407,7 +407,8 @@ export function* modelPix(md){
       // how low the nearest thing overhead is: right on the ground darkest, fading out by 14 px up
       let o = 0; for (const s2 of low){ if (x < s2.bb[0] - .02 || x > s2.bb[3] + .02 || y < s2.bb[1] - .02 || y > s2.bb[4] + .02) continue; const H = hit(s2, G, UP); if (H && H[1] > 0){ const z = Math.max(0, H[0] + .5); o = Math.max(o, 1 - z/14); if (o >= 1) break; } }
       if (o > 0){ AO[i] = o; any = true; } } }
-    if (any){ blurA(SUNF, sw, shh, far, 2); const W2 = skirt && blurA(AO.slice(), sw, shh, skirt, 2); blurA(AO, sw, shh, 2, 2);
+    if (any){ blurA(SUNF, sw, shh, far, 2); if ((md.pic || md.crown || {}).bare) for (let i = 0; i < SUNF.length; i++) SUNF[i] *= .42;      /* (bare boughs let the light through) */
+      const W2 = skirt && blurA(AO.slice(), sw, shh, skirt, 2); blurA(AO, sw, shh, 2, 2);
       if (W2) for (let i = 0; i < AO.length; i++) AO[i] = Math.max(AO[i], Math.min(1, W2[i]*1.1));      /* (a wide thing's shade on the grass all round it, soft, so a long low one is never seen without: a hull turned over for a house, a wagon, 458) */
       sh = {sun: SUNF, ao: AO, w: sw, h: shh, ox: SX0, oy: SY0}; } }
   else if (!md.noShadow){ const reach = hz/24 + .2, gx0 = -.1, gy0 = -.1, gx1 = fw + reach + .3, gy1 = fh + reach*.3 + .3;

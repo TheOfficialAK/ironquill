@@ -1,5 +1,5 @@
 /* Trees as they are drawn on the ground (the owner, 29 Dec: "these trees look sticker"). The firs, spruces and pines are
-   one of seven painted looks (gfx/firart.js), every other tree one of its own two to four (gfx/leafart.js), dealt by where they stand so no two side by side are alike, white where the
+   one of seven painted looks (gfx/firart.js), every other tree one of its own three to seven (gfx/leafart.js), dealt by where they stand so no two side by side are alike, white where the
    snow lies on that ground now. Every tree leans a pixel as a gust goes over it, a wave running across the land with the
    day's wind, and a laden fir drops a little snow now and then. All of it worked out from the clock and the tree's own
    spot: nothing is kept, no dice, and a tree no gust is on is one picture laid once, as before. View only. */
@@ -8,13 +8,14 @@ import { DEPTH, lit } from '../gfx/depth.js';
 import { firName } from '../gfx/firart.js';
 import { LEAF_LOOKS, leafName } from '../gfx/leafart.js';
 import { groundSnowLv } from './ground.js';
+import { REALM_SEASON, SEASON } from '../world/rules.js';
 export const SWAY = {on: true, len: 26, pace: 5.2, drop: 41};      // (a gust's length and pace in cells; the seconds between one tree's falls of snow)
 const FIRS = new Set(['f_pine', 'f_pine_snow', 'f_spruce']), DEAL = [1, 5, 2, 6, 3, 0, 4, 1, 2, 6, 6, 3, 0];      // (no two beside each other alike)
 export const TREES = /^f_(fir|lf_(?!charred))/;
 const hash = (x, y) => { let h = Math.imul(Math.floor(x) + 7, 374761393) ^ Math.imul(Math.floor(y) + 3, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0)/4294967296; };
 /* the picture of tree n standing at cell (x, y) of map d */
 export function treeName(n, d, x, y){ const fir = FIRS.has(n); if (!fir && !LEAF_LOOKS[n]) return n;
-  const X = Math.floor(x), Y = Math.floor(y), q = DEAL[(((X*3 + Y*5) % 13) + 13) % 13], snow = groundSnowLv(d) > .15 + hash(x, y)*.45, k = fir ? firName(q, n === 'f_pine_snow' || snow) : leafName(n, q, snow); return META[k] ? k : n; }
+  const X = Math.floor(x), Y = Math.floor(y), q = DEAL[(((X*3 + Y*5) % 13) + 13) % 13], snow = groundSnowLv(d) > .15 + hash(x, y)*.45, gold = n === 'f_birch' && SEASON.month != null && hash(x + 11, y) < ({autumn: .9, fall: .9, turn: .45}[(REALM_SEASON[((SEASON.month | 0) % 12 + 12) % 12] || {}).leaf] || 0), k = fir ? firName(q, n === 'f_pine_snow' || snow) : leafName(gold ? 'f_birchgold' : n, q, snow);      /* (a birch goes gold as its month has it) */ return META[k] ? k : n; }
 /* how far over the gust has it now: 0, or 1 at its height (wind: the eased sky's, view/wxmix.js) */
 export function gustAt(x, y, now, wind){ if (!SWAY.on || !(wind > 0)) return 0; const h = hash(x, y), u = (x*.8 - y*.6)/SWAY.len - now*SWAY.pace*(.6 + wind*.8)/SWAY.len + h*.05, s = Math.sin(u*6.283) + .35*Math.sin(u*2.4 + 1.7);
   return s > 1.02 - wind*.75 && Math.sin(now*(3.1 + h) + h*6.3) > -.35 ? 1 : 0; }

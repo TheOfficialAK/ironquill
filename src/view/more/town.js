@@ -280,7 +280,7 @@ export function townModels(MODELS, MAT, P){
   // a tree with a round bench about its trunk (2x2), eight seat boards on legs
   add('tx_treebench', (look) => { const s = [], c = 1; tree(s, c, c, .9, 62, look % 2 ? 'oakleaf' : 'birchleaf');
     s.push(prismN(c, c, .42, 6, 7.2, 'oak', 8, {cut: [prismN(c, c, .22, 0, 9, 'oak', 8)]})); for (let k = 0; k < 8; k++){ const a = (k + .5)/8*Math.PI*2; s.push(box(c + Math.cos(a)*.33 - .03, c + Math.sin(a)*.33 - .03, 0, c + Math.cos(a)*.33 + .03, c + Math.sin(a)*.33 + .03, 6, 'oak')); }
-    return {w: 2, h: 2, solids: s, grow: [look % 2 ? 'oak' : 'birch', 1, 1], dims: {seat: 7.2}}; });
+    return {w: 2, h: 2, solids: s, grow: [['elm', 'oak', 'birch'][look % 3], 1, 1], dims: {seat: 7.2}}; });
   // a vine pergola over a bench: four posts, beams and laths, the vine heavy over them
   add('tx_pergola', (look) => { const s = []; posts(s, [[.1, .15], [1.9, .15], [.1, .85], [1.9, .85]], 0, 28, .05, 'oak');
     for (const y of [.15, .85]) s.push(box(-.05, y - .04, 28, 2.05, y + .04, 30, 'oak')); for (let k = 0; k < 7; k++) s.push(box(.05 + k*.3, .0, 30, .1 + k*.3, 1.0, 31, 'oak', {noLine: true}));
@@ -304,7 +304,7 @@ export function townModels(MODELS, MAT, P){
     for (const x0 of [.15, 1.6]){ s.push(box(x0, 1.3, 10, x0 + 1.25, 1.85, 11.2, 'hx_weathered')); posts(s, [[x0 + .12, 1.4], [x0 + 1.13, 1.4], [x0 + .12, 1.75], [x0 + 1.13, 1.75]], 0, 10, .03, 'oak'); bench(s, x0, x0 + 1.25, 1.05, 1.22, 'oak'); bench(s, x0, x0 + 1.25, 1.92, 2.08, 'oak');
       for (let i = 0; i < 3; i++) s.push(cyl(x0 + .25 + i*.38, 1.55 + (i % 2)*.12, .05, 11.2, 13, 'pale')); s.push(cyl(x0 + .6, 1.6, .07, 11.2, 14, 'clay')); }
     s.push(box(2.55, 2.3, 0, 2.95, 2.9, 4, 'oak')); lying(s, 2.55, 2.95, 2.6, 4, .2); s.push(rod([2.95, 2.6, 7], [3.0, 2.62, 6.4], .4, 'brass'));
-    return {w: 3, h: 3, solids: s, grow: [look % 2 ? 'oak' : 'birch', 1.5, .55]}; });
+    return {w: 3, h: 3, solids: s, grow: [look % 2 ? 'oak' : 'elm', 1.5, .55]}; });
   // an ale bench: a trestle table and its two benches, tankards and a candle in a jar
   add('tx_alebench', () => { const s = []; s.push(box(.1, .7, 10, 1.9, 1.3, 11.2, 'hx_weathered'));      /* (a pale worn top over its dark benches, as the mess hall's out of doors, 437) */ posts(s, [[.25, .85], [1.75, .85], [.25, 1.15], [1.75, 1.15]], 0, 10, .035, 'oak');
     bench(s, .15, 1.85, .4, .6); bench(s, .15, 1.85, 1.4, 1.6); for (let i = 0; i < 4; i++) s.push(cyl(.35 + i*.42, .88 + (i % 2)*.22, .05, 11.2, 13, 'pale')); s.push(cyl(1, 1, .05, 11.2, 13.4, 'lampglass'), sph(1, 1, 13.9, .5, 'fire', {noShadow: true, noLine: true}));
@@ -652,10 +652,10 @@ function townModels2(MODELS, MAT, P, H){
     s.push(box(.28, .6, 15, .32, .68, 22, 'red', {noLine: true}), box(.68, .6, 15, .72, .68, 22, 'red', {noLine: true}), gable(.15, .15, .85, .7, 24, 29, 'x', a));
     s.push(sph(.42, .55, 17.5, 1.1, 'skin'), ell(.42, .55, 16.2, .05, .04, 1.1, 'red', {noLine: true}), sph(.58, .55, 17.5, 1.1, 'skin'), ell(.58, .55, 16.2, .05, .04, 1.1, 'blue', {noLine: true}));
     return {w: 1, h: 1, solids: s}; });
-  // a swing tree: a broad old tree, a rope swing from its lower bough, the grass worn bare under it
+  // a swing tree: a broad old tree, a rope swing from its lower bough
   add('tx_swingtree', (look, sd) => { const s = [], c = 1; tree(s, c - .2, c - .2, 1.0, 66);
-    s.push(rod([c - .2, c - .2, 26], [c + .7, c + .3, 30], 1.6, 'bark'), rod([c + .45, c + .1, 29], [c + .45, c + .1, 6], .15, 'rope', {noLine: true}), rod([c + .62, c + .25, 29.5], [c + .62, c + .25, 6], .15, 'rope', {noLine: true}));
-    s.push(obox([c + .53, c + .17, 5.6], [.7, .5, 0], [-.5, .7, 0], [0, 0, 1], .3*K, .1*K, .4, 'oak'), ell(c + .5, c + .2, 0, .4, .3, .3, 'earth', {noLine: true, noShadow: true}));
+    s.push(rod([c - .1, c - .3, 27], [c + .95, c - .3, 31], 1.3, 'bark'), rod([c + .6, c - .3, 29.5], [c + .6, c - .3, 6], .15, 'rope', {noLine: true}), rod([c + .85, c - .3, 30.5], [c + .85, c - .3, 6], .15, 'rope', {noLine: true}));
+    s.push(obox([c + .725, c - .3, 5.6], [1, 0, 0], [0, 1, 0], [0, 0, 1], .19*K, .09*K, .4, 'oak'));
     return {w: 2, h: 2, solids: s, grow: ['oak', .8, .8]}; });
   // a chestnut seller's brazier: an iron drum of coals on legs, a pan of chestnuts on it, paper cones in a basket
   add('tx_chestnuts', () => { const s = []; for (const [x, y] of [[.32, .32], [.68, .32], [.5, .68]]) s.push(rod([x, y, 0], [.5 + (x - .5)*.5, .5 + (y - .5)*.5, 8], .5, 'iron'));
@@ -673,7 +673,6 @@ function townModels2(MODELS, MAT, P, H){
     return {w: 1, h: 1, solids: s}; });
   // a cherry tree in blossom on the green, petals fallen in a ragged ring under it
   add('tx_cherrytree', (look, sd) => { const s = [], c = 1; tree(s, c, c, .85, 52, 'blossom');
-    for (let k = 0; k < 7; k++){ const a = k/7*Math.PI*2 + hh(sd, k, 1), d = .45 + hh(sd, k, 2)*.35; s.push(ell(c + Math.cos(a)*d, c + Math.sin(a)*d, 0, .12 + hh(sd, k, 3)*.1, .1,   .25, 'blossom', {noLine: true, noShadow: true})); }
     return {w: 2, h: 2, solids: s, grow: ['blossomtree', 1, 1]}; });
   // a heap of rubble where an old house came down: broken wall stubs, ragged lumps of stone and a charred beam (never a cut edge)
   add('tx_rubble', (look, sd) => { const s = []; heap(s, .1, .1, 1.9, 1.9, 7, 'stone', sd, 9);
