@@ -65,7 +65,7 @@ export function planLand(d, V, isTree){ const land = landOf(d); if (!land) retur
   const foot = new Float32Array(N), P1 = V.P || 0, face = (x, y) => x >= P1 && y >= P1 && x < P1 + d.W && y < P1 + d.H && T[y*W + x] === TILE.VOID;
   for (let y = P1; y < P1 + d.H; y++) for (let x = P1; x < P1 + d.W; x++){ if (face(x, y)) continue; let q = 9; for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) if (face(x + a, y + b)) q = Math.min(q, Math.hypot(a, b));
     if (q < 3.5) foot[y*W + x] = Math.max(0, 1.3 - q*.38)*Math.min(1, Math.min(x - P1, y - P1, P1 + d.W - 1 - x, P1 + d.H - 1 - y)/4); }
-  return {land, dry: d.dry || null, foot: blur(foot, W, H, 1), leaf: blur(leaf, W, H, 1), pine: blur(pine, W, H, 1), vent: blur(vent, W, H, 1), trunk, trunks, slab, clear, green: land === 'wood' || land === 'weald' || land === 'farm' || land === 'hills' || land === 'coast' || land === 'fen'}; }
+  return {land, dry: d.dry || null, black: !!(d.sight && d.sight.black), foot: blur(foot, W, H, 1), leaf: blur(leaf, W, H, 1), pine: blur(pine, W, H, 1), vent: blur(vent, W, H, 1), trunk, trunks, slab, clear, green: land === 'wood' || land === 'weald' || land === 'farm' || land === 'hills' || land === 'coast' || land === 'fen'}; }
 
 /* a piece lying on the ground (a stone, a leaf, a plate) about the last point vor() found: lit on its upper left, dark
    at its lower right, a gap of shade round it */
@@ -125,6 +125,14 @@ export function frost(I, col, wc, wr, X, Y){ cell(I, wc, wr); const s = I.seed, 
   return col; }
 const SHADE = P('#9fb4d6');
 
+/* the strand north of Saltmere (d.sight.black): black sand ribbed by the tide, wet and shining at its edge, glints of iron */
+const STRAND = ['#2a2632', '#36313f', '#443e4e', '#544d5d', '#686071'].map(P), STRANDWET = ['#1a1a26', '#22222f', '#2c2d3b'].map(P), IRONGLINT = P('#a9a4b8');
+function blackStrand(I, col, wc, wr, X, Y){ const s = I.seed, e = I.wdist ? near(6, I, I.wdist, wc, wr) + (vn(wc*1.1, wr*1.1, s + 371) - .5)*.7 : 9, B = B4[(Y & 3)*4 + (X & 3)], n = vn(wc*1.3, wr*1.3, s + 415), h = h2(X, Y, s + 416);
+  if (e < 1){ if (h2(X >> 1, Y, s + 372) < .05) return SHALLOWGLINT; return STRANDWET[Math.max(0, Math.min(2, Math.floor(e*2.2 + n*1.3 + B*.4 - .3)))]; }
+  if (e < 1.4 && vn(wc*2.6, wr*2.6, s + 374) > .38 && h < .66) return WRACK[Math.floor(h*5.5)];
+  const q = (wc + wr)*1.55 + (vn(wc*.7, wr*.7, s + 417) - .5)*3.2, z = q - Math.floor(q), rib = z < .3 ? 1 : z < .55 ? .4 : z > .86 ? -.7 : 0;
+  if (h < .006) return IRONGLINT; if (h > .994) return SHELL[1];
+  const c = STRAND[Math.max(0, Math.min(4, Math.floor(1.35 + rib + (n - .5)*2 + B*.8)))]; return stones(c, wc, wr, 3.4, Math.max(0, patch(4, wc, wr, .2, s + 418, 0, 60) - .62)*2.2, SHINGLE, s + 419); }
 /* a point of open country: col the grass or sand painted there, what its country lays over it */
 export function over(I, i, m, col, wc, wr, X, Y){ cell(I, wc, wr); const G = I.land, s = I.seed, land = G.land, foot = near(0, I, I.land.foot, wc, wr);      // (foot: 1 at a rock face's foot, gone two cells off)
   if (land === 'ash' || land === 'shatter'){ const glassy = land === 'shatter', R = glassy ? GRIT : ASHEN, a = patch(0, wc, wr, .16, s + 341), b = vn(wc*.6, wr*.6, s + 343), h = h2(X, Y, s + 344), B = B4[(Y & 3)*4 + (X & 3)];
@@ -143,6 +151,7 @@ export function over(I, i, m, col, wc, wr, X, Y){ cell(I, wc, wr); const G = I.l
     return stones(BURNT[Math.max(0, Math.min(3, Math.floor((1 - g)*4 + (n - .5)*1.4 + B*.6 + .3)))], wc, wr, 3.3, foot*.6 + Math.max(0, g - .6)*.5, CHIP, s + 356); }
   if (land === 'frost'){      // under the snow: frozen soil and gravel (the snow is laid over this)
     const c = mix(col, P('#6d6a70'), .62); return stones(c, wc, wr, 4, .3 + foot*.4, RIMED, s + 361); }
+  if (m === M_SAND && land === 'coast' && G.black) return blackStrand(I, col, wc, wr, X, Y);
   if (m === M_SAND && land === 'coast' && I.wdist){ const e = near(6, I, I.wdist, wc, wr) + (vn(wc*1.1, wr*1.1, s + 371) - .5)*.7;
     if (e < .75) return h2(X, Y >> 1, s + 372) < .035 ? SHALLOWGLINT : WETS[Math.min(2, Math.floor(e*2.6 + vn(wc*3, wr*3, s + 373)*1.2))];
     if (e < 1.15 && vn(wc*2.6, wr*2.6, s + 374) > .34){ const h = h2(X >> 1, Y, s + 375); if (h < .72) return WRACK[Math.floor(h*5.5)]; if (h > .985) return SHELL[0]; }
@@ -178,4 +187,26 @@ const SHALLOWGLINT = P('#c8c0a8'), SINGED = P('#5e5634');
 export function weedOn(I, col, wc, wr, X, Y){ if (I.land.land !== 'fen' || I.stream) return col; cell(I, wc, wr); const s = I.seed, e = I.wdist ? -near(6, I, I.wdist, wc, wr) : 1, k = patch(6, wc, wr, .42, s + 451) + Math.max(0, 1.4 - e)*.12; if (k < .6) return col; vor(wc*5.2, wr*5.2, s + 452); if (h2(VX, VY, s + 453) > (k - .56)*6) return col; return V1 > .42 ? col : WEED[VOX < -.05 ? 0 : V1 > .3 ? 2 : 1]; }
 /* the plain tone of a country's ground (its stand-in while a chunk is painted; null: the old one) */
 export const landTone = d => ({ash: '#574f53', shatter: '#8a4c3c', burnt: '#3c312c'})[landOf(d)] || null;
-setOpenLand({planLand, onSlab, slab, over, frost, weedOn, roadTone, landTone});
+setOpenLand({planLand, onSlab, slab, over, frost, weedOn, roadTone, landTone, lie});
+
+/* the lie of the land round a dungeon under the open sky (456; it was one flat sheet): low ledges wandering over the
+   country, each a face of its own rock towards the eye with a lit lip and a soft foot, dying away into the slope, and
+   the slopes between them lit from the upper left. One field of the plane, so pieces join with no seam and nothing is
+   told of the rooms. Laid once over a piece as its painting ends (view/ground.js outTile), a few rows at a time: a frame draws what it drew.
+   tall the face in pixels, face its rock (lit to dark), lip and foot the ground's own light and shade */
+const LIE = {frost: {tall: 15, face: ['#a3aab8', '#848c9e', '#666e84', '#4b5268'], lip: 1.1, foot: .8}, shatter: {tall: 14, face: ['#8a4a40', '#643236', '#45242c', '#2c1a24'], lip: 1.28, foot: .66}, ash: {tall: 13, face: ['#6a6570', '#514d58', '#3b3842', '#29262e'], lip: 1.2, foot: .72},
+  hills: {tall: 13, face: ['#a39e98', '#7f7b7c', '#605d66', '#45434d'], lip: 1.12, foot: .78}, coast: {tall: 9, face: ['#c4a578', '#a58860', '#86694a', '#6a5139'], lip: 1.1, foot: .84}, green: {tall: 10, face: ['#8f6f4c', '#6f5439', '#543e2c', '#3e2e23'], lip: 1.12, foot: .8}};
+for (const k in LIE) LIE[k].face = ramp(LIE[k].face);
+const lieAt = (x, y, s) => vn(x*.0062, y*.0124, s + 481)*.7 + vn(x*.0171, y*.0342, s + 482)*.23 + vn(x*.058, y*.116, s + 483)*.07;
+export function* lie(I, px, S, X0, Y0){ const G = I.land; if (!G) return; const K = LIE[G.land] || LIE.green, s = I.seed, Q = 4, up = 20, gw = S/Q + 3, gh = (S + up)/Q + 3, F = new Float32Array(gw*gh), M = new Float32Array(gw*gh);
+  for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++){ const x = X0 + (i - 1)*Q, y = Y0 - up + (j - 1)*Q; F[j*gw + i] = lieAt(x, y, s)*7; M[j*gw + i] = Math.max(0, Math.min(1, (vn(x*.008, y*.016, s + 484) - .4)*5)); }
+  const get = (A, x, y) => { const u = x/Q + 1, v = (y + up)/Q + 1, i = u | 0, j = v | 0, a = u - i, b = v - j, o = j*gw + i; return (A[o]*(1 - a) + A[o + 1]*a)*(1 - b) + (A[o + gw]*(1 - a) + A[o + gw + 1]*a)*b; };
+  const LV = new Int8Array(S*(S + up)); yield; for (let y = -up, o = 0; y < S; y++){ for (let x = 0; x < S; x++, o++) LV[o] = Math.floor(get(F, x, y)); if (!(y & 63)) yield; }
+  for (let y = 0, o = 0; y < S; y++){ if (y && !(y & 15)) yield; for (let x = 0; x < S; x++, o++){ const X = X0 + x, Y = Y0 + y, q = (y + up)*S + x, l = LV[q], B = B4[(Y & 3)*4 + (X & 3)], c = px[o], m = get(M, x, y);
+    let t = 0; if (m > .05) for (let k = 1; k <= up - 1; k++) if (LV[q - k*S] > l){ t = k; break; }      // (how far below the lip of the ledge behind)
+    let tall = K.tall*m*(.75 + vn(X*.09, 7, s + 485)*.5); if (tall < 5.5) tall = 0;      // (no ledge too low to have a face: it read as a crack)
+    if (t && t <= tall){ const crag = vn(X*.21 + vn(X*.05, Y*.1, s + 486)*3, Y*.13, s + 487), r = t/tall*2.1 + (crag - .5)*2.6 + B*.5; if (t <= 2 && tall > 4){ px[o] = scale(c, K.lip); continue; }      // (the lip hangs over in the ground's own colour)
+      px[o] = K.face[Math.max(0, Math.min(3, Math.floor(r + .7)))]; continue; }
+    if (t && t < tall + 6 && tall > 2){ px[o] = scale(c, K.foot + (1 - K.foot)*Math.min(1, (t - tall)/6 + B*.35)); continue; }
+    if (tall && y < S - 1 && LV[q + S] < l){ px[o] = scale(c, K.lip); continue; }
+    const d = (get(F, Math.min(S, x + 6), Math.min(S, y + 5)) - get(F, Math.max(0, x - 6), Math.max(0, y - 5)))*1.1 + B*.04; if (d > .05) px[o] = scale(c, 1.05); else if (d < -.05) px[o] = scale(c, d < -.12 ? .9 : .95); } } }

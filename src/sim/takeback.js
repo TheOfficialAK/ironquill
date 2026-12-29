@@ -8,8 +8,9 @@
 import { wordAhead, giveWord } from './roadword.js';
 import { HOUR, dayNo, siteById } from './realm.js';
 import { placeById } from './world.js';
-import { placeName } from './company.js';
-import { changeDest, CO_HOME } from './trip.js';
+import { placeName, setNext } from './company.js';
+import { changeDest, changeWhy, CO_HOME } from './trip.js';
+import { bound, sendWhy, sightState, sightAsk } from './sightasks.js';
 import { raidCall } from './raidcall.js';
 import { fixSquads, recall, squadAt } from './squads.js';
 import { fixTown } from './town.js';
@@ -67,6 +68,21 @@ export function companyBack(g){ const O = coOn(g); if (!O) return null; const R 
       if (A && A.coAdd){ A.now -= A.coAdd; delete A.coAdd; }
       else if (A && A.co){ P.again = A.called; P.read = null; raidCall(g, P, recall); }      /* (weighed again at once, so more squads can still be home in time) */
       return null; }}; }
+
+/* ---------------------------------------------------------------- the Company sent to a sight (sim/sightasks.js) */
+/* SEND THE COMPANY on a sight's card: its next stop while it rests or is in a dungeon, a turn on the road; why not, or null */
+export function sendToSight(g, S){ const why = bound(g, S) ? 'The Company is bound for it already.' : sendWhy(g, S); if (why) return why; const T = trip(g), R = g.realm, road = onRoad(g);
+  const sent = {id: S.id, was: {next: R.next || null, change: T.change || null, to: T.phase === 'out' ? T.dest || T.site : T.phase === 'back' ? 'hall' : T.phase === 'home' ? T.place || 'hall' : null, quest: T.quest || null}};
+  if (road){ const r = changeDest(g, S.near, S.id); if (r !== 'ok' && r !== 'later') return r; } else { setNext(g, S.near); R.next.sight = S.id; }
+  sightState(g).sent = sent; return null; }
+export function sightBack(g, S){ const at = bound(g, S), S0 = sightState(g), O = S0.sent; if (!at || !O || O.id !== S.id) return null; const R = g.realm, T = trip(g), w = O.was;
+  const to = at !== 'road' ? null : stands(g, w.to) || w.to === 'hall' ? w.to : 'hall', why = at === 'there' ? 'The Company is there now.' : to ? changeWhy(g, to) : null;
+  return {why, say: to ? `It turns where it stands and makes for ${placeName(to)}. A fare already paid is not given back.` : 'It goes on as it was going to.',
+    go(){ if (why) return why; if (at === 'change'){ if (w.change) T.change = w.change; else delete T.change; }
+      else if (to){ if (w.quest) R.next = {place: to, quest: w.quest, set: now(g)}; const r = changeDest(g, to); if (r !== 'ok' && r !== 'later') return r; }
+      R.next = w.next && w.next.place !== to && (stands(g, w.next.place) || w.next.place === 'hall') ? w.next : null;
+      delete S0.sent; const N = sightAsk(g, S); if (N) N.q.went = true;      /* (the Steward does not send it there again himself) */
+      if (at === 'next') feed(g, `You take back the word: the Company does not go to ${S.name.replace(/^The /, 'the ')}.`); return null; }}; }
 
 /* ---------------------------------------------------------------- a squad you called back, sent on again */
 const len = p => { let s = 0; for (let i = 1; i < (p || []).length; i++) s += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return s; };

@@ -128,6 +128,13 @@ async function restoreWhole(){
   // C4: a replay that is no longer wanted (the guild changed under it) stops and hands nothing over
   { const s = fixture('contract'); let n = 0; const J = await SV.replayAll(SV.replayBegin(s, ctx(s), o => RUN.newRun(o)), r => RUN.step(r), {now: (() => { let t = 0; return () => (t += 10); })(), ms: 25, pause: () => tick(), still: () => ++n < 4});
     if (J.run || !J.cancelled) fault('C', 'a replay that was no longer wanted still handed a contract over'); }
+  // C6 (458): a contract that is over is never played again at launch (minutes of it after a long one), and one still being
+  // fought always is
+  if (typeof SV.spentRun !== 'function') fault('C', 'sim/save.js does not say when a saved contract is over (spentRun): the launch plays it all again');
+  else { const s = fixture('contract'), g = (phase, seed, more) => ({realm: {trip: Object.assign({phase, seed}, more)}});
+    for (const [what, G, want] of [['being fought', g('delve', s.seed), false], ['over, the Company in camp', g('home', s.seed), true], ['over, the Company on the road', g('out', s.seed), true], ['over, another begun', g('delve', s.seed + 1), true], ['an epic\'s deep', g('epic', s.seed, {epicDeep: 1}), false]])
+      if (SV.spentRun(G, s) !== want) fault('C', `a contract ${what} is ${want ? 'played again at launch' : 'let go at launch'}`);
+    for (const f of ['replaySlices', 'replay']) if (!/spentRun\(guild, s\)/.test(fnOf(f) || '')) fault('C', `main.js ${f} plays a contract that is over again before the game opens`); }
   // C5: main.js wired to it: no time budget, no replay on the spot for the cloud's save, nothing saved, uploaded, settled or
   // counted as time away until the replay is done
   const rs = fnOf('replaySlices') || '';

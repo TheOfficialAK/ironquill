@@ -29,6 +29,7 @@ import { lineTime, spell } from './chatter.js';
 import { isTrue } from '../sim/talktruth.js';
 import { hashSeed, rng } from '../sim/rng.js';
 import { folkLook, northLook } from './folklook.js';
+import { meetWay, wait, meetStep, meetAfter } from './roadmeet.js';
 
 /* a walker's most over the pace of the file, how far ahead the camera looks, a drag's hold (s), the mean seconds between
    two talks and between two travellers met, and the most of them about at once */
@@ -56,7 +57,7 @@ const dirOf = (dx, dy) => Math.abs(dx) >= Math.abs(dy) ? dx >= 0 ? 0 : 2 : dy >=
 
 export class RoadWalk {
   constructor(){ this.clear(); }
-  clear(){ this.key = null; this.R = null; this.G = null; this.run = null; this.scenes = new Map(); this.folk = []; this.bubbles = []; this.tq = []; this.cam = null; this.hand = 0; this.x = null; this.playing = null; this._squires = null; }
+  clear(){ this.key = null; this.R = null; this.G = null; this.run = null; this.scenes = new Map(); this.folk = []; this.left = []; this.bubbles = []; this.tq = []; this.cam = null; this.lean = null; this.hand = 0; this.x = null; this.playing = null; this._squires = null; }
   /* the Company's journey as it stands: the frame's base run, or null when there is no road to walk (a boat, a camp, a stay) */
   sync(g){ const T = g && g.realm && g.realm.trip, A = T && (T.phase === 'out' || T.phase === 'back') ? partyAt(g) : null; if (!A || A.mode !== 'foot' && A.mode !== 'coach'){ if (this.run) this.clear(); return null; }
     const M0 = movedFrac(T, g.clock), G0 = this.G, span = Math.max(1, T.end - T.start), halts = (T.events || []).reduce((s, e) => s + (e.halt || 0), 0), moved = M0*Math.max(1, span - halts), G = legOf(T, moved); if (!G){ if (this.run) this.clear(); return null; }
@@ -69,13 +70,13 @@ export class RoadWalk {
     let a = n - 1; { const p = stretchOf(g, T, G, a), c = stretchOf(g, T, G, n); if (STREAMS[p.map] && (STREAMS[c.map] || STREAMS[stretchOf(g, T, G, n + 1).map])) a = n; }
     let N = layRoad(g, T, G, a); if ((N.n0 + N.n)*SEC <= this.x) N = layRoad(g, T, G, n); this.R = N; this.dip = R ? 1 : 0; this.laid = (this.laid || 0) + 1;
     const d = N.d, names = (T.party || []).concat((T.carry || []).filter(x => !(T.party || []).includes(x))); this.scenes = new Map();
-    for (const S of N.secs) if (S.e){ let sr = null; try { sr = newScene(Object.assign({}, S.e.scene.o, {area: areaOf(N, S), knot: SPREAD})); } catch (err){ sr = null; } if (!sr) continue; if (S.e.done && !S.e.turnBack) openGap(sr.d); d.props.push(...sr.d.props); d.vobjs.push(...(sr.d.vobjs || [])); markTravel(sr, true); this.scenes.set(S.e, {sr, S, o: S.e.scene.o}); }
+    for (const S of N.secs) if (S.e){ let sr = null; try { sr = newScene(Object.assign({}, S.e.scene.o, {area: areaOf(N, S), knot: SPREAD})); } catch (err){ sr = null; } if (!sr) continue; if (S.e.done && !S.e.turnBack) openGap(sr.d); d.props.push(...sr.d.props); d.vobjs.push(...(sr.d.vobjs || [])); markTravel(sr, true); meetWay(S.e, sr, S, d, x => this.road(x)); this.scenes.set(S.e, {sr, S, o: S.e.scene.o}); }
     const F = this.F = fileOf(g), was = this.run, C = this.run = newScene({id: 'road', spec: {beats: {any: []}}, seed: hashSeed('roadwalk', G.key), area: Object.assign(Object.create(d), {vobjs: [], props: d.props}), party: partyOf(g, names), level: 1, land: {}, charter: charterOf(g)});
     C.d = d; markTravel(C, true); C.bubbles = this.bubbles; const x0 = this.x - N.n0*SEC, order = [...F.fighters, ...F.bed]; this.men = order.map(nm => C.heroes.find(h => h.name === nm)).filter(Boolean); if (!this.men.length) this.men = C.heroes.slice();
     this.men.forEach((h, i) => { const q = FILE[i % FILE.length], o = was && was.heroes.find(z => z.name === h.name); h.slot = q; h.k = hashSeed(h.name, 'pace') % 100/100; h.nameTag = true; h.hurt = (T.carry || []).includes(h.name) && F.bed.includes(h.name); if (h.hurt && h.gear) { const A = gearLayers(h); h.layers = Object.assign(A.filter(n => !/^h[cow]_/.test(n)), {build: A.build, brute: A.brute}); }      /* (lying hurt: their arms are packed) */
       if (o && o.x != null && this.shift != null){ h.x = o.x + this.shift - N.n0*SEC; h.y = o.y; } else { h.x = x0 - q[0]; h.y = this.road(h.x) + q[1]; } h.px = h.x; h.py = h.y; h.act = null; });
     if (F.tier < 2) this.litters(x0);
-    for (const u of this.folk) for (const m of u.men){ m.x += (this.shift || 0) - N.n0*SEC; m.px = m.x; } this.shift = N.n0*SEC; if (this.cam) this.cam = null; this.build(d); this.fields(g, N);
+    for (const u of this.folk) for (const m of u.men){ m.x += (this.shift || 0) - N.n0*SEC; m.px = m.x; } for (const q of this.left){ const dx = (this.shift || 0) - N.n0*SEC; q.w.x += dx; q.w.px = q.w.x; q.home[0] += dx; } this.shift = N.n0*SEC; if (this.cam) this.cam = null; this.build(d); this.fields(g, N);
     this.cartAt = null; }
   road(x){ return roadY(this.R.d.line, x); }
   /* the 3D things along it, painted as a scene's are */
@@ -97,12 +98,13 @@ export class RoadWalk {
     const X0 = this.shift, v = this.G.v*PACE; this.play(g, now); const P = this.playing;
     if (P && !P.over) this.x = this.target;      // (what happens holds them: its own scene walks them through its stretch)
     else { const gap = this.target - this.x; this.x += Math.max(0, Math.min(gap, Math.max(dc*this.G.v*(gap > 6 ? 1.5 : gap > 1.5 ? 1.18 : 1), gap > 25 ? gap*s : 0))); }
-    if (s > 0){ this.move(s, v); this.travellers(g, s, v); this.talk(g, s); this.look(s); }
+    if (s > 0){ this.move(s, v); this.travellers(g, s, v); this.others(s); this.talk(g, s); this.look(s); }
     this.frameCam(dt); }
   /* what happens on the way, played where it stands in step with the clock (main.js sceneView does the same for a fight) */
-  play(g, now){ let P = null; const done = q => { for (let n = 0; !q.sr.result && n < 400; n++) sceneStep(q.sr); q.over = true; for (const h of this.men){ const z = q.sr.heroes.find(u => u.name === h.name); if (z){ h.x = h.px = z.x; h.y = h.py = z.y; } } };
+  play(g, now){ let P = null; const done = q => { const at = [...q.sr.heroes, ...q.sr.npcs].map(u => [u, u.x, u.y]); for (let n = 0; !q.sr.result && n < 400; n++) sceneStep(q.sr); for (const [u, x, y] of at){ u.x = u.px = x; u.y = u.py = y; } q.over = true; const M = meetAfter(q.sr); this.folk.push(...M.folk); this.left.push(...M.stay);      /* (whatever is left of the walk off is not skipped: they go on from where they are) */
+      for (const h of this.men){ const z = q.sr.heroes.find(u => u.name === h.name); if (z){ h.x = h.px = z.x; h.y = h.py = z.y; } } };
     for (const [e, q] of this.scenes) if (e.firedAt != null && now >= e.firedAt && !q.over && !e.scene.fought){ if (now < e.firedAt + e.scene.time + .5){ P = q; q.e = e; } else if (q.e){ done(q); } } this.playing = P; if (!P) return;
-    const want = Math.floor((now - P.e.firedAt)/DT); for (let n = 0; P.sr.tick < want && !P.sr.result && n < 4000; n++) sceneStep(P.sr);
+    const want = Math.floor((now - P.e.firedAt)/DT); for (let n = 0; P.sr.tick < want && !P.sr.result && n < 4000; n++){ meetStep(P.sr); sceneStep(P.sr); }
     if (P.sr.result && (P.sr.ride !== 'coach' || !P.ride || P.ride.aboard)){ done(P); this.playing = null; } }
   /* each of them in their file: their own drift, a stop to look at something, a few quicker steps to catch up */
   move(s, v){ const F = this.F, X = this.x - this.shift, ride = this.G.mode === 'coach' || F.tier === 3;
@@ -133,12 +135,16 @@ export class RoadWalk {
           if (f.horse){ const m = unit(id + '_h', ['a_horse', 'a_horse_b', 'a_horse_c'][Math.floor(Math.random()*3)], {animal: true, person: false}); m.off = 1.3; m.side = .1; men.push(m); }
           for (const m of men){ m.x = m.px = x - dir*m.off; m.y = m.py = this.road(m.x) + (dir < 0 ? 1.15 : -.9) + m.side; m.facing = dir; } this.folk.push({men, dir, sp, k, x}); } } }
     const HX = this.playing ? this.playing.sr.heroes : this.men;
-    this.folk = this.folk.filter(u => { const off = M == null ? 0 : (M - u.x)*u.dir, hold = off > 6 && off < 9; if (!hold) u.x += u.dir*u.sp*PACE*.95*s;      /* (they wait while something is going on in the road ahead of them; whoever is on the very spot already goes on and clears it) */
-      for (const m of u.men){ m.px = m.x; m.py = m.y; const tx = u.x - u.dir*m.off, ty = this.road(tx) + (u.dir < 0 ? 1.15 : -.9) + m.side, dx = tx - m.x, L = Math.abs(dx); m.x = tx; m.y = smooth(m.y, ty, s*3); if (m.cart) m.odo += L; else m.anim.walk += L*1.6; if (L > .002) m.facing = dx >= 0 ? 1 : -1;
+    this.folk = this.folk.filter(u => { const by = M != null && Math.abs(u.x - M) < 5.5, off = M == null ? 0 : (M - u.x)*u.dir, hold = off > 6 && off < 9; if (!hold) u.x += u.dir*u.sp*PACE*.95*s;      /* (they wait while something is going on in the road ahead of them; whoever is on the very spot already goes on round it by the verge) */
+      for (const m of u.men){ m.px = m.x; m.py = m.y; const tx = u.x - u.dir*m.off, ty = this.road(tx) + (u.dir < 0 ? 1.15 : -.9)*(by ? 4 : 1) + m.side, dx = tx - m.x, L = Math.abs(dx); m.x = tx; m.y = smooth(m.y, ty, s*(u.k === 'met' ? 1.2 : 3)); if (m.cart) m.odo += L; else m.anim.walk += L*1.6; if (L > .002) m.facing = dx >= 0 ? 1 : -1;
         if (!m.cart && !m.animal && !m.greeted && !hold){ const h = HX.find(q => q.x != null && Math.hypot(q.x - m.x, q.y - m.y) < 2.6); if (h){ m.greeted = true; if (hashSeed(m.id, h.name) % 5 < 2 && !h.act){ m.waveT = 1.1; } } }
         if (m.waveT > 0){ m.waveT -= s; m.anim.work = m.waveT > 0 ? 'wave' : m.work0 || null; } }
       return u.x > X - 26 && u.x < X + 30 && u.x > -4 && u.x < this.R.W + 4; });
     const day = hr >= 6 && hr < 18.5; for (const u of this.still) u.anim.work = u.work0 && (Math.sin(this.t*.19 + u.ph) > .82 ? Math.sin(this.t*.19 + u.ph) > .93 ? 'look' : null : u.work0); this.showStill = day; }
+  /* the people of a meeting before it begins, and those left by it after: back to where they came from and at it again */
+  others(s){ const X = this.x - this.shift; for (const [e, q] of this.scenes) if (q !== this.playing && !q.over && e.firedAt == null && q.sr.meet && q.S.x0 - X < 60) wait(q.sr, Math.max(0, q.S.spots.start[0] - X), s);
+    this.left = this.left.filter(({w}) => w.x > X - 34 && w.x > 0); for (const q of this.left){ const w = q.w, to = q.heel ? [X - 3.1, this.road(X - 3.1) + 1] : q.home, dx = to[0] - w.x, dy = to[1] - w.y, L = Math.hypot(dx, dy), st = L < (q.heel ? .5 : .06) ? 0 : Math.min(L, s*(q.heel ? L > 3 ? 2.6 : 1.7 : 1.1)); w.px = w.x; w.py = w.y;
+      if (st){ w.x += dx/L*st; w.y += dy/L*st; w.anim.work = 0; w.anim.walk += st*1.6; w.facing = dx - dy >= 0 ? 1 : -1; } else if (!q.heel) w.anim.work = q.pose || 0; } }
   /* a word on the way: two or three who walk beside each other, now and then, as at the camp (view/campwatch.js) */
   talk(g, s){ this.recall(g); for (const q of this.tq) q.at -= s; while (this.tq.length && this.tq[0].at <= 0){ const q = this.tq.shift(), h = this.men.find(z => z.name === q.name); if (!h || this.playing){ this.tq.length = 0; break; } this.bubbles = this.bubbles.filter(b => b.id !== h.id); this.bubbles.push({id: h.id, text: q.text, t: lineTime(q.text) + .8}); }
     for (const b of this.bubbles) b.t -= s; this.bubbles = this.bubbles.filter(b => b.t > 0); this.run.bubbles = this.bubbles; if (!this.tq.length && this.pair){ for (const h of this.pair) h.by = 0; this.pair = null; }
@@ -151,7 +157,10 @@ export class RoadWalk {
     const b = this.men.find(h => h.name === L[1][0]); if (b){ this.pair = [a, b]; b.by = Math.sign(b.slot[1] - a.slot[1] || 1)*-.12; } }
   pan(sx, sy){ if (!this.cam || !(sx || sy)) return; const dX = (sx/16 + sy/8)/2, dY = (sy/8 - sx/16)/2; this.cam[0] -= dX; this.cam[1] = Math.max(3, Math.min(29, this.cam[1] - dY)); this.hand = ROADWALK.hand; }
   hold(){ this.hand = ROADWALK.hand; }
-  frameCam(dt){ const P = this.playing, X = this.x - this.shift; let at; if (P){ const H = P.sr.heroes.filter(h => !h.downed), m = P.S.spots.mid, gap = P.S.gap; let x = H.reduce((a, h) => a + h.x, 0)/(H.length || 1), y = H.reduce((a, h) => a + h.y, 0)/(H.length || 1); if (P.sr.ride === 'coach' && P.ride && P.ride.aboard){ x = P.ride.coach.x; y = P.ride.coach.y; } if (gap && Math.abs(gap.x - x) < 9) [x, y] = gapView(gap, x, y); else if (m && Math.abs(m[0] - x) < 9){ x = (x*2.2 + m[0])/3.2; y = (y*2.2 + m[1])/3.2; } at = [x, y]; } else { const x = X - (this.G.mode === 'coach' || this.F.tier === 3 ? 0 : this.F.tier === 1 ? 3.8 : 2.8); at = [x, this.road(x)]; }
+  /* the people of a meeting near enough to look towards: the picture leans their way as they come, and lets them go */
+  closeBy(P, at){ for (const [e, q] of this.scenes) if (q.sr.meet && !q.over && (q === P || !P && e.firedAt == null)){ const L = q.sr.npcs.filter(w => !w.hidden && Math.hypot(w.x - at[0], w.y - at[1]) < 13 && w.x > at[0] - 9); if (L.length) return L; } return []; }
+  frameCam(dt){ const P = this.playing, X = this.x - this.shift; let at; if (P){ const H = P.sr.heroes.filter(h => !h.downed), m = P.S.spots.mid, gap = P.S.gap; let x = H.reduce((a, h) => a + h.x, 0)/(H.length || 1), y = H.reduce((a, h) => a + h.y, 0)/(H.length || 1); if (P.sr.ride === 'coach' && P.ride && P.ride.aboard){ x = P.ride.coach.x; y = P.ride.coach.y; } if (gap && Math.abs(gap.x - x) < 9) [x, y] = gapView(gap, x, y); else if (m && !P.sr.meet && Math.abs(m[0] - x) < 9){ x = (x*2.2 + m[0])/3.2; y = (y*2.2 + m[1])/3.2; } at = [x, y]; } else { const x = X - (this.G.mode === 'coach' || this.F.tier === 3 ? 0 : this.F.tier === 1 ? 3.8 : 2.8); at = [x, this.road(x)]; }
+    { const L = this.lean || (this.lean = [0, 0]), N = this.closeBy(P, at), n = N.length || 1, dx = N.length ? (N.reduce((a, w) => a + w.x, 0)/n - at[0])*.42 : 0, dy = N.length ? (N.reduce((a, w) => a + w.y, 0)/n - at[1])*.42 : 0, c = Math.min(1, 4.2/Math.max(.1, Math.hypot(dx, dy))), k = 1 - Math.exp(-dt*.9); L[0] += (dx*c - L[0])*k; L[1] += (dy*c - L[1])*k; at = [at[0] + L[0], at[1] + L[1]]; }
     if (!this.cam){ this.cam = at.slice(); return; } if ((this.hand -= dt) > 0) return; const far = Math.hypot(at[0] - this.cam[0], at[1] - this.cam[1]), k = 1 - Math.exp(-dt*((P ? 1.1 : 5) + Math.max(0, far - 4)*.5)); this.cam[0] += (at[0] - this.cam[0])*k; this.cam[1] += (at[1] - this.cam[1])*k; }
   /* what the renderer draws; o: {sky, ambient, vclock, real, coach: the guild's coach's body, lap} */
   view(g, o){ const run = this.run; if (!run || !this.R) return null; const d = this.R.d, X = this.x - this.shift, F = this.F, P = this.playing, near = q => Math.abs(q.x - X) < 34, buildings = this.near(this.cam ? this.cam[0] : X); let heroes, base = run, foes = [];
@@ -160,7 +169,7 @@ export class RoadWalk {
     if (P){ base = P.sr; const RD = P.ride = rideFrame(P.sr, o.real); foes = P.sr.foes.filter(f => !f.hidden); for (const h of P.sr.heroes) h.nameTag = true; heroes = RD ? [...RD.heroes, RD.coach, ...shown(P.sr)] : [...P.sr.heroes, ...shown(P.sr)]; if (!RD && F.tier) heroes.push(this.mount(o, true)); if (!RD) heroes.push(...this.laidDown(P)); }
     else if (ride){ const c = this.cart || (this.cart = {id: 'mount', name: '', cart: true, alive: true, odo: 0, anim: {walk: 0}, _dir: 0, x: X, y: this.road(X), px: X, py: this.road(X)}); heroes = [Object.assign(c, {coach: true, art: (dr, fr) => coachArt(body, dr, fr), _dir: 0})]; }
     else { heroes = this.men.filter(h => !(F.tier === 2 && (F.ride.includes(h.name) || h.hurt))); heroes = [...heroes, ...squiresFor(this, heroes, g, null, true)]; if (F.tier) heroes.push(this.mount(o)); if (F.tier === 2) heroes.push(...this.riders()); }
-    heroes = [...heroes, ...waiting, ...this.folk.flatMap(u => u.men), ...(this.showStill ? this.still.filter(near) : [])];
+    heroes = [...heroes, ...waiting, ...shown({npcs: this.left.map(q => q.w)}).filter(near), ...this.folk.flatMap(u => u.men), ...(this.showStill ? this.still.filter(near) : [])];
     const XS = crossStage(P && P.sr === ferry ? P.sr : ferry || base, o.sky, o.vclock) || {};
     return Object.assign(Object.create(base), {d, heroes, foes, bubbles: P ? P.sr.bubbles : this.bubbles, home: true, bars: false, cam: this.cam || [X, this.road(X)], buildings, sky: o.sky, ambient: o.ambient, stage: XS.stage || null, stageGround: o.lap ? o.lap(d, XS.stageGround) : XS.stageGround}); }
   /* the mule or the wagon on the road with them */

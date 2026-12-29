@@ -9,10 +9,11 @@
    reads them: no cell is blocked and nobody walks there. */
 import { hashSeed } from '../sim/rng.js';
 import { footOf, faced } from './catalogue.js';
+import { roadY } from './streams.js';
 import { FIELD } from './more/field.js';
 
 export const SCENEDRESS209 = {on: true, max: 7, ring: [2, 8]};
-const SKIP = new Set(['gallery', 'lists', 'oval', 'gullrock', 'hunt', 'bivouac']);
+const SKIP = new Set(['gallery', 'lists', 'oval', 'gullrock', 'hunt', 'bivouac', 'st_gullhole', 'st_beaconhill', 'st_whitehorse']);
 export const countryKind = d => d.under || d.sea || SKIP.has(d.map) ? null : d.rock === 'ash' ? 'ash' : d.region === 'gloamfen' || d.map === 'fen' ? 'fen' : null;
 
 export const countryDress = d => workingCountry(d, new Set());
@@ -22,7 +23,7 @@ function workingCountry(d, taken){
   const W = d.W, H = d.H, sd = (W*31 + H*7 + (d.map || '').length) | 0, out = [], [R0, R1] = SCENEDRESS209.ring;
   const inMap = (c, r) => c >= 0 && r >= 0 && c < W && r < H;
   // the way the road runs on out at the scene's two ends (along x, about the middle row), and a stream at its top and foot
-  const onWay = (c, r) => (c < 0 || c >= W) && Math.abs(r - H/2) < 6 || (r < 0 || r >= H) && Math.abs(c - W/2) < 7;
+  const slant = d.line && d.line.x0 != null, onWay = (c, r) => (c < 0 || c >= W) && Math.abs(r - (slant ? roadY(d.line, c) : H/2)) < 6 || (r < 0 || r >= H) && Math.abs(c - W/2) < 7;
   const fits = (type, c, r, v, m) => { const [w, h] = footOf(type, v); for (let y = r - m; y < r + h + m; y++) for (let x = c - m; x < c + w + m; x++){ if (inMap(x, y) || taken.has(x*4096 + y) || onWay(x, y)) return false;
       const away = Math.max(-x, -y, x - W + 1, y - H + 1); if (away < R0 || away > R1) return false; } return true; };
   const put = (type, c, r, v, m = 1) => { if (!fits(type, c, r, v, m)) return false;      // (m: the clear cells kept round it; a group's own pieces stand close, m 0)
@@ -57,7 +58,7 @@ const COAST = new Set(['fx_midden', 'fx_wreckribs', 'fx_wreckbow', 'fx_driftwood
 const HUNTGEAR = new Set(['fx_hide', 'fx_deerstand', 'fx_dryrack', 'fx_hideframe', 'fx_snareline', 'fx_trophypost', 'fx_feeder', 'fx_cache', 'fx_carcass', 'fx_deadfall', 'fx_pitfall', 'fx_butts', 'fx_fowlnet', 'fx_hawkblock']);
 const FORDS = new Set(['fx_steppers', 'fx_collapsed', 'fx_bridgeend', 'fx_clapper', 'fx_plankbridge', 'fx_fordposts', 'fx_gravelbar', 'fx_ruinmill', 'fx_otterholt', 'fx_willowfall']), HOT = new Set(['fx_vent', 'fx_lavaflow', 'fx_sulfur', 'fx_cinderhill', 'fx_fissure']);
 const NORTH = {fells: 'alpine', deepweald: 'weald', rimefields: 'glacier', hoarfast: 'glacier', shatter: 'ash', skerry: 'snow'};
-const FIELD_SKIP = new Set(['gallery', 'lists', 'oval', 'gullrock', 'bivouac']);      // (the deep, the tiltyard, the open sea; the Company's own camp is the camp's: view/campwatch.js)
+const FIELD_SKIP = new Set(['gallery', 'lists', 'oval', 'gullrock', 'bivouac', 'st_gullhole', 'st_beaconhill', 'st_whitehorse']);      // (the deep, the tiltyard, the open sea; the Company's own camp is the camp's: view/campwatch.js)
 /* the scene's country in the catalogue's biome words (src/world/rules.js countryOf, from what a scene keeps) */
 export function sceneCountry(d){ if (!d || d.under || d.sea) return null; const n = NORTH[d.region]; if (n) return n;
   return d.rock === 'snow' ? 'snow' : d.rock === 'ash' ? 'ash' : d.region === 'gloamfen' || d.map === 'fen' ? 'fen' : d.map === 'pass' ? 'hills' : d.region === 'heartland' ? 'field' : 'wood'; }

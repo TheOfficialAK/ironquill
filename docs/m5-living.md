@@ -8105,6 +8105,30 @@ Well below means what it always did: more than 4 levels under the Company (`sim/
 - **Saves:** nothing new is needed; a watched hunt keeps its scene on its note (eight kept, as before).
 - **Check:** `tools/police/strength454.mjs` and its canary (a roll in either must be caught).
 
+## The great halls' fights come from two sides (28 Dec, on the seven harder dungeons)
+
+- **Why:** a host of forty bunched into one pile where nobody could be told apart.
+- **Coming round:** the ends of the first rank spread out past the party, and each rank called after it goes round by the side the last one did not (`harder.js comeRound`, `wingStep`): blades close, those who reach farther out. A blow, a taunt, a hero near by or its time turns it in; a hall too narrow gives no way round.
+- **Room at the front:** once three blades are on a hero, the next stand off in a loose ring and step in as one falls (`ringPlace`). With the hall as full as it may be, whoever a hero walks up to changes places with one who stands farther off; an archer or caster of a host turns on a hero in its way, and looses where it stands when it has no room to step back.
+- **Difficulty:** as many awake as before (24, 30 at the very most, now held even when a blow wakes one more); nobody hits harder. Measured in six of the seven halls on four seeds: about level in most, a longer fight in two.
+- **Talk:** a sixth fight moment, `hostFlank`, in every voice, and the chronicle says which way a rank came. **Saves:** nothing new. **Pace:** the host's pay is unchanged.
+- **Check:** `tools/police/harder455.mjs` (both sides used, nobody going round for ever) and its canary.
+
+## The last two harder dungeons (28 Dec, on the next three)
+
+- **Where:** Forty Ropes (Hoarfast, level 99, under rime ice south of Houndsgarth) and The Kindly Light (Skerry Coast, 100, a village of wrecked ships by Whalesend): two last rows of `sim/highdungeons.js` with `wits: 3`, so all seven late areas have theirs and the way to each legendary one can be built.
+- **Who:** `hauler` (throw a rope over whoever stands a few paces off and haul them in: `basefoes.js`'s undertow, said and drawn as a rope, `view/reworkfx.js`) and `wrecker` (their lamps dazzle), each with its master, forms, titles, moves and trophy.
+- **Art:** `tools/art/hard458.py`, eight sprites, front and back, on the second page (its rows unchanged).
+- **Talk:** six more dungeon exchanges. **Saves:** nothing new. **Check:** 455's, which reads every late site with `wits` 3.
+
+## The next three harder dungeons (28 Dec, on 455)
+
+- **Where:** the Last Count (High Fells, level 94, under the peaks), the Cradlewood (Deepweald, 96, among living roots) and the Donors' Window (Shatter, 98, a temple of glass begun in the star's own crater, so its set is `crater`): three more rows of `sim/highdungeons.js` with `wits: 3`, last, each on its own spur, unsaid until rank S. Everything 455 built for the first two (the host in ranks, the runner, the pair on the stairs, the master that changes its floor, the talk) is theirs by the same `wits`.
+- **Who:** three families of their own (`folded`, `wicker`, `donor`: they hunt as a pack, mend, split), each with its master, forms, titles, moves and trophy; how each gives way in `sim/cowed.js`; how they wait in `view/lairlife.js`.
+- **Art:** `tools/art/hard456.py`, twelve sprites, front and back, on the second page (its rows unchanged).
+- **Talk:** nine more dungeon exchanges (`talkrun.js` `HARD_FAMS`). **Saves:** nothing new.
+- **Check:** the same as 455's, which reads every late site with `wits` 3.
+
 ## iq-m5-455: the first two harder dungeons (27 Dec, the sim)
 
 - **Where:** the Levy Gate (Cinder Reach, level 90) and the Petitioners' Stair (Frostspine, 92), rows of `sim/highdungeons.js` with `wits: 3`: large, unsaid until rank S like the other Grade VIII ones, the high dungeons' own pay and rest.
@@ -8133,6 +8157,21 @@ The user, 28 Dec: "btw for Alastair that now can be downed, he should have a hea
 - **Now (`view/world.js`):** the bar goes with his name as one tag (`l.bar`: width, how full, whose side), laid first by `stackNames` at his head, drawn by `drawLabels` over the fight (`tagBar`, the very bar of the units' pass, `hpBar`); a bubble or a card in the way moves the whole tag. The same rule as the heroes' for when there is one. The Ashfall War draws its own and was right.
 - **In bed:** his card says about how many hours more (`view/hallmap.js personInfo`).
 - **Check:** `tools/police/embar456.mjs` and its canary (his name parted from his bar).
+
+## Scenes begin in their own ways (459, batch 1: the fights on the road)
+
+The user, 28 Dec: "a major inadequacy is instances where people walk from left to right to start the event, always the same movements in a different skin".
+- **The cause:** one map shape (`sim/scene.js buildArea`: the road from the left to the right, the set piece at its middle) and one beat list opening (`walk` in, stand, `walk` off the far end); 143 of 153 scenes began that way.
+- **Now (`sim/staging.js`):** what happens picks the beginning (`CAUSE`), the seed picks among those that fit, and the last one is never given again. Seven new grounds, each turned any of four ways; the seventh, a beach with the open sea, only where the realm map's road runs by the coast. Whoever is there first is at something when the Company comes up; those who fall on them come from where the beginning says; they go on in file, off across country or spread out.
+- **Nothing settled changes:** the scene is settled at departure as before (`stageScenes`). `stageAhead` plays candidate stagings a few milliseconds a frame on the way and keeps the first that ends alike (won or lost, the duel, about as many down); with none, the scene plays the old way. The halt on the road is the plain scene's. Time away never works one out.
+- **Saves:** an event without `o.stage` plays as it did (compared with 456, 38 scenes, the same to the last figure).
+- **The camera** frames the Company and whoever waits there from the first moment, then holds as before.
+- **Check:** `tools/police/staging459.mjs` and its canary.
+- **Nobody hidden behind trees** (`src/view/standclear.js`): the woods stand back from the ground a scene is played on, in every country, and from a great beast's open field; a tall tree that would lie over it is a bush, a stump or a rock there, the rest of the wood as thick as it was. The way to walk never changes. Check: `tools/police/standclear459.mjs` and its canary.
+
+- **Great beast hunts, giants, other guilds' hunts (`view/entrance.js`):** these are fought as they were told, by their own seed, so nothing in them may move; their one walk in from the west is shown another way instead. Six beginnings for a hunt (its trail read on a knee, two halves from two sides, from cover to cover, from all round, a runner brought back with it after them, lying in wait at rest before it comes home), five for a giant, laid on the field's own ground, each hero ending on the very spot the scene has them on. The scene goes on underneath step for step, so its result, length and pay are the same by construction. Never one of the last two shown; the camera looks at the Company and the beast both. 95 conversations of their own by what they are doing, who is there and the ground (`sim/talklines/enter1.js`, private), one a hunt at most. Fourteen seconds, as before. The Steward has nothing to decide here. Check `tools/police/entrance459.mjs` and its canary.
+- **A town's nights against the Cult, and a fallen Company carried out (`src/view/beyondscene.js`):** what is watched beyond the road is staged as the road fights are. A night on a town has six beginnings (run in to help, struck from two sides, a scout back with word, hidden among the houses, round the watch's fire, at rest), a rescue its own ground and side; only where it still comes to the very end its note says, else it plays as it did. Worked out a few milliseconds a live frame once it is told of (`beyondAhead`), so a tap on WATCH holds nothing; the note is never touched and nothing is saved. The Steward has no part: it is only ever watched. Held by `staging459.mjs` (`beyond`) and its canary.
+- **Legends looked into out in the country (`life.js legendBegin`, `events.js stageQuiet`):** nobody to fight, so nothing of the end can move: five quiet beginnings (already searching all over till one calls the rest, one ahead who reads the ground and waves them on, a wide line closing in, strung out on a long walk, out of the trees) on any ground and from any side, with their own few words; what is found, the hours it takes and its reward stay as they were. A legend's beast at bay comes in as a great beast's hunt does (`view/entrance.js`).
 
 ## No bonds between heroes (457)
 
@@ -8169,3 +8208,13 @@ The user, 28 Dec: "remove bonds entirely its a pointless stat to effect anything
 - **Settled:** nothing in the save; time away as before; the hall's warnings lie over the road as on the map; the Company called home turns on a new leg and the road is laid for it; BACK TO MAP, the MAP tab and tapping the Company's card go to the map as before. By boat the map stays.
 - **Sim touched only to be read:** `scene.js buildArea` takes the road's phase, `run.js newScene` an area already laid; without them every scene is as it was (determinism the same).
 - **Check:** `tools/police/roadwalk.mjs` and its canary.
+
+## People met on the road, each their own way (29 Dec 2026, the build after 460)
+
+He said that scenes begin with people walking "from left to right to start the event, always the same movements in a different skin". The meetings with no fight are seen only on the road walked with the Company, where the people stood waiting at the spot and were gone as it ended.
+
+- **They come as they would** (`src/view/roadmeet.js`): along the road the other way, overtaken, running up from behind, over the fields, sat resting, at their work, or running to fetch somebody. Twenty-one kinds of meeting have three to five ways each; a kind never begins the way it last did.
+- **They go on after it:** along the road, the way the Company goes, back to what they were at, or stay; the dog comes along at heel.
+- **The picture leans towards them** as they come (`roadwalk.js closeBy`, `frameCam`), and no tall tree stands over somebody off the road (`standclear.js standBack`).
+- **Untouched:** what a scene settled, its words, its time, the journey and the save.
+- Left out on purpose: people met again (their own beginnings in `sim/roadfolk.js`) and the gallows. Check: `tools/police/roadmeet.mjs` and its canary.

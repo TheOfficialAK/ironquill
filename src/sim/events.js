@@ -24,13 +24,14 @@ import { rng, hashSeed } from './rng.js';
 import { caravanFor, caravanDone, fireFor, fireDone } from './together.js';      // a caravan escorted together (iq-m5-291)
 import { dayNo, weatherAt, rankIndex, siteById, HOUR, DAY, NODES, along } from './realm.js';
 const ptOf = P => !P ? null : P.x != null ? [P.x, P.y] : NODES[P.node] || null;
-import { placeById, REGIONS, regionsAt } from './world.js';
+import { placeById, REGIONS, regionsAt, COAST } from './world.js';
 import { roadMult, shiftThreat } from './cult.js';
 import { HOUSES, addRep, fixHouses, repTier } from './houses.js';
 import { offerMaster } from './forge.js';
 import { gainBook, rareFor } from './skills.js';
-import { resolveScene } from './run.js';
+import { resolveScene, sceneSteps } from './run.js';
 import { sceneSpec, TEXT_ONLY } from './scene.js';
+import { stagesFor, sameEnd, CAUSE, STAGE, trodden } from './staging.js';      // how a road fight begins, moves and ends
 import { arcRoad, arcRoadDone } from './arcs.js';
 import { traitsOf } from './people.js';
 import { noteHappen } from './happen.js';
@@ -541,12 +542,14 @@ export function pinRides(events, span, legs){
    time it takes is a halt on the journey (halt, in clock seconds) */
 /* an explorable sight's beasts met on the spot (SF5, iq-m5-353, sim/sights.js sightOnWay): its scene staged and settled as
    a road event's is, from its own stream; returns {scene, won, vars} or null */
-export function stageSight(g, S, party, seed){
+export function stageSight(g, S, party, seed, branch){      /* (branch: who is met there, sim/sightasks.js; the place's own scene when it has one, S.scene) */
   const P = placeById(S.near), c = ctxOf(g, 'road', {terrain: null, region: S.region || (P && P.region) || null, party: (party || []).filter(n => g.heroes[n])}); if (!c.party.length) return null;
-  const r = rng(hashSeed('sightscene', seed >>> 0, S.id)), e = {id: S.explore.scene, at: 0, res: {luck: r() < .3 ? -1 : r() < .5 ? 1 : 0, hero: null, fx: {}, text: ''}};
+  const r = rng(hashSeed('sightscene', seed >>> 0, S.id)), e = {id: S.scene || S.explore.scene, at: 0, res: {luck: r() < .3 ? -1 : r() < .5 ? 1 : 0, hero: null, fx: {}, text: ''}};
+  if (S.scene){ e.res.branch = branch || 'look'; if (branch !== 'den') e.res.luck = 0; }
   stageScenes(g, [e], c, {id: S.near, name: S.name}, r);
+  if (e.scene && S.scene){ const A = (S.asks || []).find(q => q.k === branch); e.scene.o.sub = A ? `Asked there by ${A.by[0]} of ${P.name}` : `Just off ${S.on}, near ${P.name}`; }
   if (e.scene) e.scene.o.logTitle = `${S.name.replace(/^the /, 'The ')}.`;      /* (the sight's own name kept as written in the log, never lowered) */
-  return e.scene ? {scene: e.scene, won: e.won !== false, vars: e.vars, turnBack: false} : null; }
+  return e.scene ? {scene: e.scene, won: e.won !== false, vars: e.vars, turnBack: false, hpOf: S.scene ? e.res.hpOf || null : null} : null; }
 /* an ally's call answered by a squad of the guild (the owner, 16 Dec: "calls like this shouldn't be limited to the company.
    the guild is huge", sim/callsquads.js): the same joint scene the Company fights on its road ('jointfirebreak',
    'jointcaravan', 'jointsledge'), staged and settled the same way with the squad's own heroes, their real gear, skills and
@@ -579,11 +582,11 @@ function stageScenes(g, out, c, dest, r){
       ...(e.spec ? {spec: e.spec, ...(e.folk ? {title: e.folk.title} : {})} : {}),
       ...(e.ferry ? {sub: `At ${e.ferry.name}, over ${e.ferry.river}, on the road to ${dest.name}`} : {}),
       luck: sc.luck, branch: sc.branch, grade: sc.grade, night: !!S.night || c.night, charter: g.charter ? {care: g.charter.care, edicts: (g.charter.edicts || []).slice()} : null,
-      ...(e.mode === 'coach' ? {ride: 'coach'} : {}),      // met by coach: the coach in the scene (sim/run.js newScene, view/sceneride.js)
+      ...(e.mode === 'coach' && !S.place ? {ride: 'coach'} : {}),      // met by coach: the coach in the scene (sim/run.js newScene, view/sceneride.js)
       foes: id === 'waylay' && rv ? ambushParty(g, rv, level).heroes.map(h => Object.assign({kind: 'rival', n: 1, cls: h.cls, at: 'end'}, h.stolen ? {name: h.name, k: stolenK(h)} : {})) : S.foes ? S.foes(sc) : [], npcs: e.npcs || (S.npcs ? S.npcs(sc) : []), vars: Object.assign({rivalCols: rv && rv.banner ? rv.banner.cols : null}, e.vars)};      // (an ambush: the hero who holds a stolen piece by name, as strong as it makes them, sim/theft.js, 413)
     if (res.foeK) o.foeK = res.foeK;      // an ambushed guild's heroes fight at their own level against the Company's
     const R = resolveScene(o).result;
-    e.scene = {o, time: R.time, fought: !!R.fought}; e.halt = R.time; if (e.call) e.hp = R.hp;      /* (a squad's answer to a call keeps who went down, sim/callsquads.js) */      /* (fought: iq-m5-296, only a fight is shown as a scene) */
+    e.scene = {o, time: R.time, fought: !!R.fought, ...(R.fought && CAUSE[id] ? {end: {lost: R.lost, duelWon: R.duelWon, downed: R.downed.slice()}} : null)}; e.halt = R.time; if (e.call) e.hp = R.hp;      /* (a squad's answer to a call keeps who went down, sim/callsquads.js) */      /* (fought: iq-m5-296, only a fight is shown as a scene) */
     if (R.fought){ res.fx = Object.assign({}, res.fx); delete res.fx.hp; res.hpOf = {};
       for (const [n, f] of Object.entries(R.hp)) res.hpOf[n] = Math.round((1 - (1 - f)*.6)*100)/100;      // bandaged and walked off a little before the next stop
       hpStart = Object.assign({}, res.hpOf); }
@@ -611,6 +614,29 @@ function stageScenes(g, out, c, dest, r){
 export function restage(g, T, e, res, own){ const site = T.kind === 'move' ? null : siteById(T.site), P = T.kind === 'move' ? placeById(T.dest) : null, o = own.scene.o;
   const c = ctxOf(g, 'road', {party: T.party.filter(n => g.heroes[n]), terrain: site ? site.terrain : null, region: P ? P.region : site ? regionNear(site) : null}); c.houseKey0 = own.houseKey; c.rival = RIV(g).find(q => q.id === own.rivalId) || null;
   e.res = res; e.again = {seed: o.seed, hp: o.hpStart, gap: o.land && o.land.gap}; stageScenes(g, [e], c, {id: site ? site.id : P ? P.id : 'hall', name: site ? site.name : P ? P.name : 'the hall'}, rng(hashSeed('word', o.seed, String(res.branch)))); delete e.again; }
+/* how the next fight on the road is staged (sim/staging.js), worked out a few milliseconds a live frame while the Company
+   is still on its way there (main.js), so setting out holds no frame for it. What a fight settles was settled as they set
+   out, by the plain scene; a staging is used only where it comes to the same end in much the same time, and is the
+   view's alone: a journey nobody watches never asks for one. The last few used are kept, so none comes twice running */
+/* does the road run by the sea where this falls? (the camps' own measure, sim/campnight.js campLand) */
+const bySea = (T, e) => { const f = e.mf != null ? e.mf : e.at, p = T.path && along(T.path, T.legs && T.legs.length ? legAt(T.legs, f).l : f); return !!p && COAST.some((b, i) => { if (!i) return false; const a = COAST[i - 1], dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0])*dx + (p[1] - a[1])*dy)/(dx*dx + dy*dy || 1))); return Math.hypot(p[0] - a[0] - dx*t, p[1] - a[1] - dy*t) < 140; }); };
+const AHEAD = {e: null, L: null, S: null, s: null};
+export function stageAhead(g, dt){ const T = g && g.realm && g.realm.trip, e = T && (T.events || []).find(q => q.scene && q.scene.end && q.firedAt == null); if (!e) return false;
+  if (AHEAD.e !== e) Object.assign(AHEAD, {e, S: null, L: stagesFor(e.scene.o, e.scene.o.map || 'road', fixEvents(g).staged, bySea(T, e))});
+  const ms = Math.min(20, Math.max(3, (dt || 0)*150)), C = e.scene;
+  try { if (!AHEAD.S){ AHEAD.s = AHEAD.L.shift(); if (!AHEAD.s){ delete C.end; return false; } AHEAD.tr = trodden(); AHEAD.S = sceneSteps(Object.assign({}, C.o, {stage: AHEAD.s}), AHEAD.tr.each); }
+    if (!AHEAD.S.step(ms)) return true; const R = AHEAD.S.run.result, s = AHEAD.s; AHEAD.S = null;
+    if (!sameEnd(C.end, R) || R.time > C.time + STAGE.over) return true;
+    s.trod = AHEAD.tr.list(); C.o.stage = s; C.time = R.time; delete C.end; const ev = fixEvents(g); ev.staged = (ev.staged || []).concat({open: s.open, lay: s.lay, turn: s.turn}).slice(-STAGE.keep); }
+  catch (x){ AHEAD.S = null; delete C.end; try { console.error('staging', x); } catch (_) {} }      /* (it is only how the scene looks: on a fault it plays as it always did) */
+  return false; }
+/* a scene with nobody to fight (a legend looked into), settled there and then: the first staging that asks no more of the
+   hour, its time the only thing that moves (hour: a game hour's seconds) */
+export function stageQuiet(g, o, R, hour){ const ev = fixEvents(g); if (R.fought || (o.foes || []).length) return R;
+  for (const s of stagesFor(o, o.map, ev.staged).slice(0, 2)){ const tr = trodden(), S = sceneSteps(Object.assign({}, o, {stage: s}), tr.each); S.step(Infinity); const Q = S.run.result;
+    if (Q.time > R.time + STAGE.over || Math.ceil((Q.time + 4)/hour) > Math.max(2, Math.ceil((R.time + 4)/hour))) continue;
+    s.trod = tr.list(); o.stage = s; ev.staged = (ev.staged || []).concat({open: s.open, lay: s.lay, turn: s.turn}).slice(-STAGE.keep); return Object.assign({}, R, {time: Q.time}); }
+  return R; }
 /* somebody met again on this journey (sim/roadfolk.js): put among its events where the road is quietest, on foot or by
    coach, staged from a stream of its own so nothing else on the journey changes. Not on an errand that can't wait
    (sights.js mayStop), nor on a road that already has two things on it */

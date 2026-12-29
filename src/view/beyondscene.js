@@ -2,9 +2,10 @@
    only when the player watches, from the note alone, its foes stepped stronger or weaker until the fight ends the way the
    sim settled it, so what is watched is what happened and watching changes nothing. */
 import { hashSeed } from '../sim/rng.js';
-import { resolveScene } from '../sim/run.js';
+import { sceneSteps } from '../sim/run.js';
+import { stagesFor, sameEnd, trodden, STAGE, CAUSE } from '../sim/staging.js';
 import { SCENES } from '../sim/scene.js';
-import { BEYOND, BEYOND_TITLE as TITLE, beyondTitle } from '../sim/beyond.js';
+import { BEYOND, BEYOND_TITLE as TITLE, beyondTitle, beyondList, watchable } from '../sim/beyond.js';
 import { KINDS } from '../sim/beastdata.js';      // (a rival's hunt fought on the beast's own ground, iq-m5-277)
 /* the scene's options for a note: its foes at k of their usual strength */
 function optsOf(e, k){
@@ -28,10 +29,27 @@ function rescuers(e){ const n = (e.party || []).length || 4, borne = Math.max(0,
   if (e.by === 'rival' || e.by === 'squad') return [{look: 'rival', at: 'end', name: e.byName}, ...Array.from({length: borne}, () => ({look: 'rival', at: 'end', bearer: true}))];
   const out = [{look: 'tf_woman_b', at: 'end', name: 'The village herbwife'}]; for (let i = 0; i < borne; i++) for (const look of PAIRS[i % PAIRS.length]) out.push({look, at: 'end', name: 'A bearer', bearer: true, pair: true});
   return out; }
-/* the scene for a note, ending as the note says (cosmetic: built only when watched) */
-export function beyondScene(e){
-  const kept = e && (e.o || e.scene); if (kept) return {o: kept, time: e.time || resolveScene(kept).result.time};      /* a hunt without the Company (sim/huntfight.js), or a squad's answer to an ally's call: the very scene fought, kept on its note (sim/callsquads.js) */
+/* and begun in a way of its own, on ground of its own (sim/staging.js), where it still comes to the very end it had. Worked
+   out a few milliseconds a live frame once it is told of (main.js), so a tap on WATCH holds nothing; tapped before that, or
+   where no staging ends the same, it plays as it did. This visit's only: nothing is saved, and the last few are never next */
+const LAST = [], AHEAD = {done: new WeakMap(), e: null, it: null};
+let MS = Infinity;
+function* played(o, each){ const Q = sceneSteps(o, each); while (!Q.step(MS)) yield; return Q.run.result; }
+function* staged(o, end){ const fought = !!end.fought;
+  for (const s of stagesFor(o, o.map || SCENES[o.id].map, LAST)){ const tr = trodden(), q = Object.assign({}, o, {stage: s}), R = yield* played(q, tr.each);
+    if (fought ? !sameEnd(end, R) : R.fought || R.lost || R.time > end.time + STAGE.over) continue;
+    s.trod = tr.list(); LAST.push({open: s.open, lay: s.lay, turn: s.turn}); if (LAST.length > STAGE.keep) LAST.shift(); return {o: q, time: R.time}; }
+  return null; }
+/* the scene for a note, ending as the note says (cosmetic: built only to be watched) */
+function* build(e, own){
+  const kept = e.o || e.scene; if (kept){ if (own && CAUSE[kept.id]){ const S = yield* staged(kept, yield* played(kept)); if (S) return S; } return {o: kept, time: e.time || (yield* played(kept)).time}; }      /* a hunt without the Company (sim/huntfight.js), or a squad's answer to an ally's call: the very scene fought, kept on its note (sim/callsquads.js) */
   const fight = e.kind !== 'rescue', L = e.won ? BEYOND.ladder.win : BEYOND.ladder.lose; let best = null;
-  for (const k of fight ? L : [1]){ const o = optsOf(e, k), run = resolveScene(o), R = run.result, won = R.bt ? R.bt.hpF <= 0 : !R.lost && !(R.min < .3 && !e.won); best = {o, time: R.time}; if (!fight || won === !!e.won) break; }      /* (a great beast's: won only when it falls, iq-m5-277) */      // (a fight that went badly: the party beaten down, or driven back with the worst of it)
-  return best;
-}
+  for (const k of fight ? L : [1]){ const o = optsOf(e, k), R = yield* played(o), won = R.bt ? R.bt.hpF <= 0 : !R.lost && !(R.min < .3 && !e.won); best = {o, time: R.time, R}; if (!fight || won === !!e.won) break; }      /* (a great beast's: won only when it falls, iq-m5-277) */      // (a fight that went badly: the party beaten down, or driven back with the worst of it)
+  return own && (yield* staged(best.o, best.R)) || {o: best.o, time: best.time}; }
+export function beyondScene(e, own){ if (!e) return null; const r = AHEAD.done.get(e); if (r) return r; MS = Infinity; return build(e, own).next().value; }
+/* the newest few told of, made ready while the realm goes on (dt: the frame's seconds) */
+export function beyondAhead(g, dt){
+  if (!AHEAD.it){ const e = beyondList(g).filter(q => watchable(q) && !AHEAD.done.has(q)).slice(-3).pop(); if (!e) return false; AHEAD.e = e; AHEAD.it = build(e, true); }
+  MS = Math.min(20, Math.max(3, (dt || 0)*150));
+  try { const r = AHEAD.it.next(); if (r.done){ AHEAD.done.set(AHEAD.e, r.value); AHEAD.it = null; } } catch (x){ AHEAD.done.set(AHEAD.e, null); AHEAD.it = null; try { console.error('beyond', x); } catch (_) {} }
+  return true; }

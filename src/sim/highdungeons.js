@@ -32,12 +32,12 @@ export const HIGH_NODES = {n_cistern: [446, 3214], n_oldforge: [516, 3292], n_ei
   n_barrowfirst: [408, 3310], n_winterdoor: [310, 2954], n_lowtower: [248, 3228], n_graincut: [452, 3096],
   n_candle: [346, 2796], n_widow: [892, 2806], n_larder: [650, 2678], n_ninebells: [1034, 3078],
   n_assize: [2148, 2744], n_refectory: [2556, 2834], n_tallyman: [2888, 1266], n_unlit: [2620, 762], n_menagerie: [3512, 2526], n_mastwood: [3294, 1526],
-  n_lowtide: [3490, 2105], n_playhouse: [2016, 2048], n_saltchurch: [3712, 1706], n_hourmill: [1345, 2571], n_goodwell: [2680, 2556], n_stayedfair: [3048, 2964], n_levygate: [2700, 640], n_longpetition: [574, 850]};
+  n_lowtide: [3490, 2105], n_playhouse: [2016, 2048], n_saltchurch: [3712, 1706], n_hourmill: [1345, 2571], n_goodwell: [2680, 2556], n_stayedfair: [3048, 2964], n_levygate: [2700, 640], n_longpetition: [574, 850], n_lastcount: [1150, -600], n_cradlewood: [3290, -580], n_donorglass: [2270, -720], n_fortyropes: [1484, -1264], n_kindlylight: [4150, -1290]};
 export const HIGH_ROADS = [['hall', 'n_cistern'], ['hall', 'n_oldforge'], ['n_brack', 'n_eighth'], ['n_brack', 'n_hedgeking'], ['hall', 'n_undercroft'],
   ['n_cistern', 'n_barrowfirst'], ['n_hob', 'n_winterdoor'], ['n_eighth', 'n_lowtower'], ['n_brack', 'n_graincut'],
   ['n_hob', 'n_candle'], ['n_wendel', 'n_widow'], ['s9', 'n_larder'], ['w1', 'n_ninebells'],
   ['n_locks', 'n_assize'], ['v_fenwick', 'n_refectory'], ['n_ashpit', 'n_tallyman'], ['n_clinker', 'n_unlit'], ['n_tidewall', 'n_menagerie'], ['w7', 'n_mastwood'],
-  ['c_saltmere', 'n_lowtide'], ['n_drains', 'n_playhouse'], ['v_saltcote', 'n_saltchurch'], ['v_millbrook', 'n_hourmill'], ['w8', 'n_goodwell'], ['v_hythe', 'n_stayedfair'], ['n_ember', 'n_levygate'], ['f1', 'n_longpetition']];
+  ['c_saltmere', 'n_lowtide'], ['n_drains', 'n_playhouse'], ['v_saltcote', 'n_saltchurch'], ['v_millbrook', 'n_hourmill'], ['w8', 'n_goodwell'], ['v_hythe', 'n_stayedfair'], ['n_ember', 'n_levygate'], ['f1', 'n_longpetition'], ['v_bellherm', 'n_lastcount'], ['c_larkspire', 'n_cradlewood'], ['c_starfall', 'n_donorglass'], ['v_houndsgarth', 'n_fortyropes'], ['p_whalesend', 'n_kindlylight']];
 export const HIGH_ROWS = [
   // round the hall, under the cloud: what the seat's old masters locked
   ['cistern', 'The Siege Cistern', 4, 34, 'n_cistern', 'farm', 'The old seat dug it to outlast a siege, and it did. When the lid was lifted after, something had been drinking with them the whole time, so they put the lid back and struck the place off the map.'],
@@ -69,7 +69,12 @@ export const HIGH_ROWS = [
   ['hourmill', 'The Hour Mill', 8, 95, 'n_hourmill', 'farm', 'A miller found a way to grind time. For a silver penny he took a bad hour off your day, and half of Millbrook paid him. He never said where he kept them. The wheel has started turning again.'],
   ['goodwell', 'The House of Good Water', 8, 98, 'n_goodwell', 'farm', 'A healing house by a spring, and the best in the realm. Nobody died there. Nobody was ever let go, either. The Matron was very kind about it, and she still leaves the gate open for the sick.'],
   ['levygate', 'The Levy Gate', 8, 90, 'n_levygate', 'ash', 'Every town in the Reach once owed it forty pairs of hands a year, and sent them down this road with a stamped chit each. The tally at the gate says how many went in. There is no other column.'],
-  ['longpetition', 'The Petitioners\' Stair', 8, 92, 'n_longpetition', 'peaks', 'A stair cut down a crevasse for people who had come to ask something of somebody important. They were told to wait. They brought candles, and when those ran out they waited in the dark, and they are still in order of arrival.']
+  ['longpetition', 'The Petitioners\' Stair', 8, 92, 'n_longpetition', 'peaks', 'A stair cut down a crevasse for people who had come to ask something of somebody important. They were told to wait. They brought candles, and when those ran out they waited in the dark, and they are still in order of arrival.'],
+  ['lastcount', 'The Last Count', 8, 94, 'n_lastcount', 'peaks', 'Winter folds cut into the ledges, wall inside wall, for a valley that brought its flocks up and its children after them. The count was taken every night till the snow went. It never came out right, so nobody was let down again.'],
+  ['cradlewood', 'The Cradlewood', 8, 96, 'n_cradlewood', 'wood', 'In thin years the forest took a child in keeping and gave back one woven of willow, to be reared as your own. The woven ones went home in the end. The cradles still hang down there among the roots, and most of them are rocking.'],
+  ['donorglass', 'The Donors\' Window', 8, 98, 'n_donorglass', 'ash', 'A temple begun in the crater for the sake of its glass. Whoever gave enough was promised a place in the great window, in good light, for ever. Every one of them was put in. It was never finished, and the collection is still being taken.'],
+  ['fortyropes', 'Forty Ropes', 8, 99, 'n_fortyropes', 'peaks', 'A jarl died in the winter the ground froze too hard to dig. Forty hands took up the ropes to haul him to softer earth, and went in under the ice looking for it. They have not found any. Nobody thought to tell them when to stop.'],
+  ['kindlylight', 'The Kindly Light', 8, 100, 'n_kindlylight', 'hills', 'On the outermost rock a few families kept a second lamp for foul weather, and lived well on whatever steered by it. Their houses are built of ships. One night what came ashore got up and stayed, and it likes the lamp kept lit.']
 ];
 const H = (set, master, fams, title, o) => Object.assign({set, master, fams, title}, o || {});
 export const HIGH_SET = {
@@ -100,13 +105,18 @@ export const HIGH_SET = {
   goodwell: H('temple', 'crone', ['crone', 'drowned', 'undead'], 'the Kindly Matron', {pave: 'flooded'}),
   /* the harder dungeons, one in each late country: a class above these (sim/harder.js) */
   levygate: H('forge', 'stoked', ['stoked', 'construct', 'demon'], 'the Last Overseer', {wits: 3}),
-  longpetition: H('frost', 'petitioner', ['petitioner', 'wraith', 'undead'], 'the Usher Without a Door', {wits: 3})};
+  longpetition: H('frost', 'petitioner', ['petitioner', 'wraith', 'undead'], 'the Usher Without a Door', {wits: 3}),
+  lastcount: H('fells', 'folded', ['folded', 'crag', 'barrow'], 'the Shepherd of the Lost Winter', {wits: 3}),
+  cradlewood: H('rootdeep', 'wicker', ['wicker', 'sylvan', 'beetle'], 'the Foster Mother', {wits: 3}),
+  donorglass: H('crater', 'donor', ['donor', 'shard', 'construct'], 'the Last Patron', {wits: 3}),
+  fortyropes: H('rimeice', 'hauler', ['hauler', 'gaunt', 'rimeborn'], 'the Jarl Above Ground', {wits: 3}),
+  kindlylight: H('wreck', 'wrecker', ['wrecker', 'drowned', 'finfolk'], 'the Keeper of the Second Lamp', {wits: 3})};
 Object.assign(SITE_SET, HIGH_SET);
 /* each one's place off its node */
 export const HIGH_OFF = {cistern: [-16, 16], coldarmoury: [-16, 18], eighthlamp: [-18, 10], hedgeking: [-18, -12], undercroft: [8, 24], firstmound: [-18, 10],
   winterdoor: [-20, 16], lowtower: [-18, 12], graincut: [-12, -16], candledrift: [-16, -16], widowsmuster: [18, -16], giantslarder: [20, 12], ninebells: [-4, 22],
   assize: [20, 6], refectory: [18, -4], tallyman: [12, -16], unlit: [20, -2], menagerie: [-12, 14], mastwood: [20, -7],
-  lowtide: [-14, -15], playhouse: [-16, 12], saltchurch: [-12, -16], hourmill: [-15, -11], goodwell: [9, 19], stayedfair: [12, 16], levygate: [-18, 10], longpetition: [-14, 14]};
+  lowtide: [-14, -15], playhouse: [-16, 12], saltchurch: [-12, -16], hourmill: [-15, -11], goodwell: [9, 19], stayedfair: [12, 16], levygate: [-18, 10], longpetition: [-14, 14], lastcount: [-15, 12], cradlewood: [14, 14], donorglass: [15, -12], fortyropes: [-15, 13], kindlylight: [16, 12]};
 /* a spur of these is the way to its own dungeon only: an older dungeon (or one that comes and goes) standing by it is
    still reached by the roads it always was, so no older journey changes its line or its hours (sim/travel.js roadBeside) */
 const SPOTS = new Set(HIGH_ROWS.map(([id, , , , n]) => (HIGH_NODES[n][0] + HIGH_OFF[id][0]) + ',' + (HIGH_NODES[n][1] + HIGH_OFF[id][1])));

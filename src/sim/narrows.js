@@ -38,7 +38,7 @@ export function narrow(d, what, seed, TR){
   const shut = new Uint8Array(W*H), tallOK = (x, y) => { for (let hx = mx - 7; hx <= B + 3; hx++) for (let hy = top[hx] - 3; hy <= bot[hx] + 3; hy++){ const s = x + y - hx - hy; if (s > -.6 && s < 6.5 && Math.abs(x - y - hx + hy) < 2.7) return false; } return true; };
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const o = off(x, y), u = from(x, y); if (o < 2 || u > wide(x, y) || x < B - 1 && room(x, y)) continue; if (o >= Math.max(2, mouth(Math.abs(x - B), x))) shut[y*W + x] = 1; }
   /* the ends of the gap itself, whatever the edge does there */
-  for (let y = 0; y < H; y++) for (const x of [B - 1, B, B + 1]) if (off(x, y) >= 2) shut[y*W + x] = 1;
+  for (let y = 0; y < H; y++) for (const x of [B - 1, B, B + 1]) if (off(x, y) >= 2 || x === B && (y < top[B] - 1 || y > bot[B] + 1)) shut[y*W + x] = 1;
   /* what stood there makes way, and what is tall before those who meet */
   const hit = o => { for (let y = o.y; y < o.y + (o.h || 1); y++) for (let x = o.x; x < o.x + (o.w || 1); x++) if (shut[y*W + x]) return true; return false; };
   const gone = o => { for (let y = o.y; y < o.y + (o.h || 1); y++) for (let x = o.x; x < o.x + (o.w || 1); x++) d.block[y*W + x] = 0; };
@@ -61,7 +61,7 @@ export function narrow(d, what, seed, TR){
   const side = kind === 'mere' ? {tall: [['tree', 1]], low: [['f_reeds', 3], ['fx_tussocks', 1]]} : kind === 'rock' ? {tall: [['tree', 3], ['fx_outcrop', 1]], low: [['fx_boulders', 1], ['fx_bramble', 2], ['f_bush', 2]]} : {tall: [['tree', 5], ['fx_hazelcopse', 1]], low: [['f_bush', 3], ['fx_bramble', 2], ['fx_fernbrake', 1]]};
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const u = from(x, y) - wide(x, y); if (u > NARROW.fade || off(x, y) < 4 + (r() < .5 ? 1 : 0)) continue; const near = Math.max(0, u); if (r() > .62*Math.exp(-near/5)) continue; const open = tallOK(x, y) && tallOK(x + 1, y + 1); if (!open && off(x, y) < 5) continue; lay(pick(open && r() < .6 ? side.tall : side.low), x, y, false); }
   if (d.spots.cover) d.spots.cover = d.spots.cover.filter(([x, y]) => { const i = Math.floor(y)*W + Math.floor(x); return !d.block[i] && d.tiles[i] === FLOOR; });
-  d.gap = {kind, by, x: B, y: top[B] - 1, end: bot[B] + 1};
+  d.gap = {kind, by, x: B, y: top[B] - 1, end: bot[B] + 1, at: [B + .5, top[B] + 1]};      // (at: its middle, turned with the ground, scene.js turnArea)
   for (let i = 0; i < 3; i++) d.spots['bar' + i] = [B + .5 - (i & 1)*.4, top[B] - .4 + i*(bot[B] - top[B] + 1.8)/2];      // (people who bar it themselves, side by side across it)
   return d; }
 
@@ -73,4 +73,4 @@ export function gapBlock(gap, dx = 0){ const x = gap.x + dx, y = gap.y, out = []
 /* open or shut (the chain let down, the bar swung up): the block of a scene that is over and settled */
 export function openGap(d){ if (d.gap && !d.gap.open){ d.gap.open = true; for (const o of d.vobjs || []) if (o.type === 'tollchain') o.v |= 1; } }
 /* where a view looks so the whole of it shows with those who come up to it */
-export const gapView = (gap, x, y) => [(x + (gap.x + .5)*1.15)/2.15, (y + (gap.y + 2)*1.15)/2.15];
+export const gapView = (gap, x, y) => [(x + gap.at[0]*1.15)/2.15, (y + gap.at[1]*1.15)/2.15];

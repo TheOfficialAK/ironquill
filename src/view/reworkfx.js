@@ -59,6 +59,9 @@ const DRAW = {
     for (let i = 0; i < 4; i++){ const t = clamp(ease(k) - i*.08); dot(g, ax + (bx - ax)*t, ay + (by - ay)*t - bell(t)*22 - 10, 3, i ? DG.hot : DG.rim, a*(1 - i/4)); }
     if (k > .4){ const q = (k - .4)/.6; for (let i = 0; i < 3; i++) line(g, bx - 8 + i*6, by - 22, bx - 4 + i*6, by - 8, DG.rim, 1 - q, 2); ell(g, bx, by, 8 + q*16, 4 + q*8, DG.hot, 1 - q, 1); } },
   undertow(g, e, k, S, run, R, rnd){ const [ax, ay] = S(e.x0, e.y0), [bx, by] = S(e.x1, e.y1), a = 1 - k;
+    if (e.rope){ const f = run.foes.find(q => q.id === e.id); if (!f) return; const [fx, fy] = S(f.x, f.y), q = clamp(k*1.6), hx = ax + (bx - ax)*q, hy = ay + (by - ay)*q, sag = 9*(1 - q) + 2;      /* (a Hauler's rope: thrown over, drawn tight, rime off it) */
+      for (let i = 0; i <= 26; i++){ const t = i/26; dot(g, fx + (hx - fx)*t, fy - 20 + (hy - fy + 4)*t + Math.sin(t*Math.PI)*sag, 2, i % 3 ? '150,124,92' : '206,184,146', Math.min(1, a*2)); }
+      ell(g, hx, hy - 15, 7, 3, '190,166,128', Math.min(1, a*2), 2); for (let i = 0; i < 9; i++){ const t = rnd(); dot(g, fx + (hx - fx)*t + (rnd() - .5)*6, fy - 16 + (hy - fy)*t + k*16*rnd(), 1, '214,238,250', a); } return; }
     for (let j = 0; j < 3; j++){ const t = clamp(k*1.3 - j*.12); ell(g, ax + (bx - ax)*t, ay + (by - ay)*t, 14 - j*3, 7 - j*1.5, SEA[j + 1], .8*a, 2); }
     for (let i = 0; i < 10; i++){ const t = rnd(), q = clamp(k*1.2 - t*.3); dot(g, ax + (bx - ax)*q + (rnd() - .5)*16, ay + (by - ay)*q - rnd()*10, 2, SEA[i % 2], a); } glow(g, bx, by, 12, SEA[2], .4*a); },
   blink(g, e, k, S, run, R, rnd){ const [ax, ay] = S(e.x0, e.y0), [bx, by] = S(e.x1, e.y1), a = 1 - k, P = ['250,240,255', '210,180,255', '150,110,230'];

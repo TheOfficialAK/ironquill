@@ -100,9 +100,9 @@ export const falloff = t => { if (t >= 1) return 0; if (t <= 0) return 1; const 
    [r, g, b]; b their box on the screen; k the light buffer's scale. Returns how strong the patch was */
 export const EVEN = {from: .1, to: .3, most: .7, pad: 13, px: 48};
 const RGBC = new Map(), rgbOf = c => { let v = RGBC.get(c); if (!v){ v = (String(c).match(/[\d.]+/g) || [0, 0, 0]).slice(0, 3).map(Number); if (RGBC.size > 200) RGBC.clear(); RGBC.set(c, v); } return v; };
-export function bodyLight(laid, amb, b){ const w = b[2] - b[0], h = b[3] - b[1], cx = b[0] + w/2, my = b[1] + h*.55, P = [cx, b[3] - h*.04, cx, b[1] + h*.12, cx, my, b[0] + w*.2, my, b[2] - w*.2, my], V = [0, 1, 2, 3, 4].map(() => [amb[0], amb[1], amb[2]]); let any = false;
+export function bodyLight(laid, amb, b, sky = false){ const w = b[2] - b[0], h = b[3] - b[1], cx = b[0] + w/2, my = b[1] + h*.55, P = [cx, b[3] - h*.04, cx, b[1] + h*.12, cx, my, b[0] + w*.2, my, b[2] - w*.2, my], V = [0, 1, 2, 3, 4].map(() => [amb[0], amb[1], amb[2]]); let any = false;
   for (const [x, y, r, c, a] of laid){ if (!(r > 0) || x + r < b[0] || x - r > b[2] || y + r*.62 < b[1] || y - r*.62 > b[3]) continue; any = true; const C = rgbOf(c), q = Math.min(1, a);
-    for (let i = 0; i < 5; i++){ const f = q*falloff(Math.hypot(P[i*2] - x, (P[i*2 + 1] - y)/.62)/r); V[i][0] += C[0]*f; V[i][1] += C[1]*f; V[i][2] += C[2]*f; } }
+    for (let i = 0; i < 5; i++){ const f = q*falloff(Math.hypot(P[i*2] - x, (P[i*2 + 1] - y)/.62)/r); for (let j = 0; j < 3; j++) V[i][j] += C[j]*f*(sky ? Math.max(0, 255 - V[i][j])/255 : 1); } }
   if (!any) return null; for (const v of V) for (let i = 0; i < 3; i++) v[i] = Math.min(255, v[i]);
   const S = V.map(v => (v[0] + v[1] + v[2])/3).sort((p, q) => p - q); return {fade: (S[4] - S[0])/Math.max(5, S[2]), rgb: [0, 1, 2].map(i => V.reduce((s, v) => s + v[i], 0)/5)}; }
 const PATCH = [null, null, null, null], PRGB = [[0, 0, 0], [255, 0, 0], [0, 255, 0], [0, 0, 255]];
@@ -111,7 +111,7 @@ export const patchAt = (u, v) => { const d = Math.cbrt(Math.abs(u)**3 + Math.abs
 function patchOf(i){ if (PATCH[i]) return PATCH[i]; const n = EVEN.px, cv = PATCH[i] || (PATCH[i] = document.createElement('canvas')); cv.width = cv.height = n; const g = cv.getContext('2d'), D = g.createImageData(n, n), [r, q, b] = PRGB[i];
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++){ const o = (y*n + x)*4; D.data[o] = r; D.data[o + 1] = q; D.data[o + 2] = b; D.data[o + 3] = Math.round(255*patchAt((x + .5)/n*2 - 1, (y + .5)/n*2 - 1)); }
   g.putImageData(D, 0, 0); return cv; }
-export function evenOut(L, k, laid, amb, b){ const q = bodyLight(laid, amb, b); if (!q || q.fade <= EVEN.from) return 0; const t = Math.min(1, (q.fade - EVEN.from)/(EVEN.to - EVEN.from)), m = EVEN.most*t*t*(3 - 2*t); if (m < .02) return 0;
+export function evenOut(L, k, laid, amb, b, sky = false){ const q = bodyLight(laid, amb, b, sky); if (!q || q.fade <= EVEN.from) return 0; const t = Math.min(1, (q.fade - EVEN.from)/(EVEN.to - EVEN.from)), m = EVEN.most*t*t*(3 - 2*t); if (m < .02) return 0;
   const x = (b[0] - EVEN.pad)*k, y = (b[1] - EVEN.pad)*k, w = (b[2] - b[0] + EVEN.pad*2)*k, h = (b[3] - b[1] + EVEN.pad*2)*k;
   if (L.covered) L.covered(true);      /* (425: the light covers the whole of its picture, so the four stamps go to the chip in one list) */
   L.globalCompositeOperation = 'source-over'; L.globalAlpha = m; L.drawImage(patchOf(0), x, y, w, h);

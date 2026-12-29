@@ -3070,7 +3070,7 @@ export const PEEK = {on: true, reach: 1.5, keep: .6, scan: 48};
 export const NO_PEEK = new Set(['home', 'store']);
 /* a gull (the Skerry Coast's shore, iq-m5-352): white with a grey back and a yellow bill; perched, it shifts and now and
    then lifts its wings; flying, a white gull's crook of wings beating slowly */
-function gull(g, x, y, t, flying){ x = Math.round(x); y = Math.round(y); const W = '#f6f8fa', S = '#c8ced6', B = '#7c8694', K = '#2e2c32';
+export function gull(g, x, y, t, flying){ x = Math.round(x); y = Math.round(y); const W = '#f6f8fa', S = '#c8ced6', B = '#7c8694', K = '#2e2c32';
   if (flying){ const up = Math.sin(t*4) > 0, wy = up ? -3 : 1;      // the wings' crook beating, white below, grey above, black tips
     g.fillStyle = B; g.fillRect(x - 7, y + wy, 2, 1); g.fillRect(x + 6, y + wy, 2, 1); g.fillStyle = S; g.fillRect(x - 5, y + (up ? -2 : 0), 3, 1); g.fillRect(x + 3, y + (up ? -2 : 0), 3, 1); g.fillRect(x - 3, y - 1, 2, 1); g.fillRect(x + 2, y - 1, 2, 1);
     g.fillStyle = W; g.fillRect(x - 1, y - 1, 3, 2); g.fillRect(x + 2, y - 2, 1, 1); g.fillStyle = K; g.fillRect(x - 7, y + wy, 1, 1); g.fillRect(x + 7, y + wy, 1, 1); return; }

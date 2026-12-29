@@ -116,6 +116,10 @@ export function loadGuild(raw, snapRaw){
    problem, stuck, cancelled}: run null unless the contract was picked up whole */
 export const RESTORE = {slice: 60};
 const REPLAY_PROBLEM = m => `the contract could not be picked up where it was (${m}); it begins again at the dungeon's door`;
+/* a saved contract that is over (458): the Company is no longer in the dungeon it was fought in, or has gone into another
+   since. A finished contract stays in the save till the next one begins, and the launch played the whole of it again unseen,
+   minutes of it after a long one, only to let it go: it is let go at once. (An epic's deep is left to the launch, as before) */
+export function spentRun(g, s){ const T = g && g.realm && g.realm.trip; return !!(s && s.ropts && T && (T.phase === 'delve' ? T.seed !== s.seed : !(T.phase === 'epic' && T.epicDeep))); }
 export function replayBegin(s, ctx, newRun){
   if (!s || s.seed == null || !s.ropts) return {run: null, target: 0, done: true, problem: null, none: true};
   try {
