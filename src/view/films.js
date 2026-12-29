@@ -7,7 +7,7 @@ import { hashSeed } from '../sim/rng.js';
 import { waterLevel } from '../sim/films.js';
 import { EL } from './puzzleart.js';
 
-export const WET = {px: 14, sub: 3, step: 150, amp: .034, bands: [[0, .4], [.2, .36], [.46, .42]], under: .34, float: 5, stain: 3};
+export const WET = {px: 14, sub: 3, step: 150, amp: .034, bands: [[0, .42], [.2, .4], [.46, .5]], under: .34, float: 5, stain: 3};
 /* each water's own colours: its body, its edge of light, the dirt it leaves */
 const HUE = {sea: ['40,96,108', '176,222,220', '58,72,60'], rain: ['58,90,110', '176,204,222', '64,56,44'], fen: ['44,70,52', '146,176,138', '40,42,26'], thaw: ['62,114,146', '206,234,250', '70,78,84'], works: ['104,82,54', '214,186,146', '92,58,34']};
 /* what a kind of light thing rides like: how far it still sits in the water */
@@ -124,6 +124,11 @@ export function inWater(W0, g, X, Y, x, y, wide, lying, moving, fn){
 export function pieceIn(W0, p, S, add, g){
   if (!W0 || !W0.on || p.type.startsWith('pz_') && p.type !== 'pz_stash') return add; const h = W0.px(p.x, p.y); if (h < 1.2) return add; const rides = LIGHT_THINGS[p.type], [, y] = S(p.x, p.y), now = W0.now, ph = (p.x*5 + p.y*11) % 6.28, base = y + (p.type.startsWith('f_') ? 3 : 7), up = rides != null && h > rides ? h - rides : 0;
   return (k, fn, box, m) => add(k, () => { const bob = up ? Math.round(Math.sin(now*1.2 + ph)*Math.min(1.4, up*.3)) : 0; sunk(g, base - h, up ? 0 : Math.round(Math.sin(now*1.8 + ph)*.6), Math.round(-up) + bob, fn); collar(g, S(p.x, p.y)[0], base - h + 1, 9, now, ph, W0.hue[1], false); }, box, m); }
+
+/* the same for a thing built of solids (a pillar, a gate, a fallen beam): cut at the water where each part of it stands, one that lies lower than the water all under it */
+export function solidIn(W0, b, B, Y, S, add, g){
+  if (!W0 || !W0.on) return add; const w = B.w || 1, d = B.h || 1, mx = b.x + w/2, my = b.y + d/2, h = W0.px(mx, my); if (h < 1.2) return add; const [x, y] = S(mx, my), now = W0.now, ph = (b.x*5 + b.y*11) % 6.28, low = y - Y - 4*(w + d) <= h, one = w + d <= 3;
+  return (k, fn, box, m) => add(k, () => { const c = one ? y + 3 : S(k/2, k/2)[1]; sunk(g, low ? Y - 1 : c - h, Math.round(Math.sin(now*1.8 + ph)*.6), 0, fn); if (one && !low) collar(g, x, c - h + 1, 4*(w + d) + 1, now, ph, W0.hue[1], false); }, box, m); }
 
 /* smoke off a lamp the water has just put out */
 export function drownedLights(W0, S, add, wisp){ const run = W0.run; for (const q of run.flm.doused || []){ const a = run.t - q.t; if (a < 0 || a > 7) continue; const [x, y] = S(q.x, q.y); add(q.x + q.y + .3, () => wisp(x, y - q.z, h01(Math.floor(q.x), Math.floor(q.y), 3), a*1.1)); } }
