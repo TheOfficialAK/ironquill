@@ -74,6 +74,7 @@ import { fits as wordsFit } from './wordfit.js';      // words that fit the spea
 import { RED } from './redrift.js';      // Red Rifts (15 Dec)
 import { NORTH_TRAITS, northTrait, northHurt } from './northfoes.js';
 import { BASE_TRAITS, baseTrait, baseHurt, sporeZone } from './basefoes.js';
+import { KARN_TRAITS, karnTrait, karnHurt, karnFall } from './karn.js';      // the first legendary dungeon's people
 import { subRide } from './subriders.js';      // the paths' marks on the calling's own skills (15 Dec)      // the first eight families' own tricks (skills rework, 15 Dec)
 import { tidePace, auroraDawn } from './northspecial.js';
 import { uniqueInit, uniquePace, uniqueHurt, uniqueHear, uniqueSpawn, uniqueTick } from './northunique.js';      // the north's specials (M6.11b)      // the north's seven families' tricks (M6.8)
@@ -2071,6 +2072,7 @@ function hurt(run, src, tgt, amount, kind){
   if (hero && run.bt && tgt.team === 1 && (hero.dimT > run.t || run.foes.some(f => f.haze)) && goesWide(run, hero, kind)){ run.events.push({type: 'dmg', x: tgt.x, y: tgt.y, n: 0, image: true, team: tgt.team, kind}); return; }      // the phoenix's Heat Haze, its Ash Wings' dimmed sight (iq-m5-337e)
   if (run.epic || run.efoes){ const ek = epicHurt(run, src, tgt, kind, epicApi(run)); if (!ek){ run.events.push({type: 'dmg', x: tgt.x, y: tgt.y, n: 0, immune: true, team: tgt.team, kind}); return; } amount *= ek; }      // the epics' foes: light, blessings, rime; a great beast under the rock (E4)
   if (NORTH_TRAITS.has((tgt.k || {}).trait) || NORTH_TRAITS.has(((src || {}).k || {}).trait)) amount *= northHurt(run, src, tgt, kind);
+  if (KARN_TRAITS.has(((src || {}).k || {}).trait) || KARN_TRAITS.has((tgt.k || {}).trait)) amount *= karnHurt(run, src, tgt, kind);
   if (BASE_TRAITS.has(((src || {}).k || {}).trait)) amount *= baseHurt(run, src, tgt, kind);      // a cultist's zeal, a demon's fel brand (sim/basefoes.js)      // glass, plates, the tide, the Gaunt's cold (sim/northfoes.js, M6.8)
   if (run.where && run.where.unique) amount *= uniqueHurt(run, src, tgt);      // the Cathedral's choir, Moonhollow's dark moon (M6.11c)
   if (run.lad) amount *= hitK(run, src, tgt);      // a shrine's blessing or chill, false-hallowed light (iq-m5-077)
@@ -3308,6 +3310,7 @@ function famTrait(run, f, k, heroes, tgt){
   const T = k.trait, d = tgt ? dist(f, tgt) : 99;
   if (EPIC_TRAITS.has(T)) return epicTrait(run, f, k, heroes, tgt, epicApi(run));      // the epic quests' four (sim/epicfoes.js, E4)
   if (NORTH_TRAITS.has(T)) return northTrait(run, f, k, heroes, tgt, epicApi(run));
+  if (KARN_TRAITS.has(T)) return karnTrait(run, f, k, heroes, tgt, epicApi(run));
   if (BASE_TRAITS.has(T)) return baseTrait(run, f, k, heroes, tgt, epicApi(run));      // the first eight's (sim/basefoes.js)      // the north's seven (sim/northfoes.js, M6.8)
   if ((T === 'regen' && !(f.burnT > run.t)) || (T === 'sun' && run.sky)){ if (f.hp < f.maxHp){ f.regAcc = (f.regAcc || 0) + f.maxHp*(T === 'regen' ? FT.regen : FT.sun)*DT; if (f.regAcc >= 1){ const n = Math.floor(f.regAcc); f.regAcc -= n; f.hp = Math.min(f.maxHp, f.hp + n); if (run.tick % 20 === 0) run.events.push({type: 'heal', x: f.x, y: f.y, n, id: f.id}); } } }
   f.famCD = (f.famCD == null ? 4 + run.mr.range(0, 4) : f.famCD) - DT;
@@ -3330,7 +3333,7 @@ function famTrait(run, f, k, heroes, tgt){
 }
 /* what a family does when one falls */
 function famFall(run, f){
-  const T = f.k.trait;
+  const T = f.k.trait; if (KARN_TRAITS.has(T)) karnFall(run, f);
   if (T === 'spores' && !f.minion) addZone(run, sporeZone(f));      // a fungal growth bursts in spores (sim/basefoes.js)
   if (T === 'burst' && !f.minion) addZone(run, {kind: 'burst', fx: 'elburst', shape: 'circle', x: f.x, y: f.y, r: 1.4, t: 1, pct: .07, el: f.k.el === 'physical' ? null : f.k.el});
   if (T === 'split' && f.m && f.m.look === 'mother' && !f.split){ const base = {fam: 'wraith', look: 'motes', role: 'skirmisher', el: f.m.el, head: 0};
@@ -4780,7 +4783,7 @@ function monSetup(run, o, L){
    dead: one mass that turns aside for nobody but what stands in its way, all of it on the same room
    nest: keeps from the fighters and settles in the rooms farthest from them
    brute: straight for a room and through it in half the time, slow to turn from the smashing */
-const MON_WAY = {stoked: 'brute', petitioner: 'dead', folded: 'pack', wicker: 'nest', donor: 'brute', hauler: 'brute', wrecker: 'pack', beast: 'pack', crag: 'pack', gaunt: 'pack', moon: 'pack', moonlost: 'pack', lightless: 'pack',
+const MON_WAY = {kept: 'pack', poured: 'brute', stoked: 'brute', petitioner: 'dead', folded: 'pack', wicker: 'nest', donor: 'brute', hauler: 'brute', wrecker: 'pack', beast: 'pack', crag: 'pack', gaunt: 'pack', moon: 'pack', moonlost: 'pack', lightless: 'pack',
   undead: 'dead', barrow: 'dead', drowned: 'dead', wraith: 'dead', bound: 'dead', hollowborn: 'dead', hallowed: 'dead',
   brood: 'nest', fungal: 'nest', blight: 'nest', beetle: 'nest', lurker: 'nest', rootbound: 'nest',
   troll: 'brute', giant: 'brute', construct: 'brute', watchstone: 'brute', clockwrought: 'brute', storm: 'brute', rimeborn: 'brute'};

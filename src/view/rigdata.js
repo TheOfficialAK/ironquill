@@ -52,7 +52,7 @@ export function familyOf(layers){
   if (/^(hb_|hk_|hc_)|^(knight|ranger|mage|cleric)(_idle)?$/.test(n)) return 'hero';
   if (/^(tf_|np_|hs_|npc_)/.test(n)) return /child/.test(n) ? 'child' : 'person';
   if (/^mb_|^skel/.test(n)) return n.startsWith('skel') ? 'hero' : 'mon';
-  if (/^mt_/.test(n)) return 'mon';      // the Unending's families: whole figures on the monsters' rig at their own size (R10 U7)
+  if (/^(mt|cu)_/.test(n)) return 'mon';      // the Unending's families: whole figures on the monsters' rig at their own size (R10 U7)
   if (/^a_horse/.test(n)) return 'horse';
   if (/^mgq_wb_(phoenix|flame)/.test(n)) return 'bird';      // the phoenix on two legs, a bird's gait (iq-m5-350)
   if (/^mgq_/.test(n)) return 'quad';      // the beasts' masters drawn at their own size (iq-m5-081)
@@ -368,6 +368,7 @@ export const GREAT_K = .6;
 /* art drawn looking left, where every other beast looks right: turned about, so it walks and bites head first (423) */
 export const LOOKS_LEFT = new Set(['mgq_wb_ironshell']);
 export const NATIVE = {warden: 2, mx_rime: 2.12, mx_cinder: 1.77, mx_thunder: 1.76, mg_giant_jarl_x: 1.6, mg_undead_ghoulking_x: 1.63, mg_cultist_hierophant_x: 1.04, mq_champ_beast: 1.5, mc_champ_brood: 1.5, mq_champ_crag: 1.5, mq_champ_shard: 1.5, mc_champ_beetle: 1.5, mx_champ_aurora: 1.5, mx_champ_barrow: 1.5, mx_champ_blight: 1.5, mx_champ_bound: 1.5, mx_champ_construct: 1.5, mx_champ_crone: 1.5, mx_champ_cultist: 1.5, mx_champ_demon: 1.5, mx_champ_drowned: 1.5, mx_champ_fey: 1.5, mx_champ_finfolk: 1.5, mx_champ_fungal: 1.5, mx_champ_gaunt: 1.5, mx_champ_giant: 1.5, mx_champ_gloom: 1.5, mx_champ_lightless: 1.5, mx_champ_lurker: 1.5, mx_champ_moon: 1.5, mx_champ_rimeborn: 1.5, mx_champ_storm: 1.5, mx_champ_sylvan: 1.5, mx_champ_troll: 1.5, mx_champ_undead: 1.5, mx_champ_wraith: 1.5, mb_gaunt_body_x: 1.39, mb_aurora_body2_x: 1.39, mb_moon_were_x: 1.39, mb_shard_plate_x: 1.39, mb_fin_body_x: 1.39, mc_beetle_stag_x: 1.52, mg_lightless_matron_x: 1.04, mg_wraith_queen_x: 1.04, mgq_beast_boar_x: 1.04};
+for (const k of ['kept', 'lodger', 'caller', 'lampman', 'chainer', 'ladler', 'casting', 'blank']) for (let v = 0; v < 4; v++) NATIVE['cu_' + k + v] = k === 'casting' ? 1.4 : k === 'chainer' ? 1.35 : 1.3;      /* (the legendary dungeons' own, the same as sim/monsters.js B.big) */
 Object.assign(NATIVE, {mt_stoked: 1.3, mt_petitioner: 1.3, mt_folded: 1.3, mt_wicker: 1.3, mt_donor: 1.3, mt_hauler: 1.3, mt_wrecker: 1.3, mt_watchstone: 1.3, mt_hallowed: 1.3, mt_clockwrought: 1.3, mt_hollowborn: 1.3, mt_rootbound: 1.3, mt_moonlost: 1.3,      /* (the Unending's families and wardens at their own size, R10 U7: sim/climb.js WARDEN_ART, sim/monsters.js B.big) */
   mtw_oathbreaker: 2.6, mtw_bellwarden: 2.6, mtw_gardener: 2.6, mtw_falsesaint: 2.6, mtw_stormcrown: 3.1, mtw_cantor: 2.6, mtw_astronomer: 2.6, mtw_skychained: 3.1, mtw_kingabove: 2.6, mtw_spire: 3.1,
   mtw_ashenknight: 2.6, mgc_tw_rootmother: 2.3, mtw_ferryman: 2.6, mtw_harvester: 2.6, mtw_unseen: 2.6, mtw_breath: 3.1, mtw_veinlord: 2.6, mtw_moonbride: 2.6, mtw_roots: 3.1});

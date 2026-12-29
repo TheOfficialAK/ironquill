@@ -84,7 +84,7 @@ export const FAM_STYLE = {undead: 'press', barrow: 'press', drowned: 'press', tr
   beast: 'pack', sylvan: 'pack', gloom: 'pack', lurker: 'pack', cultist: 'ranks', crone: 'ranks', demon: 'ranks', fey: 'swarm', fungal: 'swarm', wraith: 'swarm', brood: 'swarm',
   crag: 'pack', lightless: 'pack', blight: 'press', rimeborn: 'swarm',      // (the epic quests' four, E4)
   shard: 'hold', storm: 'swarm', beetle: 'hold', moon: 'pack', gaunt: 'press', finfolk: 'ranks', aurora: 'swarm',
-  watchstone: 'press', hallowed: 'ranks', clockwrought: 'hold', hollowborn: 'pack', rootbound: 'press', moonlost: 'swarm', stoked: 'press', petitioner: 'ranks', folded: 'pack', wicker: 'swarm', donor: 'hold', hauler: 'press', wrecker: 'ranks'};      // (the Unending's six, R10 U7)      // (the north's seven, M6.8)
+  watchstone: 'press', hallowed: 'ranks', clockwrought: 'hold', hollowborn: 'pack', rootbound: 'press', moonlost: 'swarm', stoked: 'press', petitioner: 'ranks', folded: 'pack', wicker: 'swarm', donor: 'hold', hauler: 'press', wrecker: 'ranks', kept: 'ranks', poured: 'press'};      // (the Unending's six, R10 U7)      // (the north's seven, M6.8)
 /* how sharp the foes are by grade (4A): I and II by role only and softly, III and IV sharper (packs flank, ranks guard
    their casters), V and up at full sharpness; people (raiders, a rival's brawlers, the road's bandits) think as people */
 export const sharpOf = (run, f) => { const g = witOf(run), s = (g <= 2 ? .55 : g <= 4 ? .8 : 1)*(run.scene ? TAC.scene : 1); return f && (f.stranger || f.meetOf != null || (f.kind && f.kind.startsWith('r_'))) ? Math.max(s, .8) : s; };

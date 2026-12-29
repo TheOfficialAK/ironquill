@@ -20,7 +20,7 @@ function line(g, x0, y0, x1, y1, c, a, w){ if (!(a > .004)) return; g.strokeStyl
 const dot = (g, x, y, s, c, a) => { if (!(a > .004)) return; g.fillStyle = rgba(c, a); g.fillRect(r0(x - s/2), r0(y - s/2), s, s); };
 const who = (run, id) => (run.heroes || []).find(h => h.id === id) || (run.foes || []).find(f => f.id === id);
 
-const LIFE = {hunt: .7, parting: .45, reknit: .9, zeal: .8, pounce: .55, undertow: .8, blink: .6, felburst: .7, hook: .75, shove: .7, cleanse: .9, pop: .7, flurry: .8, bloodprice: .7, trapsnap: .6, reflect: .45, tempo: 1, rescue: .7, sunflare: .6, hellfire: .7, shadowcut: .5, subride: .7};
+const LIFE = {grip: .8, soften: .9, crack: .8, tookplace: 1, hunt: .7, parting: .45, reknit: .9, zeal: .8, pounce: .55, undertow: .8, blink: .6, felburst: .7, hook: .75, shove: .7, cleanse: .9, pop: .7, flurry: .8, bloodprice: .7, trapsnap: .6, reflect: .45, tempo: 1, rescue: .7, sunflare: .6, hellfire: .7, shadowcut: .5, subride: .7};
 let SEQ = 1;
 /* an event of a reworked move becomes an fx; false for anything else (the older cleanse, with no skill, falls through) */
 export function reworkIngest(e, fx){
@@ -58,7 +58,22 @@ const DRAW = {
   pounce(g, e, k, S, run){ const [ax, ay] = S(e.x0, e.y0), [bx, by] = S(e.x1, e.y1), a = 1 - k;
     for (let i = 0; i < 4; i++){ const t = clamp(ease(k) - i*.08); dot(g, ax + (bx - ax)*t, ay + (by - ay)*t - bell(t)*22 - 10, 3, i ? DG.hot : DG.rim, a*(1 - i/4)); }
     if (k > .4){ const q = (k - .4)/.6; for (let i = 0; i < 3; i++) line(g, bx - 8 + i*6, by - 22, bx - 4 + i*6, by - 8, DG.rim, 1 - q, 2); ell(g, bx, by, 8 + q*16, 4 + q*8, DG.hot, 1 - q, 1); } },
+  /* the Crucible's people (sim/karn.js): the tongs closing, iron brought to a glow and cracked, a Blank running into the shape of one just gone */
+  grip(g, e, k, S, run, R, rnd){ const h = who(run, e.to), [x, y] = h ? S(h.x, h.y) : S(e.x, e.y), a = 1 - k, w = 16 - 9*ease(clamp(k*2.6));
+    for (const s of [-1, 1]) for (let i = 0; i <= 9; i++){ const t = i/9, b = Math.sin(t*Math.PI)*w; dot(g, x + s*b, y - 34 + t*26, 2.4, i % 3 ? '118,124,140' : '206,212,224', Math.min(1, a*2)); }
+    if (k > .3 && k < .6) for (let i = 0; i < 7; i++) dot(g, x + (rnd() - .5)*22, y - 18 - rnd()*12, 1.6, '255,226,150', a); ell(g, x, y, 11, 5, '206,212,224', .6*a, 1); },
+  soften(g, e, k, S, run, R, rnd){ const f = who(run, e.id), [x, y] = f ? S(f.x, f.y) : S(e.x, e.y), a = 1 - k; glow(g, x, y - 20, 20 + 6*bell(k), '255,150,60', .75*a);
+    for (let i = 0; i < 9; i++){ const t = (rnd() + k*.7) % 1; dot(g, x + (rnd() - .5)*22, y - 34 + t*32, 2, i % 3 ? '255,170,70' : '255,240,180', a); } },
+  crack(g, e, k, S, run, R, rnd){ const f = who(run, e.id), [x, y] = f ? S(f.x, f.y) : S(e.x, e.y), a = 1 - k; let px = x - 7, py = y - 38;
+    for (let i = 0; i < 6; i++){ const nx = x + (rnd() - .5)*16, ny = y - 32 + i*6; line(g, px, py, nx, ny, '214,242,255', a, 2); px = nx; py = ny; }
+    for (let i = 0; i < 12; i++){ const t = rnd()*TAU, d = ease(k)*(8 + rnd()*20); dot(g, x + Math.cos(t)*d, y - 18 + Math.sin(t)*d*.6 + k*k*14, 2 + (i % 3 === 0), i % 2 ? '150,160,176' : '220,240,250', a); } },
+  tookplace(g, e, k, S, run, R, rnd){ const f = who(run, e.id), [ax, ay] = S(e.x0, e.y0), [bx, by] = f ? S(f.x, f.y) : S(e.x, e.y), a = 1 - k;
+    for (let i = 0; i < 26; i++){ const t = clamp(k*1.7 - i*.028); dot(g, ax + (bx - ax)*t + Math.sin(i*1.7)*2.4, ay + (by - ay)*t, 3 - i*.05, i % 3 ? '196,212,222' : '255,255,255', t > 0 && t < 1 ? 1 : 0); }
+    if (k > .5) ell(g, bx, by - 14, 9 + k*5, 18 + k*4, '230,244,250', a*1.6, 2); },
   undertow(g, e, k, S, run, R, rnd){ const [ax, ay] = S(e.x0, e.y0), [bx, by] = S(e.x1, e.y1), a = 1 - k;
+    if (e.chain){ const f = who(run, e.id); if (!f) return; const [fx, fy] = S(f.x, f.y), q = clamp(k*2.2), back = clamp((k - .45)*2.2), hx = k < .45 ? fx + (ax - fx)*ease(q) : ax + (bx - ax)*ease(back), hy = k < .45 ? fy + (ay - fy)*ease(q) : ay + (by - ay)*ease(back), n = Math.max(4, Math.hypot(hx - fx, hy - fy)/4 | 0);      /* (iron links thrown, biting, then hauled) */
+      for (let i = 0; i <= n; i++){ const t = i/n; dot(g, fx + (hx - fx)*t, fy - 22 + (hy - fy + 6)*t + Math.sin(t*Math.PI)*(k < .45 ? 7 : 1.5), i % 2 ? 2.6 : 1.8, i % 2 ? '112,118,134' : '204,210,222', Math.min(1, a*3)); }
+      ell(g, hx, hy - 16, 4, 5, '222,226,236', Math.min(1, a*3), 2); if (k > .4 && k < .6) for (let i = 0; i < 6; i++) dot(g, hx + (rnd() - .5)*14, hy - 16 + (rnd() - .5)*12, 1.6, '255,226,150', 1); return; }
     if (e.rope){ const f = run.foes.find(q => q.id === e.id); if (!f) return; const [fx, fy] = S(f.x, f.y), q = clamp(k*1.6), hx = ax + (bx - ax)*q, hy = ay + (by - ay)*q, sag = 9*(1 - q) + 2;      /* (a Hauler's rope: thrown over, drawn tight, rime off it) */
       for (let i = 0; i <= 26; i++){ const t = i/26; dot(g, fx + (hx - fx)*t, fy - 20 + (hy - fy + 4)*t + Math.sin(t*Math.PI)*sag, 2, i % 3 ? '150,124,92' : '206,184,146', Math.min(1, a*2)); }
       ell(g, hx, hy - 15, 7, 3, '190,166,128', Math.min(1, a*2), 2); for (let i = 0; i < 9; i++){ const t = rnd(); dot(g, fx + (hx - fx)*t + (rnd() - .5)*6, fy - 16 + (hy - fy)*t + k*16*rnd(), 1, '214,238,250', a); } return; }

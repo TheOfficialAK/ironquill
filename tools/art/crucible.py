@@ -187,5 +187,6 @@ def blank(v=0):
     return P, (0, -99, 0), 1
 WARM, WIN = (255, 150, 70), (255, 206, 120)
 KINDS = {'kept': (kept, 56, 72, 26, 66, WARM), 'lodger': (lodger, 58, 72, 28, 66, WARM), 'caller': (caller, 56, 78, 26, 72, WIN), 'lampman': (lampman, 62, 84, 31, 78, WIN), 'chainer': (chainer, 72, 72, 29, 66, WARM), 'ladler': (ladler, 72, 72, 29, 65, WARM), 'casting': (casting, 60, 74, 27, 68, WARM), 'blank': (blank, 56, 84, 26, 78, WARM)}
+H.PAGE[:] = ['legend.png', 3]
 H.FIGS.clear(); H.FIGS.update({f'cu_{k}{v}': ((lambda f=q[0], v=v: f(v)),) + q[1:] for k, q in KINDS.items() for v in range(4)})
 if __name__ == '__main__': H.main()

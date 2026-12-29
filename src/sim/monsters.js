@@ -905,3 +905,22 @@ GREAT.hauler = [{look: 'hauljarl', great: 'mg_hauler_jarl', master: true, gsize:
 GREAT.wrecker = [{look: 'lampkeeper', great: 'mg_wrecker_keeper', master: true, gsize: 1, body: 2.3, size: 1, frames: ['caller', 'warden']}, ...GREAT.drowned];
 Object.assign(FAM_WORDS, {hauler: {adds: 'More Hands', feast: 'Breath from the Ropes', hands: 'Hands on the Line', sweep: 'Swing of the Stone', charge: 'All Together', bulwark: 'Dig In', slam: 'Set the Marker', prison: 'Roped Fast', ward: 'Old Ice', shell: 'Under the Sledge', ltmend: 'Splice and Bind', ltcall: 'Call the Haul', lash: 'Rope End', ltburst: 'Snap the Line'},
   wrecker: {adds: 'Something Ashore', feast: 'Drink the Oil', hands: 'Hands from the Wash', sweep: 'Swing of the Anchor', charge: 'Running Aground', bulwark: 'Ship\'s Side', slam: 'Drop Anchor', prison: 'Netted', ward: 'Salt Glass', shell: 'Behind the Shutters', ltmend: 'Trim the Wick', ltcall: 'Raise the Fog', lash: 'Chain Swing', ltburst: 'Burning Oil'}});
+/* the first legendary dungeon's own (the Crucible Under Karn, world-growth/legendary-1-plan.md): the Kept, who lived over the
+   works and were never let go, and the Poured, cast to take their places. Each kind is a look of its own, four bodies to a
+   look (tools/art/crucible.py, assets/legend.png), chosen by its part in the fight */
+Object.assign(FAMILIES, {
+  kept: {name: 'The Kept', plural: 'Kept', elements: [['physical', 5], ['fire', 2]], weak: {shadow: .15}, grade: 9, trait: 'kept', x: 1.12,
+    what: 'Families who lived over a foundry and were not let leave it. They still keep the shift, the stairs and the lamps.', how: 'Met in the legendary dungeon of the Cinder Reach. Bring down whoever carries the lamps, or the hurt get up again; stop the one beating a rail before the next landing hears it.'},
+  poured: {name: 'The Poured', plural: 'Poured', elements: [['physical', 4], ['fire', 3]], weak: {}, grade: 9, trait: 'cast', x: 1.15,
+    what: 'Workers cast in iron and white metal when the living ones ran out. The same few faces, over and over, and at last none.', how: 'Met in the legendary dungeon of the Cinder Reach. Cold, they turn most blows. Fire softens them, and frost cracks one that is still soft.'}});
+Object.assign(B, Object.fromEntries(['kept', 'lodger', 'caller', 'lampman', 'chainer', 'ladler', 'casting', 'blank'].map(k => ['cu_' + k, {body: 'biped', look: 'cu_' + k, bodies: [0, 1, 2, 3].map(v => 'cu_' + k + v), big: k === 'casting' ? 1.4 : k === 'chainer' ? 1.35 : 1.3}])));
+ROLEBODY.kept = {brute: ['cu_kept'], skirmisher: ['cu_lodger'], archer: ['cu_chainer'], caster: ['cu_ladler'], healer: ['cu_lampman'], summoner: ['cu_caller']};
+ROLEBODY.poured = {brute: ['cu_casting'], skirmisher: ['cu_blank'], archer: ['cu_ladler'], caster: ['cu_ladler'], healer: ['cu_blank'], summoner: ['cu_blank']};
+Object.assign(NOUN, {cu_kept: {brute: 'Kept hand'}, cu_lodger: {skirmisher: 'Lodger'}, cu_caller: {summoner: 'Stair caller'}, cu_lampman: {healer: 'Lamp bearer'}, cu_chainer: {archer: 'Chain hand'}, cu_ladler: {archer: 'Ladler', caster: 'Ladler'}, cu_casting: {brute: 'Casting'}, cu_blank: {skirmisher: 'Blank', healer: 'Mending blank', summoner: 'Calling blank'}});
+Object.assign(TITLES, {kept: ['the Ninth Floor Back', 'the Never-Late'], poured: ['the First Good One', 'the Sent Back']});
+Object.assign(FORMS, {kept: ['Back on Shift', 'Twice-Kept', 'Thrice-Kept', 'the Always-In'], poured: ['Poured Again', 'Twice-Poured', 'Thrice-Poured', 'the Ever-Cast']});
+Object.assign(RETURN_LINE, {kept: 'Its bed was still warm, and there was a shift to fill.', poured: 'They kept the mould.'});
+Object.assign(FAM_KIN, {kept: 'undead', poured: 'construct'});
+GREAT.kept = GREAT.undead; GREAT.poured = GREAT.construct;      // (their masters are drawn with their floors)
+Object.assign(FAM_WORDS, {kept: {adds: 'Knock on the Doors', feast: 'Eat Standing', hands: 'Hands on the Rail', sweep: 'Swing of the Pole', charge: 'Late for the Shift', bulwark: 'Shut the Door', slam: 'Down Tools', prison: 'Kept In', ward: 'Boarded Up', shell: 'Nobody Home', ltmend: 'Pass the Lamp', ltcall: 'Call the Landing', lash: 'Chain Swing', ltburst: 'Kick the Brazier'},
+  poured: {adds: 'Break the Mould', feast: 'Take It Back', hands: 'Hands from the Sand', sweep: 'Swing of the Ladle', charge: 'Run of Metal', bulwark: 'Cold Iron', slam: 'Tap the Furnace', prison: 'Cast In', ward: 'Scale', shell: 'Set Hard', ltmend: 'Pour Over', ltcall: 'Next in the Row', lash: 'Run-out', ltburst: 'Burst Mould'}});

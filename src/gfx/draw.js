@@ -12,12 +12,17 @@ export let atlas = new Image();
 export let atlas2 = new Image();
 export const HAS_PAGE2 = Object.values(META).some(m => m[6] === 1);
 export let painted = null;      // (page 2, painted as the first page loads: the lowered tables and the pieces' own looks, gfx/tabletop.js paintedSheet, iq-m5-418)
-export const pageImg = m => (m && m[6] ? m[6] === 2 ? painted : atlas2 : atlas);
+/* the third page, the legendary dungeons' own people (assets/legend.png, tools/art/crucible.py): fetched only when a party
+   makes for one (wantLegend), never at the start; a figure of theirs is not built until it is in (view/rig.js) */
+export let legend = null; let legendIn = null;
+export const wantLegend = () => legendIn || (legendIn = loadPage(legend = new Image(), 'assets/legend.png', PAGE_ROWS[3], () => {}).catch(() => { legendIn = null; }));
+export const pageImg = m => (m && m[6] ? m[6] === 3 ? legend || (wantLegend(), legend) : m[6] === 2 ? painted : atlas2 : atlas);
+export const pageIn = m => { const im = !m || pageImg(m); return !m || !!im && im.complete !== false && !!im.width; };
 /* a page shorter than its own entries need is a stale copy from the browser's own cache (iq-m5-344b: Brann drawn bare,
    his armour's new rows missing): fetched once more past every cache (the service worker lets __fresh through); each
    page against its own rows */
-export const PAGE_ROWS = {1: 0, 2: 0};
-for (const r of Object.values(META)) PAGE_ROWS[r[6] === 1 ? 2 : 1] = Math.max(PAGE_ROWS[r[6] === 1 ? 2 : 1], r[1] + r[3]);
+export const PAGE_ROWS = {1: 0, 2: 0, 3: 0};
+for (const r of Object.values(META)){ const p = r[6] === 3 ? 3 : r[6] === 1 ? 2 : 1; PAGE_ROWS[p] = Math.max(PAGE_ROWS[p], r[1] + r[3]); }
 const loadPage = (img, file, rows, done) => new Promise((res, rej) => { let tried = false;
   img.onload = () => { if (img.height < rows && !tried){ tried = true; img.src = file + '?__fresh=' + Date.now(); return; } done(img); res(); };
   img.onerror = rej; img.src = file; });
