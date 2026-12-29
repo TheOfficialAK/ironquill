@@ -20,6 +20,9 @@ import { SPELLS, ELEM, SIDE_COL, BADGE, WORD, STAT_WORD, sideOfKind, enemyOf } f
 import { grand as grandCast, grandLights, grandLife } from './grandfx.js';      // the great casts: Mastery, Legendary, Ascended as events in their element (view/grandfx.js)
 import { takeFlash, takeGlow } from './fxbudget.js';      // one budget of added light a frame (iq-m5-116)
 import { RARE, skillOf } from '../sim/skills.js';
+import { bigSkill } from '../sim/tactics.js';
+import { squadOf } from '../sim/captains.js';
+import { squadRaid } from './floatnums.js';
 const TAU = Math.PI*2, r0 = Math.round;
 /* caps (the policing reads them): particles a layer, the whole-view flash, a single glow's strength, casts at full glow */
 export const FXCAP = {parts: 40, flash: .04, glow: .5, live: 3, sprites: true, onlyLayers: false};      // (onlyLayers: the checks draw a skill's own layers alone, without the beats every cast shares, tools/police/skillanim137.mjs)
@@ -129,6 +132,11 @@ export function spellLife(sid){ const L = SPELLS[sid]; if (!L) return .9; let b 
    e = the sim's {type: 'skill', id, name, sid, x, y, tx, ty}; fx, nums the world view's lists. Works out who the cast
    reaches (its target, the friends a heal or a ward or a song reaches, the foes an area strikes) so each part follows the
    one it is on; the cast's name in gold when it does good to the Company, and a short word over each other friend. */
+/* in a raid fought by squads a cast's name is said only where it tells something: a big one of a captain's or of our own
+   people, and whatever turns a fight; never two rising near each other. Its look is as bright as ever */
+const TURNS = /^(revive|raise|miracle|deathless|intercept|timestop|form)$/;
+export function named(nums, run, u, q){ if (!squadRaid(run)) return true; const sq = u && squadOf(run, u), ours = u && (run.raid.away ? u.team === 1 : u.team !== 1); if (!u || !(TURNS.test(q.kind) || (bigSkill(q) || u.lt || u.kit) && (ours || sq && sq.lead === u.id || u.lt || u.kit))) return false;
+  const N = nums.filter(m => (m.skill || m.pw) && !m.dmg && m.t < 1); return N.length < 2 && !N.some(m => Math.hypot((m.cx || 0) - u.x, (m.cy || 0) - u.y) < 5); }
 export const WORD_DY = -54, WORD_LIFE = .9, WORD_ROOM = 1.8;      // a friend's word: starts a little below the feet (world.js draws a label 44 px over its point, less dy), rises for .9 s
 const REACH = {heal: 5, wardall: 6, buff: 7, choir: 99, martyr: 99, mercy: 99, rampart: 4, avenge: 7, miracle: 99, zone: 2.5};
 export function spellIngest(e, fx, nums, run){
@@ -146,12 +154,13 @@ export function spellIngest(e, fx, nums, run){
   const f = {k: 'skillfx', sid: e.sid, id: e.id, x: e.x, y: e.y, tx: e.tx, ty: e.ty, tid: tgt ? tgt.id : null, al: al.map(a => a.id), hits: hits.map(h => h.id), side, rank, t: 0, life: side === 'theirs' ? spellLife(e.sid) : Math.max(spellLife(e.sid), grandLife(skillStature(e.sid))), seed: 1 + Math.floor(Math.random()*999)};
   fx.push(f);
   const col = side === 'friend' ? SIDE_COL.friend.word : side === 'theirs' ? SIDE_COL.theirs.word : side === 'mixed' ? '#ffd9a0' : SIDE_COL.harm.word;
-  if (e.name) nums.push({id: e.id, foe: team !== 0, x: 0, y: 0, t: 0, n: e.name.toUpperCase(), skill: true, col, dx: 0, dy: 12, follow: true, life: 1.3});
+  const say = named(nums, run, caster, q);
+  if (e.name && say) nums.push({cx: e.x, cy: e.y, id: e.id, foe: team !== 0, x: 0, y: 0, t: 0, n: e.name.toUpperCase(), skill: true, col, dx: 0, dy: 12, follow: true, life: 1.3});
   // the word, once for the friends it reaches (never one a head: words standing together pile up), at their middle, from
   // below their feet rising to their waists, so it never meets the cast's name over the caster's head or the name tags;
   // unsaid when another word is still rising there (like speech: no room, no word)
   const word = WORD[q.kind] || (q.kind === 'buff' || q.kind === 'frenzy' ? STAT_WORD[q.k] : null), others = al.filter(a => a !== caster);
-  if (word && side !== 'harm' && others.length && nums.length < 14){ const wx = others.reduce((s2, a) => s2 + a.x, 0)/others.length, wy = others.reduce((s2, a) => s2 + a.y, 0)/others.length;
+  if (word && say && side !== 'harm' && others.length && nums.length < 14){ const wx = others.reduce((s2, a) => s2 + a.x, 0)/others.length, wy = others.reduce((s2, a) => s2 + a.y, 0)/others.length;
     if (!nums.some(m => m.word && m.t < .7 && Math.hypot(m.x - wx, m.y - wy) < WORD_ROOM)) nums.push({x: wx, y: wy, t: 0, n: word, col: side === 'theirs' ? SIDE_COL.theirs.word : '#ffe9a8', dx: 0, dy: WORD_DY, life: WORD_LIFE, word: true}); }
   return f;
 }

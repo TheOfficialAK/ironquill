@@ -16,7 +16,11 @@
    Fights with weight (iq-m5-342, the user's 16A): a number is drawn only for a big hit, a critical blow, a skill's blow
    or a kill; every other blow lands as its flash, spark and recoil alone (view/weight.js). A quiet number is still kept
    and summed (m.quiet): a flurry of small blows that adds up to a big hit, or ends in a kill, is drawn then. */
-export const NUMS = {merge: .45, span: 1.1, small: .05, big: .15, cap: 8, word: .7, life: {small: .55, normal: .85, big: 1.2}, jitter: 12, skillNear: 2.5, skillFor: .6};
+export const NUMS = {merge: .45, span: 1.1, small: .05, big: .15, cap: 8, word: .7, life: {small: .55, normal: .85, big: 1.2}, jitter: 12, skillNear: 2.5, skillFor: .6,
+  /* a raid of squads: whatever lands on one person within a moment is one number, small or large by what it adds up to */
+  raid: {merge: 1, span: 2.4, word: 3, cap: 5}};
+export const squadRaid = run => !!(run && (run.siege || run).raid && (run.siege || run).raid.cap);
+const N_ = run => squadRaid(run) ? NUMS.raid : NUMS;
 
 /* the one hit: its target by where it landed (the event says where, not who: the nearest of its side within a pace) */
 export function unitAt(run, e){
@@ -34,11 +38,11 @@ const isNum = m => m.dmg || m.heal;
 /* a blow's number shown at all: a big hit, a critical blow (big by tierOf), a skill's (big), or a kill */
 export const shownBlow = m => !!(m.kill || m.crit || m.tier === 'big');
 /* the cap: the faintest and oldest give way first (a cast's name, a word, a roll are never pushed out) */
-export function capNums(nums){
-  let k = nums.filter(isNum).length; if (k <= NUMS.cap) return;
+export function capNums(nums, cap = NUMS.cap){
+  let k = nums.filter(isNum).length; if (k <= cap) return;
   const rank = m => (m.quiet ? -1 : m.tier === 'small' ? 0 : m.tier === 'big' ? 2 : 1);
   const order = nums.filter(isNum).sort((a, b) => rank(a) - rank(b) || b.t - a.t);
-  for (const m of order){ if (k <= NUMS.cap) break; const i = nums.indexOf(m); if (i >= 0){ nums.splice(i, 1); k--; } } }
+  for (const m of order){ if (k <= cap) break; const i = nums.indexOf(m); if (i >= 0){ nums.splice(i, 1); k--; } } }
 /* a number's height over its fighter's head as it rises, in world px (view/world.js draws it by this) */
 export const riseOf = m => (m.dmg || m.heal ? (m.t < .8 ? m.t : .8 + (m.t - .8)*.35) : m.t)*26 + (m.dy || 0);
 /* a new number or word where another is still rising (iq-m5-290: a heal and a BLOCK over one hero were drawn one over the
@@ -57,27 +61,29 @@ export function stackUp(nums, m){
     if (m.dy >= STACK.low) return m; }
   m.dx = x0; m.dy = y0; return m; }
 /* a word over a target (IMMUNE, DODGED, BLOCK), once a moment there; BLOCK keeps its side's colour as before (team) */
-function wordAt(nums, e, u, text, team){
-  if (nums.some(m => m.wordOf === text && (u ? m.uid === u.id : Math.abs(m.x - e.x) + Math.abs(m.y - e.y) < .9) && m.t < NUMS.word)) return;
+function wordAt(nums, e, u, text, team, W = NUMS){
+  if (nums.some(m => m.wordOf === text && (u ? m.uid === u.id : Math.abs(m.x - e.x) + Math.abs(m.y - e.y) < .9) && m.t < Math.min(W.word, 1.2)) || u && (WORDED.get(u) || -99) > e.at - W.word) return; if (u) WORDED.set(u, e.at);
   nums.push(stackUp(nums, {x: e.x, y: e.y, t: 0, n: text, blocked: true, wordOf: text, team, uid: u ? u.id : null, dx: (Math.random() - .5)*8, dy: 4})); }
 /* a 'dmg' event into the world's numbers (view/world.js ingest); skill: the blow lands where a skill was just cast */
-export function dmgNum(nums, e, run, skill, kill){
+const WORDED = new WeakMap();
+export function dmgNum(nums, e, run, skill, kill){ const W = N_(run); if (W !== NUMS) skill = false; e.at = run.t;
   const u = unitAt(run, e);
-  if (e.immune) return wordAt(nums, e, u, 'IMMUNE');
-  if (e.image) return wordAt(nums, e, u, 'DODGED');
-  if (!(e.n > 0)) return e.blocked ? wordAt(nums, e, u, 'BLOCK', e.team) : undefined;      // (soaked up whole by a ward: nothing to show)
-  if (e.blocked) return wordAt(nums, e, u, 'BLOCK', e.team);      // (a blocked blow has always read BLOCK, not its number)
+  if (W !== NUMS && !(e.n > 0 && !e.blocked)) return;      /* (in a crowd a blow turned aside is seen in the shield and the step back, not read) */
+  if (e.immune) return wordAt(nums, e, u, 'IMMUNE', undefined, W);
+  if (e.image) return wordAt(nums, e, u, 'DODGED', undefined, W);
+  if (!(e.n > 0)) return e.blocked ? wordAt(nums, e, u, 'BLOCK', e.team, W) : undefined;      // (soaked up whole by a ward: nothing to show)
+  if (e.blocked) return wordAt(nums, e, u, 'BLOCK', e.team, W);      // (a blocked blow has always read BLOCK, not its number)
   const v = e.n*(run.ns || 1), max = u ? u.maxHp : 0;
-  const q = u ? nums.find(m => m.dmg && m.uid === u.id && m.team === e.team && m.t - m.lastT < NUMS.merge && m.t < NUMS.span) : null;
-  if (q){ q.raw += e.n; q.sum += v; q.n = Math.max(1, Math.round(q.sum)); q.crit = q.crit || !!e.crit; q.skill = q.skill || !!skill; q.tier = tierOf(q.raw, max, q.crit, q.skill); q.kill = q.kill || !!kill; q.lastT = q.t; q.life = Math.max(q.life, q.t + lifeOf(q.tier)); if (q.quiet && shownBlow(q)){ q.quiet = false; q.t = Math.min(q.t, .1); q.lastT = q.t; q.life = q.t + lifeOf(q.tier); stackUp(nums, q); } return q; }
-  const tier = tierOf(e.n, max, e.crit, skill), m = {x: e.x, y: e.y, t: 0, lastT: 0, n: Math.max(1, Math.round(v)), raw: e.n, sum: v, dmg: true, crit: !!e.crit, skill: !!skill, team: e.team, kind: e.kind, tier,
+  const q = u ? nums.find(m => m.dmg && m.uid === u.id && m.team === e.team && m.t - m.lastT < W.merge && m.t < W.span) : null;
+  if (q){ q.raw += e.n; q.sum += v; q.n = Math.max(1, Math.round(q.sum)); q.crit = q.crit || !!e.crit && (W === NUMS || e.n >= max*NUMS.small); q.skill = q.skill || !!skill; q.tier = tierOf(q.raw, max, q.crit, q.skill); q.kill = q.kill || !!kill; q.lastT = q.t; q.life = Math.max(q.life, q.t + lifeOf(q.tier)); if (q.quiet && shownBlow(q)){ q.quiet = false; q.t = Math.min(q.t, .1); q.lastT = q.t; q.life = q.t + lifeOf(q.tier); stackUp(nums, q); } return q; }
+  const crit = !!e.crit && (W === NUMS || e.n >= max*NUMS.small), tier = tierOf(e.n, max, crit, skill), m = {x: e.x, y: e.y, t: 0, lastT: 0, n: Math.max(1, Math.round(v)), raw: e.n, sum: v, dmg: true, crit, skill: !!skill, team: e.team, kind: e.kind, tier,
     uid: u ? u.id : null, id: u ? u.id : undefined, foe: e.team === 1, follow: !!u, dx: (Math.random() - .5)*NUMS.jitter, dy: Math.random()*6, life: lifeOf(tier), kill: !!kill};
-  m.quiet = !shownBlow(m); nums.push(stackUp(nums, m)); capNums(nums); return m; }
+  m.quiet = !shownBlow(m); nums.push(stackUp(nums, m)); capNums(nums, W.cap); return m; }
 /* a heal into the numbers (view/foefx.js foeIngest): the same target, or friends standing close, summed while it rises */
 export function healNum(nums, e, run, o){
   const v = e.n*(run.ns || 1); if (!(v >= .5)) return null;      // (never a +0)
   const tgt = (o.foe ? run.foes : run.heroes).find(h => h.id === e.id) || null, max = tgt ? tgt.maxHp : 0;
-  const q = nums.find(m => m.heal && !m.leech && !!m.foeHeal === !!o.foe && m.t - (m.lastT || 0) < NUMS.merge && m.t < NUMS.span && (m.hid === e.id || Math.abs(m.x - e.x) + Math.abs(m.y - e.y) < 1.5));
+  const q = nums.find(m => m.heal && !m.leech && !!m.foeHeal === !!o.foe && m.t - (m.lastT || 0) < N_(run).merge && m.t < N_(run).span && (m.hid === e.id || Math.abs(m.x - e.x) + Math.abs(m.y - e.y) < 1.5));
   if (q){ q.raw = (q.raw || 0) + e.n; q.sum += v; q.n = '+' + Math.max(1, Math.round(q.sum)); q.tier = tierOf(q.raw, max, false, false); q.lastT = q.t; q.life = Math.max(q.life || NUMS.life.normal, q.t + lifeOf(q.tier)); return q; }
   const tier = tierOf(e.n, max, false, false), m = {x: e.x, y: e.y, t: 0, lastT: 0, n: '+' + Math.max(1, Math.round(v)), sum: v, raw: e.n, heal: true, hid: e.id, foeHeal: !!o.foe, col: o.col, dx: 0, dy: o.dy || 0, tier, life: lifeOf(tier), uid: e.id};
-  nums.push(stackUp(nums, m)); capNums(nums); return m; }
+  nums.push(stackUp(nums, m)); capNums(nums, N_(run).cap); return m; }

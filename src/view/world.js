@@ -582,6 +582,7 @@ function undressed(e, layers){ if (!e.gear || e.layers) return layers; let L = S
    in the order bed, sleeper, blanket (sleeper below) */
 export const bedOf = e => (e.downed || e.asleep) && e.bed && e.bed.cx != null && e.bed.dx != null ? bedDrawn(e.bed) : null;
 /* sat on a seat (src/world/seats.js): the seat's sitting spot, or null while walking there or gliding on or off it */
+const ORDER_DIR = {back: -1, line: -1, cover: -1};      /* (a captain's orders that go back; the rest go on) */
 export const satOn = e => { const s = e.seated; return s && s.sx != null && !e.glide && e.anim && SIT_WORK.has(e.anim.work) ? s : null; };
 /* a point a distance along a way of points (a hop, a drag: drawn along the sim's own way, never across a wall, 14 Nov) */
 function alongWay(pts, at){ for (let i = 1; i < pts.length; i++){ const [ax, ay] = pts[i - 1], [bx, by] = pts[i], l = Math.hypot(bx - ax, by - ay); if (at <= l || i === pts.length - 1){ const q = l ? Math.min(1, at/l) : 1; return [ax + (bx - ax)*q, ay + (by - ay)*q]; } at -= l; } return pts[pts.length - 1]; }
@@ -728,7 +729,7 @@ export class WorldView {
       if (founderIngest(e, this.fx, this.nums, this.wNow)) continue;
       if (emIngest(e, this.fx, this.nums, this.wNow)) continue;      // Alastair's casts (view/emeritusfx.js)      // a founder's moment (view/founderfx.js)
       if (towerIngest(e, this.fx)) continue;
-      if (powerIngest(e, this.fx, this.nums)) continue;      // a legendary power firing (iq-m5-199, view/powerfx.js)
+      if (powerIngest(e, this.fx, this.nums, run)) continue;      // a legendary power firing (iq-m5-199, view/powerfx.js)
       if (affixIngest(e, this.fx)) continue;      // a fight affix acting (iq-m5-170, view/affixfx.js)      // a foe's move: danger to the Company, or theirs (iq-m5-098, view/foefx.js)
       if (e.type === 'dmg'){ const CA = this.casts || (this.casts = []), sk = CA.some(c => run.t - c.t < NUMS.skillFor && Math.abs(c.x - e.x) + Math.abs(c.y - e.y) < NUMS.skillNear), HD = this.dashHold;
         // (13 Nov, the user: "the number should only show when he lands the hit physically"): a charge's blow is seen when the
@@ -748,6 +749,7 @@ export class WorldView {
       else if (e.type === 'vaultopen') this.fx.push({k: 'vaultfx', x: e.x, y: e.y, t: 0, life: 1.2});
       else if (e.type === 'swing') this.fx.push({k: 'slash', id: e.id, t: -(SWD.get(e.id) || 0), life: .3});      /* (its arc a beat later when the swing waits its turn, iq-m5-342) */
       else if (e.type === 'trap') this.fx.push({k: 'trap', x: e.x, y: e.y, t: 0, life: .6});
+      else if (e.type === 'order') this.fx.push({k: 'order', id: e.id, t: 0, life: 1.1, side: e.side, dir: ORDER_DIR[e.what] || 1});      /* a captain's order in a raid (sim/captains.js): the arm goes up (view/rig.js), the call runs out over their people */
       else if (e.type === 'taunt') this.fx.push({k: 'taunt', id: e.id, t: 0, life: .7});
       else if (e.type === 'slam') this.fx.push({k: 'slam', x: e.x, y: e.y, t: 0, life: .7});
       else if (e.type === 'die') this.dead.set(e.id, 0);
@@ -2145,6 +2147,8 @@ export class WorldView {
         else if (f.k === 'feast'){ g.globalAlpha = 1 - k; g.strokeStyle = '#b88aff'; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, 10 + k*24, (10 + k*24)*.5, 0, 0, 7); g.stroke(); g.globalAlpha = 1; }
         else if (f.k === 'cleanse'){ g.globalAlpha = 1 - k; for (let i = 0; i < 5; i++) spr(g, 'mote', x - 8 + i*4, y - 10 - k*20 - (i % 2)*6); g.globalAlpha = 1; }
         else if (f.k === 'ward'){ g.globalAlpha = 1 - k; g.strokeStyle = '#ffe08a'; g.lineWidth = 1; g.beginPath(); g.ellipse(x, y - 12, 12 + k*6, 18 + k*6, 0, 0, 7); g.stroke(); g.globalAlpha = 1; }
+        else if (f.k === 'order'){ const A0 = g.globalAlpha; g.strokeStyle = g.fillStyle = f.side ? '#ff966e' : '#ffe296'; g.lineWidth = 1; for (const o of [0, .22]){ const q = (k - o)/(1 - o); if (q <= 0) continue; g.globalAlpha = A0*.7*(1 - q); g.beginPath(); g.ellipse(x, y, 8 + q*46, (8 + q*46)*.5, 0, 0, 7); g.stroke(); }
+          g.globalAlpha = A0*Math.min(1, 2.4*(1 - k)); const ay = Math.round(y - 50 - f.dir*k*5); for (let i = 0; i < 3; i++){ const yy = ay + i*4*f.dir; for (let j = 0; j < 4; j++){ g.fillRect(Math.round(x) - j - 1, yy + j*f.dir, 1, 1); g.fillRect(Math.round(x) + j, yy + j*f.dir, 1, 1); } } g.globalAlpha = A0; }      /* (chevrons over the captain: up for on, down for back) */
         else if (f.k === 'taunt'){ g.strokeStyle = `rgba(255,214,120,${.8*(1 - k)})`; g.lineWidth = 1; g.beginPath(); g.ellipse(x, y, 8 + k*30, (8 + k*30)*.5, 0, 0, 7); g.stroke(); } }
     }
     if (CRW) crowdClose();

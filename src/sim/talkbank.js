@@ -1575,14 +1575,17 @@ export const TOPICS = [
     folk: L('Riders in {by}\'s colours came through. Making for your hall.', 'Saw armed folk on the road at dawn. Not traders.'),
     keeper: L('Some of {by} stopped here for ale. Hoods up.', 'There\'s talk of raiders on the road. Your hall, they say.'),
     house: L('tense|Barricades on the store doors before dark.', 'tense|The Steward wants every lamp lit tonight.', 'called|A squad\'s come in from the roads to stand guard.')},
-  {id: 'raid_after', feat: ['iq-m5-197', 'iq-m5-437'], where: 'hall,town,camp', w: 1.6,
-    live: g => { const R = raids(g), last = R.last; return last && !last.mon && (g.clock || 0) < (R.protectUntil || 0) ? {by: last.by || 'the raiders', won: !!last.won} : null; },
+  {id: 'raid_after', feat: ['iq-m5-197', 'iq-m5-437', 'raid-wits'], where: 'hall,town,camp', w: 1.6,
+    live: g => { const R = raids(g), last = R.last; return last && !last.mon && (g.clock || 0) < (R.protectUntil || 0) ? {by: last.by || 'the raiders', won: !!last.won, ...callsOf(last)} : null; },
     say: L('won|triumphant|{by} won\'t try that again in a hurry.', 'won|The squads held the gate. Good lads.', 'lost|grieving|They got into the vault. I can\'t believe it.',
       'lost|tense|We\'ll get it back. Three days to do it.', 'Two days\' grace, then we\'re fair game again.', 'Has anyone watched the raid back? I want to see how it went.',
-      'won|They didn\'t run till they were beaten. I\'ll give them that.', 'won|weary|I kept waiting for them to break. They took their time about it.', 'won|Leave the gate open and stand round it. They walked right into the middle.', 'lost|weary|They could see they were winning. Nobody runs from that.'),
+      'won|They didn\'t run till they were beaten. I\'ll give them that.', 'won|weary|I kept waiting for them to break. They took their time about it.', 'won|Leave the gate open and stand round it. They walked right into the middle.', 'lost|weary|They could see they were winning. Nobody runs from that.',
+      'round|While we were busy at the gate, some of them went round by the wall. I didn\'t see them till they were behind me.', 'round|Next time somebody watches the side. I\'ll do it. I\'m tired of being surprised.', 'lastdoor|won|I\'ve never been so fond of a door in my life.', 'lastdoor|weary|All of us in one doorway. Somebody\'s elbow was in my ear the whole time.',
+      'rested|My lot got pulled out for a breather in the middle of it. Best minute of the night.', 'covered|A few of theirs stayed so the rest could get away. That took some nerve.'),
     ex: L(['won|Did you see {by} run?', 'Back the way they came, carrying their own.'],
       ['lost|tense|What did {by} take?', 'Enough to hurt. Not enough to stop us.'],
-      ['won|Why stand back from the gate like that?', 'So they come out of it with one of us on every side.'], ['won|weary|I thought they\'d turn tail sooner.', 'Would you have?']),
+      ['won|Why stand back from the gate like that?', 'So they come out of it with one of us on every side.'], ['won|weary|I thought they\'d turn tail sooner.', 'Would you have?'],
+      ['round|How did they get behind us?', 'Along the wall, while we were all looking at the noise.'], ['lastdoor|Who said to fall back to the door?', 'I don\'t know, but I was already running when I heard it.'], ['rested|What made your lot fall back?', 'Half of us couldn\'t lift an arm. We went back in, didn\'t we?']),
     folk: L('won|Heard the «G» hall saw off raiders. Good for them.', 'lost|They say raiders got into the «G» vault. Shocking.'),
     house: L('won|Sweep the yard. Raiders leave a mess even when they lose.', 'lost|grieving|Tidy what they broke. Quietly now.')},
   /* item sets: a piece found, a set's quest in the book, a set made whole (iq-m5-217, sim/sets.js; the dungeon's own word
@@ -2062,6 +2065,19 @@ export const WARD_SAY = {gate: L('Raiders on the road! Bar the gate!', 'To me! T
   hightable: L('Hold the high table!', 'Not past the high seat!', 'Over the tables, behind the pillars. Make them come.', 'Keep the dais. This is our hall.', 'Behind the board! Let them climb to us.', 'We stand where we eat. Hold!'),
   laststand: L('This door holds or nothing does.', 'Last stand. The treasure room stays ours.', 'Nobody touches the vault while I breathe.', 'Back to the door! All of you!', 'Here. We end it here.', 'The strongroom\'s behind me. Come on, then.')};
 /* monsters at the hall (sim/run.js MONRAID): turning out, waves, rooms torn up, the hunt through the grounds, their master */
+/* a squad's captain calling an order in a raid (sim/captains.js order, sim/run.js orderSay): any side's, so nobody's hall is named */
+/* what the captains did in the last raid on the hall (sim/captains.js order; run.result.calls) */
+const callsOf = last => { const [us, them] = last.calls || [[], []]; return {c1: them.includes('flank') && 'round', c2: them.includes('cover') && 'covered', c3: us.includes('line') && 'lastdoor', c4: us.includes('back') && 'rested'}; };
+export const ORDER_SAY = {
+  loose: L('Steady on the strings. Now, together!', 'Wait for it. Wait. Loose!', 'Pick someone in front and let go!', 'Over their shields! Loose!', 'First one\'s free. Send it!'),
+  up: L('Our turn! Step in, let them step out!', 'They\'ve done enough. Take their places!', 'Through the gaps! Fresh arms to the front!', 'Change over! Shields first!', 'You lot, breathe. We have this!'),
+  on: L('Nobody left here. On to the next!', 'That\'s ours. Forward together!', 'Keep the line and walk on!', 'Come on, the others could use us!', 'Done here. Close on the rest!'),
+  back: L('We\'re hurt. Out of the line!', 'Give them our place, we need a breath!', 'Back a little! Stay together!', 'Walk, don\'t run! Shields last!', 'Pull the hurt ones out!', 'Swap out! Let the others through!'),
+  again: L('Breath\'s back. In we go!', 'Up again, all of you!', 'Our turn. Close the gap!', 'They missed us. Go!', 'Patched up? Good. Forward!'),
+  flank: L('Round the side, quietly!', 'Leave the front to them. Follow the wall!', 'They\'re all looking that way. Go round!', 'Wide and quick! Hit them from the side!', 'Not through them. Past them!'),
+  vault: L('Never mind the fight. The gold!', 'We\'re through! Straight for the treasure!', 'Don\'t stop for anyone. The vault!', 'Leave them to it. With luck they won\'t look round!', 'You lot, the treasure door. Move!'),
+  line: L('Too many in the open. To the treasure door!', 'One door, all of us in it! Go!', 'Give them the yard. Keep the door!', 'Together at the last door! Nobody runs alone!', 'Close up! Let them come at us one at a time!'),
+  cover: L('Go! We\'ll hold them a moment!', 'Get the hurt out. We\'re the last ones out!', 'Shields up! Buy them the gate!', 'Not a rout! Slow them down!', 'We go when they\'re clear!')};
 export const MON_SAY = {turnout: L('Everyone out! Blades in front!', 'Get the household inside, then meet me at the gate.', 'They followed the road right to our door.', 'Tanks up. Healers behind. You know this.'),
   more: L('There\'s more behind them!', 'Another lot coming up the road!', 'Catch your breath. Here come the rest.', 'Did anyone count these?'),
   hunt: L('They\'re in! Hunt them down!', 'Spread out, room by room!', 'After them! Don\'t let them settle!', 'In pairs! Nobody goes round a corner alone!'),
@@ -2081,6 +2097,7 @@ export const FEATURES = {
   'iq-m5-453': {what: 'a recruit along with the Company to learn: picked, away, home a level up, home hurt; and in the dungeon beside it; monsters who will not fight a Company far above them, there and told afterwards; something that does not belong at the bottom of a low dungeon: its tracks, left alone, fought, slain; a piece of the new rank between epic and legendary, on the speaker or on a friend', topics: ['learner', 'known', 'misfit', 'exalted_worn'], run: ['learner', 'learnerasks', 'cowed', 'misfit']},
   'iq-m5-450': {what: 'the tower\'s surprise floors, on the stair and told afterwards; a village a great beast haunts and the days after it fell; the host mustering outside Highmoor before the Ashfall War, and the field there in the days after', topics: ['tower_odd', 'beast_life', 'war_camp'], run: ['tower_odd']},
   'iq-m5-447': {what: 'the Foot of the Unending as it lives: the record stone on its day, a guild up the stair, the lift, supper, a season turning', topics: ['foot_life']},
+  'raid-wits': {what: 'a raid\'s captains and their calls: a squad gone round by the side, the last door held, a squad drawn out for breath, a retreat covered', topics: ['raid_after']},
   'iq-m5-437': {what: 'raiders who fight on until they are plainly beaten, the hall\'s half circle inside the gate; a squad sent to clear a stirring dungeon before its monsters march; the mess hall at its meals: the line at the counter, a place on the bench, the bowls after', topics: ['raid_after', 'mon_stir', 'mess_meal']},
   'iq-m5-438': {what: 'parties asked along to a dungeon, another guild\'s or a squad of ours, met at the mouth; a large dungeon\'s great hall', topics: ['bring_along'], run: ['greathall', 'together']},
   'iq-m5-439': {what: 'help promised to another guild and taken back', topics: ['called_off']},
@@ -2360,7 +2377,7 @@ export const SAMPLES = {
   set_forge: [{k: 'made', who: 'Brann', set: 'the Oathbound', piece: 'Oathbound Helm'}, {k: 'refit', who: 'Brynja', set: 'the Oathbound', piece: 'Oathbound Cuirass'}, {k: 'renew', who: 'Wren', set: 'the Rimewalker', piece: 'Rimewalker Hood'}, {k: 'plan', who: 'Odrin', set: 'the Fenwitch\'s Weeds', piece: 'Fenwitch\'s Cowl'}],
   set_types: [{who: 'Odrin', path: 'Pyromancer', set: 'the Cinderborn', type: 'slayer'}, {who: 'Brynja', path: 'Ravager', set: 'the Oathbound', type: 'front line'}],
   sets: [{set: 'the Oathbound', k: 'found'}, {set: 'the Oathbound', site: 'Sixth Dawn', k: 'quest'}, {set: 'the Oathbound', k: 'whole'}],
-  raid_coming: [{by: 'The Gilded Horn', cap: 'Halvard', road: true}, {by: 'The Gilded Horn', cap: null, road: false}], raid_after: [{by: 'The Gilded Horn', won: true}, {by: 'The Gilded Horn', won: false}],
+  raid_coming: [{by: 'The Gilded Horn', cap: 'Halvard', road: true}, {by: 'The Gilded Horn', cap: null, road: false}], raid_after: [{by: 'The Gilded Horn', won: true}, {by: 'The Gilded Horn', won: false}, {by: 'The Gilded Horn', won: true, c1: 'round', c4: 'rested', c2: 'covered'}, {by: 'The Gilded Horn', won: true, c3: 'lastdoor'}],
   reunion: ['mend', 'company', 'loan', 'squad', 'standin', 'trip', 'epic'].flatMap(from => ['them', 'me'].flatMap(side => ['glad', 'worry', 'sober'].map(tone => ({side, who: 'Brynja', from, tone, stand: 'Halvard', guild: 'The Gilded Horn', squad: 'Grave Tidings', rec: {names: ['Brynja'], from, t: 0, since: 0}}))))};
 Object.assign(SAMPLES, NEW_SAMPLES, NORTH_SAMPLES, NORTH_DEEP_SAMPLES, NORTH_SET_SAMPLES);
 /* the guild's guards on their rounds (iq-m5-336a; the user: "a couple of guards ... that patrol the compound but greet people
