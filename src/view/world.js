@@ -67,6 +67,8 @@ import './openland.js';      /* the open country's own grounds hand themselves t
 import { snowNow, snowLay } from './snowlie.js';
 import { spriteOf, stopsLight, lightSpec, flameOf, faced } from '../world/catalogue.js';
 import { SEASON, SEASONS, seasonTree, GIANT_SCALE } from '../world/rules.js';
+import { FOLK, folkName, folkReady } from './folkart.js';      // the townsfolk painted as each of them is dressed
+import { folkOf } from './folklook.js';
 import { drawCliff } from './cliffart.js';
 import { marginOf, marginSprite, deepFill, estateMargin, townMargin, pastEdge } from './margin.js';
 import { fxFrame, fxGovern, takeGlow, crowdOpen, crowdNext, crowdClose, flashK } from './fxbudget.js';
@@ -212,8 +214,19 @@ function foeSeen(run, f){
 function mirrorEyes(g, RG, bx, by, sc, fc, now){ const hy = Math.round(by - 21*sc), hx = Math.round(bx + fc*1.5*sc), a = .75 + Math.sin(now*5)*.2;
   g.save(); g.globalAlpha = a; g.fillStyle = '#d8f4ff'; g.fillRect(hx, hy, Math.max(1, Math.round(sc)), 1); g.fillRect(hx + fc*Math.max(2, Math.round(2*sc)), hy, Math.max(1, Math.round(sc)), 1);
   g.globalAlpha = a*.35; g.fillStyle = '#9fdcff'; g.fillRect(hx - 1, hy - 1, Math.round(4*sc) + 2, 3); g.restore(); }
+/* one of the townsfolk as they are (row 31 of the look-over): their record (view/folklook.js folkOf) from who they are, their
+   country (o.land, set by the town that made them) and the month, painted by view/folkart.js. Kept on nothing of the sim's:
+   a WeakMap. What is carried about (a sack, a yoke, a basket) is put down while they sit or work: a second record without it */
+const FOLKS = new WeakMap(), PUT_DOWN = /^(basket|jug|pail|yoke|sack|crate|creel|sticks|goose|hen|broom|net|rod|oar|axe|crook|fork|hoe|rake|spade|staff|satchel|scroll|book)$/, AS_DRAWN = /^tf_(cart|jasmine|jovane|courtesan)|~/;
+function folkLayers(h){ const m = SEASON.month, cold = m == null ? 0 : m >= 9 ? 2 : m >= 6 || m === 0 ? 1 : 0; let F = FOLKS.get(h);
+  if (!F || F.of !== h.layers || F.cold !== cold){ F = {of: h.layers, cold, all: h.layers, bare: null}; FOLKS.set(h, F);
+    if (!AS_DRAWN.test(h.layers[0]) && typeof document !== 'undefined'){ const id = h.folk || (h.id != null && typeof h.id === 'string' ? h.id : (h.name || '') + '#' + (h.id ?? '')), num = h.name ? null : /(\d+)$/.exec(id);
+      const S = folkOf({id, name: h.person || h.vkeep ? h.name : '', role: h.role, base: h.layers[0], land: h.land, cold, n: num ? +num[1] : null, work: !!h.work && !!(h.person || h.vkeep)});
+      const dress = T => { const L = [folkName(h.layers[0], T), ...h.layers.slice(1)]; L.build = T.build; return L; };
+      F.all = dress(S); F.bare = S.hold && PUT_DOWN.test(S.hold[0]) ? dress(Object.assign({}, S, {hold: null})) : null; } }
+  const L = F.bare && (h.anim && h.anim.work || h.sit || h.seatView) ? F.bare : F.all; if (L !== h.layers && !folkReady(L[0])) return h.layers; return L; }
 export function heroLayers(h){
-  if (h.layers) return h.layers;                                              // an animal, or anything else drawn from its own sprite
+  if (h.layers) return FOLK.on && /^tf_/.test(h.layers[0]) ? folkLayers(h) : h.layers;      // an animal, or anything else drawn from its own sprite; one of the townsfolk as they are dressed
   if (h.emeritus) return emLayers(h, gearLayers);      // Alastair: his kit, Truehold drawn where it rests, never in his hand at home (iq-m5-321)
   const L = h.raidKit ? raidLayers(h) : gearLayers(h);
   if (!h.armsOff) return L;      /* (a Quarter's guard with a halberd on the shoulder holds no blade or shield too: 11 Dec, the user, view/hallmap.js drawGuardKit) */

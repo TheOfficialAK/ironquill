@@ -12,9 +12,11 @@ import { derive } from './namelook.js';
 
 export const BACKS = HERO_ART && HERO_ART.backs || {};
 const NONE = new RegExp(BACKS.none || '^$'), SAME = new RegExp(BACKS.same || '^$');
+const FOLK_NAME = /^tf_.*~[sf]/;
 /* a layer's back: its `<name>_bk` where one is drawn, the layer itself where it reads the same from behind (gloves,
    crests, tomes, hatchets, daggers, a harp, a buckler), '' where it is hidden (a beard), null where it has none */
-export function backName(n){ if (n && n.includes('~')){ const [b, lk] = n.split('~'), bb = backName(b); return bb && bb !== b ? derive(bb, lk) : bb === b ? n : bb; }      /* (a piece's look, iq-m5-304: its back takes the same) */
+export function backName(n){ if (n && n.includes('~')){ const [b, lk] = n.split('~'), bb = backName(b); if (FOLK_NAME.test(n)) return b + '_bk~' + lk;      /* (one of the townsfolk, dressed: view/folkart.js paints their back when it is wanted) */
+    return bb && bb !== b ? derive(bb, lk) : bb === b ? n : bb; }      /* (a piece's look, iq-m5-304: its back takes the same) */
   return META[n + '_bk'] ? n + '_bk' : NONE.test(n) ? '' : SAME.test(n) ? n : null; }
 /* a shield seen nearly edge-on (tools/art/offside428.py): its `<name>_sd`, or null for what has no side of its own */
 export function sideName(n){ if (n && n.includes('~')){ const [b, lk] = n.split('~'); return META[b + '_sd'] ? derive(b + '_sd', lk) : null; } return META[n + '_sd'] ? n + '_sd' : null; }

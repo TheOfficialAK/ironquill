@@ -12,7 +12,9 @@ export let atlas = new Image();
 export let atlas2 = new Image();
 export const HAS_PAGE2 = Object.values(META).some(m => m[6] === 1);
 export let painted = null;      // (page 2, painted as the first page loads: the lowered tables and the pieces' own looks, gfx/tabletop.js paintedSheet, iq-m5-418)
-export const pageImg = m => (m && m[6] ? m[6] === 2 ? painted : atlas2 : atlas);
+let folkPage = null;      // (page 3: the townsfolk dressed at run time, view/folkart.js)
+export const setFolkPage = c => { folkPage = c; };
+export const pageImg = m => (m && m[6] ? m[6] === 2 ? painted : m[6] === 3 ? folkPage : atlas2 : atlas);
 /* a page shorter than its own entries need is a stale copy from the browser's own cache (iq-m5-344b: Brann drawn bare,
    his armour's new rows missing): fetched once more past every cache (the service worker lets __fresh through); each
    page against its own rows */

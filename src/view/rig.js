@@ -26,6 +26,7 @@ import { bodyOf, bendBody, bendHem, shadeUnder } from './onebody.js';      // a 
 import { PixelLru, LRU_CLOCK } from '../gfx/lru.js';
 import { onRest } from './memtrim.js';
 import { BUILDS } from './herolook.js';
+import { folkReady } from './folkart.js';      // the townsfolk dressed at run time
 import { takeSwingDelay, blowLook } from './weight.js';      /* fights with weight: the blow's recoil, stagger and slide, trading blows in turn (iq-m5-342) */
 import { PROP, squatY, FAMILY, familyOf, BRUTE, NATIVE, GAITS, ATTACKS, WINDUP, CYCLES, WORK_POSE, ATK_FRAMES, GAIT, heroStyle, heroCast, MON_STYLE, PAIRED, SIT_WORK, WALK_HOLD, WORK_RATE, ONCE, STRIDE, strideStep, strideLegs, FIGHT_SLOW, AT_EASE, BEAST_ATK, GUARD, LOOKS_LEFT } from './rigdata.js';
 
@@ -90,6 +91,7 @@ let LID = 0;      // a short name for each look (the frames' keys)
 /* a build (iq-m5-082, view/herolook.js BUILDS): a row more or less at the waist (taller, shorter), a column more or less
    down the middle (broader, slighter); the weapon moves with the hand, the far-side off-hand with the height only */
 function rebuild(c, dy, dx, AX, cutY){
+  if (dy < -1) return rebuild(rebuild(c, dy + 1, 0, AX, cutY - 1), -1, dx, AX, cutY);      // (the young: several rows shorter, one here and one above)
   if (!dy && !dx) return c; const W = c.width, H = c.height, o = cv(W, H), q = o.getContext('2d');
   // rows: the part above the waist up a row (a row repeated) or down a row (a row dropped)
   if (dy > 0){ q.drawImage(c, 0, 0, W, cutY + 1, 0, -1, W, cutY + 1); q.drawImage(c, 0, cutY, W, H - cutY, 0, cutY, W, H - cutY); }
@@ -176,9 +178,9 @@ function buildLook(layers, key, build){
   let up = 34, down = 6, wide = 26;
   for (const n of layers){ const m = META[n]; if (!m) continue; up = Math.max(up, m[5]); down = Math.max(down, m[3] - m[5]); wide = Math.max(wide, m[2], 2*Math.max(m[4], m[2] - m[4])); }
   const CW = Math.max(64, wide + 40), AX = CW >> 1, AY = up + 14, CH = AY + down + 8;
-  const comp = names => { if (!names.length) return null; const c = cv(CW, CH), q = rd(c); for (const n of names){ const m = META[n]; if (m) q.drawImage(pageImg(m), m[0], m[1], m[2], m[3], AX - m[4], AY - m[5], m[2], m[3]); } return c; };
+  const comp = names => { if (!names.length) return null; const c = cv(CW, CH), q = rd(c); for (const n of names){ if (!META[n] && n.includes('~')) folkReady(n); const m = META[n]; if (m) q.drawImage(pageImg(m), m[0], m[1], m[2], m[3], AX - m[4], AY - m[5], m[2], m[3]); } return c; };
   const bodyN = layers.filter(n => !WEAP.test(n) && !OFF.test(n)), weapN = layers.filter(n => WEAP.test(n)), offN = layers.filter(n => OFF.test(n));
-  const B0 = (fam === 'hero' || fam === 'person') && BUILDS[build] || [0, 0], cutY = AY - 10, bru = fam === 'hero' && !!layers.brute, cf = bru ? 'brute' : fam, bo = bru ? BRUTE.out : 0;      // (cf: the rows and cuts the chunky berserker's own, R6 U6)
+  const B0 = (fam === 'hero' || fam === 'person' || fam === 'child') && BUILDS[build] || [0, 0], cutY = AY - (fam === 'child' ? 7 : 10), bru = fam === 'hero' && !!layers.brute, cf = bru ? 'brute' : fam, bo = bru ? BRUTE.out : 0;      // (cf: the rows and cuts the chunky berserker's own, R6 U6)
   const sq = PROP.on && !!PROP.cuts[cf], F0 = FAMILY[cf] || {}, hy = F0.near ? F0.near[1] : -13, fy = F0.far ? F0.far[1] : -11, dw = sq ? Math.round(squatY(hy, cf) - hy) : 0, dof = sq ? Math.round(squatY(fy, cf) - fy) : 0;      // (iq-m5-137: the people sturdier; what is held moves with the hand)
   const bodyC = names => bru ? bruteBody(n => rebuild(comp(n), B0[0], B0[1], AX, cutY), names, AX, AY) : rebuild(comp(names), B0[0], B0[1], AX, cutY);
   const body = squat(bodyC(bodyN), AY, sq && PROP.cuts[cf], cf), weap = shift(comp(weapN), B0[1] + bo, -B0[0] + dw), off = shift(comp(offN), -bo, -B0[0] + dof);
@@ -214,7 +216,7 @@ function buildLook(layers, key, build){
     if (B0[0] || B0[1]){ const dy = -B0[0], dx = B0[1]; F = Object.assign({}, F, {head: F.head + dy, arm: [F.arm[0] + dx, F.arm[1] + dy, F.arm[2] + dy], pivot: [F.pivot[0] + dx, F.pivot[1] + dy], back: [F.back[0], F.back[1] + dy, F.back[2] + dy], hand: F.hand && [F.hand[0] + dx, F.hand[1] + dy], far: F.far && [F.far[0], F.far[1] + dy], near: F.near && [F.near[0] + dx, F.near[1] + dy]}); }
     if (sq){ const m = y => squatY(y, cf); F = Object.assign({}, F, {head: m(F.head), arm: [F.arm[0], m(F.arm[1]), m(F.arm[2])], pivot: [F.pivot[0], m(F.pivot[1])], back: [F.back[0], m(F.back[1]), m(F.back[2])], legs: m(F.legs),
       hand: F.hand && [F.hand[0], m(F.hand[1])], far: F.far && [F.far[0], m(F.far[1])], near: F.near && [F.near[0], m(F.near[1])], sitDrop: fam === 'child' ? Math.max(1, (F.sitDrop || 2) - 1) : PROP.sitDrop, kneel: fam === 'child' ? 2 : PROP.kneel}); }      // the rig's rows on the sturdier figure
-    if (fam === 'person' && STIFF.test(layers[0])) F = Object.assign({}, F, {arm: [99, 0, 0]});      // a long thing held (a spear, a pole, a fork, a staff) keeps the arm still, so it never breaks at the shoulder
+    if (fam === 'person' && (layers[0].includes('~') ? layers[0].includes('~s') : STIFF.test(layers[0]))) F = Object.assign({}, F, {arm: [99, 0, 0]});      // a long thing held (a spear, a pole, a fork, a staff) keeps the arm still, so it never breaks at the shoulder
     // the back is composed only when first seen from behind (backOf), so a look never seen walking away costs nothing more
     L.F = F; L.B = backN ? true : backData(L, D); L.back = !!L.B; L.trueBack = !!backN;
     if (backN) L.mkB = () => { const BC = squat(bodyC(backN), AY, sq && PROP.cuts[cf], cf); if (layers.keeper) keeperMark(BC, AX, AY, true, false); const DB = rd(BC).getImageData(0, 0, CW, CH), b = L.box; if (layers.asc) ascRim(DB, CW, CH, layers.ascCol, layers.asc); else if (layers.keeper) ascRim(DB, CW, CH, KEEPER_MARK.rim, KEEPER_MARK.rimTier);

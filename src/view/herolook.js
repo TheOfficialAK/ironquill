@@ -31,7 +31,8 @@ const BEARD = [[null, 40], ['stubble', 15], ['short', 20], ['full', 14], ['moust
 const BUILD_M = [['normal', 40], ['tall', 15], ['lanky', 10], ['stocky', 15], ['burly', 20]];
 const BUILD_F = [['normal', 50], ['tall', 15], ['slight', 20], ['lanky', 8], ['stocky', 7]];
 /* builds as the rig makes them: [rows added at the waist (-1 a row less), columns added down the middle] */
-export const BUILDS = {normal: [0, 0], tall: [1, 0], lanky: [1, -1], slight: [0, -1], stocky: [-1, 1], burly: [0, 1]};
+export const BUILDS = {normal: [0, 0], tall: [1, 0], lanky: [1, -1], slight: [0, -1], stocky: [-1, 1], burly: [0, 1],
+  youth: [-3, -1], toddler: [-4, 0], kid: [-2, 0], kidtall: [1, 0]};      // (the town's young, view/folklook.js: a youth a head short of grown, a toddler, a small child and a tall one)
 const CACHE = new Map();
 /* a person's look from their name (and calling: a berserker wears a crest or braids more often) */
 export function lookOf(name, cls){

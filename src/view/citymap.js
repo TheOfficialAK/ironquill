@@ -16,7 +16,7 @@ import { isTrue, keepTrue } from '../sim/talktruth.js';      /* a line is true w
 import { EVERY, guildLine, ctxOf } from '../sim/everyday.js';
 import { groupLine } from '../sim/talkhook.js';      /* what other guilds say of what just happened (TK7) */      /* everyday small talk (TK, iq-m5-307) */
 import { WD, watchMap } from '../sim/watchdog.js';
-import { folkLook, COMMON } from './folklook.js';
+import { folkLook, COMMON, landOf } from './folklook.js';
 import { keeperMarks } from '../sim/keepers.js';      // the marks over heads (iq-m5-111)
 import { dressTown, townStage, seasonTown } from './guildlivery.js';      /* the guild's colours seen in the town (iq-m5-345) */
 import { guildCols, heraldryOf, heraldryKey } from '../sim/livery.js';      // a chapter house in the guild's colours and banner (iq-m5-066e)
@@ -3225,9 +3225,9 @@ export class CityMap {
       if (L.kind !== 'village' && (b.svc === 'tavern' || b.svc === 'inn' && !(bySvc.tavern || []).length) && (L.kind !== 'capital' || n % 2 === 0)) for (let k = 0; k < (big && L.kind === 'capital' ? 2 : 1); k++) add(`pb${n}c${k}`, k % 2 ? 'tf_courtesan_b' : 'tf_courtesan', {companion: true, role: 'courtesan'}); });
     this.goods = [...(bySvc.market || []), ...(bySvc.docks || []), ...(bySvc.tradepost || []), ...(bySvc.inn || []), ...(bySvc.tavern || []), ...(bySvc.smithy || []), ...(bySvc.fishmarket || []), ...(bySvc.mine || [])];
   }
-  walker(id, name, layers, x, y, o){ if (this.northern === undefined) this.northern = !!(placeById(this.place) || {}).north;      /* (a northern place's people all in the north's dress, iq-m5-352) */
+  walker(id, name, layers, x, y, o){ if (this.northern === undefined){ const P = placeById(this.place); this.northern = !!(P || {}).north; this.land = landOf(P); }      /* (a northern place's people all in the north's dress, iq-m5-352) */
     if (this.northern && layers && /^tf_(?!n_)/.test(layers[0]) && !/^tf_(cart|jasmine|jovane)/.test(layers[0])) layers = [northLook({id: this.place + ':' + id, role: o && o.role}, layers[0]), ...layers.slice(1)];
-    return Object.assign({id, name, layers, cls: 'knight', gear: {}, x, y, px: x, py: y, alive: true, downed: false, hp: 1, maxHp: 1, facing: 1, anim: {walk: 0, work: null, atk: 0, hit: 0}, path: null, wait: 0, speed: 1.4,
+    return Object.assign({id, name, layers, land: this.land, folk: o && o.person ? id : this.place + ':' + id, cls: 'knight', gear: {}, x, y, px: x, py: y, alive: true, downed: false, hp: 1, maxHp: 1, facing: 1, anim: {walk: 0, work: null, atk: 0, hit: 0}, path: null, wait: 0, speed: 1.4,
     pf: null, trade: null, attend: null, attendTask: null, task: null, sitWork: null, _shuf: 0, _sdT: 0, _sdQ: null, _sd: 0, _pgT: 0, _pgX: null, _pgY: 0, _stk: 0, _lost: 0, own: o && (o.person || o.vkeep || o.crowd || o.porter || o.docker) ? (o.crowd ? dealtHour(this.place, id) : ownHour(this.place + id)) : null, door: undefined, sell: null, rest: false}, o || {}); }      // (every walker the same shape from the start: a great city's thousand stay quick to read, iq-m5-083)
   /* a free spot in a building (or on a street when it has none) */
   near(b){ if (b && b.cells && b.cells.length) return b.cells[Math.floor(Math.random()*b.cells.length)].slice(); const S = this.L.streets; return S.length ? S[Math.floor(Math.random()*S.length)].slice() : null; }

@@ -8,9 +8,9 @@ import { bandOf, setBody } from './gearart.js';
 import { DRESS } from './setmodel.js';
 import { liveDraw } from './framepace.js';      // something alive drawn: no quiet frame next (iq-m5-281)
 import { paintBust, specOf, specKey, frameAt, BUST_W, BUST_H } from './bustrig.js';      /* (the rig paints at 64 x 72, iq-m5-334h) */
-import { folkLook } from './folklook.js';
+import { folkLook, northLook, folkOf, landOf } from './folklook.js';
+import { placeById } from '../sim/world.js';
 import { lookOf, coverOf } from './herolook.js';
-import { sexOf } from '../sim/life.js';
 import { typeOf, POOL } from '../sim/armourtype.js';      // the gear read for the portrait (iq-m5-333)
 import { baseOf } from '../sim/bases.js';
 import { setsWorn } from '../sim/items.js';
@@ -35,14 +35,11 @@ function canvasOf(spec, fr, half){ const key = specKey(spec) + '|' + fr.expr + f
 export const PORTRAIT_W = 32, PORTRAIT_H = 36;
 
 /* ------------------------------------------------------------------ specs */
-const FEM_HAIR = ['long', 'tied', 'bun', 'braids', 'wavy', 'curly'];
-/* one of the townsfolk (sim/life.js people): their trade's garb, their sex as their name says, age and childhood by look */
-export function folkSpec(p){ const n = folkLook(p), L = Object.assign({}, lookOf(p.name || p.id)), sex = sexOf(p.name), child = /^tf_child/.test(n), old = n === 'tf_elder' || /hermit|elder|old/i.test(p.role || '');
-  if (sex === 'f' || /tf_(woman|wench|nun|noble_f|fishwife|courtesan)/.test(n)){ if (!/^f/.test(L.face)) L.face = old ? 'fo' : 'f'; L.beard = null; if (!FEM_HAIR.includes(L.hair)) L.hair = FEM_HAIR[(p.id || '').length % FEM_HAIR.length]; }
-  else if (sex === 'm' && /^f/.test(L.face)) L.face = old ? 'mo' : 'm';
-  if (old){ L.face = /^f/.test(L.face) ? 'fo' : 'mo'; L.col = (p.id || '').length % 2 ? 'grey' : 'white'; }
-  if (child){ L.face = 'y'; L.beard = null; L.col = L.col === 'grey' || L.col === 'white' ? 'brown' : L.col; }
-  return specOf(L, n, {child}); }
+/* one of the townsfolk (sim/life.js people): the head, the cloth and the headgear they are drawn with in the street
+   (view/folklook.js folkOf), in their trade's garb */
+const BUST_HAT = {straw: 'straw', reed: 'straw', felt: 'hat', cap: 'cap', beret: 'cap', knit: 'cap', stocking: 'cap', chef: 'cap', kettle: 'helm', coif: 'kerchief', kerchief: 'kerchief', scarf: 'kerchief', wimple: 'wimple', hood: 'hood', furhood: 'hood', fur: 'pelt', oil: 'hat', feather: 'feather', candle: 'cap'}, BUST_HAIR = {thin: 'bald', shag: 'curly', plait: 'tied'};
+export function folkSpec(p){ const id = String(p.id || p.name), P = placeById(id.split(':')[0]), n = P && P.north ? northLook(p, folkLook(p)) : folkLook(p), S = folkOf({id, name: p.name, role: p.role, base: n, land: landOf(P), cold: 0, n: null, work: true}), b = n.replace('tf_n_', 'tf_');
+  return specOf({tone: S.tone, face: S.face, hair: BUST_HAIR[S.hair] || S.hair, col: S.col, beard: S.beard}, b, {child: S.age <= 1, garb: {col: S.c}, hat: S.hat && BUST_HAT[S.hat[0]] || null, hatCol: S.hat && /^#/.test(S.hat[1] || '') ? S.hat[1] : null}); }
 /* a hero: their look, their calling's garb, and since iq-m5-333 (the user: portraits drawn from the worn gear) what they
    wear: the helm by its type (else by how much of the head the drawn helm covers), the chest piece's type for the cut
    of the shoulders and its rarity for the trim, pauldrons on plate from rare up, the cape they wear, the weapon in hand

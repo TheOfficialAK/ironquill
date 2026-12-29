@@ -84,8 +84,8 @@ const FACE = {m: {rx: 6.4, ry: 8, jaw: 2.2}, mj: {rx: 6.8, ry: 8, jaw: 2.8}, ml:
 /* a spec from a look (view/herolook.js) and a garb: {tone, face, hair, col, beard, garb, col2 (clothes), trim, hat, helm, child} */
 export function specOf(look, garb, o = {}){ const G = Object.assign({}, GARB[garb] || GARB[o.fallback] || GARB.tf_man_a, o.garb || {});
   return {tone: SKIN[look.tone] ? look.tone : 'fair', face: FACE[look.face] ? look.face : 'm', hair: look.hair || null, col: HAIR[look.col] ? look.col : 'brown', beard: look.beard || null,
-    garb: G.garb, cloth: G.col, trim: G.trim || null, hat: o.hat !== undefined ? o.hat : (G.hat || null), helm: o.helm || null, child: !!o.child, mark: o.mark || null, gear: o.gear || null}; }
-export const specKey = s => [s.tone, s.face, s.hair, s.col, s.beard, s.garb, s.cloth, s.trim, s.hat, s.helm, s.child ? 1 : 0, s.mark, s.gear ? Object.values(s.gear).join(',') : ''].join('.');
+    garb: G.garb, cloth: G.col, trim: G.trim || null, hat: o.hat !== undefined ? o.hat : (G.hat || null), hatCol: o.hatCol || null, helm: o.helm || null, child: !!o.child, mark: o.mark || null, gear: o.gear || null}; }
+export const specKey = s => [s.tone, s.face, s.hair, s.col, s.beard, s.garb, s.cloth, s.trim, s.hat, s.hatCol, s.helm, s.child ? 1 : 0, s.mark, s.gear ? Object.values(s.gear).join(',') : ''].join('.');
 
 /* ------------------------------------------------------------------ the bust */
 /* part ids: 1 misc, 2 clothes, 3 neck, 4 head, 5 face marks, 6 hood behind, 7 hair behind, 8 beard, 9 hair, 10 headgear,
@@ -297,7 +297,7 @@ export function paintBust(s, f = {}){
     if (hat === 'helm'){ for (let y = hcy - 6; y < ey + 8; y++){ put(fx + .2, y, (HT || HM)[y < hcy - 2 ? 1 : 2], 10); put(fx + 1.2, y, HM[3], 10); }
       for (let lx = Math.round(cx - rx - 1); lx <= Math.round(cx + rx + 1); lx++){ if (at(B, dir, lx, hcy - 4) === 10){ put(lx, hcy - 4, HM[3], 10); put(lx, hcy - 5, HT ? HT[(lx - cx)*ls > 0 ? 1 : 2] : HM[2], 10); } if ((lx - Math.round(cx)) % 5 === 0 && at(B, dir, lx, hcy - 5) === 10) put(lx, hcy - 5, HM[0], 10); }
       if (GR.brim) for (let lx = Math.round(cx - rx - 4); lx <= Math.round(cx + rx + 4); lx++){ put(lx, hcy - 4, HM[(lx - cx)*ls > 0 ? 1 : 2], 10); put(lx, hcy - 3, HM[3], 10); } } }
-  else if (hat === 'hat' || hat === 'straw' || hat === 'feather' || hat === 'cap' || hat === 'kerchief' || hat === 'pelt'){ const hc = hat === 'pelt' ? FUR : hat === 'straw' ? ramp('#d8b860') : hat === 'kerchief' ? ramp(s.cloth === '#8a6a3a' ? '#c86a4a' : '#d8c8a0') : hat === 'cap' ? ramp('#5a4a3a') : ramp(s.cloth);
+  else if (hat === 'hat' || hat === 'straw' || hat === 'feather' || hat === 'cap' || hat === 'kerchief' || hat === 'pelt'){ const hc = hat === 'pelt' ? FUR : s.hatCol ? ramp(s.hatCol) : hat === 'straw' ? ramp('#d8b860') : hat === 'kerchief' ? ramp(s.cloth === '#8a6a3a' ? '#c86a4a' : '#d8c8a0') : hat === 'cap' ? ramp('#5a4a3a') : ramp(s.cloth);
     const crownY = hat === 'kerchief' || hat === 'cap' || hat === 'pelt' ? hcy - 6 : hcy - 8;
     solid(B, dir, put, (x, y) => { const o = ell(cx - .4, hcy - 2, rx + 1.8, ry)(x, y); if (!o || y > crownY) return null; return {nx: o.nx, ny: o.ny, dk: hat === 'straw' && (Math.round(x) + y*2) % 4 === 0 ? 1 : hat === 'pelt' && (Math.round(x)*3 + y) % 5 === 0 ? 1 : 0}; }, hc, 10);
     if (hat === 'hat' || hat === 'straw' || hat === 'feather'){ const by = crownY + 1; for (let lx = Math.round(cx - rx - 5); lx <= Math.round(cx + rx + 5); lx++){ put(lx, by, hc[(lx - cx)*ls > 0 ? 1 : 2], 10); put(lx, by + 1, hc[3], 10); }
