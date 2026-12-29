@@ -74,6 +74,14 @@ export const HANDBOOK = [
      ['charter', "Changes count from the next contract; a preset never touches GEAR, your picks or Heat."]],
     "CHARTER, a tile of the Guild screen (GUILD at the bottom).",
     'charter'),
+  P('whosecall', 'The Steward\'s call and yours',
+    "What the Steward does when you leave it, what he only suggests, and what he never touches.",
+    [['steward', "He does it himself: the next stop, the squads' orders, building, hiring, gear, the forge, buying, and most cards you leave, by the Charter."],
+     ['charter', "He only suggests: a long journey, guilds to bring, a guild raid, calling the Company home, a hero for the Company, moving the hall."],
+     ['heat', "He leaves to you: Heat, a pact, sending a hero away, one-of-a-kind pieces, the guild's name and colours."],
+     ['takeBack', "Your own pick always comes before his, and a choice that plays out later can be taken back until it does."]],
+    "CHARTER, a tile of the Guild screen: each switch says how far he may go on his own.",
+    'charter'),
   P('time', 'Time, speed and time away',
     "A day in the realm passes in about 20 minutes of play; twelve months of 28 days, from Thawmoot in the Year 1137.",
     [['speed', "Set the speed (paused, normal, twice or four times) in the box at the right of a card."],
@@ -928,7 +936,7 @@ export const pageById = id => HANDBOOK.find(p => p.id === id) || null;
    list of pages, so any page is two taps from the contents. Every page stands in exactly one group (the policing holds it:
    tools/police/handbook.mjs groups); PREVIOUS and NEXT on a page go round its own group */
 export const HB_GROUPS = [
-  {id: 'start', name: 'GETTING STARTED', line: 'How it plays, the Company, the Charter, time and rank', pages: ['play', 'company', 'steward', 'time', 'rank', 'money', 'travel', 'events', 'sound']},
+  {id: 'start', name: 'GETTING STARTED', line: 'How it plays, the Company, the Charter, time and rank', pages: ['play', 'company', 'steward', 'whosecall', 'time', 'rank', 'money', 'travel', 'events', 'sound']},
   {id: 'heroes', name: 'THE COMPANY AND HEROES', line: 'Callings, skills, stress, wounds and the camp', pages: ['heroes', 'callings', 'founders', 'skills', 'rareskills', 'types', 'herostats', 'loyalty', 'stress', 'ascension', 'ascnorth', 'wounds', 'camp', 'pack']},
   {id: 'gear', name: 'GEAR AND THE FORGE', line: 'Reading a piece, sets, mending, the forge and relics', pages: ['gear', 'reading', 'sets', 'named', 'beastcraft', 'marks', 'worn', 'materials', 'forge', 'relics']},
   {id: 'dungeons', name: 'CONTRACTS AND DUNGEONS', line: 'How a contract runs and how the party fights', pages: ['contracts', 'tactics', 'deeper', 'puzzles', 'settings', 'dungeonkinds', 'bossmech', 'meetings', 'beyond', 'adapt', 'bestiary', 'heat', 'commissions']},
@@ -950,7 +958,7 @@ export const FEATURES = {'parties brought along': 'beside', 'a recruit to learn'
   'forward camps': 'camps', pack: 'pack', curios: 'curios', signatures: 'feasts', feasts: 'feasts', 'the deep seam': 'feasts', 'the Long Hunt': 'feasts', "the King's Lists": 'feasts', legends: 'legends',
   'court day': 'feasts2', 'launch day': 'feasts2', 'the Anvil Trial': 'feasts2', 'the skald\'s saga': 'feasts2', 'the stilt races': 'feasts2', 'the Grey regatta': 'feasts2', 'named ships': 'feasts2', forgemarks: 'feasts2',
   'the barrow watch': 'villages', colts: 'villages', 'the wisps': 'villages', 'the charcoal clamp': 'villages', 'the flock': 'villages', 'the lifeboat': 'villages', 'village wakes': 'villages', 'the prize ring': 'villages',
-  'local names': 'names', 'friends in town': 'names', 'new districts': 'districts',
+  'local names': 'names', 'friends in town': 'names', 'the Steward\'s call and yours': 'whosecall', 'new districts': 'districts',
   journal: 'journal', quests: 'questlog', 'tracked quests': 'questlog', 'pursued quests': 'questlog', 'quest givers': 'givers', keepers: 'givers', haggling: 'givers', 'quest choices': 'givers', 'turning points': 'questlog', 'time limits': 'questlog', 'the purpose of a visit': 'questlog', 'quest dungeons': 'questdungeons', captives: 'questdungeons', escorts: 'questdungeons', 'stolen relics': 'questdungeons', houses: 'houses', cult: 'cult', treasury: 'treasury', 'town works': 'treasury', rebuilding: 'treasury', commissions: 'treasury', 'scar care': 'treasury', 'chapter houses': 'treasury', 'chapter houses\' stages': 'treasury', 'spare hands': 'heroes', 'saved for the Company': 'company', auction: 'treasury', 'the Games': 'tourney', 'titles': 'collections', 'crusade fund': 'treasury', rivals: 'rivals', requests: 'rivals', travel: 'travel', mounts: 'travel', 'map room': 'travel', events: 'events', 'events on the water': 'events', 'changing world': 'world'};
 Object.assign(FEATURES, {'Red Rifts': 'dungeonkinds', 'dungeon sizes': 'dungeonkinds'});      // (Red Rifts, sim/redrift.js)
 Object.assign(FEATURES, {'the north': 'north', 'the high passes': 'north', sleds: 'north', 'the ice road': 'north', 'the moving towns': 'north', 'the north\'s places': 'north', 'the north\'s dungeons': 'northdeeps'});      // (M6.7, iq-m5-352)
