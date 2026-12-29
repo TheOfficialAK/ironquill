@@ -21,7 +21,8 @@
 import { rng, hashSeed } from './rng.js'; import { parseTalk, factsOf, first, hash } from './lifefacts.js'; import { condition as deepCondition, mouthOk } from './deeptalk.js'; import { warmMap } from './fellows.js';
 import s1 from './talklines/place1.js'; import s2 from './talklines/place2.js';
 import q1 from './talklines/sound1.js'; import q2 from './talklines/sound2.js'; import q3 from './talklines/sound3.js';
-const FILES = [s1, s2, q1, q2, q3];
+import m1 from './talklines/meres1.js'; import m2 from './talklines/meres2.js'; import m3 from './talklines/meres3.js';
+const FILES = [s1, s2, q1, q2, q3, m1, m2, m3];
 /* most: conversations a scene; room: past this many seconds into a scene none begins; chance by moment: silence is allowed;
    near: how close two must stand to talk; gap: a breath after the last word */
 export const PLACETALK = {max: 84, most: 3, room: 80, near: 6.5, gap: .8, chance: {in: .6, work: .7, after: .85, out: .6}, keep: 160};
