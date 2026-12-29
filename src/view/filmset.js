@@ -24,7 +24,7 @@ const wick = (g, x, y, a, now, c = '255,196,110') => { if (a < .03) return; cons
 
 /* ---- at a master's door, from its side of it */
 addFilm({id: 'f1', share: .1,
-  when: run => { if (!run.door || run.door.den) return false; const m = run.foes.find(f => f.boss && f.alive), q = m && run.d.rooms[m.room]; return !!q && q.w >= 6 && q.h >= 6 && !isOpenAir(run.site) && up(run).some(h => near(h, m.x, m.y) < 16); },
+  when: run => { if (!run.door || run.door.den) return false; const m = run.foes.find(f => f.boss && f.alive), q = m && run.d.rooms[m.room]; return !!q && q.w >= 6 && q.h >= 6 && !isOpenAir(run.where) && up(run).some(h => near(h, m.x, m.y) < 16); },
   make(F, run){ const m0 = run.foes.find(f => f.boss && f.alive), q = run.d.rooms[m0.room], W = run.d.W, ex = F.R.explored = seenCells(run).slice(); for (let y = q.y - 1; y <= q.y + q.h; y++) for (let x = q.x - 1; x <= q.x + q.w; x++) if (run.d.tiles[y*W + x]) ex[y*W + x] = 1;      /* (its own picture of the room, whole; the contract's is left as it is) */
     F.R.foes = run.foes.map(f => f.alive && f.room === m0.room ? Object.assign({}, f, {aware: true, anim: Object.assign({}, f.anim, {work: 0}), px: f.x, py: f.y}) : f);
     const m = F.R.foes.find(f => f.id === m0.id), D = F.lead, P = findPath(run.d, m.x, m.y, D.x, D.y, {gateOpen: true}) || [], k = Math.max(1, P.findIndex(p => run.d.roomOf[Math.floor(p[1])*W + Math.floor(p[0])] !== m0.room)), door = P[k - 1] || [m.x + 2, m.y], out = P[k] || door, n0 = [door[0] - out[0], door[1] - out[1]], nl = Math.hypot(...n0) || 1, n = nl > .2 ? [n0[0]/nl, n0[1]/nl] : [0, 1];
@@ -62,7 +62,7 @@ const quad = (g, a, b, c, d) => { g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(
 
 /* ---- somebody just set free, on the way out */
 addFilm({id: 'f2', keep: true,
-  when: run => { const c = run.qnpc, Q = run.quest; if (!Q || Q.kind !== 'rescue' || !c || c.st !== 'follow' || c.downed || run.busy || !calm(run) || isOpenAir(run.site) || !run.qo) return false;
+  when: run => { const c = run.qnpc, Q = run.quest; if (!Q || Q.kind !== 'rescue' || !c || c.st !== 'follow' || c.downed || run.busy || !calm(run) || isOpenAir(run.where) || !run.qo) return false;
     const r = run.d.roomOf[at(run, c.x, c.y)], q = r >= 0 && run.d.rooms[r]; return !!q && r !== run.qo.room && q.w >= 6 && q.h >= 6 && near(c, q.cx, q.cy) < 3.2 && !!spotOf(run, c) && up(run).some(h => near(h, c.x, c.y) < 5); },
   make(F, run, g){ const c = F.R.qnpc, B = spotOf(run, c), home = [c.x, c.y], H = F.crew.slice().sort((a, b) => near(a, c.x, c.y) - near(b, c.x, c.y)), by = H[0], hr = ((g.clock || 0)/DAY % 1)*24, day = hr > 6.5 && hr < 18.5, col = day ? '255,236,190' : '186,206,255', room = run.d.roomOf[at(run, c.x, c.y)];
     /* everyone has a place and something of their own to do while it lasts, out of the light and turned to it */
@@ -159,7 +159,7 @@ function lampsOf(run){ const d = run.d, h = up(run)[0], K = LAMPS.get(d); if (K 
 
 /* ---- the edge of a chasm, between one fight and the next */
 addFilm({id: 'f5', share: .15,
-  when: run => { if (run.busy || !(run.d.chasms || []).length || !calm(run) || !together(run, 7) || isOpenAir(run.site)) return false; return !!rimOf(run); },
+  when: run => { if (run.busy || !(run.d.chasms || []).length || !calm(run) || !together(run, 7) || isOpenAir(run.where)) return false; return !!rimOf(run); },
   make(F, run){ const A = rimOf(run), mid = A.hole[A.hole.length >> 1], n = A.hole.length - 1, L = {u: .04, on: 0, lift: 0}, hor = A.out[0] === 0, K = hor ? 0 : 1;
     /* along the edge, two paces apart as far as it goes, so each has a stretch of it */
     const row = A.stand.slice().sort((a, b) => a[K] - b[K]), G = F.crew.slice(0, row.length), c = row.findIndex(q => q === A.stand[0]), gap = row.length >= G.length*2 ? 2 : 1, i0 = Math.max(0, Math.min(row.length - 1 - (G.length - 1)*gap, c - ((G.length - 1)*gap >> 1))), spot = G.map((h, i) => row[i0 + i*gap]), li = Math.min(G.length - 1, 1), ORDER = G.slice(1); ORDER.splice(li, 0, G[0]); const lead = G[0], at0 = new Map(ORDER.map((h, i) => [h, spot[i]]));
