@@ -34,7 +34,7 @@ export async function data(){
     for (const k of I.FIGHT_AFFIXES){ if (!I.STATS[k]) out.push(F('error', A, `The fight affix ${k} has no stat.`, at)); if (!Object.values(I.POOL).some(p => p.includes(k))) out.push(F('error', A, `The fight affix ${k} rolls on no slot.`, at + ' POOL'));
       const t = T.tipOf('stat:' + k); if (!t || !t.how || !t.page) out.push(F('error', A, `The fight affix ${k} has no tip with a HOW and a page.`, 'src/sim/itemread.js AFX_TIP'));
       if (!new RegExp(`\\b${k}: '[odsu]'`).test(card)) out.push(F('error', A, `The card has no mark for the fight affix ${k}.`, 'src/view/itemcard.js AKIND')); }
-    for (const k of ['affixRange', 'topRoll', 'greaterRoll', 'fightAffix', 'swornWho']){ const t = T.tipOf(k); if (!t || !t.how) out.push(F('error', A, `The tip "${k}" is missing or has no HOW.`, 'src/sim/itemread.js READ_TIPS')); } }
+    for (const k of ['affixRange', 'topRoll', 'greaterRoll', 'fightAffix']){ const t = T.tipOf(k); if (!t || !t.how) out.push(F('error', A, `The tip "${k}" is missing or has no HOW.`, 'src/sim/itemread.js READ_TIPS')); } }
   // the skill-tied table against the skills themselves
   for (const [c, tb] of Object.entries(SK.SKILLS)){ const want = Object.entries(tb).filter(([, q]) => q[1] > 0 && q[3] > 0).map(([id, q]) => id + ':' + q[0]).join(','), have = (I.TIED[c] || []).map(q => q[0] + ':' + q[1]).join(',');
     if (want !== have) out.push(F('error', A, `The skill-tied table for the ${c} differs from sim/skills.js.`, at + ' TIED')); }
@@ -93,7 +93,7 @@ export async function live(){
     names.forEach((n, i) => { const gear = I.starterKit(r, cls[i], lv), put = (sl, st, v, sk) => { gear[sl].affixes = (gear[sl].affixes || []).concat([{st, v, tier: 4, sk}]); };
       put('weapon', 'finisher', .25); put('weapon', 'bleed', .25); put('weapon', 'sear', .25); put('amulet', 'chill', .25); put('chest', 'shoulder', .12); put('chest', 'wind', .25); put('ring', 'sworn', .15); put('boots', 'road', .2);
       put('weapon', i % 2 ? 'far' : 'close', .2); put('helm', 'skill', .25, I.TIED[cls[i]][0][0]); heroes[n] = {gear}; });
-    const run = Run.newRun(Object.assign({seed, party: names.map((n, i) => ({name: n, cls: cls[i], lv})), guild: {heroes, bonds: {'Brann|Wren': .5, 'Brynja|Odrin': .5}}}, realOpts(site, seed, 5)));
+    const run = Run.newRun(Object.assign({seed, party: names.map((n, i) => ({name: n, cls: cls[i], lv})), guild: {heroes}}, realOpts(site, seed, 5)));
     while (!run.result && run.t < 12000){ run.events.length = 0; Run.step(run); for (const e of run.events) if (e.type === 'afx') seen[e.k] = (seen[e.k] || 0) + 1; } }
   for (const k of ['fin', 'bleed', 'sear', 'chill', 'link', 'wind', 'skill']) if (!seen[k]) out.push(F('error', A, `The fight affix cue "${k}" never showed in three contracts with it on every hero.`, 'src/sim/run.js cue'));
   out.push(F('info', A, `Fight affix cues in three contracts: ${Object.entries(seen).map(([k, v]) => k + ' ' + v).join(', ')}.`, 'src/sim/run.js'));

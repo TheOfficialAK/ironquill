@@ -11,7 +11,7 @@ import { MURMURS, talkFault } from './awake.js';      // who is awake, and talk 
 import { loadout, fightSkills, passivesOf, skillOf, rankMul, slotsFor, SKILLS } from './skills.js';
 import { rng, hashSeed } from './rng.js';
 import { planPatrols, patrolStep, patrolAlerts, PATROL_TALK } from './patrol.js';
-import { isHard, beside, layHost, hostHeld, lineHolds, hostKeeps, sendRunner, runnerStep } from './harder.js';      // the harder dungeons: hosts in ranks, runners for help
+import { isHard, beside, layHost, hostHeld, ringPlace, wingStep, lineHolds, hostKeeps, sendRunner, runnerStep } from './harder.js';      // the harder dungeons: hosts in ranks, runners for help
 import { HARD_TALK } from './hardtalk.js';
 import { generateFloor, T, GRAND, LARGE, NORTH, DEEP, VCHEST } from './dungeon.js';
 import { findPath, passable, los, barred, nearWalk, lineClear, routeClear } from './path.js';
@@ -19,11 +19,11 @@ import { gearTraits, addTraitStats, BASE_TUNE as BT, paceOf } from './bases.js';
 import { makeItem, kingsbane, starterKit, lootKit, canUse, gearScore, gearFor, kitValue, gearStats, score, slotFor, KIT, SLOTS } from './items.js';
 import { EQUIP } from './banter.js';
 import { CLASSES, classOf, isTank, isFront, isHealer, trueHealer, isRanged, isBack, isScout, isCaster, usesMana, leadOf, letterOf, OLD_FOUR, RANGE_K } from './classes.js';
-import { hasTrait, restingMood, moodEvent as moodOnly, moodDrift, bondEvent, bond, SCARS, drillStats } from './people.js';
+import { hasTrait, restingMood, moodEvent as moodOnly, moodDrift, SCARS, drillStats } from './people.js';
 import { stressInit, stressEvent, stressCamp, stressDmg, stressTaken, stressAct, stressMaster, stressDown, stressResult, STRESS, rallyTick } from './stress.js';
 import { deepHolds, library as deepReady } from './deeptalk.js'; import { jokeSaid } from './jokes.js';      /* friends talking inside (24 Dec) */
 import { inPlace, placeFits } from './fightplace.js';      /* what is said in a fight fits the speaker's place in it (27 Dec) */
-import { note, chooseTalk, cutLine, resumeLine, talkBond, voiceLine, freshLine, battleTalk, freshBark, puzzleLine, voiceOf, TALK_FIT, answerCall, raidTalk, fightWay, friendLine, talkRest } from './talk.js';
+import { note, chooseTalk, cutLine, resumeLine, voiceLine, freshLine, battleTalk, freshBark, puzzleLine, voiceOf, TALK_FIT, answerCall, raidTalk, fightWay, friendLine, talkRest } from './talk.js';
 import { hookNote } from './talknote.js';      // the dungeon's moments told to the talk hook (TK3, iq-m5-307; talk only)
 import { FRIEND_SAY } from './friendtalk.js';
 import { tacTalk, tacLine, TAC_TALK_GAP } from './battlecalls.js';      // the plan's moments in the heroes' own voices (iq-m5-225)
@@ -300,7 +300,7 @@ export function newRun(opts){
     stance: opts.stance || 'Steady', deathmark: false, result: null,
     heard: new Set(opts.heard || []), talk: {cur: null, next: 6, themes: new Set(), solo: new Set()}, ctx: [],
     know: Object.assign({}, opts.know || {}), met: new Set(), zones: [], nextZone: 1,
-    charter: Object.assign({}, CHARTER, (opts.guild && opts.guild.charter) || {}), bonds: Object.assign({}, (opts.guild && opts.guild.bonds) || {}),
+    charter: Object.assign({}, CHARTER, (opts.guild && opts.guild.charter) || {}), warm: Object.assign({}, (opts.guild && opts.guild.warm) || {}),
     jokes: (opts.guild && opts.guild.jokes) || [], memory: ((opts.guild && opts.guild.memory) || []).slice(-12), bb: [], notables: [], focus: (opts.guild && opts.guild.focus) || {},
     stats: {caches: 0, searches: 0, nat20: 0, flawless: 0, elites: 0, lts: 0, boss: 0, rooms: 0, xp: 0, levels: 0}
   };
@@ -566,7 +566,10 @@ function fitOf(h, it, sl, A0){
   const cm = cardMain(h.cls, it, ch, B.hps > 0), down = ch[cm] < FIT.down;
   // fitted: the seat's number up by more than the bar; or up at all when the piece is clearly better all round (a
   // healer's healing and the front's toughness move little with one piece, so their upgrades still come)
-  const ok = !down && (gain > FIT.bar || (moved && gain > FIT.flat && sr > FIT.bar));
+  // and never when putting the old one back would read as the bigger gain: a rise and a fall in hundredths are not measured
+  // from the same mark (+42% toughness undone is -29%), so two chest pieces each beat the other and changed places every hour (458)
+  let back = 0; if (moved && wsum) for (const k in ch) if (W[k] && A[k] > 0 && B[k] > 0) back += W[k]*(A[k]/B[k] - 1)/wsum;
+  const ok = !down && (gain > FIT.bar || (moved && gain > FIT.flat && sr > FIT.bar)) && !(back > 0 && back >= gain);
   return {slot, cur, gain, ch, main, ok, sr, down, card: ch[cm], cm}; }
 /* the number a piece's card leads with for a hero (sim/itemread.js readFor reads the same): a weapon is a fighter's damage a
    second; else the seat's number it raises most; else the one it lowers most; healing only for one who heals */
@@ -1934,8 +1937,6 @@ function obtain(run, finder, it){
   (run.haul || (run.haul = [])).push({it, who: h.name, slot: pick.sl, old: old || null, up: pick.card, main: pick.cm});      // THE HAUL's record (sim/haul.js, iq-m5-158): no dice, nothing read back by the fight
   run.events.push({type: 'equip', id: h.id, n: Math.round(pick.up*1000)/10, ic: it.ic, rar: it.rar, drop: it, from: finder.id});
   note(run, it.set ? 'set_find' : it.rar === 'leg' || it.rar === 'anc' ? 'power_find' : it.rar === 'epi' || it.rar === 'exa' ? 'great_loot' : 'equip', {who: h, item: it.name.split(',')[0]});      /* (a legendary's own talk, iq-m5-199) */ moodEvent(run, GREAT_FIND(it) ? 'great_loot' : 'equip', h);
-  if (h !== finder) bondEvent(run, finder, h, .012);
-  if ((GREAT_FIND(it)) && hasTrait(h, 'greedy')) for (const o of standing(run)) if (o !== h) bondEvent(run, h, o, -.025);   // nobody likes watching the greedy one gloat
   if (h === finder){ logLine(run, `${h.name} puts on ${the(it.name)} (${gainWords(pick)}).`, it.rar === 'exa' || it.rar === 'leg' || it.rar === 'anc' ? 'gold' : '');
     { const t = freshBark(run, EQUIP.self[letterOf(h)]); if (t) bubble(run, h, voiceLine(run, h, t)); } }
   else { logLine(run, `${finder.name} hands ${the(it.name)} to ${h.name} (${gainWords(pick)}).`, it.rar === 'exa' || it.rar === 'leg' || it.rar === 'anc' ? 'gold' : '');
@@ -1966,16 +1967,18 @@ function levelUp(run, h){
 
 /* ------------------------------------------------------------------ the fight affixes (iq-m5-170, the equipment spec's 4A)
    Ten affixes that act in the fight and show when they do: finisher (foes below a third), close quarters (within two
-   paces), far shot (over four), sworn friend (a close friend fighting beside them); bleeding, searing and chilling
+   paces), far shot (over four), sworn company (two or more others of the party on their feet); bleeding, searing and chilling
    blows (a chance a blow opens a bleed, sets the foe burning or slows it); skill-tied (one skill recovers faster);
    shoulder to shoulder (less taken with an ally beside); second wind (once a fight, below 30%, a heal over 3 s);
    road-hardened (gear wears slower, sim/wear.js). Each leaves a cue for the view ('afx' events), never more than one
    of a kind a hero a second or so. Values from the item's affixes (sim/items.js STATS), capped here. */
-export const AFX = {close: 2, far: 4, bleedK: .5, bleedT: 4, searK: .4, searT: 3, chillT: 1.5, chillCD: .3, windAt: .3, windT: 3, link: 1.6, cap: {shoulder: .25, wind: .4, sworn: .3, proc: .5}, swornBond: .25, cue: 1.1};
+/* a healer steps in for the others a little sooner than for themselves (a share of health) */
+const FRIEND_AT = .03;
+export const AFX = {close: 2, far: 4, bleedK: .5, bleedT: 4, searK: .4, searT: 3, chillT: 1.5, chillCD: .3, windAt: .3, windT: 3, link: 1.6, cap: {shoulder: .25, wind: .4, sworn: .3, proc: .5}, swornN: 2, cue: 1.1};
 function cue(run, h, k, o){ const at = h.afxT || (h.afxT = {}); if ((at[k] || -99) > run.t) return; at[k] = run.t + AFX.cue; run.events.push(Object.assign({type: 'afx', k, id: h.id, x: h.x, y: h.y}, o || {})); }
-/* a close friend fighting in the party: a bond of Friendly or more with someone standing (checked once a second) */
-function swornNow(run, h){ if (h.swT != null && run.t - h.swT < 1) return h.swV; h.swT = run.t;
-  h.swV = run.heroes.some(o => o !== h && o.alive && !o.downed && bond(run, h, o) > AFX.swornBond); return h.swV; }
+/* sworn company: enough of the party still on their feet beside them (checked once a second) */
+export function swornNow(run, h){ if (h.swT != null && run.t - h.swT < 1) return h.swV; h.swT = run.t;
+  h.swV = run.heroes.filter(o => o !== h && o.team === h.team && o.alive && !o.downed).length >= AFX.swornN; return h.swV; }
 function fightAffix(run, h, tgt, kind){
   const A = h.st || {}; let gx = 0; if (kind === 'rot2') return 0;      // (not on a bleed's own ticks)
   if (A.finisher && tgt.maxHp && tgt.hp < tgt.maxHp/3){ gx += A.finisher; h.finHit = tgt.id; }
@@ -2561,8 +2564,8 @@ function heroAct(run, h, foesNear){
     const hk = cleric ? 'cd2' : 'healCD';                        // a paladin's prayers keep their own clock (his taunt uses cd2)
     if (h[hk] <= 0){
       const priest = !cleric && allies.some(a => a !== h && CLASSES[a.cls].role === 'healer');      // a paladin leaves the mending to a cleric who stands, and prays only when it is bad (iq-m5-137)
-      const hurtAlly = allies.filter(a => a.hp < a.maxHp*((cleric ? .68 : priest ? CLASS_TUNE.aura.priest : CLASS_TUNE.aura.pray) + .1*Math.max(0, bond(run, h, a)))).sort((a, b) => (a.hp/a.maxHp + (!cleric && a === h ? CLASS_TUNE.aura.mine : 0)) - (b.hp/b.maxHp + (!cleric && b === h ? CLASS_TUNE.aura.mine : 0)))[0];      // a paladin sees to the others first, himself when it is bad
-      if (hurtAlly && dist(h, hurtAlly) < REACH.heal){ const n = Math.round(roll(run, c.heal) * (.55 + .45*h.mult) * (h.lvF || 1) * (1 + stat(h, 'heal') + stat(hurtAlly, 'mend') + (hasTrait(h, 'pious') ? .05 : 0)) * (!cleric && hurtAlly === h ? CLASS_TUNE.aura.self : 1)); /* a paladin's light on himself burns brighter (iq-m5-066) */ /* heals keep pace with health, not weapon power */ bondEvent(run, h, hurtAlly, .0006); hurtAlly.hp = Math.min(hurtAlly.maxHp, hurtAlly.hp + n);
+      const hurtAlly = allies.filter(a => a.hp < a.maxHp*((cleric ? .68 : priest ? CLASS_TUNE.aura.priest : CLASS_TUNE.aura.pray) + (a === h ? 0 : FRIEND_AT))).sort((a, b) => (a.hp/a.maxHp + (!cleric && a === h ? CLASS_TUNE.aura.mine : 0)) - (b.hp/b.maxHp + (!cleric && b === h ? CLASS_TUNE.aura.mine : 0)))[0];      // a paladin sees to the others first, himself when it is bad
+      if (hurtAlly && dist(h, hurtAlly) < REACH.heal){ const n = Math.round(roll(run, c.heal) * (.55 + .45*h.mult) * (h.lvF || 1) * (1 + stat(h, 'heal') + stat(hurtAlly, 'mend') + (hasTrait(h, 'pious') ? .05 : 0)) * (!cleric && hurtAlly === h ? CLASS_TUNE.aura.self : 1)); /* a paladin's light on himself burns brighter (iq-m5-066) */ /* heals keep pace with health, not weapon power */ hurtAlly.hp = Math.min(hurtAlly.maxHp, hurtAlly.hp + n);
         if (has(h, 'dawnbreak')) for (const a of allies) if (a !== hurtAlly && dist(a, hurtAlly) < 2.2){ const m2 = Math.round(n*.4); a.hp = Math.min(a.maxHp, a.hp + m2); run.events.push({type: 'heal', x: a.x, y: a.y, n: m2, id: a.id, src: h.id}); } h[hk] = c.healRate; h.anim.cast = .5; if (!cleric) run.events.push({type: 'holylight', id: h.id, to: hurtAlly.id});
         run.events.push({type: 'heal', x: hurtAlly.x, y: hurtAlly.y, n, id: hurtAlly.id, src: h.id}); mkGlow(run, h, hurtAlly, n);
         if (has(h, 'dawnbreak')) for (const s of friendsAt(run, hurtAlly.x, hurtAlly.y, 2.2)) friendHeal(run, h, s, n*.4); }      /* (the splash reaches a friend beside them, 14 Nov) */
@@ -2601,7 +2604,7 @@ function heroAct(run, h, foesNear){
     if (c.role === 'tank'){ const ht = holdTarget(run, h, list); tgt = (ht && ht !== 'wait' ? ht : null) || pt || list.slice().sort((a, b) => dist(h, a) - dist(h, b))[0];
       if (ht === 'wait'){ h.holdWait = true; }      // holding the passage: the foes come to him (sim/tactics.js)
       // peel: a melee foe on one of the back line gets pulled off, if the knight reads it
-      let onAlly = list.filter(f => !KF(f).proj && f.target && f.target !== h && f.target.team === h.team && dist(f, f.target) < 2 && dist(h, f) < 6).sort((a, b) => bond(run, h, b.target) - bond(run, h, a.target) || a.id - b.id)[0];
+      let onAlly = list.filter(f => !KF(f).proj && f.target && f.target !== h && f.target.team === h.team && dist(f, f.target) < 2 && dist(h, f) < 6).sort((a, b) => a.target.hp/a.target.maxHp - b.target.hp/b.target.maxHp || a.id - b.id)[0];      // the one hurt worst first
       const help = run.tac && run.tac.help && run.t - run.tac.help.t < 3 ? run.tac.help : null, called = help && list.find(f => f.alive && f.target && f.target.id === help.id && !KF(f).proj && dist(h, f) < 7);      // the healer's call for help (iq-m5-171)
       if (called && (!onAlly || onAlly.target.id !== help.id)) onAlly = called;
       if (onAlly && (onAlly === called || noticed(run, h, onAlly, 'peel'))){ tgt = onAlly; h.holdWait = false; if (h.cd2 <= 0 && dist(h, onAlly) < 4){ h.cd2 = 9; onAlly.target = h; onAlly.taunt = 3.5; run.events.push({type: 'taunt', id: h.id}); tacPeel(run, h); } }
@@ -3214,8 +3217,9 @@ function foeAct(run, f){
     if (f.alt && f.alt.until > run.t && tgt.id === f.alt.not && !(f.taunt > 0)){ if (!f.alt.to){ const o = heroes.filter(q => q.id !== f.alt.not).sort((a, b) => dist(f, a) - dist(f, b) || a.id - b.id).find(q => dist(f, q) <= (k.range || 1) - .05 || findPath(run.d, f.x, f.y, q.x, q.y, {gateOpen: run.gateOpen})); f.alt.to = o ? o.id : -1; }      /* (one it can walk to: across a chasm or past a shut gate none is; or one already in its reach. Not one merely near: a mender shut in a pocket behind two statues took the paladin a pace and a half off across them, could neither reach nor strike him, and stood with no reason, Quietbells seed 905, 412) */
       const o = heroes.find(q => q.id === f.alt.to); if (o){ tgt = o; f.target = o; } else if (f.alt.to !== -1) f.alt.to = null; else { f.facing = (tgt.x - f.x - (tgt.y - f.y)) > 0 ? 1 : -1; f.still = 'no way to them'; f.stillT = run.t; return; } } }
   if (f.openT > run.t){ f.facing = (tgt.x - f.x - (tgt.y - f.y)) > 0 ? 1 : -1; f.still = 'spotting them'; f.stillT = run.t; return; }      // spotting them, readying, then coming on (iq-m5-327, sim/opening.js)
+  if (f.wing && wingStep(run, f, heroes, (x, y) => moveToward(run, f, x, y, k.speed, {near: .3}))){ f.still = 'coming round by the side'; f.stillT = run.t; return; }      // a host comes on by both sides (sim/harder.js)
   if (f.kit && bossAct(run, f, k, heroes, tgt)) return;
-  if (f.m && f.role === 'healer' && !(f.taunt > 0) && dist(f, tgt) > k.range){ const c = heroes.filter(q => dist(f, q) < CORNER_D).sort((a, b) => dist(f, a) - dist(f, b) || a.id - b.id)[0]; if (c){ tgt = c; f.target = c; } }      /* (a mender with a hero at its side turns on that one, iq-m5-405) */
+  if (f.m && (f.role === 'healer' || (f.hostW != null && k.proj)) && !(f.taunt > 0) && dist(f, tgt) > k.range){ const c = heroes.filter(q => dist(f, q) < CORNER_D).sort((a, b) => dist(f, a) - dist(f, b) || a.id - b.id)[0]; if (c){ tgt = c; f.target = c; } }      /* (a mender with a hero at its side turns on that one, iq-m5-405; so does one of a host that shoots, 459: with a hero in its way it nosed at them for ever) */
   if (f.m && monsterAct(run, f, k, heroes, tgt)){ f.still = 'its role'; f.stillT = run.t; return; }      // (the reason it may stand, for the stillness watchdog: sim/watchdog.js, iq-m5-232)
   if (foeGround(run, f, k, tgt, heroes, (q, x, y) => moveToward(run, q, x, y, k.speed, {near: .2}))){ f.still = 'in formation'; f.stillT = run.t; return; }      // flight, a held passage's answer, formations (iq-m5-171)
   const fr = f.affixes && f.affixes.includes('frenzied') && f.hp < f.maxHp*.5, spd = k.speed*(fr ? 1.25 : 1);
@@ -3229,9 +3233,11 @@ function foeAct(run, f){
   // fighting the other: Sexton's Cellar, iq-m5-289)
   if (k.proj && dd < 2.4 && !(f.cornerT > run.t)){ const B = f.backing && (f.backing.id !== tgt.id || dd < f.backing.d + .3) && Math.hypot(f.x - f.backing.x, f.y - f.backing.y) < .5 ? f.backing : (f.backing = {id: tgt.id, d: dd, t: run.t, x: f.x, y: f.y});      /* (no way made from the blade, and hardly a step from where it began to back off: a shuffle to and fro against the wall, not an archer kiting a chaser; a mark that flips between two blades at its elbow each tick keeps the same count, or it backed off for ever in a crowd and never loosed: Ashfen, 12 Dec 2026) */
     if (run.t - B.t < .8){ moveToward(run, f, f.x - (tgt.x - f.x), f.y - (tgt.y - f.y), spd); return; } }
-  else f.backing = null;
+  else if (!(f.hostW != null && f.backing && run.t - f.backing.t < 3 && heroes.some(h => dist(f, h) < 2.4))) f.backing = null;      /* (one of a host's shooters whose mark goes between a far hero and one at its elbow keeps its count, 459) */
   const kr = k.proj ? k.range*WX(run).range : k.range;            // in fog, archers must come closer to see what they shoot
   if (f.guardAt && f.guardFor === tgt.id && (dd > kr - .05 || !sees) && Math.hypot(f.guardAt[0] - f.x, f.guardAt[1] - f.y) > .25){ moveToward(run, f, f.guardAt[0], f.guardAt[1], spd, {near: .2}); return; }      // a guard: into the way, between the hero and its master
+  if (dd > kr - .05 && !k.proj && sees && run.host && !f.kit){ const R = ringPlace(run, f, tgt); if (R){ f.facing = (tgt.x - f.x - (tgt.y - f.y)) > 0 ? 1 : -1; f.still = 'waiting for room at the front'; f.stillT = run.t;      // (a host's fight never bunches into one pile, sim/harder.js)
+    if (Math.hypot(R.x - f.x, R.y - f.y) > .45) moveToward(run, f, R.x, R.y, spd*.8, {near: .2}); return; } }
   if (dd > kr - .05 || !sees){
     if (!k.proj && !f.kit){ const K = f.flk && f.flk.id === tgt.id && f.flk.until > run.t ? f.flk : (f.flk = {id: tgt.id, p: tacFlank(run, f, tgt, heroes), until: run.t + FLANK_KEEP}), fp = K.p; if (fp && passable(run.d, Math.floor(fp[0]), Math.floor(fp[1]), run.gateOpen) && !solidAt(run, fp[0], fp[1])){ moveToward(run, f, fp[0], fp[1], spd, {near: .5}); pressed(run, f); return; } }      /* (412: held behind its own on the way round as on the way straight in: a grave wolf behind two of its pack in a one-wide way, making for the flank, read as standing with no reason, Gloamfen seed 799824) */      // from Grade III a pack goes round the tank's flank (sim/tactics.js)
     // close in on a free side of the target: a crowd surrounds rather than queues behind its own (and leaves gaps to move through)
@@ -3658,7 +3664,6 @@ function bossDown(run, f){
   stressMaster(run, f);      // a master's last blow, for a family's bane (sim/stress.js)
   if (f.lt && (run.downs || 0) === (f.downsAt || 0)) run.stats.flawless++;
   moodEvent(run, f.lt ? 'lieutenant_down' : 'boss_down'); note(run, 'boss_down', {boss: f.name}); run.notables.push({k: 'boss', boss: f.name, floor: run.floorIdx + 1});
-  { const st = standing(run); for (let i = 0; i < st.length; i++) for (let j = i + 1; j < st.length; j++) bondEvent(run, st[i], st[j], .02); }
   learn(run, true);
   run.zones = run.zones.filter(z => !z.kit || z.kit !== f.kit);
   for (const a of run.foes) if (a.alive && a.summoned === f.id){ a.alive = false; run.events.push({type: 'die', x: a.x, y: a.y, id: a.id}); }
@@ -3678,7 +3683,7 @@ function cageStep(run, c){
 function freeCage(run, c, broken){
   c.alive = false; c.hp = 0; const h = run.heroes.find(q => q.id === c.holds); if (h) h.caged = 0;
   run.events.push({type: 'cage_end', id: c.id, hero: c.holds, broken});
-  if (broken && h){ logLine(run, `${h.name} is freed.`); for (const o of standing(run)) if (o !== h) bondEvent(run, h, o, .02); const by = standing(run).find(o => o !== h); if (by) note(run, 'rescue', {who: by}); }
+  if (broken && h){ logLine(run, `${h.name} is freed.`); const by = standing(run).find(o => o !== h); if (by) note(run, 'rescue', {who: by}); }
 }
 /* marked ground resolves, ash burns, rot spreads */
 function zoneStep(run){
@@ -3936,7 +3941,6 @@ function talkStep(run, fighting){
   const c = chooseTalk(run, st);
   if (!c){ tk.next = run.t + 8; return; }
   if (c.id){ run.heard.add(c.id); run.events.push({type: 'talk', id: c.id}); }
-  talkBond(run, c);
   tk.cur = Object.assign(c, {i: 0, t: 0}); speak(run);
 }
 function speak(run){
@@ -4443,7 +4447,7 @@ function openFight(run, heroes, near){
 function hardMet(run, f, h){
   if (f.hostW != null && run.host && !run.host.said){ run.host.said = true; logLine(run, 'A host stands drawn up in ranks down the hall, and there are more behind it in the dark.', 'warn'); openSay(run, h, 'hostSeen', 'hostReady'); return; }
   const o = sendRunner(run, f); if (o){ logLine(run, `${o.name} breaks away and runs for help.`, 'warn'); openSay(run, h, 'runnerSeen', 'runnerBack'); } }
-function hostCome(run, who){ for (const o of who){ o.aware = true; o.back = false; openBeat(run, o, false); } logLine(run, 'The next rank comes up out of the dark.', 'warn'); const h = leader(run); if (h) openSay(run, h, 'hostMore', 'hostReady'); }
+function hostCome(run, who){ for (const o of who){ o.aware = true; o.back = false; openBeat(run, o, false); } const round = who.some(o => o.wing); logLine(run, round ? 'The next rank comes round by the side.' : 'The next rank comes up out of the dark.', 'warn'); const h = leader(run); if (h) openSay(run, h, round ? 'hostFlank' : 'hostMore', 'hostReady'); }
 function openSay(run, h, kind, back){
   if (!kind || !h || !run.br || h.asleep || run.bubbles.some(b => b.id === h.id) || run.br() > .55) return;
   const B = OPEN_TALK[kind] || PATROL_TALK[kind] || HARD_TALK[kind], t = freshBark(run, inPlace(run, h, B[voiceOf(h)] || B.stoic, kind)); if (!t) return; bubble(run, h, voiceLine(run, h, t), 1.6);
@@ -4454,7 +4458,7 @@ function afterFight(run){
   learn(run, false);
   const cleric = standing(run).find(h => CLASSES[h.cls].role === 'healer') || standing(run).find(isHealer);      // a cleric, else a paladin
   for (const h of run.heroes) if (h.downed && !h.dead && !h.grave){
-    if (cleric){ h.downed = false; h.hp = Math.round(h.maxHp*.3); logLine(run, `${cleric.name} lifts ${h.name} back to their feet.`); bondEvent(run, cleric, h, .03); run.events.push({type: 'heal', x: h.x, y: h.y, n: h.hp, id: h.id}); }
+    if (cleric){ h.downed = false; h.hp = Math.round(h.maxHp*.3); logLine(run, `${cleric.name} lifts ${h.name} back to their feet.`); run.events.push({type: 'heal', x: h.x, y: h.y, n: h.hp, id: h.id}); }
     else if (run.supplies.bandage >= 2 && standing(run).length){ run.supplies.bandage -= 2; h.downed = false; h.hp = Math.round(h.maxHp*.2); const by = standing(run)[0]; noteUse(run, 'bandage', by, {healed: h.hp, raised: 1}); (run.ilog.bandage.n++); logLine(run, `${by.name} binds ${h.name}'s wounds and hauls them up.`); run.events.push({type: 'heal', x: h.x, y: h.y, n: h.hp, id: h.id}); }
   }
   // too few left on their feet to go on: the Steward's standing order is to come home
@@ -4502,7 +4506,6 @@ function finish(run){
   const mem = [];
   for (const n of run.notables){ if (n.k === 'boss') mem.push({text: `when we put down ${n.boss.replace(/^The /, 'the ')}`}); if (n.k === 'down') mem.push({text: `when ${n.who} went down at depth ${n.floor}`}); }
   if (run.state !== 'won') mem.push({text: `the retreat from ${the(run.name)}`});
-  const bonds = Object.assign({}, run.bonds); for (const k in run.bondTalk || {}) bonds[k] = Math.max(-1, Math.min(1, (bonds[k] || 0) + run.bondTalk[k]));
   // nobody left standing: who comes for them (the guild settles the cost, sim/guild.js rescue)
   // falling back costs: part of the haul is dropped in the scramble out
   if (run.fellBack){ const lose = Math.floor(run.items.length*.25), drop = run.items.filter(q => !BIG_PIECE(q)); for (let i = 0; i < lose && drop.length; i++){ const it = drop.splice(Math.floor(run.r()*drop.length), 1)[0]; run.items = run.items.filter(q => q !== it); const q = takeGems(it); if (q.length) (run.gemsBack || (run.gemsBack = [])).push(...q); }      /* a dropped piece's gems kept (iq-m5-353); a legendary or ancestral is never left behind (BIG_PIECE) */ run.gold = Math.round(run.gold*.8); logLine(run, 'In the scramble out, part of the haul is left behind.'); }
@@ -4515,7 +4518,7 @@ function finish(run){
     gems: (run.gems || []).slice(), gemsBack: (run.gemsBack || []).slice(), puzzles: (run.pzMet || []).slice(), doorBack: !!run.doorBack, fellBack: !!run.fellBack, backedOut: !!run.backedOut, stairBack: !!run.stairBack, noFault: !!((run.walkOut && run.walkOut.done) || (run.doorBack && run.graidShut)), boss: run.bosses && run.bosses.final && run.bossName === run.bosses.final.name ? {site: run.bosses.final.site, slain: run.state === 'won'} : null,
     monsters: run.roster ? {roster: run.roster.list.map(monKey), seen: [...run.mon.seen], slain: run.mon.slain.slice(), champion: run.mon.champion ? Object.assign({}, run.mon.champion, {downed: run.mon.champion.downed.slice()}) : null} : null,
     quest: run.quest ? questResult(run) : undefined, meet: run.meet ? meetResult(run) : undefined, ladder: ladderResult(run), nights: run.nights ? Object.assign({}, run.nights) : undefined,
-    stats: Object.assign({}, run.stats), grow: Object.fromEntries(ours(run.heroes).map(h => [h.name, {lv: h.lv, xp: Math.round(h.xp), perks: h.perks.slice()}])), squadGrow: run.heroes.some(h => h.sq != null) ? Object.fromEntries(run.heroes.filter(h => h.sq != null).map(h => [h.name, {lv: h.lv, xp: Math.round(h.xp), perks: (h.perks || []).slice(), down: !!h.downed}])) : undefined, moods: Object.fromEntries(ours(run.heroes).map(h => [h.name, Math.round(h.mood*100)/100])), bonds: run.allies ? Object.fromEntries(Object.entries(bonds).filter(([k]) => k.split('|').every(n => !run.heroes.some(h => h.ally != null && h.name === n)))) : bonds, memory: mem.slice(0, 4), stress: stressResult(run), mechs: mechResult(run)};
+    stats: Object.assign({}, run.stats), grow: Object.fromEntries(ours(run.heroes).map(h => [h.name, {lv: h.lv, xp: Math.round(h.xp), perks: h.perks.slice()}])), squadGrow: run.heroes.some(h => h.sq != null) ? Object.fromEntries(run.heroes.filter(h => h.sq != null).map(h => [h.name, {lv: h.lv, xp: Math.round(h.xp), perks: (h.perks || []).slice(), down: !!h.downed}])) : undefined, moods: Object.fromEntries(ours(run.heroes).map(h => [h.name, Math.round(h.mood*100)/100])), memory: mem.slice(0, 4), stress: stressResult(run), mechs: mechResult(run)};
   run.events.push({type: 'end', result: run.result});
 }
 
@@ -4588,7 +4591,7 @@ export function newRaid(o){
     supplies: {pot_hp: o.potions != null ? o.potions : 4, pot_mp: 0, bandage: 0, bread: 0, torch: 0, scroll: 0, key: 0, bomb: 0},
     gold: 0, slain: 0, items: [], upgrades: 0, state: 'raid', busy: null, nextId: 1, gateOpen: !P.door, deathmark: false, result: null,
     heard: new Set(), talk: {cur: null, next: 99, themes: new Set(), solo: new Set()}, ctx: [], know: Object.assign({}, o.know || {}), met: new Set(), zones: [], nextZone: 1,
-    charter: Object.assign({}, CHARTER, o.charter || {}), bonds: Object.assign({}, o.bonds || {}), memory: [], bb: [], notables: [], focus: {},
+    charter: Object.assign({}, CHARTER, o.charter || {}), warm: {}, memory: [], bb: [], notables: [], focus: {},
     stats: {caches: 0, searches: 0, nat20: 0, flawless: 0, elites: 0, lts: 0, boss: 0, rooms: 0, xp: 0, levels: 0}, inFight: false, d,
     explored: L.explored, visible: new Uint8Array(d.W*d.H).fill(1), tags: hallTags(L)};
   Object.defineProperty(run, 'quarter', {value: L});      // (the hall as laid out, for the view: view/rivallife.js; never read here)
@@ -4759,7 +4762,7 @@ function monSetup(run, o, L){
    dead: one mass that turns aside for nobody but what stands in its way, all of it on the same room
    nest: keeps from the fighters and settles in the rooms farthest from them
    brute: straight for a room and through it in half the time, slow to turn from the smashing */
-const MON_WAY = {stoked: 'brute', petitioner: 'dead', beast: 'pack', crag: 'pack', gaunt: 'pack', moon: 'pack', moonlost: 'pack', lightless: 'pack',
+const MON_WAY = {stoked: 'brute', petitioner: 'dead', folded: 'pack', wicker: 'nest', donor: 'brute', hauler: 'brute', wrecker: 'pack', beast: 'pack', crag: 'pack', gaunt: 'pack', moon: 'pack', moonlost: 'pack', lightless: 'pack',
   undead: 'dead', barrow: 'dead', drowned: 'dead', wraith: 'dead', bound: 'dead', hollowborn: 'dead', hallowed: 'dead',
   brood: 'nest', fungal: 'nest', blight: 'nest', beetle: 'nest', lurker: 'nest', rootbound: 'nest',
   troll: 'brute', giant: 'brute', construct: 'brute', watchstone: 'brute', clockwrought: 'brute', storm: 'brute', rimeborn: 'brute'};
@@ -5339,23 +5342,34 @@ const around = (p, i) => i ? [p[0] + Math.cos(i*2.4)*1.15, p[1] + Math.sin(i*2.4
    group stands round a spot, the first on it and the rest about a pace and a half from anyone else, on open ground; taken
    is everyone placed so far (and anyone else to keep clear of), [[x, y]] */
 const GAP = 1.45;
+/* at a meeting watched on the road (run.knot) as the screen has it: nobody before or behind another, so no name lies on a face */
+const tooNear = (run, q, x, y, gap) => { const dx = q[0] - x, dy = q[1] - y; return run.knot ? Math.abs(dx - dy)*16 < 20 && Math.abs(dx + dy)*8 < 34 : Math.hypot(dx, dy) < gap; };
 function standAt(run, p, i, taken){
-  const d = run.d, ok = (x, y) => { const c = Math.floor(x), r = Math.floor(y), k = r*d.W + c; return c >= 0 && r >= 0 && c < d.W && r < d.H && d.tiles[k] === T.FLOOR && !d.block[k] && !taken.some(q => Math.hypot(q[0] - x, q[1] - y) < GAP); };
+  const d = run.d, ok = (x, y) => { const c = Math.floor(x), r = Math.floor(y), k = r*d.W + c; return c >= 0 && r >= 0 && c < d.W && r < d.H && d.tiles[k] === T.FLOOR && !d.block[k] && !taken.some(q => tooNear(run, q, x, y, GAP)); };
   for (let ring = 0; ring < 5; ring++){ const R = ring*1.6, n = ring ? 6*ring : 1;
     for (let k = 0; k < n; k++){ const a = (k + i*.37)/n*Math.PI*2 + ring*.5, x = p[0] + Math.cos(a)*R, y = p[1] + Math.sin(a)*R*.85; if (ok(x, y)){ taken.push([x, y]); return [x, y]; } } }
   taken.push([p[0], p[1]]); return [p[0], p[1]]; }
 /* the Company's loose knot round a spot: four corners a pace and a half apart (iq-m5-054; was a tight ring) */
 const KNOT = [[.75, -.75], [-.75, -.75], [.75, .75], [-.75, .75], [0, 1.9], [0, -1.9]];
-const knot = (p, i) => { const o = KNOT[(i || 0) % KNOT.length]; return [p[0] + o[0], p[1] + o[1]]; };
+const knot = (p, i, K = KNOT) => { const o = K[(i || 0) % K.length]; return [p[0] + o[0], p[1] + o[1]]; };
 /* where each of the Company stands in its knot round a spot: the corner when it is open ground and clear of everyone
    else, else the nearest free place round the spot */
 /* in a sight's own place (d.sight, sim/sightmap.js) they spread out over the ground instead, two loose rows across the screen
    far enough apart for a name each (six heroes on one patch of sand hid each other and their names) */
 const WIDE = [[-.1, -.4], [-3, .8], [.9, -2.6], [-1.2, -1.5], [1.6, 2.5], [-.5, 3.3]].map(([u, v]) => [u + v*.8, u - v*.8]);      // (down the screen, across it)
 function knotPts(run, p, H){ const d = run.d, wide = !!d.sight, gap = wide ? 1.9 : GAP*.95, taken = [...run.npcs.filter(w => w.alive && !w.leaving).map(w => w.goal || [w.x, w.y]), ...run.foes.filter(f => f.alive && !f.hidden && !f.fleeing).map(f => [f.x, f.y])], out = [];
-  const ok = (x, y) => { const c = Math.floor(x), r = Math.floor(y), k = r*d.W + c; return c >= 0 && r >= 0 && c < d.W && r < d.H && d.tiles[k] === T.FLOOR && !d.block[k] && !taken.some(q => Math.hypot(q[0] - x, q[1] - y) < gap); };
+  const ok = (x, y) => { const c = Math.floor(x), r = Math.floor(y), k = r*d.W + c; return c >= 0 && r >= 0 && c < d.W && r < d.H && d.tiles[k] === T.FLOOR && !d.block[k] && !taken.some(q => tooNear(run, q, x, y, gap)); };
+  if (run.knot) return meetPts(run, p, H, ok, taken);
   for (const h of H){ let k0 = knot(p, h.slot); if (wide){ const o = WIDE[(h.slot || 0) % WIDE.length], f = [1, .85, .7, .55].find(f => ok(p[0] + o[0]*f, p[1] + o[1]*f)); if (f) k0 = [p[0] + o[0]*f, p[1] + o[1]*f]; } if (ok(k0[0], k0[1])){ taken.push(k0); out.push(k0); } else out.push(standAt(run, p, h.slot + 1, taken)); }
   return out; }
+/* the same at a meeting watched on the road: side by side in the order they came, on the nearest ground to the spot where
+   every one of them has a place clear of everyone else; settled once a walk, so nobody shifts about */
+function meetPts(run, p, H, ok, taken){ const S = run.scene, key = S.bi + S.phase;
+  if (!S.kn || S.kn.key !== key || H.some(h => !S.kn.at[h.id])){ const Q = H.slice().sort((a, b) => (b.x - b.y) - (a.x - a.y)); let c = p; S.kn = {key, at: {}};
+    if (S.phase === 'leave'){ Q.forEach((h, i) => { S.kn.at[h.id] = [p[0] - i*2, p[1] + (i % 2 ? .25 : -.25)]; }); return H.map(h => S.kn.at[h.id]); }      /* (off again in their file) */
+    seek: for (let r = 0; r < 6; r++) for (let k = 0; k < (r ? 12 : 1); k++){ const q = [p[0] + Math.cos(k*Math.PI/6)*r*.8, p[1] + Math.sin(k*Math.PI/6)*r*.8]; if (Q.every((h, i) => ok(...knot(q, i, run.knot)))){ c = q; break seek; } }
+    Q.forEach((h, i) => { const k0 = knot(c, i, run.knot); if (ok(k0[0], k0[1])){ taken.push(k0); S.kn.at[h.id] = k0; } else S.kn.at[h.id] = standAt(run, k0, i + 1, taken); }); }
+  return H.map(h => S.kn.at[h.id]); }
 /* everyone in a scene but one: where they stand, or where they are going */
 const othersAt = (run, self) => [...run.heroes.filter(h => h !== self && !h.downed).map(h => [h.x, h.y]), ...run.npcs.filter(w => w !== self && w.alive).map(w => w.goal || [w.x, w.y]), ...run.foes.filter(f => f !== self && f.alive && !f.hidden).map(f => [f.x, f.y])];
 /* a scene's closing (iq-m5-064, the user's point 4: every road event has a definite ending and fitting animation): the
@@ -5383,7 +5397,7 @@ function z_up(f){ f.yielded = false; f.bound = false; f.anim.work = 0; }
 export const RIDE = {first: .45, step: .38, settle: .35};
 export const alightTime = n => RIDE.first + RIDE.step*Math.max(0, n - 1) + RIDE.settle;
 export function newScene(o){
-  const seed = o.seed >>> 0, S = o.spec || sceneSpec(o.id) || {beats: {any: []}}, d = buildArea(o.areaSeed != null ? o.areaSeed >>> 0 : seed, o.map || S.map || 'road', o.land); d.vobjs = sceneDress(o.id, d);      // (what the scene brings for the eye: a toll's chain, a wedding's arch; view only, iq-m5-116)
+  const seed = o.seed >>> 0, S = o.spec || sceneSpec(o.id) || {beats: {any: []}}, d = o.area || buildArea(o.areaSeed != null ? o.areaSeed >>> 0 : seed, o.map || S.map || 'road', o.land); d.vobjs = sceneDress(o.id, d);      // (what the scene brings for the eye: a toll's chain, a wedding's arch; view only, iq-m5-116)
   const bk = o.branch != null && S.beats[o.branch] ? o.branch : S.beats[o.luck > 0 ? 'ok' : 'bad'] ? (o.luck > 0 ? 'ok' : 'bad') : 'any';
   const beats0 = closeBeats(S, bk, (o.branch != null && S.beats[o.branch]) || S.beats[o.luck > 0 ? 'ok' : 'bad'] || S.beats.any || []);      // every scene ends properly (iq-m5-064): its closing beats
   // met by coach (iq-m5-196, the user's point 4): the coach pulls up and the Company climbs down one by one before anything
@@ -5395,7 +5409,7 @@ export function newScene(o){
     supplies: {pot_hp: o.potions != null ? o.potions : 2, pot_mp: 0, bandage: 4, bread: 0, torch: 0, scroll: 0, key: 0, bomb: 0},
     gold: 0, slain: 0, items: [], upgrades: 0, state: 'scene', busy: null, nextId: 1, gateOpen: true, deathmark: false, result: null,
     heard: new Set(), talk: {cur: null, next: 99, themes: new Set(), solo: new Set()}, ctx: [], know: {}, met: new Set(), zones: [], nextZone: 1,
-    charter: Object.assign({}, CHARTER, o.charter || {}), bonds: {}, memory: [], bb: [], notables: [], focus: {}, roster: null, famB: {}, mon: {seen: new Set(), slain: [], champion: null},
+    charter: Object.assign({}, CHARTER, o.charter || {}), warm: {}, memory: [], bb: [], notables: [], focus: {}, roster: null, famB: {}, mon: {seen: new Set(), slain: [], champion: null},
     stats: {caches: 0, searches: 0, nat20: 0, flawless: 0, elites: 0, lts: 0, boss: 0, rooms: 0, xp: 0, levels: 0}, inFight: false, d, useSkills: true,
     explored: new Uint8Array(d.W*d.H).fill(1), visible: new Uint8Array(d.W*d.H).fill(1), trail: [], heading: [1, 0], order: []};
   run.gs = powerAt(run.level) / 720; run.ns = numScale(run.level); run.mr = rng(hashSeed(seed, 'scenemon'));
@@ -5425,7 +5439,10 @@ export function newScene(o){
   partySize(run);      // (a Company of five or six on the road, iq-m5-093)
   // in at a sight already spread out, by the way its own scene has them come (S.way.in: one spot a group, so they may
   // close on it from two sides; S.way.out: where this visit ends, 'stay' to be left sitting there; sim/sightscenes.js)
-  if (d.sight){ const W = S.way || {}, I = pickWay(W.in, bk) || ['start']; run.scene.out = pickWay(W.out, bk) || null; for (const [k, H] of groupsOf(run.heroes, I.length).entries()) knotPts(run, sceneSpot(run, I[k]), H).forEach(([x, y], i) => { const h = H[i]; h.x = h.px = x; h.y = h.py = y; }); }
+  if (d.sight && !o.knot){ const W = S.way || {}, I = pickWay(W.in, bk) || ['start']; run.scene.out = pickWay(W.out, bk) || null; for (const [k, H] of groupsOf(run.heroes, I.length).entries()) knotPts(run, sceneSpot(run, I[k]), H).forEach(([x, y], i) => { const h = H[i]; h.x = h.px = x; h.y = h.py = y; }); }
+  /* where each of them stands at a meeting watched on the road (view/roadwalk.js SPREAD): in from the road one behind
+     another, then side by side in that same order, so nobody crosses or hides a friend */
+  if (o.knot){ run.knot = o.knot.slice(0, run.heroes.length).sort((a, b) => (b[0] - b[1]) - (a[0] - a[1])); run.heroes.forEach((h, i) => { h.x = h.px = st[0] + .3 - i*2; h.y = h.py = st[1] + (i % 2 ? .25 : -.25); }); }
   if (S.fallen) run.heroes.forEach((h, i) => { h.downed = true; h.hp = 1; h.x = h.px = h.x + (i % 2 ? .35 : -.2); h.facing = i % 2 ? 1 : -1; });      // a Company that all went down, lying where it fell (a rescue, iq-m5-289)
   if (o.noMatch){ run.pk = 1; run.pkH = run.pkD = run.pkB = run.pkBD = 1; run.noMatch = true; }      // a great beast's hunt (iq-m5-277): the beast at its own strength, so the squads called in help
   // the Company's camp (iq-m5-100, sim/campnight.js): each where the hour has them, by the fire, asleep in their bed or
@@ -5482,7 +5499,7 @@ export function newScene(o){
     if (o.duelK){ f.maxHp = f.hp = Math.round(f.hp*o.duelK); f.scale *= Math.sqrt(o.duelK); } }      // a champion higher on the King's Lists is a little harder
   if (o.foeK) for (const f of run.foes){ f.maxHp = f.hp = Math.round(f.hp*o.foeK); f.scale = (f.scale || 1)*Math.sqrt(o.foeK); }
   run.scene.total = run.foes.length;
-  logLine(run, o.logTitle || run.scene.title.charAt(0) + run.scene.title.slice(1).toLowerCase() + '.');      // (o.logTitle: a title with a name in it, kept as written: iq-m5-189)
+  logLine(run, o.logTitle || (o.id.startsWith('sight_') ? run.scene.title.toLowerCase().replace(/(^| )[a-z]/g, c => c.toUpperCase()) : run.scene.title.charAt(0) + run.scene.title.slice(1).toLowerCase()) + '.');      // (o.logTitle: a title with a name in it, kept as written: iq-m5-189)
   return run;
 }
 /* who a beat means: the hero the event falls to, the cleric, the leader, another of the Company, someone in the scene */
@@ -5513,7 +5530,8 @@ function sceneWalk(run, p, speed){ let there = true;
     const busy = [...run.npcs.filter(w => w.alive && !w.leaving).map(w => w.goal || [w.x, w.y]), ...run.foes.filter(f => f.alive && !f.hidden && !f.fleeing).map(f => [f.x, f.y])].filter(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 2.4);
     const dd = Math.hypot(cx - p[0], cy - p[1]); if (busy.length && dd > .5){ const k = Math.min(2.9, dd)/dd; p = [p[0] + (cx - p[0])*k, p[1] + (cy - p[1])*k]; } }
   const H0 = standing(run).filter(h => !h.sleep && !(run.camp && run.camp.stay && run.camp.stay.includes(h.name))), pts = knotPts(run, p, H0);
-  H0.forEach((h, i) => { const [tx, ty] = pts[i]; if (Math.hypot(tx - h.x, ty - h.y) > .3){ there = false; moveToward(run, h, tx, ty, CLASSES[h.cls].speed*(speed || WALK)*carryK(h), {near: .2}); } });
+  const left = run.knot ? H0.map((h, i) => Math.hypot(pts[i][0] - h.x, pts[i][1] - h.y)) : null, first = left ? Math.min(...left) : 0;      /* (on the road the last of the file step out a little to come up with the rest) */
+  H0.forEach((h, i) => { const [tx, ty] = pts[i]; if (Math.hypot(tx - h.x, ty - h.y) > .3){ there = false; moveToward(run, h, tx, ty, CLASSES[h.cls].speed*(speed || WALK)*carryK(h)*(left ? 1 + Math.min(.4, (left[i] - first)*.08) : 1), {near: .2}); } });
   return there; }
 /* after a walk: anyone of the Company who ended up on top of someone else (a prop in the way, a crowded spot) steps
    aside to a free place a pace and a half from everyone, while the scene goes on */
@@ -5532,7 +5550,7 @@ function campBeat(run, S, b){ const [k, w, sp] = b; if (!['wake', 'sleep', 'home
   const who = w === 'all' ? run.heroes.filter(h => !h.carried) : [sceneWho(run, w)].filter(h => h && !h.carried);
   if (k === 'wake'){ for (const h of who) if (h.sleep){ h.sleep = false; h.inTent = false; h.rest = null; const b0 = (run.d.spots.beds || [])[h.bedI]; if (b0 && b0.type !== 'tent'){ h.x = h.px = h.x + .7; } } S.bi++; return true; }
   if (k === 'sit'){ for (const h of who) h.rest = 'sit'; S.bi++; return true; }
-  const tgt = (h, i) => k === 'goto' ? (who.length > 1 ? knot(sceneSpot(run, sp), i) : sceneSpot(run, sp)) : k === 'sleep' ? bedPt(run, h) : h.home;
+  const tgt = (h, i) => k === 'goto' ? (who.length > 1 ? knot(sceneSpot(run, sp), i, run.knot) : sceneSpot(run, sp)) : k === 'sleep' ? bedPt(run, h) : h.home;
   S.walkT = (S.walkT || 0) + DT; let there = true;
   for (const [i, h] of who.entries()){ if (h.downed || (k !== 'goto' && h.sleep)) continue; const t = tgt(h, i); if (!t) continue; if (Math.hypot(t[0] - h.x, t[1] - h.y) > .3){ there = false; h.rest = null; moveToward(run, h, t[0], t[1], CLASSES[h.cls].speed*WALK, {near: .2}); } }
   if (there || S.walkT > 12){ S.walkT = 0; for (const h of who){ if (k === 'sleep' && h.bedI != null){ const p = bedPt(run, h); if (p){ h.x = h.px = p[0]; h.y = h.py = p[1]; } h.sleep = true; h.inTent = covered((run.d.spots.beds || [])[h.bedI] || {}); }

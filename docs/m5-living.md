@@ -8105,6 +8105,30 @@ Well below means what it always did: more than 4 levels under the Company (`sim/
 - **Saves:** nothing new is needed; a watched hunt keeps its scene on its note (eight kept, as before).
 - **Check:** `tools/police/strength454.mjs` and its canary (a roll in either must be caught).
 
+## The great halls' fights come from two sides (28 Dec, on the seven harder dungeons)
+
+- **Why:** a host of forty bunched into one pile where nobody could be told apart.
+- **Coming round:** the ends of the first rank spread out past the party, and each rank called after it goes round by the side the last one did not (`harder.js comeRound`, `wingStep`): blades close, those who reach farther out. A blow, a taunt, a hero near by or its time turns it in; a hall too narrow gives no way round.
+- **Room at the front:** once three blades are on a hero, the next stand off in a loose ring and step in as one falls (`ringPlace`). With the hall as full as it may be, whoever a hero walks up to changes places with one who stands farther off; an archer or caster of a host turns on a hero in its way, and looses where it stands when it has no room to step back.
+- **Difficulty:** as many awake as before (24, 30 at the very most, now held even when a blow wakes one more); nobody hits harder. Measured in six of the seven halls on four seeds: about level in most, a longer fight in two.
+- **Talk:** a sixth fight moment, `hostFlank`, in every voice, and the chronicle says which way a rank came. **Saves:** nothing new. **Pace:** the host's pay is unchanged.
+- **Check:** `tools/police/harder455.mjs` (both sides used, nobody going round for ever) and its canary.
+
+## The last two harder dungeons (28 Dec, on the next three)
+
+- **Where:** Forty Ropes (Hoarfast, level 99, under rime ice south of Houndsgarth) and The Kindly Light (Skerry Coast, 100, a village of wrecked ships by Whalesend): two last rows of `sim/highdungeons.js` with `wits: 3`, so all seven late areas have theirs and the way to each legendary one can be built.
+- **Who:** `hauler` (throw a rope over whoever stands a few paces off and haul them in: `basefoes.js`'s undertow, said and drawn as a rope, `view/reworkfx.js`) and `wrecker` (their lamps dazzle), each with its master, forms, titles, moves and trophy.
+- **Art:** `tools/art/hard458.py`, eight sprites, front and back, on the second page (its rows unchanged).
+- **Talk:** six more dungeon exchanges. **Saves:** nothing new. **Check:** 455's, which reads every late site with `wits` 3.
+
+## The next three harder dungeons (28 Dec, on 455)
+
+- **Where:** the Last Count (High Fells, level 94, under the peaks), the Cradlewood (Deepweald, 96, among living roots) and the Donors' Window (Shatter, 98, a temple of glass begun in the star's own crater, so its set is `crater`): three more rows of `sim/highdungeons.js` with `wits: 3`, last, each on its own spur, unsaid until rank S. Everything 455 built for the first two (the host in ranks, the runner, the pair on the stairs, the master that changes its floor, the talk) is theirs by the same `wits`.
+- **Who:** three families of their own (`folded`, `wicker`, `donor`: they hunt as a pack, mend, split), each with its master, forms, titles, moves and trophy; how each gives way in `sim/cowed.js`; how they wait in `view/lairlife.js`.
+- **Art:** `tools/art/hard456.py`, twelve sprites, front and back, on the second page (its rows unchanged).
+- **Talk:** nine more dungeon exchanges (`talkrun.js` `HARD_FAMS`). **Saves:** nothing new.
+- **Check:** the same as 455's, which reads every late site with `wits` 3.
+
 ## iq-m5-455: the first two harder dungeons (27 Dec, the sim)
 
 - **Where:** the Levy Gate (Cinder Reach, level 90) and the Petitioners' Stair (Frostspine, 92), rows of `sim/highdungeons.js` with `wits: 3`: large, unsaid until rank S like the other Grade VIII ones, the high dungeons' own pay and rest.
@@ -8133,3 +8157,39 @@ The user, 28 Dec: "btw for Alastair that now can be downed, he should have a hea
 - **Now (`view/world.js`):** the bar goes with his name as one tag (`l.bar`: width, how full, whose side), laid first by `stackNames` at his head, drawn by `drawLabels` over the fight (`tagBar`, the very bar of the units' pass, `hpBar`); a bubble or a card in the way moves the whole tag. The same rule as the heroes' for when there is one. The Ashfall War draws its own and was right.
 - **In bed:** his card says about how many hours more (`view/hallmap.js personInfo`).
 - **Check:** `tools/police/embar456.mjs` and its canary (his name parted from his bar).
+
+## No bonds between heroes (457)
+
+The user, 28 Dec: "remove bonds entirely its a pointless stat to effect anything". The sheet, the words, the tips and every effect are out.
+- **In a fight:** help goes by need and job: a healer steps in for whoever is hurt worst, a tank pulls a foe off the ally hurt worst. "Sworn company" gear (once Sworn friend, same id and strength) counts two or more of the party standing with its wearer.
+- **Squads:** a small sure share of a floor for riding together (`sim/squads.js SQ_SIDE`) in place of what a close one had; picked by job, level and gear.
+- **Talk (`sim/fellows.js`):** how warm two heroes sound comes from dungeons done side by side (`newtalk.js ranWith`) and days in the guild; never kept, never shown, read by talk and jokes alone.
+- **Saves:** an older save drops its bonds as it loads (`guild.js fixGuild`); nothing else goes.
+- **Check:** `tools/police/huntway332.mjs` and its canary.
+
+## Only a dungeon we have attacked marches on the hall (28 Dec)
+- **Proof of a visit:** the site's `visits` (or `clears`), raised by `guild.js settleSite` for every contract of the Company or a squad, won or lost, and by nothing else; every old save has it. A rival's visit, a rumour, a chart, a lone hero lent to another guild and a horde beaten at the gate (which sets `cleared` only) leave nothing there.
+- **Days alone:** from the later of the guild's last contract there, its last clear and its last horde. While it stirs, the day it began from is kept (`S.last`), so a squad beaten inside does not make a grown horde small. `st.open`, kept since 434, is no longer read or written.
+- **Neglect:** `gapNow` counts the same dungeons, so one never entered does not bring hordes sooner.
+- **Moved hall:** northern dungeons count once the seat has moved (none but the kingsneck site has a southern dungeon within a day's road, so nothing could ever have marched on the other two).
+- **Old saves:** a stirring dungeon nobody of ours entered settles and the feed says why; a squad already sent to it carries on with an ordinary contract; a horde on the road arrives.
+
+## A big stash's list worked out at once (28 Dec)
+- `view/gearlists.js stashGroups` asked the whole guild about every piece each time the list was made anew (every twentieth second of the clock while THE STASH is open): 120 pieces and 55 heroes took some 85 ms here. The Steward's own plan (`gearfirst.js planNow`, 2 ms) already names the hero, so only that hero is weighed: 2.5 ms, the same groups, order and gains. Nothing had to be spread out. Held by `data:gear G1`.
+
+## The realm map at rest and dragged (28 Dec)
+- **Standing still on a full chip** the map painted a piece ahead, was over the chip's ceiling, let one go, and after `CHUNK_GPU.lean` (8 s) did it again for ever: measured in the browser, 8 pieces and 549 ms of painting in 40 s of a map nobody touched. Now nothing is painted ahead after the ceiling until the map is moved `CHUNK_GPU.move` pixels (`realmmap.js movedOn`): none in 40 s. Below the ceiling, and in every pan, as before.
+- **The frame check** read that 8 s pause as the first drawing done and counted the piece after it as churn (42.7 against 40, once). `tools/sceneframe.cjs` waits the pause out; the limit is as it was.
+- **Dragged:** the Steward's next stop was worked out two or three times a frame and the quest marks once, a fifth of the map's work. `view/nextstop.js previewSoon`, `marksSoon` read them four times a second, and at once when the journey, your pick, the pursued quest, the Charter or the Company changes. The map's own traffic and every party finds its place on its road from lengths added up once (`onWay`, the same to the last figure).
+- **Check:** `tools/police/realmholes292.mjs rest` and its canary.
+- **Pace of the three parts together, rank C day** (4100 / 7300 / 5200 / 1234 / 10300 / 6100 / 8400 / 9100): 508 / 546 / 508 / 555 / 515 / 565 / 506 / 565, average 533.5 (454: 520; 6100 and 9100 not there by day 560, both still climbing). Fewer hordes, nothing raised to make up for them.
+
+## Walk with them: the Company on the road (28 Dec)
+- **Why:** the user: "i want the game to feel ALIVE. instead of just the heroes marching place to place". In 209 journeys on two seeds an ordinary journey ran about 11 game hours: about 7 with only small figures on the map, about 4 a camp; 125 happenings were told only in the feed, 34 fights shown.
+- **What:** COMPANY while they travel by road opens the road itself (`view/roadwalk.js`), laid by `view/roadstrip.js` from the journey the sim already keeps: nine stretches of 46 cells as one map, each in the country, season and weather of the leg, laid on again before they reach its end. Where they are is read from the clock, so watching changes nothing and leaving loses nothing.
+- **On it:** each hero at a pace of their own, stopping to look and catching up; the pack horse, the wagon or the coach the guild has, the hurt aboard, squires behind; carters, farm folk, pedlars, pilgrims and the watch by the hour and the country; talk only when somebody is beside them (`heroExchange`, `lifeTalk`, `isTrue`).
+- **Met on the way:** an event with no fight is its own scene (settled at departure, `events.js stageScenes`) played where it stands by `newScene` with `o.area`, in step with the clock, and ends as settled. A fight takes over as before and comes back to the road. The 16 Nov rule is amended for it.
+- **Hand-overs:** dusk to the camp (`viewNext`: between two frames, never within one), the struck camp back to the road, the end to the town, the hall or the dungeon.
+- **Settled:** nothing in the save; time away as before; the hall's warnings lie over the road as on the map; the Company called home turns on a new leg and the road is laid for it; BACK TO MAP, the MAP tab and tapping the Company's card go to the map as before. By boat the map stays.
+- **Sim touched only to be read:** `scene.js buildArea` takes the road's phase, `run.js newScene` an area already laid; without them every scene is as it was (determinism the same).
+- **Check:** `tools/police/roadwalk.mjs` and its canary.

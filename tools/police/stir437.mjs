@@ -12,7 +12,7 @@ export async function sim(bent = {}){ const out = [], say = (m, f = at) => out.p
   const {g, M} = await player(4100), {DAY, HOUR, SITES, dayNo} = M.Re; g.clock = 60*DAY + 9*HOUR; g.realm.rank = 'S'; for (const k of Object.keys(H.ROOMS)) g.rooms[k] = 3;
   const src = Object.values(g.heroes), cls = ['knight', 'cleric', 'rogue', 'mage']; for (let i = 0; i < 12; i++) g.heroes['Probe ' + i] = Object.assign(copy(src[i % 4]), {name: 'Probe ' + i, cls: cls[i % 4], founder: false, lv: 40, inj: null, job: 'party'});
   SQ.fixSquads(g).list = ['Iron Larks', 'No Quarter', 'Dawn Patrol'].map((name, i) => ({id: i + 1, name, members: [0, 1, 2, 3].map(j => 'Probe ' + (i*4 + j)), leader: 'Probe ' + i*4, readyAt: 0, trip: null, wins: 0, runs: 0})); g.squads.n = 4;
-  const s = SITES.find(z => !z.dyn && !z.north && z.grade === 3 && z.node), R = V.fixVault(g), Mo = MR.fixMon(g); R.plan = R.live = null; R.protectUntil = 0; g.realm.sites[s.id] = {state: 'charted', cleared: dayNo(g) - 40};
+  const s = SITES.find(z => !z.dyn && !z.north && z.grade === 3 && z.node), R = V.fixVault(g), Mo = MR.fixMon(g); R.plan = R.live = null; R.protectUntil = 0; g.realm.sites[s.id] = {state: 'charted', visits: 1, last: dayNo(g) - 40, cleared: dayNo(g) - 40};
   const warned = G => WT.waitsOf(G, {}).find(w => w.id === 'stir'), run = (G, n) => { for (let i = 0; i < n && MR.fixMon(G).stir; i++){ G.clock += HOUR; SQ.squadsHour(G, {}); if (!bent.idle) MR.monHour(G, Math.floor(G.clock/HOUR) % 24); } };
   if (SS.stirNow(g) || warned(g)) say('It warns of a dungeon while nothing stirs.');
   Mo.stir = {site: s.id, name: s.name, day: dayNo(g), from: g.clock, at: g.clock + 4*DAY};

@@ -186,4 +186,26 @@ const SHALLOWGLINT = P('#c8c0a8'), SINGED = P('#5e5634');
 export function weedOn(I, col, wc, wr, X, Y){ if (I.land.land !== 'fen' || I.stream) return col; cell(I, wc, wr); const s = I.seed, e = I.wdist ? -near(6, I, I.wdist, wc, wr) : 1, k = patch(6, wc, wr, .42, s + 451) + Math.max(0, 1.4 - e)*.12; if (k < .6) return col; vor(wc*5.2, wr*5.2, s + 452); if (h2(VX, VY, s + 453) > (k - .56)*6) return col; return V1 > .42 ? col : WEED[VOX < -.05 ? 0 : V1 > .3 ? 2 : 1]; }
 /* the plain tone of a country's ground (its stand-in while a chunk is painted; null: the old one) */
 export const landTone = d => ({ash: '#574f53', shatter: '#8a4c3c', burnt: '#3c312c'})[landOf(d)] || null;
-setOpenLand({planLand, onSlab, slab, over, frost, weedOn, roadTone, landTone});
+setOpenLand({planLand, onSlab, slab, over, frost, weedOn, roadTone, landTone, lie});
+
+/* the lie of the land round a dungeon under the open sky (456; it was one flat sheet): low ledges wandering over the
+   country, each a face of its own rock towards the eye with a lit lip and a soft foot, dying away into the slope, and
+   the slopes between them lit from the upper left. One field of the plane, so pieces join with no seam and nothing is
+   told of the rooms. Laid once over a piece as its painting ends (view/ground.js outTile), a few rows at a time: a frame draws what it drew.
+   tall the face in pixels, face its rock (lit to dark), lip and foot the ground's own light and shade */
+const LIE = {frost: {tall: 15, face: ['#a3aab8', '#848c9e', '#666e84', '#4b5268'], lip: 1.1, foot: .8}, shatter: {tall: 14, face: ['#8a4a40', '#643236', '#45242c', '#2c1a24'], lip: 1.28, foot: .66}, ash: {tall: 13, face: ['#6a6570', '#514d58', '#3b3842', '#29262e'], lip: 1.2, foot: .72},
+  hills: {tall: 13, face: ['#a39e98', '#7f7b7c', '#605d66', '#45434d'], lip: 1.12, foot: .78}, coast: {tall: 9, face: ['#c4a578', '#a58860', '#86694a', '#6a5139'], lip: 1.1, foot: .84}, green: {tall: 10, face: ['#8f6f4c', '#6f5439', '#543e2c', '#3e2e23'], lip: 1.12, foot: .8}};
+for (const k in LIE) LIE[k].face = ramp(LIE[k].face);
+const lieAt = (x, y, s) => vn(x*.0062, y*.0124, s + 481)*.7 + vn(x*.0171, y*.0342, s + 482)*.23 + vn(x*.058, y*.116, s + 483)*.07;
+export function* lie(I, px, S, X0, Y0){ const G = I.land; if (!G) return; const K = LIE[G.land] || LIE.green, s = I.seed, Q = 4, up = 20, gw = S/Q + 3, gh = (S + up)/Q + 3, F = new Float32Array(gw*gh), M = new Float32Array(gw*gh);
+  for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++){ const x = X0 + (i - 1)*Q, y = Y0 - up + (j - 1)*Q; F[j*gw + i] = lieAt(x, y, s)*7; M[j*gw + i] = Math.max(0, Math.min(1, (vn(x*.008, y*.016, s + 484) - .4)*5)); }
+  const get = (A, x, y) => { const u = x/Q + 1, v = (y + up)/Q + 1, i = u | 0, j = v | 0, a = u - i, b = v - j, o = j*gw + i; return (A[o]*(1 - a) + A[o + 1]*a)*(1 - b) + (A[o + gw]*(1 - a) + A[o + gw + 1]*a)*b; };
+  const LV = new Int8Array(S*(S + up)); yield; for (let y = -up, o = 0; y < S; y++){ for (let x = 0; x < S; x++, o++) LV[o] = Math.floor(get(F, x, y)); if (!(y & 63)) yield; }
+  for (let y = 0, o = 0; y < S; y++){ if (y && !(y & 15)) yield; for (let x = 0; x < S; x++, o++){ const X = X0 + x, Y = Y0 + y, q = (y + up)*S + x, l = LV[q], B = B4[(Y & 3)*4 + (X & 3)], c = px[o], m = get(M, x, y);
+    let t = 0; if (m > .05) for (let k = 1; k <= up - 1; k++) if (LV[q - k*S] > l){ t = k; break; }      // (how far below the lip of the ledge behind)
+    let tall = K.tall*m*(.75 + vn(X*.09, 7, s + 485)*.5); if (tall < 5.5) tall = 0;      // (no ledge too low to have a face: it read as a crack)
+    if (t && t <= tall){ const crag = vn(X*.21 + vn(X*.05, Y*.1, s + 486)*3, Y*.13, s + 487), r = t/tall*2.1 + (crag - .5)*2.6 + B*.5; if (t <= 2 && tall > 4){ px[o] = scale(c, K.lip); continue; }      // (the lip hangs over in the ground's own colour)
+      px[o] = K.face[Math.max(0, Math.min(3, Math.floor(r + .7)))]; continue; }
+    if (t && t < tall + 6 && tall > 2){ px[o] = scale(c, K.foot + (1 - K.foot)*Math.min(1, (t - tall)/6 + B*.35)); continue; }
+    if (tall && y < S - 1 && LV[q + S] < l){ px[o] = scale(c, K.lip); continue; }
+    const d = (get(F, Math.min(S, x + 6), Math.min(S, y + 5)) - get(F, Math.max(0, x - 6), Math.max(0, y - 5)))*1.1 + B*.04; if (d > .05) px[o] = scale(c, 1.05); else if (d < -.05) px[o] = scale(c, d < -.12 ? .9 : .95); } } }

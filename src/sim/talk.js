@@ -8,7 +8,7 @@
       mood, and every line passes through speak() so each hero's own stamp (catchphrase, oath, pet word) shows now and then.
    4. Lines are built from pieces with slots (names, items, bosses, numbers), so the same moment rarely sounds the same.
    5. Turn-taking: two to four turns; a fight cuts a conversation off and it may pick back up afterwards.
-   6. Memory: heroes bring up earlier contracts. How they talk to each other nudges their bonds when the contract ends. */
+   6. Memory: heroes bring up earlier contracts. */
 import { EVERY, everydaySay, everydayEx, bare } from './everyday.js';
 import { pairEx, groupEx, FRIEND_TUNE } from './talklines/friends.js';      /* friends' talk (iq-m5-326) */      /* everyday small talk (TK, iq-m5-307) */
 import { runTopics } from './talkrun.js'; import { deepTalk, hushed, themNear, DEEP } from './deeptalk.js'; import { DCAMP } from './dungeoncamp.js';      /* friends talking (24 Dec) */
@@ -22,7 +22,7 @@ import { PHX_TALK, PHX_FIERCE } from './phoenixtalk.js';      // the Rising (iq-
 import { SET_TALK, SET_FIERCE } from './settalk.js';      // item sets (iq-m5-217)
 import { letterOf, castParts, partsOf, FOUNDER_PART } from './classes.js';
 import { NEW_CONVOS, JOIN_TUNE, fitsNew, fillNew, stageIn } from './newtalk.js';
-import { hasTrait } from './people.js';
+import { hasTrait } from './people.js'; import { warmIn } from './fellows.js';
 import { voiceFor, speak, newTalkMem, saidLately, noteSaid } from './voices.js';
 import { moodExchange } from './mood.js';
 import { MECH_TALK } from './mechtalk.js';
@@ -923,7 +923,7 @@ function build(run, B, topic, sub, slots, speakers){
   const st = speakers.filter(h => h !== sub);
   if (!st.length) return null;
   // who opens: someone close to the subject if possible, else anyone
-  let a = st.slice().sort((x, y) => bondOf(run, y, sub) - bondOf(run, x, sub))[0];
+  let a = st.slice().sort((x, y) => warmIn(run, y, sub) - warmIn(run, x, sub))[0];
   if (B() < .4) a = pick(B, st);
   const va = voiceOf(a), oa = at(g.open, va), ia = fitAt(oa, B.int(0, oa.length - 1), a);
   const s = Object.assign({a: name(a), b: name(sub)}, slots);
@@ -937,7 +937,6 @@ function build(run, B, topic, sub, slots, speakers){
   if (c && g.chime && B() < .55) lines.push({h: c, text: voiced(B, c, fit(pick(B, inPlace(null, c, at(g.chime, voiceOf(c)), 'chime'))))});
   return {id: `g.${topic}.${va}${ia}.${ib}`, lines, topic, pair: b && b !== a ? [a, b] : null};
 }
-const bondOf = (run, a, b) => (a && b && run.bonds) ? (run.bonds[[a.name, b.name].sort().join('|')] || 0) : 0;
 const shortNoun = name => { const n = String(name || '').split(' of ')[0].trim().split(' ').pop(); return n ? n.toLowerCase() : 'that'; };
 const WORDS = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 const numWord = n => (n >= 0 && n <= 12 && Number.isInteger(+n)) ? WORDS[n] : String(n);
@@ -986,7 +985,7 @@ function fromPeople(run, B, st){
   const shaken = st.find(h => (h.mood || 0) < -.45);
   if (shaken && r < .5) return build(run, B, 'shaken', shaken, {}, st);
   if (r < .6){
-    const pairs = []; for (let i = 0; i < st.length; i++) for (let j = i + 1; j < st.length; j++) pairs.push([st[i], st[j], bondOf(run, st[i], st[j])]);
+    const pairs = []; for (let i = 0; i < st.length; i++) for (let j = i + 1; j < st.length; j++) pairs.push([st[i], st[j], warmIn(run, st[i], st[j])]);
     // a grumpy hero picks at people they are not yet close to
     const close = pairs.filter(p => p[2] > .35), cold = pairs.filter(p => p[2] < -.2 || (p[2] < .45 && (hasTrait(p[0], 'grumpy') || hasTrait(p[1], 'grumpy'))));
     if (cold.length && B() < .5){ let [a, b] = pick(B, cold); if (hasTrait(b, 'grumpy')) [a, b] = [b, a]; return build(run, B, 'odds', b, {}, [a, b]); }
@@ -1198,12 +1197,6 @@ export function freshBark(run, set, wider){ const M = vmem(run), R = run.shortBa
   const notRecent = L => L.filter(t => !(isShort(t) && R.includes(t))), w = wider ? notRecent(wider.filter(t => !saidLately(M, t))) : [], pool = notRecent(ok).length ? notRecent(ok) : w.length ? w : ok;
   const t = pick(run.br, pool); noteSaid(M, t); if (isShort(t)){ R.push(t); if (R.length > 12) R.shift(); } return t; }
 export function freshLine(run, h, text){ const M = vmem(run); if (saidLately(M, text)) return null; noteSaid(M, text); return inVoice(run, h, text); }
-/* how the way two heroes talked should move their bond, applied when the contract ends */
-export function talkBond(run, c){
-  if (!c || !c.pair) return; const [a, b] = c.pair, k = [a.name, b.name].sort().join('|');
-  const d = c.topic === 'odds' ? -.015 : c.topic === 'close' || c.topic === 'rescue' || c.topic === 'shaken' ? .015 : .004;
-  run.bondTalk = run.bondTalk || {}; run.bondTalk[k] = (run.bondTalk[k] || 0) + d;
-}
 /* ---------------------------------------------------------------- battle banter (iq-m5-114; the user, 3 Nov: "small
    talk during battle is fine", friendly rivalry and quips between heroes mid-fight). Short and punchy, in each voice,
    and fitting how the fight is going: keeping score of kills, a dry word after a kill, checking on a friend who took a

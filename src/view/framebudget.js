@@ -23,6 +23,7 @@ export const BUDGET = {
   raid:     {calls: 3600, cv: 160, work: 40, what: 'a raid on the Guild Quarter'},
   war:      {calls: 700,  cv: 30,  what: 'the Ashfall War'},
   camp:     {calls: 1200, cv: 30,  what: 'a night\'s camp'},
+  road:     {calls: 1200, cv: 30,  what: 'the road with the Company'},
   bivouac:  {calls: 1200, cv: 30,  what: 'the Company\'s camp'},
   hall:     {calls: 500,  cv: 30,  what: 'the Guild Quarter'},
   estate:   {calls: 900,  cv: 40,  work: 42, what: 'the estate seen whole'},

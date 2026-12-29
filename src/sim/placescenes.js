@@ -139,7 +139,7 @@ export function huntBegin(g, L, place, H, names){
   rec.beast = beast; rec.odds = huntOdds(names.length); return rec;
 }
 function huntDone(g, L, sc, name, P, r, feed){
-  const res = sc.res, won = !res.lost && res.slain > 0, w = woundOf(res, name), H = fixPS(g).hunt, out = {fx: won ? {xp: .02, mood: .12, regard: 5, gold: 1.4, bondAll: .03} : {xp: .008, mood: -.06, regard: 2}, text: '', luck: won ? 1 : -1, done: []};
+  const res = sc.res, won = !res.lost && res.slain > 0, w = woundOf(res, name), H = fixPS(g).hunt, out = {fx: won ? {xp: .02, mood: .12, regard: 5, gold: 1.4} : {xp: .008, mood: -.06, regard: 2}, text: '', luck: won ? 1 : -1, done: []};
   if (w) out.fx.wound = w;
   if (!sc.applied){ sc.applied = true; H.n++; const day = dayNo(g), nm = BEAST_NAME[sc.beast];
     if (won){ H.won++; const grade = Math.max(1, Math.min(8, gradeOfLevel(lvOf(g, sc.names))));

@@ -187,7 +187,7 @@ function gulllighthouse(seed){
   const lamp = PL.put('px_lamphouse', 32, 32, 0);
   for (const [t, a] of [['tx_quaybarrels', -2.02], ['ropecoil', 2.75]]){ const R = 6.4; PL.put(t, Math.round(C[0] + Math.cos(a)*R - .5), Math.round(C[1] + Math.sin(a)*R - .5), 0); }
   s.cover = [s.north.slice(), [s.north[0] + 1.1, s.north[1] - .9], [s.north[0] - .9, s.north[1] + 1.1], [s.north[0] + 2, s.north[1] - 1.4]];
-  return G.done({spots: s, terrain: 'coast', crossing: null, bg: null, sight: {k: 'lampgallery', cam: [C[0] + 1.4, C[1] + 1.4], at: C.slice(), R: 8, lamp: !!lamp}}); }
+  return G.done({spots: s, terrain: 'coast', crossing: null, bg: null, sight: {k: 'lampgallery', sea: true, cam: [C[0] + 1.4, C[1] + 1.4], at: C.slice(), R: 8, lamp: !!lamp}}); }
 
 /* ST BREDE'S CHAPEL: a small nave open to the sky, its east gable standing with the empty window, the altar under it, a
    side wall down to a sill and the other gone; the yard of leaning stones before it, with a lych gate on the road. */

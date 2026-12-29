@@ -5,17 +5,17 @@
    k how often it has come back, d the day it was last heard, h begun out of sight and not yet heard in a contract}. A save
    with none reads as no jokes yet, and a build that does not know the field leaves it alone. A contract is handed them as it
    starts (startOf), so it replays the same, and writes back only what was said to its end (settle). Away from it jokes pass
-   once a day between heroes who really are together (jokesTogether, from sim/bonds.js). Talk only: nothing else reads it.
+   once a day between heroes who really are together (jokesTogether, from sim/fellows.js). Talk only: nothing else reads it.
    What goes first: a joke begun out of sight and never heard; the names of heroes who left; then one done with long ago
    begins again with others. There is never more than one row a joke, so the save cannot grow with the guild. */
 import j1 from './talklines/jokes1.js'; import j2 from './talklines/jokes2.js'; import j3 from './talklines/jokes3.js'; import j4 from './talklines/jokes4.js'; import j5 from './talklines/jokes5.js';
-import { parseTalk } from './lifefacts.js'; import { rng, hashSeed } from './rng.js';
+import { parseTalk } from './lifefacts.js'; import { rng, hashSeed } from './rng.js'; import { warmth, warmIn } from './fellows.js';
 /* p, fresh: how often a quiet moment takes one up again, or starts one; open: this many alive among those present and no new one starts;
-   rest: days it lies between; mourn: days before one whose owner has left is spoken of; bond: friends enough to start one;
+   rest: days it lies between; mourn: days before one whose owner has left is spoken of; warm: friends enough to start one;
    ear: paces it is overheard; ask: seconds before somebody asks what that was; names: the most who share one; cap: a guard;
    again: days unheard before one may begin anew with others; out: out of sight, how many alive, how often one begins, how
    many tellings a day, days before one never heard is let go */
-export const JOKE = {p: .22, fresh: .06, stages: 3, open: 6, rest: 3, mourn: 10, bond: .15, ear: 14, ask: 40, cap: 60, names: 12, again: 200, out: {live: 10, p: .2, tell: 2, days: 60}};
+export const JOKE = {p: .22, fresh: .06, stages: 3, open: 6, rest: 3, mourn: 10, warm: .15, ear: 14, ask: 40, cap: 60, names: 12, again: 200, out: {live: 10, p: .2, tell: 2, days: 60}};
 let LIB = null;
 export const jokeLibrary = () => LIB || (LIB = parseTalk([j1, j2, j3, j4, j5]));
 const DAY = 1800 /* sim/hall.js's own */, rows = g => Array.isArray(g.jokes) ? g.jokes.filter(j => j && j.id && j.o && j.by && Array.isArray(j.in)) : [];
@@ -45,7 +45,7 @@ export function pickJoke(run, B, st, calm){ const J = mine(run), said = J.said, 
       if (j.gone && j.late && j.k > 0 && j.k < 9 && calm && !did('gone') && !did('back')) for (const h of st) if (h !== by && j.in.includes(h.name)){ ok.push([t, 'gone', by, h, j.o, j, 'gone']); break; } }
     if (ok.length) return B.pick(ok); }
   if (!did('new') && kept.filter(j => j.k < JOKE.stages && at(j.o)).length < JOKE.open && B() < JOKE.fresh){ const left = free(L, kept, j => j.old), [a, b] = B.shuffle(st.slice());
-    if (left.length && a && b && ((run.bonds || {})[[a.name, b.name].sort().join('|')] || 0) >= JOKE.bond) return [B.pick(left), 'new', a, b, b.name, null, 'new']; }
+    if (left.length && a && b && warmIn(run, a, b) >= JOKE.warm) return [B.pick(left), 'new', a, b, b.name, null, 'new']; }
   return null; }
 /* the others present who may join in: anybody as one starts, afterwards only those in on it */
 export const inOn = (P, st) => { const [, , a, b, o, j, v] = P; return st.filter(h => h !== a && h !== b && (v === 'new' || v !== 'tell' && j.in.includes(h.name) && h.name !== o)); };
@@ -66,5 +66,5 @@ export function jokesTogether(g, groups, salt, begin){ const G = groups.map(N =>
   if (G.length) for (let i = 0; i < JOKE.out.tell && live.length; i++){ const N = r.pick(G), j = r.pick(live); if (j.in.length >= JOKE.names || !j.in.some(q => N.includes(q))) continue;
     const L = N.filter(q => !j.in.includes(q) && !co.includes(q)); if (L.length){ j.in = who(g, j, [r.pick(L)]); n++; } }
   if (begin && G.length && live.filter(j => !co.includes(j.o)).length < JOKE.out.live && r() < JOKE.out.p){ const N = r.pick(G), [a, b] = r.shuffle(N.slice()), F = jokeLibrary().filter(t => !R.some(j => j.id === t.id));
-    if (!co.includes(b) && F.length > JOKE.out.live && ((g.bonds || {})[[a, b].sort().join('|')] || 0) >= JOKE.bond && live.filter(j => j.in.includes(a) && j.in.includes(b)).length < 3){ R.push({id: r.pick(F).id, o: b, by: a, in: [b, a], k: 0, d, h: 1}); n++; } }
+    if (!co.includes(b) && F.length > JOKE.out.live && warmth(g, a, b) >= JOKE.warm && live.filter(j => j.in.includes(a) && j.in.includes(b)).length < 3){ R.push({id: r.pick(F).id, o: b, by: a, in: [b, a], k: 0, d, h: 1}); n++; } }
   if (n || R.length !== (g.jokes || []).length) put(g, R); }

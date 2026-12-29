@@ -11,7 +11,8 @@
 import { rng, hashSeed } from './rng.js';
 import { passable, los } from './path.js';
 
-export const HARD = {wits: 3, host: 40, file: 10, awake: 24, most: 30, reach: 4.4, gap: 1.6, runs: 14, wake: 9};
+export const HARD = {wits: 3, host: 40, file: 10, awake: 24, most: 30, reach: 4.4, gap: 1.6, runs: 14, wake: 9, press: 3, ring: 3.1,
+  wing: {out: 6.5, far: 8, min: 3.6, secs: 11, near: 2.4, row: 1.5, ahead: 3.5}};      // (a rank that comes round: how far out from the party its blades and its bows go, the least worth going, how long it may take, how near a hero turns it in, the room between two of them, how far before the party, so nobody starts behind its healers)
 export const isHard = w => !!(w && w.wits >= HARD.wits);
 
 /* the foe that stands beside this one: what its slot lacks */
@@ -56,7 +57,7 @@ export function lineHolds(run, f, heroes){
   f.still = 'drawn up in line, letting them come'; f.stillT = run.t; return true; }
 
 /* the hall as full as it may be: the one farthest from the fight falls back into line, so whoever a hero walks up to can answer */
-function standDown(run, H){ let far = null, best = HARD.reach + 1; const up = run.heroes.filter(h => !h.downed && !h.dead);
+function standDown(run, H, past = HARD.reach + 1){ let far = null, best = past; const up = run.heroes.filter(h => !h.downed && !h.dead);
   for (const o of run.foes) if (o.alive && o.aware && o.hostW != null && !o.cast && !o.rush && !(o.taunt > 0)){ const q = Math.min(...up.map(h => Math.hypot(h.x - o.x, h.y - o.y))); if (q > best){ best = q; far = o; } }
   if (!far) return false; far.aware = false; far.target = null; far.lost = 0; far.hostW = H.called + 1; H.up--; return true; }
 
@@ -67,11 +68,48 @@ export function hostHeld(run, f, say){
     let up = 0, all = 0, next = 9, size = 0; for (const o of run.foes) if (o.alive && o.aware) all++;
     for (const o of run.foes) if (o.alive && o.hostW != null){ if (o.aware) up++; else if (o.hostW > H.called) next = Math.min(next, o.hostW); }
     for (const o of run.foes) if (o.alive && !o.aware && o.hostW === next) size++;
-    H.up = up;
-    if (!H.on && (up || run.foes.some(o => o.hostW === 0 && !o.alive))){ H.on = true; H.t = run.t; }
-    if (H.on && size && run.t - H.t > 4 && all + size <= HARD.awake){ H.called = next; H.t = run.t; say(next, run.foes.filter(o => o.alive && !o.aware && o.hostW === next)); return false; } }
-  if (H.on && run.heroes.some(h => !h.downed && !h.dead && Math.hypot(h.x - f.x, h.y - f.y) < HARD.reach && los(run.d, f.x, f.y, h.x, h.y)) && (H.up < HARD.most || standDown(run, H))){ H.up++; f.hostW = H.called; return false; }      // (a hero this near is met by whoever stands there, called or not)
+    H.up = up; if (up > HARD.most) standDown(run, H);      /* (one a blow woke on top of the rest: the farthest goes back to its rank) */
+    if (!H.on && (up || run.foes.some(o => o.hostW === 0 && !o.alive))){ H.on = true; H.t = run.t; comeRound(run, run.foes.filter(o => o.alive && o.hostW === 0), 0); }
+    if (H.on && size && run.t - H.t > 4 && all + size <= HARD.awake){ H.called = next; H.t = run.t; const who = run.foes.filter(o => o.alive && !o.aware && o.hostW === next); comeRound(run, who, next); say(next, who); return false; } }
+  const near = Math.min(...run.heroes.map(h => { const q = h.downed || h.dead ? Infinity : Math.hypot(h.x - f.x, h.y - f.y); return q < HARD.reach && los(run.d, f.x, f.y, h.x, h.y) ? q : Infinity; }));
+  if (near < HARD.reach && !H.on){ H.on = true; H.t = run.t; }      // (the party come in behind it, by another way: whoever it passes turns on it, and the host with them)
+  if (near < HARD.reach && (H.up < HARD.most || standDown(run, H, near + .6))){ H.up++; f.hostW = H.called; return false; }      // (a hero this near is met by whoever stands there, called or not; with the hall full it changes places with one who stands farther off)
   f.still = 'held in the host\'s back ranks'; f.stillT = run.t; return true; }
+
+/* the host comes on by both sides (459; the user, 28 Dec: yes to ranks from two sides, as many fighting at once as before):
+   the ends of the first rank spread out round the party, and each rank called after it goes round by the side the last
+   one did not. `who` are those just woken. Each gets a place of its own to come in from; a hall too narrow gives none */
+export function comeRound(run, who, rank){
+  const up = run.heroes.filter(h => !h.downed && !h.dead), H = run.host; if (!H || !up.length || !who.length) return;
+  const mid = (L, k) => L.reduce((q, o) => q + o[k], 0)/L.length, cx = mid(up, 'x'), cy = mid(up, 'y'), G = HARD.wing, d = run.d;
+  let ax = mid(who, 'x') - cx, ay = mid(who, 'y') - cy; const l = Math.hypot(ax, ay); if (l < 1) return; ax /= l; ay /= l;
+  const lat = f => (f.x - cx)*-ay + (f.y - cy)*ax, bows = f => ['archer', 'caster', 'healer', 'summoner'].includes(f.role);
+  const floor = (x, y) => passable(d, Math.floor(x), Math.floor(y), run.gateOpen) && d.roomOf[Math.floor(y)*d.W + Math.floor(x)] === H.room;
+  const L = who.slice().sort((a, b) => lat(a) - lat(b) || a.id - b.id), n = {}, wing = (f, side) => {
+    const out = bows(f) ? G.far : G.out, k = n[side + out] = (n[side + out] || 0) + 1, along = (k >> 1)*(k % 2 ? 1 : -1)*G.row + G.ahead;
+    for (let r = out; r >= G.min; r -= .7){ const x = cx - ay*side*r + ax*along, y = cy + ax*side*r + ay*along;
+      if (floor(x, y) && los(d, x, y, cx - ay*side, cy + ax*side)){ f.wing = {x, y, side, until: run.t + G.secs}; return; } } };
+  if (!rank){ const e = Math.floor(L.length/3); for (let i = 0; i < e; i++){ wing(L[i], -1); wing(L[L.length - 1 - i], 1); } }
+  else for (const f of L) wing(f, (rank + (run.seed & 1)) % 2 ? 1 : -1); }
+/* its way round: true while it walks. A hero near, a taunt, a blow or its time turns it in */
+export function wingStep(run, f, heroes, move){
+  const W = f.wing; if (!W) return false; if (W.hp == null) W.hp = f.hp;
+  if (f.taunt > 0 || run.t > W.until || f.hp < W.hp || heroes.some(h => Math.hypot(h.x - f.x, h.y - f.y) < HARD.wing.near) || Math.hypot(W.x - f.x, W.y - f.y) < .9){ f.wing = null; return false; }
+  move(W.x, W.y); return true; }
+
+/* room at the front: with HARD.press of a host already on one hero, the next stands off in a loose ring round them, a
+   place apart from its neighbours, and steps in as one falls. The place it holds, or null when it may close in */
+export function ringPlace(run, f, tgt){
+  const H = run.host; if (!H || !H.on || f.hostW == null || f.taunt > 0) return null;
+  const G = HARD.ring, dx = f.x - tgt.x, dy = f.y - tgt.y, me = Math.hypot(dx, dy); if (me > G + 2 || me < .1) return null;
+  let front = 0, px = 0, py = 0;
+  for (const o of run.foes){ if (o === f || !o.alive || !o.aware || o.hostW == null) continue; const l = Math.hypot(o.x - f.x, o.y - f.y);
+    if (o.target === tgt && !['archer', 'caster', 'healer', 'summoner'].includes(o.role)){ const q = Math.hypot(o.x - tgt.x, o.y - tgt.y); if (q < me - (f.ring ? 0 : .2) || (q < 1.5 && f.ring)) front++; }
+    if (l < 1.7 && l > .01){ px += (f.x - o.x)/l*(1.7 - l); py += (f.y - o.y)/l*(1.7 - l); } }
+  if (front < HARD.press){ f.ring = null; return null; }
+  const vx = dx/me*G + px*1.4, vy = dy/me*G + py*1.4, v = Math.hypot(vx, vy) || 1, x = tgt.x + vx/v*G, y = tgt.y + vy/v*G;
+  if (!passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen)){ f.ring = null; return null; }
+  f.ring = {x, y}; return f.ring; }
 
 /* one of a patrol breaks away for help, while its fellows hold */
 export function sendRunner(run, f){

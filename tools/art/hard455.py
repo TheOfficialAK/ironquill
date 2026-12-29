@@ -87,6 +87,7 @@ def draw(parts, w, h, yaw, ax, ay, warm=None):
         if not k.any(): continue
         pk = p[k]; vv = v[k] + (noise(pk, o.get('k', .55)) - .5)*o.get('rough', .12)
         if 'tex' in o: vv = vv + o['tex'](pk)
+        if 'lit' in o: vv = o['lit'] + .34*(n[k] @ to) + .24*(v[k] - .5) + o['tex'](pk)      # (coloured glass with a light behind it)
         if mat in GLOW: vv = (.3 if mat == 'coal' else .42) + .46*(n[k] @ to) + (noise(pk, .8) - .5)*.34
         tn_[k] = np.clip(((1 - vv)*6.6 - .5).astype(int), 0, 5)
     def lay(a, z): o = np.full(sx.size, z, a.dtype); o[J] = a; return o.reshape(sx.shape)
@@ -184,7 +185,7 @@ def usher():
     return P, (26, 86, 15), 30
 WARM, COLD = (255, 140, 60), (150, 220, 255)
 FIGS = {'mt_stoked': (stoked, 60, 66, 30, 60, WARM), 'mt_petitioner': (petitioner, 48, 67, 23, 61, COLD), 'mg_stoked_overseer': (overseer, 86, 103, 43, 96, WARM), 'mg_petitioner_usher': (usher, 70, 108, 32, 101, COLD)}
-if __name__ == '__main__':
+def main():
     look = sys.argv[sys.argv.index('--look') + 1] if '--look' in sys.argv else None; only = [a for a in sys.argv[1:] if a in FIGS]; NEW = {}
     from multiprocessing import Pool
     with Pool(4) as pool: NEW = dict(pool.map(one, [(n, bk) for n in FIGS if not only or n in only for bk in (0, 1)], 1))
@@ -208,3 +209,4 @@ if __name__ == '__main__':
         y, x = (int(q) for q in np.unravel_index(np.argmax(free), free.shape)); full[y + 1:y + 1 + h, x + 1:x + 1 + w] = True; out[y:y + h, x:x + w] = c; META[n] = [x, y, w, h, ax - bb[0], ay - bb[1], 1]
     foot = max(P2.shape[0], max(v[1] + v[3] for v in META.values() if len(v) > 6 and v[6] == 1))
     print(len(NEW), 'laid, page 2 rows', P2.shape[0], '->', foot); Image.fromarray(out[:foot], 'RGBA').save(fp); open(mp, 'w').write(text[:m.start(1)] + json.dumps(META) + text[m.end(1):])
+if __name__ == '__main__': main()

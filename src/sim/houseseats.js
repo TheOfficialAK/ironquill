@@ -7,7 +7,7 @@
        a house, one hero)                            to clear within three days, as housesDay does on its own (sim/houses.js
                                                      patronFor, patronBonus): one more chance at the half again gold the
                                                      house pays anyway, never gold of its own; below Acquainted, a hearing
-     the house's feast day (each festival month)     Loaf Mass, the Wayfarers' Feast, Hold Night: spirits, bonds, the
+     the house's feast day (each festival month)     Loaf Mass, the Wayfarers' Feast, Hold Night: spirits, the
                                                      house's regard once a feast, renown once a festival month at Favoured
      Morrandt's hunt (each hero, once a stay)        a day with the house's huntsmen: experience and the house's regard;
                                                      a boar's tusk now and then costs an hour of mending
@@ -24,7 +24,7 @@ import { addRegard } from './places.js';
 export const SEAT_TUNE = {
   court: {rep: 5, trusted: 2, regard: 1, xp: .003, mood: .05},
   ask: {every: 7, hearing: 4, days: 3},
-  feast: {rep: 6, mood: .1, bond: .02, renownAt: 300},
+  feast: {rep: 6, mood: .1, renownAt: 300},
   hunt: {p: .62, ranger: .15, knight: .05, rep: 5, xp: .004, tusk: .12}};
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const has = (h, t) => !!h && (h.traits || []).includes(t);
@@ -70,7 +70,7 @@ const FEAST_TEXT = {
 function feast(g, L, name, place, H, r, X){
   const k = seatHouse(place), T = SEAT_TUNE.feast, S = S0(g), day = Math.floor(H/24), act = SEAT_FEAST[k];
   const key = `${k}:${day}`, first = !S.feast[key]; for (const q of Object.keys(S.feast)) if (+q.split(':')[1] < day - 3) delete S.feast[q];
-  const fx = {mood: T.mood, bondAll: T.bond, regard: 1}, done = []; let text = r.pick(FEAST_TEXT[act] || FEAST_TEXT.loafmass);
+  const fx = {mood: T.mood, regard: 1}, done = []; let text = r.pick(FEAST_TEXT[act] || FEAST_TEXT.loafmass);
   if (first){ S.feast[key] = name; addRep(g, k, T.rep, 'feast'); const month = Math.floor(day/28), Hh = fixHouses(g);
     if ((Hh.rep[k] || 0) >= T.renownAt && S.renown[k] !== month){ S.renown[k] = month; fx.renown = 1;
       done.push(act === 'holdnight' ? 'The old lord raises his horn to the guild by name, and the hall drinks to it.' : `${HOUSES[k].name} names the guild among its friends before the hall.`); } }
@@ -79,7 +79,7 @@ function feast(g, L, name, place, H, r, X){
 function hunt(g, L, name, place, H, r, X){
   const k = seatHouse(place) || 'morrandt', T = SEAT_TUNE.hunt, S = S0(g), h = g.heroes[name]; S.hunt[place + ':' + name] = L.since || 0;
   const p = clamp(T.p + (like(h.cls, ['ranger']) ? T.ranger : 0) + (like(h.cls, ['knight']) ? T.knight : 0) + (has(h, 'brave') ? .04 : 0) - (has(h, 'cautious') ? .03 : 0), .3, .85);
-  if (r() < p){ addRep(g, k, T.rep, 'hunt'); return {fx: {mood: .08, xp: T.xp, bond: .02}, luck: 1, done: [], text: '{hero} rides out with the Morrandt huntsmen into the pines above {place}, and the boar is brought back across a pony to the keep\'s kitchens.'}; }
+  if (r() < p){ addRep(g, k, T.rep, 'hunt'); return {fx: {mood: .08, xp: T.xp}, luck: 1, done: [], text: '{hero} rides out with the Morrandt huntsmen into the pines above {place}, and the boar is brought back across a pony to the keep\'s kitchens.'}; }
   if (r() < T.tusk) return {fx: {mood: -.02, xp: T.xp/2, wound: 1}, luck: -1, done: ['A boar\'s tusk: an hour of mending.'], text: 'The boar turns in the thicket above {place} and catches {hero} a glancing blow before the huntsmen\'s spears bring it down.'};
   return {fx: {mood: -.01, xp: T.xp/2}, luck: -1, done: [], text: '{hero} rides with the Morrandt huntsmen all day through the snow above {place}; the hounds lose the scent at the river.'};
 }

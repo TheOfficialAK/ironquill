@@ -174,7 +174,7 @@ const zOf = type => { const L = lightSpec(type); return L ? L.z : 20; };      //
 const WICKS = {f_candelabra: [[3, 6, 2], [9, 6, 2], [16, 6, 2]], f_candles: [[6, 7, 1], [12, 7, 1], [19, 7, 1]], candles: [[2, 5, 2], [6, 2, 2], [10, 6, 2]], f_spa_candles: []};
 /* the great beasts' and the giants' art (tools/art/beasts333b.py): drawn far taller than a person, so the bar over them
    follows the drawing (the canvas's height above the feet, about this share of it filled) */
-const GB_ART = /^(mgq_wb_|mgc_wb_|mg_gb_|mgc_gb_|mg_shard_heart|mg_storm_mother|mgc_beetle_elderstag|mgq_moon_greymother|mg_gaunt_jarl|mg_fin_wife|mg_aurora_crown|mg_stoked_overseer|mg_petitioner_usher)/, GB_TOP = .9;
+const GB_ART = /^(mgq_wb_|mgc_wb_|mg_gb_|mgc_gb_|mg_shard_heart|mg_storm_mother|mgc_beetle_elderstag|mgq_moon_greymother|mg_gaunt_jarl|mg_fin_wife|mg_aurora_crown|mg_stoked_overseer|mg_petitioner_usher|mg_folded_shepherd|mg_wicker_foster|mg_donor_patron|mg_hauler_jarl|mg_wrecker_keeper)/, GB_TOP = .9;
 const wickTips = (sn, x, y, flip) => { const m = META[sn], L = WICKS[sn]; if (!m || !L) return []; const [, , w, , ax, ay] = m, X = flip ? Math.round(x - (w - 1 - ax)) : Math.round(x - ax), Y = Math.round(y - ay);
   return L.map(([c, r, ww]) => [flip ? X + w - c - ww : X + c, Y + r, ww]); };
 /* a candle's flame standing on its wick (sx, sy: the wick's top) */
@@ -1901,7 +1901,8 @@ export class WorldView {
     const QQ = Q(), lq = soft ? Math.max(1, Math.round(W/260)) + QQ.lightStep : 1; let LL = L, lo = null;      /* (the battery saver a step coarser, view/quality.js, iq-m5-287) */
     if (lq > 1){ lo = L.__gpu ? (this.lightLoGL && this.lightLoGL.chip === L.chip ? this.lightLoGL : (this.lightLoGL = L.layer())) : this.lightLo || (this.lightLo = document.createElement('canvas'));      /* (GPU mode, WebGL stage 3: the small light buffer kept on the chip, so it is not sent there each frame) */ const lw = Math.ceil(W/lq), lh = Math.ceil(H/lq); if (lo.width !== lw || lo.height !== lh){ lo.width = lw; lo.height = lh; } LL = lo.getContext('2d'); LL.setTransform(1/lq, 0, 0, 1/lq, 0, 0); }
     LL.globalCompositeOperation = 'source-over'; LL.fillStyle = lift(run.ambient || 'rgb(74,68,88)'); LL.fillRect(0, 0, W, H);
-    LL.globalCompositeOperation = 'lighter';
+    /* (under the open sky by day the light already stands near full: a lamp added to it filled red, then green, then blue, and a rainbow stood round every torch on snow; 'screen' fills only the room left in each, 456) */
+    const SKYLIT = OPEN && !run.raid; LL.globalCompositeOperation = SKYLIT ? 'screen' : 'lighter';
     // the old light (LIGHTCAST.soft off): pools in warm bands; a flame's pool breathes with it
     const lampOn = (L, x, y, r, c, a) => { const gr = L.createRadialGradient(x, y, 0, x, y, r);
       for (const [p0, p1, k] of [[0, .28, 1], [.28, .5, .72], [.5, .72, .46], [.72, .9, .22], [.9, 1, .08]]){ gr.addColorStop(p0, `rgba(${c},${a*k})`); gr.addColorStop(p1 - .001, `rgba(${c},${a*k})`); }
@@ -1956,7 +1957,7 @@ export class WorldView {
     // what stops it (a plain ambient or a soft pool never cuts anyone), the nearest the middle first
     let UL = null;
     const lt = lit || !lo ? L : LL; if (LAID.length && UNITLIGHT.on && !(LITDBG && LITDBG.nounit)){ gmark('light'); const tE = performance.now(), k = lit || !lo ? 1 : 1/lq, amb = (lift(run.ambient || 'rgb(74,68,88)').match(/[\d.]+/g) || [74, 68, 88]).slice(0, 3).map(Number); lt.save(); lt.setTransform(1, 0, 0, 1, 0, 0); lt.imageSmoothingEnabled = true;
-      for (const it of D){ const m = it[3]; if (!m || !m.u || m.u.art) continue; const b = m.box; if (b[2] < 0 || b[0] > W || b[3] < 0 || b[1] > H) continue; evenOut(lt, k, LAID, amb, b); } lt.restore(); tLb += performance.now() - tE; gmark('pieces'); }      /* (the mild light: a faint even patch over each person beside a lamp, iq-m5-424) */
+      for (const it of D){ const m = it[3]; if (!m || !m.u || m.u.art) continue; const b = m.box; if (b[2] < 0 || b[0] > W || b[3] < 0 || b[1] > H) continue; evenOut(lt, k, LAID, amb, b, SKYLIT); } lt.restore(); tLb += performance.now() - tE; gmark('pieces'); }      /* (the mild light: a faint even patch over each person beside a lamp, iq-m5-424) */
     if (LIGHTCAST.on && !(soft && LIGHTCAST.mild) && UNITLIGHT.on && !(LITDBG && LITDBG.nounit)){ const near = []; for (const it of D){ const m = it[3]; if (!m || !m.u || m.u.art) continue; m.li = -1; const b = m.box; if (b[2] < 0 || b[0] > W || b[3] < 0 || b[1] > H) continue;
         if (LS.some(o => o.x + o.r > b[0] && o.x - o.r < b[2] && o.y + o.r*.62 > b[1] && o.y - o.r*.62 - WALL < b[3])) near.push(m); }
       if (near.length){ near.sort((p, q) => Math.abs(p.x - W/2) + Math.abs(p.y - H/2) - Math.abs(q.x - W/2) - Math.abs(q.y - H/2)); const full = lit || !lo;

@@ -7,7 +7,10 @@
 //         guild, no fear past its days, the caps held
 //   live  real contracts at four grades with a stressed party: no Shaken past its camp (a breather or a night), at most
 //         two checks a hero a contract, courage about one time in four, every hero's stress carried home in the result
+import { spawn } from 'child_process';
+import { fileURLToPath } from 'url';
 import { F } from './lib.mjs';
+import * as WG from './watch.mjs';
 const imp = p => import(new URL('../../' + p, import.meta.url));
 const AREA = 'stress (iq-m5-190)';
 
@@ -56,12 +59,13 @@ export async function sim(o){
     if (!contracts) err(`Seed ${seed}: no contracts in ${days} days, nothing measured.`); }
   return out; }
 
-export async function live(o){
-  const out = [], err = (t, w) => out.push(F('error', AREA, t, w || 'src/sim/run.js')), quick = o && o.quick;
+const LIVE = 'stress in contracts: no Shaken past its camp (iq-m5-190)';
+/* some stressed contracts played, each [grade, which], and what they came to */
+async function playSome(list){
   const { newRun, step } = await imp('src/sim/run.js'), Re = await imp('src/sim/realm.js'), { realOpts } = await import('../realopts.mjs');
   const N = {holds: 0, shaken: 0, courage: 0}; let runs = 0, overCamp = 0, overChecks = 0, noHome = 0;
-  for (const gr of quick ? [2, 5] : [1, 3, 5, 7]){ const pool = Re.SITES.filter(s => s.grade === gr && !s.dyn);
-    for (let i = 1; i <= (quick ? 3 : 5); i++){ const site = pool[i % pool.length], seed = 19700 + gr*31 + i, party = [['Brann', 'paladin'], ['Wren', 'ranger'], ['Odrin', 'mage'], ['Brynja', 'berserker']].map(([name, cls]) => ({name, cls, lv: site.level}));
+  for (const [gr, i] of list){ const pool = Re.SITES.filter(s => s.grade === gr && !s.dyn);
+    { const site = pool[i % pool.length], seed = 19700 + gr*31 + i, party = [['Brann', 'paladin'], ['Wren', 'ranger'], ['Odrin', 'mage'], ['Brynja', 'berserker']].map(([name, cls]) => ({name, cls, lv: site.level}));
       const run = newRun(Object.assign(realOpts(site, seed), {seed, party, stress: .7})); runs++;
       while (!run.result && run.t < 20000){ const e0 = run.events.length; step(run);
         if (run.events.slice(e0).some(e => e.type === 'camp' || e.type === 'nightend') && run.heroes.some(h => h.shaken)) overCamp++; }
@@ -69,6 +73,20 @@ export async function live(o){
       for (const h of run.heroes) if ((h.checks || 0) > S0(run)) overChecks++;
       const R = run.result.stress; if (!R){ noHome++; continue; } for (const k in N) N[k] += R.nerve[k];
       for (const h of run.heroes) if (!R.heroes[h.name] || !(R.heroes[h.name].stress >= 0 && R.heroes[h.name].stress <= 1)) noHome++; } }
+  return {N, runs, overCamp, overChecks, noHome}; }
+/* (29 Dec) the full run's twenty contracts, one after another, outlast the check's clock on a slow machine: each is played
+   by a process of its own, two at once, the longest first, under the same watchdogs, and all are judged together as before */
+const each = (grades, n) => grades.flatMap(gr => Array.from({length: n}, (_, k) => [gr, k + 1])), AT_ONCE = 2;
+async function playAll(list){ const left = list.slice(), got = []; await Promise.all(Array.from({length: AT_ONCE}, async () => { while (left.length) got.push(await playApart(left.shift())); })); return got; }
+function playApart(one){ return new Promise((ok, no) => { let out = '', err = '';
+  const p = spawn(process.execPath, [fileURLToPath(import.meta.url), `--one=${one}`], {stdio: ['ignore', 'pipe', 'pipe']}), stop = () => p.kill('SIGKILL'); process.once('exit', stop);
+  p.stdout.on('data', d => { out += d; }); p.stderr.on('data', d => { err += d; }); p.on('error', no);
+  p.on('close', code => { process.off('exit', stop); const m = /^STRESS (\{.*\})$/m.exec(out); if (code || !m) no(new Error(`contract ${one} did not finish (${code}): ${err.trim().slice(-300)}`)); else ok(JSON.parse(m[1])); }); }); }
+export async function live(o){
+  const out = [], err = (t, w) => out.push(F('error', AREA, t, w || 'src/sim/run.js')), quick = o && o.quick;
+  const parts = quick ? [await playSome(each([2, 5], 3))] : await playAll(each([7, 5, 3, 1], 5)), sum = k => parts.reduce((a, p) => a + p[k], 0);
+  const N = {holds: 0, shaken: 0, courage: 0}; for (const p of parts){ for (const k in N) N[k] += p.N[k]; out.push(...(p.seen || [])); }
+  const runs = sum('runs'), overCamp = sum('overCamp'), overChecks = sum('overChecks'), noHome = sum('noHome');
   if (overCamp) err(`A hero stayed Shaken past a camp ${overCamp} times.`, 'src/sim/stress.js');
   if (overChecks) err(`${overChecks} heroes had more checks of nerve in a contract than allowed.`, 'src/sim/stress.js');
   if (noHome) err(`${noHome} heroes' stress did not come home in the result.`, 'src/sim/stress.js');
@@ -78,3 +96,5 @@ export async function live(o){
     if (Math.abs(N.courage/all - p) > tol) err(`Courage in ${N.courage} of ${all} checks, not about one in four.`, 'src/sim/stress.js'); }
   return out; }
 const S0 = () => 2;
+const alone = process.argv[1] === fileURLToPath(import.meta.url) && process.argv.find(a => a.startsWith('--one='));
+if (alone){ await WG.arm(); const m = WG.mark(), R = await playSome([alone.slice(6).split(',').map(Number)]); console.log('STRESS ' + JSON.stringify({...R, seen: WG.collect(m, LIVE)})); }

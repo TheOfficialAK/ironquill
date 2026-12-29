@@ -7,6 +7,8 @@
    - the forge's head line: what is on the anvil now and when it is done. */
 import { gearVerdict } from '../sim/verdict.js';
 import { planNow } from '../sim/gearfirst.js';
+import { fitGain, fitPass } from '../sim/run.js';
+import { canUse, slotFor } from '../sim/items.js';
 import { fixForge, findItem, smithSpeed, tierOf, RECIPES } from '../sim/forge.js';
 import { forgeFx } from '../sim/hall.js';
 import { awayNames, fixCompany, heroWhere } from '../sim/company.js';
@@ -22,14 +24,19 @@ export const first = n => String(n || '').split(' ')[0];
 
 /* the hero a stash piece is an upgrade for: the one verdict (sim/verdict.js gearVerdict, the owner, 14 Dec: "it's either
    better or it's not"): the one the Steward's stash plan holds it for, or the first in the order gear goes it betters by
-   his own measure; never a hero it only reads better for on another reckoning. plan: unused, kept for the callers */
-export function upgradeFor(G, it, plan){ void plan; if (it.keepFor) return null; const V = gearVerdict(G, it, 'stash');
+   his own measure; never a hero it only reads better for on another reckoning. plan: the Steward's (sim/gearfirst.js
+   planNow): where it names the hero, only that hero is weighed, the same answer as the verdict's without reading the whole
+   guild for every piece (a big stash took some 90 ms in one go) */
+export function upgradeFor(G, it, plan){ if (it.keepFor) return null; const P = plan && plan.get(it.uid), h = P && !P.set && (P.k === 'held' || P.k === 'now') && !(it.forHero && G.heroes[it.forHero]) && G.heroes[P.who];
+  if (h && canUse(h.cls, it, h.lv || 1)){ const F = fitGain(h, it, slotFor({cls: h.cls, gear: h.gear || {}}, it)); if (F.ok) return {name: P.who, up: F.gain}; }
+  const V = gearVerdict(G, it, 'stash');
   return V && V.k === 'give' && G.heroes[V.who] ? {name: V.who, up: V.gain} : null; }
 /* a piece the plan keeps for a hero at a level to come (shown under THE REST with their name, faint), or null */
 export function soonFor(G, it, plan){ const W = (plan || planNow(G)).get(it.uid); return W && W.k === 'soon' && G.heroes[W.who] ? W : null; }
 
 /* the stash's groups for a slot chip: [key, title, tip, [{it, who}]] in the design's order, the empty ones left out */
-export function stashGroups(G, chip){
+export const stashGroups = (G, chip) => fitPass(() => groupsIn(G, chip));      /* (one pass over the whole stash, as sim/gearfirst.js stashPlan: each hero read once, not once a piece) */
+function groupsIn(G, chip){
   const k = chipOf(chip), out = {up: [], kept: [], sets: [], rest: []}, plan = planNow(G);
   for (const it of (G.stash || []).filter(q => k === 'all' || slotGroup(q) === k).sort(byWorth)){
     if (it.keepFor && G.heroes[it.keepFor]){ out.kept.push({it, who: it.keepFor}); continue; }
@@ -43,7 +50,7 @@ export function stashGroups(G, chip){
 /* the count on each chip */
 export function chipCounts(G){ const c = {all: (G.stash || []).length, weapons: 0, armour: 0, trinkets: 0}; for (const it of G.stash || []) c[slotGroup(it)]++; return c; }
 /* how many upgrades wait (the head line) */
-export const upgradesWaiting = G => { const plan = planNow(G); return (G.stash || []).filter(it => upgradeFor(G, it, plan)).length; };
+export const upgradesWaiting = G => fitPass(() => { const plan = planNow(G); return (G.stash || []).filter(it => upgradeFor(G, it, plan)).length; });
 
 /* ------------------------------------------------------------------ the forge */
 /* a piece's key at the forge (worn gear has no uid until it is marked) */

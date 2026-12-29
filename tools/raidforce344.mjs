@@ -22,7 +22,7 @@ function measure(ours, theirs, lv, on, out){ RAID_FORCE.on = on; let held = 0, r
     const n = warbandSize(g, q, rng(hashSeed('rfn', s))), raiders = q.heroes.slice(0, n).map(h => ({cls: h.cls, lv: h.lv, name: h.name}));
     const away = Object.keys(g.heroes).slice(0, Math.round(ours*out)), defenders = raidDefenders(g, hr, away, raidNeed(raiders));
     const inputs = {seed: hashSeed('rfr', s, ours, theirs) >>> 0, level: guildLevel(g), rank: g.realm.rank, rooms: {...g.rooms}, hall: hallTre(g), vt: vaultTier(g), defenders, wardens: wardensAt(g, hr, !defenders.length), raiders,
-      rival: {id: q.id, name: q.name, cols: q.banner.cols}, scouted: true, potions: 4, charter: clone(g.charter || {}), bonds: {}, home: homeAdvantage(g, q, hr)};
+      rival: {id: q.id, name: q.name, cols: q.banner.cols}, scouted: true, potions: 4, charter: clone(g.charter || {}), home: homeAdvantage(g, q, hr)};
     const run = resolveRaid(inputs); if (run.result.won) held++; rn += n; dn += defenders.length; }
   RAID_FORCE.on = true; return {held, rn: rn/SEEDS, dn: dn/SEEDS}; }
 const CASES = [[8, 8, 20], [16, 30, 30], [24, 60, 40], [40, 80, 50], [60, 80, 60], [80, 40, 60]];

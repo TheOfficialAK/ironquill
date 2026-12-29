@@ -181,7 +181,7 @@ export function fieldable(g, place){
   const H = n => g.heroes[n], T = g.realm.trip;
   if (place && place !== 'hall' && T){
     // away from the hall the Company can only set out with who is there: nobody walks in from the hall to stand in
-    const present = [...(T.party || []), ...(T.carry || [])].filter(n => H(n)), names = present.filter(n => !injured(g, H(n))), hurt = present.filter(n => injured(g, H(n)));
+    const present = [...new Set([...(T.party || []), ...(T.carry || [])])].filter(n => H(n)), names = present.filter(n => !injured(g, H(n))), hurt = present.filter(n => injured(g, H(n)));
     const stand = Object.fromEntries(Object.entries(T.stand || {}).filter(([, s]) => present.includes(s)));
     const lack = lacking(names.map(n => H(n).cls));
     if (lack.length || names.length < 3) return {names: null, hurt, present, why: hurt.length ? `waits for ${listNames(hurt)} to mend` : runWait(g) || 'is short of hands'};

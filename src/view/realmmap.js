@@ -21,7 +21,7 @@ import { epicPt } from '../sim/epic.js';
 import { DEFAULT_NAME } from '../sim/guildname.js';      // the guild's default name (iq-m5-067e: Godhand)
 import { isTank } from '../sim/classes.js';
 import { arcMarks, ARCS } from '../sim/arcs.js';
-import { questMarks, pursuedBanner } from '../sim/questlog.js';      // the quest marks by kind and the pursued road (iq-m5-111)
+import { pursuedBanner } from '../sim/questlog.js'; import { marksSoon } from './nextstop.js';      // the quest marks by kind and the pursued road (iq-m5-111)
 import { pathBetween, legHours, placePt, nextStop, stewardPreview, upAgain } from '../sim/company.js';
 import { squadAt } from '../sim/squads.js';
 import { reversePath } from '../sim/travel.js';
@@ -460,7 +460,7 @@ export const CHUNK_LAYER = {on: true, margin: 128};
    chip too. Classic keeps its canvases as before. soft: while a chunk in view is still to paint, a soft wash of its own ground
    under it (its kinds sampled on a grid of nine, each a soft round blot) in place of the map's flat green with the painted
    chunks' stepped edges against it (the user's rule: no straight-cut edges in the country) */
-export const CHUNK_GPU = {on: true, soft: true, lean: 8000};      // (lean: after the chip's ceiling let chunks go, this many ms with none baked ahead of a pan, 412)
+export const CHUNK_GPU = {on: true, soft: true, lean: 8000, move: 48};      // (lean: after the chip's ceiling let chunks go, this many ms with none baked ahead of a pan, 412; move: and none, while the map is looked at, until it has been moved this far)
 /* the ms a frame bakes chunks in view (RealmMap.draw): warm, all in view painted (a chunk ahead of a pan); first, a few in view
    still to paint; cold, more than many still to paint (a view opened cold or zoomed right out: the map is the wash then) */
 export const CHUNK_BUDGET = {warm: 10, first: 16, cold: 24, many: 8};
@@ -492,6 +492,13 @@ const ROUTE = {co: 'rgba(242,197,94,.95)', sq: 'rgba(150,200,255,.95)', every: 3
 function wayAhead(p, f){ if (!p || p.length < 2) return null; const here = along(p, f), L = pathLenOf(p)*Math.max(0, Math.min(1, f)); let acc = 0, i = 1;
   for (; i < p.length; i++){ const sg = Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); if (acc + sg >= L) break; acc += sg; }
   return [[here[0], here[1]], ...p.slice(i)]; }
+/* where a cart, a boat or a ship is on its way: sim/realm.js along to the last figure, the way's lengths added up once (28 Dec:
+   every cart's whole road was measured twice over, twice a frame, a fourteenth of a dragged map's work; and every
+   party's, once for each who walks in it). A way changed is a new list everywhere, never the old one rewritten */
+const WAYS = new WeakMap();
+export function onWay(p, f){ let A = WAYS.get(p); if (!A || A.length !== p.length){ A = new Float64Array(p.length); for (let i = 1; i < p.length; i++) A[i] = A[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); WAYS.set(p, A); }
+  const n = p.length - 1, L = A[n]*Math.max(0, Math.min(1, f)); let a = 1, b = n; while (a < b){ const m = (a + b) >> 1; if (A[m] >= L) b = m; else a = m + 1; }
+  if (n < 1 || A[a] < L) return [p[n][0], p[n][1], 0, 0]; const u = p[a - 1], v = p[a], s = Math.hypot(v[0] - u[0], v[1] - u[1]), k = s ? (L - A[a - 1])/s : 0; return [u[0] + (v[0] - u[0])*k, u[1] + (v[1] - u[1])*k, v[0] - u[0], v[1] - u[1]]; }
 const pathLenOf = p => { let a = 0; for (let i = 1; i < p.length; i++) a += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return a; };      /* chunks kept painted: at least this many, and never fewer than those in view and a margin */
 /* the lushness pass's odds (iq-m5-195): a windmill in a chunk, a ruin in a 96-pixel cell, an upland block walled, a
    field bound's gateway, a gap in a run, a farm's well, a herd or a hare or a heron in a 48-pixel cell; on: false leaves
@@ -1291,13 +1298,13 @@ function putPerson(c, look, x, y, dx, dy, t, ph, opt, lamps, still){
 const liveryCoach = hex => { const v = parseInt(String(hex || '#1e2a5a').slice(1), 16), r = v >> 16 & 255, gg = v >> 8 & 255, b = v & 255; return r > gg && r > b ? 0 : gg > b && gg > r ? 2 : 1; };
 function drawFile(c, S, pts, f, L, items, t, ph, lamps, gap, sgn = 1){
   // gap is in screen pixels: a file walking up or down the screen spaces out a little more in map terms
-  const [, , ux0, uy0] = along(pts, Math.max(0, Math.min(1, f))), ul = Math.hypot(ux0, uy0) || 1, ux = ux0/ul, uy = uy0/ul, k = Math.hypot(ux - uy, (ux + uy)/2) || 1, mg = gap/k;
+  const [, , ux0, uy0] = onWay(pts, Math.max(0, Math.min(1, f))), ul = Math.hypot(ux0, uy0) || 1, ux = ux0/ul, uy = uy0/ul, k = Math.hypot(ux - uy, (ux + uy)/2) || 1, mg = gap/k;
   const out = []; let back = 0;
   for (let i = 0; i < items.length; i++){ const it = items[i];
     if (it.beside != null){ /* walking beside the wagon (iq-m5-333): level with it, a little ahead or behind, either side */ }
     else if (i) back += it.k === 'm' || it.k === 'h' ? mg*1.7 : it.k === 'cart' ? mg*1.3 : it.k === 'wagon' || (items[i - 1] && items[i - 1].k === 'wagon') ? mg*2.4 : mg;
     // people walk loosely, a little to either side of the one in front; beasts and carts keep to the middle of the way
-    const bk = it.beside != null ? back + (it.beside >> 1)*mg*.9 - mg*.3 : back, [wx, wy, dx0, dy0] = along(pts, Math.max(0, Math.min(1, f - sgn*bk/Math.max(1, L)))), lat = it.beside != null ? (it.beside & 1 ? 4.2 : -4.2) : it.k === 'p' && i ? (i & 1 ? 1.8 : -1.4) : 0, [x, y] = S(wx - uy*lat, wy + ux*lat);
+    const bk = it.beside != null ? back + (it.beside >> 1)*mg*.9 - mg*.3 : back, [wx, wy, dx0, dy0] = onWay(pts, Math.max(0, Math.min(1, f - sgn*bk/Math.max(1, L)))), lat = it.beside != null ? (it.beside & 1 ? 4.2 : -4.2) : it.k === 'p' && i ? (i & 1 ? 1.8 : -1.4) : 0, [x, y] = S(wx - uy*lat, wy + ux*lat);
     out.push({it, i, x, y, dx: dx0*sgn, dy: dy0*sgn, sy: y});
     // a handcart turns its handles towards whoever pulls it
     if (it.k === 'cart' && out.length > 1){ const pu = out[out.length - 2]; out[out.length - 1].flc = pu.x < x || (pu.x === x && pu.dx - pu.dy < 0); } }
@@ -1576,15 +1583,19 @@ export class RealmMap {
   /* the graphics chip's ceiling (gfx/glbatch.js onGpuPressure, 412; the user's iPhone 19 Dec: 256 MB on the chip on this map,
      263 MB entering Highmoor with the map's chunks still held there): the chunks kept on the chip let go, the least lately
      used first, until need MB are freed; never one in view while the map is shown (shown), and for a while after, no chunk
-     baked ahead of a pan (CHUNK_GPU.lean ms), so what was let go is not baked again at once. Not shown: the two layers of
+     baked ahead of a pan (CHUNK_GPU.lean ms), so what was let go is not baked again at once; and none until the map is moved
+     (CHUNK_GPU.move, 28 Dec: a map only looked at, on a full chip, baked one ahead and let it go again every eight seconds
+     for ever: a third of a second's painting each time, and heat). Not shown: the two layers of
      the view too. Classic keeps its canvases (the ceiling is the chip's). Returns the MB let go */
   gpuPress(need, why, shown){ const Wd = this.world; if (!Wd) return 0; let px = 0;
     if (!shown) px += this.trimLayer();
     const view = shown && Wd.inView || new Set();
     for (const k of Wd.order.slice()){ if (px*4/1048576 >= need) break; const c = Wd.chunks.get(k); if (!c || !c.chip || view.has(k)) continue;
       for (const q of ['g', 's']){ const L = c[q]; if (L && L.__glLayer) px += L.width*L.height; } Wd.letGo(k); }
-    Wd.order = Wd.order.filter(k => Wd.chunks.has(k)); if (Wd.job && !Wd.chunks.has(Wd.job.k) && !view.has(Wd.job.k)) Wd.job = null; Wd.leanAt = performance.now();
+    Wd.order = Wd.order.filter(k => Wd.chunks.has(k)); if (Wd.job && !Wd.chunks.has(Wd.job.k) && !view.has(Wd.job.k)) Wd.job = null; Wd.leanAt = performance.now(); Wd.leanCam = shown && this.cam ? this.cam.slice() : null;
     return px*4/1048576; }
+  /* has the map been moved since the ceiling let its chunks go (CHUNK_GPU.move) */
+  movedOn(Wd){ const L = Wd.leanCam; if (L && Math.hypot(this.cam[0] - L[0], this.cam[1] - L[1]) >= CHUNK_GPU.move) Wd.leanCam = null; return !Wd.leanCam; }
   /* let the layers go (the memory trim, view/memtrim.js) */
   trimLayer(){ const L = this.layer; if (!L) return 0; let px = 0; for (const k of ['g', 's']) if (L[k]){ px += L[k].width*L[k].height; L[k].width = 0; L[k].height = 0; L[k] = null; } L.refs = null; return px; }
   /* the map's own picture (the screen's size at the map's zoom) let go while another scene is shown (view/memtrim.js onRest, 419) */
@@ -1636,7 +1647,7 @@ export class RealmMap {
        so each bake let go an earlier one beyond the view and the map baked a chunk every few frames for ever, still or
        panning (25 bakes in 6 s standing still, 110 in 18 s panning to and fro over 39 chunks). What is in view is baked
        as before, so the picture is the same */
-    if (this.warm && performance.now() - t0 < 4 && performance.now() - (Wd.leanAt ?? -1e9) > CHUNK_GPU.lean && ((this.pf = (this.pf || 0) + 1) % 4 === 0 || Wd.job)){      /* (a chunk ahead baked a slice a frame too, iq-m5-406: whole, it was a frame of 300-700 ms on a slow phone) */ const ci = this.cam[0]/CH, cj = this.cam[1]/CH, near = new Set(); let best = null, bd = 1e9;
+    if (this.warm && performance.now() - t0 < 4 && performance.now() - (Wd.leanAt ?? -1e9) > CHUNK_GPU.lean && this.movedOn(Wd) && ((this.pf = (this.pf || 0) + 1) % 4 === 0 || Wd.job)){      /* (a chunk ahead baked a slice a frame too, iq-m5-406: whole, it was a frame of 300-700 ms on a slow phone) */ const ci = this.cam[0]/CH, cj = this.cam[1]/CH, near = new Set(); let best = null, bd = 1e9;
       for (const [i, j] of chunksAround(ox, oy, vw, vh, PREFETCH.ring)){ const k = i + ',' + j; near.add(k); if (Wd.chunks.has(k)) continue;
         const d = (i + .5 - ci)**2 + (j + .5 - cj)**2; if (d < bd){ bd = d; best = [i, j]; } }
       const cap = Math.max(CHUNK_KEEP, vis.length + CHUNK_SPARE), room = Wd.chunks.size < cap || [...Wd.chunks.keys()].some(k => !near.has(k));
@@ -1810,7 +1821,7 @@ export class RealmMap {
     // the realism engine's crowd budget: only so many travellers on screen at once (about four groups by day and two by
     // night for a phone's view, more when zoomed out), the same ones kept from frame to frame, so the roads look used,
     // not busy as a fair (the user, 28 Oct)
-    const area = Math.max(1, Math.min(3, (vw*vh)/(400*560))), crowd = Math.round((lit ? 2 : 4)*area), onScreen = this.carts.filter(cv => { const [wx, wy] = along(cv.pts, cv.f), [x, y] = S(wx, wy); return !(x < -40 || x > vw + 40 || y < -30 || y > vh + 30); });
+    const area = Math.max(1, Math.min(3, (vw*vh)/(400*560))), crowd = Math.round((lit ? 2 : 4)*area), onScreen = this.carts.filter(cv => { const [wx, wy] = onWay(cv.pts, cv.f), [x, y] = S(wx, wy); return !(x < -40 || x > vw + 40 || y < -30 || y > vh + 30); });
     // the guild's couriers, the recruits walking to the hall and the camp's messenger are travellers too: they come out of
     // the same budget (iq-m5-035), at least one shown when any is on screen
     // and the household's helpers on their errands (sim/household.js): every errand a journey on the roads
@@ -1856,7 +1867,7 @@ export class RealmMap {
       else { const b = loanAt(Object.assign(Object.create(g), {clock: (g.clock || 0) + 300}), q).pt || a; putPerson(c, lk, x, y, b[0] - a[0] || 1, b[1] - a[1], t, q.id*3, rainy ? {rain: true} : lit ? {hold: 'lantern'} : null, lit ? lamps : null, false); }
       unitHit(this, x, y, {k: 'loan', id: q.id});
       this.labels.push({unit: true, own: true, x, y: y - 22, text: `${q.name.toUpperCase()} · ${q.phase === 'job' || q.phase === 'wait' ? 'WITH ' + String(q.guild).toUpperCase() : q.phase === 'out' ? (q.kind === 'finder' ? 'ON A RUN' : 'LENT OUT') : q.kind === 'finder' && q.comp ? 'TO THE COMPANY' : 'GOING HOME'}`, col: A.GUILD[1]}); }      // (a finder run, iq-m5-211: waiting at the mouth is drawn as at work, and one of the Company goes back to it)
-    for (const cv of this.carts){ if (!shown.has(cv)) continue; const [wx, wy, dx, dy] = along(cv.pts, cv.f), [x, y] = S(wx, wy); if (x < -40 || x > vw + 40 || y < -30 || y > vh + 30) continue; const fl = dx - dy < 0, fr = cv.camp ? 0 : stepFr('t' + cv.ph, x, y, t, STEP_C.h), k = cv.kind, v = cv.v;
+    for (const cv of this.carts){ if (!shown.has(cv)) continue; const [wx, wy, dx, dy] = onWay(cv.pts, cv.f), [x, y] = S(wx, wy); if (x < -40 || x > vw + 40 || y < -30 || y > vh + 30) continue; const fl = dx - dy < 0, fr = cv.camp ? 0 : stepFr('t' + cv.ph, x, y, t, STEP_C.h), k = cv.kind, v = cv.v;
       unitHit(this, x, y, {k: 'travellers', kind: k, n: cv.n || 1, to: cv.pts[cv.pts.length - 1], from: cv.pts[0]});      // tap them for who they are (the user's point 11)
       if (cv.camp && k !== 'coach' && k !== 'cart'){ const lk = k === 'merchant' ? 'merchant' : k === 'pilgrims' ? 'pilgrim' : k === 'rider' ? 'scout' : 'drover', n = k === 'mules' || k === 'drover' || k === 'rider' ? 1 : cv.n;
         roadCamp(c, S, wx, wy, dx, dy, Array.from({length: n}, (_, i) => `${lk}|||${(v + i) % 6}`), t, cv.ph, lit ? lamps : null, k === 'mules' ? Math.min(2, cv.n) : k === 'drover' ? 1 : 0, sleepy); continue; }
@@ -1877,7 +1888,7 @@ export class RealmMap {
       drawFile(c, S, cv.pts, cv.f, cv.L, items, t, cv.ph, lit ? lamps : null, 7); }
     // riverboats and their wakes, the ferries on their ropes, ships under sail along the coast
     const shelterNow = !!weatherAt(g).shelter;      /* (riding out a storm: barely under way, as the boats' own clocks have it) */
-    for (const b of this.boats){ const [wx, wy, ddx, ddy] = along(b.pts, b.f), L = Math.hypot(ddx, ddy) || 1, px2 = wx - ddy/L*b.side, py2 = wy + ddx/L*b.side, [x, y] = S(px2, py2); if (x < -20 || x > vw + 20 || y < -30 || y > vh + 10) continue;
+    for (const b of this.boats){ const [wx, wy, ddx, ddy] = onWay(b.pts, b.f), L = Math.hypot(ddx, ddy) || 1, px2 = wx - ddy/L*b.side, py2 = wy + ddx/L*b.side, [x, y] = S(px2, py2); if (x < -20 || x > vw + 20 || y < -30 || y > vh + 10) continue;
       const up = b.down === false, k = b.wait > 0 ? 0 : (shelterNow ? .15 : 1)*(up ? WAKE_K.up : WAKE_K.down), sp = A.vessel('riverboat', b.v, A.headOf(ddx, ddy), up && k > 0), bob = Math.round(Math.sin(t*2 + b.v)*.6);      // (as fast as it goes: the wake and the crew by its own speed, view/wakeart.js, iq-m5-335g)
       drawWake(c, S, px2, py2, ddx, ddy, 'riverboat', k, t, b.v);
       c.drawImage(sp.c, x - sp.ax, y - sp.ay + bob); drawCrew(c, S, px2, py2, ddx, ddy, 'riverboat', k, t, b.v, k > 0 ? (up ? 'pole' : 'sweep') : null, bob); }
@@ -1898,7 +1909,7 @@ export class RealmMap {
         if (!fe._hut) fe._hut = A.house(5, 4, 6, 4, {wall: 'timber', roof: 'brown', chimney: true}, 31); const sp = fe._hut; castOn(c, sp, x, y); c.drawImage(litOf(sp).c, x - sp.ax, y - sp.ay);
         for (const [e, sg] of [[fe.a, 1], [fe.b, -1]]){ const [bx, by] = S(e[0] - fe.ux*sg*1.2 + nx*3.2*sd, e[1] - fe.uy*sg*1.2 + ny*3.2*sd); c.fillStyle = P.out; c.fillRect(bx - 1, by - 6, 3, 1); c.fillRect(bx - 1, by - 5, 1, 5); c.fillRect(bx + 1, by - 5, 1, 5); c.fillStyle = '#d8a83a'; c.fillRect(bx, by - 5, 1, 2); c.fillStyle = '#7a5a3a'; c.fillRect(bx - 1, by - 7, 3, 1); } }
       { const N = ferryName(fe); unitHit(this, rx, ry, {k: 'ferry', name: N.name, river: N.river}); } }
-    for (const sh of this.sail){ const [lx, ly, ddx, ddy] = along(sh.pts, sh.f), [wx, wy] = seaward(lx, ly), [x, y] = S(wx, wy); if (x < -40 || x > vw + 40 || y < -50 || y > vh + 10) continue;
+    for (const sh of this.sail){ const [lx, ly, ddx, ddy] = onWay(sh.pts, sh.f), [wx, wy] = seaward(lx, ly), [x, y] = S(wx, wy); if (x < -40 || x > vw + 40 || y < -50 || y > vh + 10) continue;
       if (Wd.kindAt(wx, wy) !== 'sea' && !Wd.onRiver(wx, wy, 2)) continue;      // a lane's stretch over land (until the lanes keep to the water) shows no ship
       const kd = sh.big ? 'carrack' : 'cog', ks = shelterNow ? WAKE_K.ship*.2 : WAKE_K.ship, sp = A.vessel(kd, sh.v, A.headOf(ddx, ddy)), bob = Math.round(Math.sin(t*1.4 + sh.v)); drawWake(c, S, wx, wy, ddx, ddy, kd, ks, t, sh.v); c.drawImage(sp.c, x - sp.ax, y - sp.ay + bob); drawCrew(c, S, wx, wy, ddx, ddy, kd, ks, t, sh.v, null, bob);
       if (sh.name){ this.labels.push({unit: true, x, y: y - sp.ay - 6, text: sh.name.toUpperCase(), col: '#e8e2f2'}); unitHit(this, x, y, {k: 'ship', name: sh.name, big: !!sh.big}); } }
@@ -1915,23 +1926,23 @@ export class RealmMap {
     // raiders on the road to the hall (iq-m5-197, the user's point 7): from their guild's home, under its banner, camped by
     // the road at night; tapped for a card (view/groupsheet.js 'raiders'). Counted in the crowd budget of rival parties
     { const RP = R.raids && R.raids.plan, ra = RP && RP.mon && !RP.beast && raidersAt(g); if (ra && RP.road && ra.phase !== 'gate'){ const path = hordePath(RP);      /* a horde out of a dungeon (sim/monraid.js) */
-        const [wx, wy] = along(path, ra.f), [x, y] = S(wx, wy); if (x >= -60 && x <= vw + 60 && y >= -40 && y <= vh + 40){ drawHorde(c, S, k => along(path, k), ra.f, plen(path), RP, t, ra.mode === 'camp'); this.labels.push({unit: true, x, y: y - 34, text: RP.name.toUpperCase(), col: '#ff9a8a'}); unitHit(this, x, y, {k: 'raiders'}); } } }
+        const [wx, wy] = onWay(path, ra.f), [x, y] = S(wx, wy); if (x >= -60 && x <= vw + 60 && y >= -40 && y <= vh + 40){ drawHorde(c, S, k => onWay(path, k), ra.f, plen(path), RP, t, ra.mode === 'camp'); this.labels.push({unit: true, x, y: y - 34, text: RP.name.toUpperCase(), col: '#ff9a8a'}); unitHit(this, x, y, {k: 'raiders'}); } } }
     { const RP = R.raids && R.raids.plan, ra = RP && !RP.cult && !RP.mon && raidersAt(g), q = ra && ra.phase !== 'gate' && (R.rivals ? R.rivals.list : []).find(z => z.id === RP.by);
       if (q && RP.road){ const path = roadPath(RP.road), bf = bandF(RP.road, ra), camp = ra.mode === 'camp' || ra.phase === 'home';      /* (mustering outside their home until they set out) */
-        const [wx, wy] = along(path, bf), [x, y] = S(wx, wy);
+        const [wx, wy] = onWay(path, bf), [x, y] = S(wx, wy);
         if (x >= -40 && x <= vw + 40 && y >= -30 && y <= vh + 30){ this._rivShown++;
           const cols = q.banner.cols, hs = homeHands(q, g.clock || 0).slice().sort((a, b) => b.lv - a.lv).slice(0, Math.max(3, Math.min(6, q.heroes.length))).sort((a, b) => (isTank(b.cls) ? 1 : 0) - (isTank(a.cls) ? 1 : 0));
           this.labels.push({unit: true, x, y: y - 22, text: `${q.name.toUpperCase()} · RAIDERS`, col: cols[0]}); unitHit(this, x, y, {k: 'raiders'});
-          if (camp){ const [, , cdx, cdy] = along(path, bf); roadCamp(c, S, wx, wy, cdx, cdy, hs.map(h => heroLook(h.cls, h.name, cols)), t, q.id*1.9, lit ? lamps : null, 0, sleepy); }
+          if (camp){ const [, , cdx, cdy] = onWay(path, bf); roadCamp(c, S, wx, wy, cdx, cdy, hs.map(h => heroLook(h.cls, h.name, cols)), t, q.id*1.9, lit ? lamps : null, 0, sleepy); }
           else drawFile(c, S, path, bf, plen(path), hs.map((h, i) => ({k: 'p', look: heroLook(h.cls, h.name, cols), opt: !i ? {flag: cols} : i === 1 && lit ? {hold: 'torch'} : null})), t, q.id*1.9, lit ? lamps : null, 7); } } }
     // a joint raid's other warbands (iq-m5-337a, the user's P4): each on its own road from its own home, under its own banner,
     // counted in the same crowd budget (two rival parties on screen at most)
     for (const J of raidersAll(g).slice(1)){ const ra = J.at, q = ra && ra.phase !== 'gate' && (R.rivals ? R.rivals.list : []).find(z => z.id === J.id); if (!q || !J.road || (this._rivShown || 0) >= 2) continue;
       const path = roadPath(J.road), bf = bandF(J.road, ra), camp = ra.mode === 'camp' || ra.phase === 'home';
-      const [wx, wy] = along(path, bf), [x, y] = S(wx, wy); if (x < -40 || x > vw + 40 || y < -30 || y > vh + 30) continue; this._rivShown = (this._rivShown || 0) + 1;
+      const [wx, wy] = onWay(path, bf), [x, y] = S(wx, wy); if (x < -40 || x > vw + 40 || y < -30 || y > vh + 30) continue; this._rivShown = (this._rivShown || 0) + 1;
       const cols = q.banner.cols, hs = homeHands(q, g.clock || 0).slice().sort((a, b) => b.lv - a.lv).slice(0, Math.max(3, Math.min(5, q.heroes.length))).sort((a, b) => (isTank(b.cls) ? 1 : 0) - (isTank(a.cls) ? 1 : 0));
       this.labels.push({unit: true, x, y: y - 22, text: `${q.name.toUpperCase()} · RAIDERS`, col: cols[0]}); unitHit(this, x, y, {k: 'raiders'});
-      if (camp){ const [, , cdx, cdy] = along(path, bf); roadCamp(c, S, wx, wy, cdx, cdy, hs.map(h => heroLook(h.cls, h.name, cols)), t, q.id*1.9, lit ? lamps : null, 0, sleepy); }
+      if (camp){ const [, , cdx, cdy] = onWay(path, bf); roadCamp(c, S, wx, wy, cdx, cdy, hs.map(h => heroLook(h.cls, h.name, cols)), t, q.id*1.9, lit ? lamps : null, 0, sleepy); }
       else drawFile(c, S, path, bf, plen(path), hs.map((h, i) => ({k: 'p', look: heroLook(h.cls, h.name, cols), opt: !i ? {flag: cols} : null})), t, q.id*1.9, lit ? lamps : null, 7); }
     let laid = 0;      /* (their roads worked out a few a frame, not all on the first) */
     rivals: for (const first of [true, false]) for (const q of (R.rivals ? R.rivals.list : [])) for (const T of (first ? [q.trip] : q.out || [])){ if ((this._rivShown || 0) >= 2) break rivals; if (!q.alive || !T) continue; const at = rivalAt(g, q, T); if (!at || at.phase === 'in') continue;
@@ -1943,7 +1954,7 @@ export class RealmMap {
       this.labels.push({unit: true, x, y: y - 22, text: q.name.toUpperCase(), col: q.banner.cols[0]}); unitHit(this, x, y, {k: 'rival', id: q.id});
       // three to six of its heroes in file in the guild's colours, the first of its knights carrying its banner
       const cols = q.banner.cols, hs = partyOf(q, T).slice(0, 6).sort((a, b) => (isTank(b.cls) ? 1 : 0) - (isTank(a.cls) ? 1 : 0));
-      if (at.mode === 'camp'){ const [, , cdx, cdy] = along(rp, at.f); roadCamp(c, S, wx, wy, cdx, cdy, hs.map(h => heroLook(h.cls, h.name, cols)), t, q.id*1.7, lit ? lamps : null, 0, sleepy); continue; }      // camped by the road for the night
+      if (at.mode === 'camp'){ const [, , cdx, cdy] = onWay(rp, at.f); roadCamp(c, S, wx, wy, cdx, cdy, hs.map(h => heroLook(h.cls, h.name, cols)), t, q.id*1.7, lit ? lamps : null, 0, sleepy); continue; }      // camped by the road for the night
       figHits(this, drawFile(c, S, rp, at.f, plen(rp), hs.map((h, i) => ({k: 'p', name: h.name, look: heroLook(h.cls, h.name, cols), opt: !i ? {flag: cols} : i === 1 && lit ? {hold: 'torch'} : null})), t, q.id*1.7, lit ? lamps : null, 7), {k: 'rival', id: q.id}); }
     // the other guilds' carriers, out to their forward camps with stores and home with their winnings (sim/rivalcamps.js),
     // in the same budget as their parties
@@ -1961,7 +1972,7 @@ export class RealmMap {
       // its heroes in file under the guild's pennant in the squad's colours (walking the path backwards when called home)
       const mem = (q.trip.party || q.members).filter(n => g.heroes[n]).slice(0, 4).sort((a, b) => (isTank(g.heroes[b].cls) ? 1 : 0) - (isTank(g.heroes[a].cls) ? 1 : 0));
       const sp2 = q.trip.recalled ? p : at.back ? pb : p, sf = q.trip.recalled ? (at.f0 || 0)*(1 - at.f) : at.f;
-      if (at.mode === 'camp'){ const [, , cdx, cdy] = along(sp2, sf); roadCamp(c, S, wx, wy, cdx, cdy, mem.map(n => heroLook(g.heroes[n].cls, n)), t, q.id*2.3, lit ? lamps : null, 0, sleepy); continue; }      // camped by the road for the night
+      if (at.mode === 'camp'){ const [, , cdx, cdy] = onWay(sp2, sf); roadCamp(c, S, wx, wy, cdx, cdy, mem.map(n => heroLook(g.heroes[n].cls, n)), t, q.id*2.3, lit ? lamps : null, 0, sleepy); continue; }      // camped by the road for the night
       figHits(this, drawFile(c, S, sp2, sf, plen(sp2), mem.map((n, i) => ({k: 'p', name: n, look: heroLook(g.heroes[n].cls, n), opt: !i ? {flag: [q.cols[0], q.cols[1], 'p', heraldryKey(g), A.GUILD[0], A.GUILD[1]]} : i === 1 && lit ? {hold: 'lantern'} : null})), t, q.id*2.3, lit ? lamps : null, 7, q.trip.recalled ? -1 : 1), {k: 'squad', id: q.id}); void ddx; }
     // raid scouts: two riders in the raiders' colours watching the hall from the rise before a raid; before the Cult's
     // assault, its zealots on the ridge above the hall with their torches
@@ -2072,7 +2083,7 @@ export class RealmMap {
         const trace = () => { c.beginPath(); w.pts.forEach(([x0, y0], i) => { const [X, Y] = S(x0, y0); if (i) c.lineTo(X, Y - 3); else c.moveTo(X, Y - 3); }); c.stroke(); };
         c.strokeStyle = 'rgba(20,14,10,.55)'; c.lineWidth = 3; trace(); c.strokeStyle = w.col; c.lineWidth = 1.5; trace(); c.restore();
         const E = w.pts[w.pts.length - 1], [X, Y] = S(E[0], E[1]); c.fillStyle = 'rgba(20,14,10,.6)'; c.beginPath(); c.arc(X, Y - 3, 3.5, 0, 7); c.fill(); c.fillStyle = w.col; c.beginPath(); c.arc(X, Y - 3, 2.2, 0, 7); c.fill(); } } catch (e) { /* the road ahead is only a drawing: never let it stop the map */ }
-    { let QM = []; try { QM = questMarks(g); } catch (e) { QM = []; }
+    { let QM = []; try { QM = marksSoon(g); } catch (e) { QM = []; }
       const PB = QM.find(q => q.pursued) ? pursuedBanner(g) : null;
       // (iq-m5-323) one line to one place: when the pursued quest is where the Company is bound, only the Company's own line
       // is drawn (above) and the hours go at its end; when the quest goes on somewhere else its road is drawn from where the

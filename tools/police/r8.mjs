@@ -106,7 +106,7 @@ export async function liveSets(only){ const out = [], Run = await imp('src/sim/r
         if (S && i < 2) S.pieces.forEach((q, p) => { const it = I.makeSetPiece(r, lv, 0, c.id, p, CUT[cl]); gear[I.slotFor({gear}, it)] = it; });
         if (c.keep) { const it = K.makeKeepsake(c.keep, I.itemPower(lv, 0, 'leg', r)); gear[I.slotFor({gear, lv}, it)] = it; }
         heroes[name] = {gear, stress: c.keep === 'bellrope' ? .95 : 0}; party.push({name, cls: cl, lv}); }      /* (the Bell-Rope wants a shaken ally: its party comes in near the edge) */
-      const G = gradeSites(gr), site = G[(k + t) % G.length], run = Run.newRun(Object.assign({seed: 3800 + k*7 + t*13, party, guild: {heroes, bonds: {}}}, realOpts(site, 3800 + k + t, 5), {floors: 2}));
+      const G = gradeSites(gr), site = G[(k + t) % G.length], run = Run.newRun(Object.assign({seed: 3800 + k*7 + t*13, party, guild: {heroes}}, realOpts(site, 3800 + k + t, 5), {floors: 2}));
       while (!run.result && run.t < 5000){ run.events.length = 0; Run.step(run); for (const e of run.events) if (e.type === 'power') fired[e.pid] = (fired[e.pid] || 0) + 1; } } });
   for (const c of cases) if (!fired[c.pw]) out.push(F('error', 'the north\'s sets', `${c.name} never went off in ${TRIES} played contracts.`, c.keep ? 'src/sim/keepsakes.js' : 'src/sim/armouryfx.js'));
   out.push(F('info', 'the north\'s sets', `${cases.filter(c => fired[c.pw]).length} of ${cases.length} powers went off in played contracts.`, 'src/sim/armouryfx.js'));

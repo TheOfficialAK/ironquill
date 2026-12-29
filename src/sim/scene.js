@@ -59,7 +59,7 @@ export function buildArea(seed, map, land){
   const snowy = region === 'frostspine' || terrain === 'peaks', ashy = region === 'cinder' || terrain === 'ash', fen = region === 'gloamfen' || terrain === 'marsh' || map === 'fen';
   const ground = snowy || ashy ? SFK.sand : SFK.grass; fk.fill(ground);
   // the road: two cells wide, wandering a little, from the left edge (where the Company comes in) to the right
-  const s0 = r.range(0, 6), mid = Math.floor(W/2), LF = map === 'ferry' && land && land.ferry, St = streamOf(map, mid, s0, LF ? ferryHw(LF.w) : 0), RL = {y0: H/2, amp: 1.3, f: .21, ph: s0, flat: St ? {x: mid + .5, r: St.flat} : null}, ry = x => Math.round(roadY(RL, x + .5) - 1);      // (a river's crossing: the road runs straight and square to the water near it, iq-m5-146)
+  const s00 = r.range(0, 6), s0 = land && land.ph != null ? land.ph : s00, mid = Math.floor(W/2), LF = map === 'ferry' && land && land.ferry, St = streamOf(map, mid, s0, LF ? ferryHw(LF.w) : 0), RL = {y0: H/2, amp: 1.3, f: .21, ph: s0, flat: St ? {x: mid + .5, r: St.flat} : null}, ry = x => Math.round(roadY(RL, x + .5) - 1);      /* (land.ph: the road's wander carried on from the piece before it, for the long road walked in view/roadstrip.js; the dice drawn all the same) */      // (a river's crossing: the road runs straight and square to the water near it, iq-m5-146)
   const road = new Uint8Array(W*H);
   for (let x = 0; x < W; x++){ const y = ry(x); for (const yy of [y, y + 1]){ const i = at(x, yy); if (i >= 0){ road[i] = 1; fk[i] = map === 'pass' || snowy ? SFK.sand : SFK.sand; } } }
   if (map === 'crossroads') for (let y = 0; y < H; y++) for (const xx of [mid, mid + 1]){ const i = at(xx, y); road[i] = 1; fk[i] = SFK.sand; }
