@@ -22,7 +22,7 @@ import { CLASSES, classOf, isTank, isFront, isHealer, trueHealer, isRanged, isBa
 import { hasTrait, restingMood, moodEvent as moodOnly, moodDrift, SCARS, drillStats } from './people.js';
 import { stressInit, stressEvent, stressCamp, stressDmg, stressTaken, stressAct, stressMaster, stressDown, stressResult, STRESS, rallyTick } from './stress.js';
 import { deepHolds, library as deepReady } from './deeptalk.js'; import { jokeSaid } from './jokes.js';      /* friends talking inside (24 Dec) */
-import { capRaid, capTick, capOrders, capGo, spare, eachSquad, asSquad, shareOut, keepBig, bigGone } from './captains.js';      /* a raid's squads and captains (29 Dec) */
+import { capRaid, capTick, capOrders, capCover, capGo, spare, eachSquad, asSquad, shareOut, keepBig, bigGone } from './captains.js';      /* a raid's squads and captains (29 Dec) */
 import { inPlace, placeFits } from './fightplace.js';      /* what is said in a fight fits the speaker's place in it (27 Dec) */
 import { note, chooseTalk, cutLine, resumeLine, voiceLine, freshLine, battleTalk, freshBark, puzzleLine, voiceOf, TALK_FIT, answerCall, raidTalk, fightWay, friendLine, talkRest } from './talk.js';
 import { hookNote } from './talknote.js';      // the dungeon's moments told to the talk hook (TK3, iq-m5-307; talk only)
@@ -5148,7 +5148,7 @@ function raidCore(run){
   if (R.mon) monTick(run);
   const heroes = standing(run), raiders = run.foes.filter(f => f.alive && !f.safe);      /* (not Alastair, once he has left the fight) */
   if (R.mon && !run.bt && run.tick % 20 === 0) monHunters(run, heroes);
-  R.stepT = run.t; if (R.cap){ capTick(run, [...heroes, ...raiders]); if (run.tick % 10 === 1){ capOrders(run, 0, heroes, raiders); if (!R.mon) capOrders(run, 1, raiders, heroes); } }
+  R.stepT = run.t; if (R.cap){ capTick(run, [...heroes, ...raiders]); if (run.tick % 10 === 1){ capOrders(run, 0, heroes, raiders, sideWeight); if (!R.mon) capOrders(run, 1, raiders, heroes, sideWeight); } }
   if (R.ours && !R.saidIn && raiders.length){ R.saidIn = true; warSay(run, raiders[0], 'in'); }
   if (R.ours && !R.saidLook && run.t > 8 && raiders.length > 1 && run.d.look){ R.saidLook = true; warSay(run, raiders[1], 'look_' + run.d.look.ways); }      // (their hall's own kind, iq-m5-276)
   if (raiders.length && run.br && !run.noTalk && !R.mon) raidTalk(run, heroes, (h, text) => { if (run.bubbles.some(b => b.id === h.id)) return; const t = voiceLine(run, h, text, 'tense'); bubble(run, h, t, 2); });      // the defenders' shouts (sim/talk.js, iq-m5-202; the raid's banter stream only)
@@ -5205,7 +5205,7 @@ function raidCore(run){
     for (const f of raiders){ const o = hot(f); if (tgt && o > th) continue; const z = zoneOf(run, f) !== hz; if (tgt && o === th && z && !tz) continue; const q = dist(f, h); if (!tgt || o < th || z < tz || q < td){ tgt = f; th = o; tz = z; td = q; } }
     if (tgt) travel(run, h, tgt.x, tgt.y, CLASSES[h.cls].speed*(h.fresh && td > 14 ? RESERVE.run : 1.1), {near: classOf(h).range*.8});
   }
-  if (!R.mon && !R.retreat && run.tick % 10 === 0 && raidLosing(run, heroes, raiders)){ R.retreat = true; if (R.ours){ const f0 = raiders[0]; if (f0) warSay(run, f0, 'out'); } for (const f of raiders) if (f.phase === 'in'){ f.phase = 'out'; f.maze = 0; }
+  if (!R.mon && !R.retreat && run.tick % 10 === 0 && raidLosing(run, heroes, raiders)){ R.retreat = true; if (R.ours){ const f0 = raiders[0]; if (f0) warSay(run, f0, 'out'); } const stay = R.cap ? capCover(run, raiders) : null; for (const f of raiders) if (f.phase === 'in' && !(stay && stay.has(f.id))){ f.phase = 'out'; f.maze = 0; }
     if (raiders.length) logLine(run, R.ours ? 'The warband is beaten and falls back to the gate!' : 'The raiders see they are beaten and run for the gate!', R.ours ? 'warn' : 'gold'); }
   if (R.hh){ const hr = raiders.filter(f => f.hh); const step = L => tacStep(run, L, heroes.filter(h => L.some(f => within(f, h, 9) && los(d, f.x, f.y, h.x, h.y)))); if (hr.length) onSide(run, () => R.cap ? bySquads(run, 1, hr, step, run.foes) : step(hr)); }      /* (their own kill order, job 2) */
   const foeAct1 = R.mon ? monRaider : raiderAct; for (const f of run.foes) if (f.alive){ if (R.cap && !f.hh) asSquad(run, f, () => foeAct1(run, f)); else foeAct1(run, f); }
