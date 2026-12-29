@@ -163,7 +163,7 @@ import { known, loadout, loadoutSlots, lockedSlots, slotsFor, carrySkill, setDow
 import { fixPack, companyAway as companyAwayNow } from '../sim/pack.js';      /* (the hero page's fit, 13 Nov) */
 import { sendRider, whyNoRider } from '../sim/couriers.js';      /* SEND TO THE COMPANY (iq-m5-324b) */
 import { keepLine } from '../sim/gearfirst.js';      /* why the stash keeps a piece (iq-m5-324b) */
-import { companyOut, companyParty, fixCompany, dismiss, seatsFor, isFounder, BASE_SEATS, SEAT_RANKS, answerSeat, setNext, nextStop, stewardNext, placeName, heroWhere, COMPANY_MAX, awayNames, companyPlace, pathBetween, legHours, movedFrac } from '../sim/company.js';
+import { companyOut, companyParty, fixCompany, dismiss, seatsFor, isFounder, BASE_SEATS, SEAT_RANKS, answerSeat, setNext, nextStop, stewardNext, placeName, heroWhere, rankWaits, COMPANY_MAX, awayNames, companyPlace, pathBetween, legHours, movedFrac } from '../sim/company.js';
 import { fixSquads, squadLine, squadAt, recall, squadCap, squadOf, squadState, squadSize, moveToSquad, sqPinOf, seatsOf, newSquadWhy, urgentSquads, sendUrgent } from '../sim/squads.js';
 import { SQQ_KINDS } from '../sim/squadquests.js';
 import { gradeOfLevel, gradeTop, SITES, GRADES, RANKS, rankIndex, siteById, lossNow, siteLevel, blocked, travelHours, weatherAt, provingSite, xpNeed, HOUR, PERKS as LV_PERKS } from '../sim/realm.js';
@@ -1126,7 +1126,7 @@ export class Hud {
       T(g, '  ·  ', x + 10 + gw, y + 24, CREAM); const rw = this.tipT(g, `RENOWN ${whole(R.renown)}`, x + 10 + gw + sw, y + 24, CREAM, 'left', 'renown');
       const W = weekBooks(G); if (W){ const net = Math.round(W.inc - (W.wages + W.guards + W.upkeep + W.repairs)), nt = `${net >= 0 ? '+' : '-'}${whole(Math.abs(net))} THIS WEEK`;
         if (x + 10 + gw + sw + rw + 12 + textWidth(nt) <= x + w - 10) this.tipT(g, nt, x + w - 10, y + 24, net >= 0 ? GREEN : '#ffb070', 'right', 'thisWeek'); } }
-    const ps = nx && provingSite(ri + 1), req = nx ? wrap(`Rank ${nx[0]} needs ${whole(Math.max(0, nx[1] - R.renown))} more renown${ps && R.sites[ps.id] && R.sites[ps.id].clears ? '' : ` and a clear of ${ps.name}`}.`, w - 20) : wrap('The guild holds the highest rank.', w - 20);
+    const ps = nx && provingSite(ri + 1), rw = rankWaits(G), req = rw ? wrap(rw.text, w - 20) : nx ? wrap(`Rank ${nx[0]} needs ${whole(Math.max(0, nx[1] - R.renown))} more renown${ps && R.sites[ps.id] && R.sites[ps.id].clears ? '' : ` and a clear of ${ps.name}`}.`, w - 20) : wrap('The guild holds the highest rank.', w - 20);
     if (nx){ const lo = RANKS[ri][1], v = Math.min(1, (R.renown - lo) / (nx[1] - lo)); g.fillStyle = '#0e1013'; g.fillRect(x + 10, y + 36, w - 20, 4); g.fillStyle = '#c9a24a'; g.fillRect(x + 11, y + 37, Math.round((w - 22)*v), 2); }
     req.forEach((l, i) => T(g, l, x + 10, y + 44 + i*10, FAINT)); let ly = y + 46 + req.length*10;
     // anything waiting for the guild (view/waits.js, iq-m5-184: a rival's request to answer, an urgent notice): one line, with its button

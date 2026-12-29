@@ -8305,6 +8305,8 @@ The user, 28 Dec, of ideas to make this a game to watch: "i like 1, 8, 4, 3". Th
 - **A long turn at a place, measured bubble by bubble** (`tools/police/talktruth.mjs`), as the game says it.
 - **Two faults mended**: talk at a sight counts as heard once the Company has been there, never when the stop is only planned (`src/sim/sights.js sightFire`); the roads the Treasury paves and names are read again when the seat moves in a game going on (`src/sim/roads.js`).
 - **Nobody lost from the walk** (a fault live in 459): the Company could be gone from the road after a good while on another screen; the road under them is laid again whenever they are not on it (`src/view/roadwalk.js lay`). The check of the road now looks away and comes back (`tools/police/roadwalk.mjs back`).
+- **No guild stands at a rank's gate for good**: with the renown for the next rank and its proving site not yet won, the Steward takes the Company there when its level and gear are up to it, after your pick, the story and an open quest, and says why; till then the feed (once), the Guild screen and the guild's own page say what is missing (`src/sim/company.js` `rankSite`, `rankWaits`). One of eight long games on 461 had stood at rank D from day 790 to 1,000 with the renown for rank C. Check: `tools/police/rankgate.mjs` and its canary.
+
 ## People met on the road, each their own way (29 Dec 2026, the build after 460)
 
 He said that scenes begin with people walking "from left to right to start the event, always the same movements in a different skin". The meetings with no fight are seen only on the road walked with the Company, where the people stood waiting at the spot and were gone as it ended.
