@@ -48,7 +48,7 @@ import { placeById as placeOf, PLACES, WORLD_NODES as WN } from './sim/world.js'
 import { ready, painted, META } from './gfx/draw.js';
 import { DEPTH } from './gfx/depth.js';
 import { epicOn, epicHolds, climbAwayStart, climbAwayEnd, epicDeepOpts, epicAfterDeep, epicShift, epicSceneNow, epicCard, answerCard, fixEpics, EPIC_TUNE } from './sim/epic.js';      // epic journeys (iq-m5-187)
-import { newRun, step, DT, newRaid, raidStep, newScene, sceneStep, resolveScene } from './sim/run.js';
+import { newRun, step, DT, DOOR_T, newRaid, raidStep, newScene, sceneStep, resolveScene } from './sim/run.js';
 import { floorLook } from './view/settinglook.js';
 import { propsOf } from './view/dundress.js';      // (a dungeon's view-only dressing, for its pieces in 3D under the open sky, iq-m5-216)
 import { beyondScene } from './view/beyondscene.js';
@@ -156,6 +156,7 @@ import { WAR, newWar, warStep, sampleForce, warFromSnap, warRebuild, warRebuildS
 import { WarView } from './view/warview.js';
 import { warChip } from './view/warhud.js';
 import { warOn, ashfallEnd } from './sim/ashfall.js';
+import { FM, FILM, filmDue, filmStart, filmTick, filmSkip, filmEnd, filmRun, filmOver } from './view/film.js'; import './view/filmset.js';      // film moments (29 Dec): a few seconds filmed on the dungeon's own floor, time standing still
 import { FV, openFinale, finaleFrame, finaleDown, finaleUp } from './view/finale.js';      // the finale (R10, FN-U1)
 import { finaleDue, finaleSnap, fixFinale } from './sim/finale.js';
 import { FOOT_ID } from './sim/unending.js';      // the Ashfall War in the game (AW5)      // the whole screen, to its foot (iq-m5-113)
@@ -310,6 +311,11 @@ const PACE = 1.5;
 const MOMENT = newBig(), bigOn = () => !(hud.modal && !['realm', 'hallmap', 'bivouac'].includes(hud.modal.k)) && !hud.deciding && !START.on && !SV.on && !!settingsOf(guild).big;
 const bigIn = {run: () => onScreen === 'run' && bigOn(), scene: () => onScreen === 'scene' && bigOn(), hall: () => onScreen === 'hall' && !!hud.raidRun && bigOn()};
 const bigStep = (m, r) => { if (bigIn[m]() && bigSee(MOMENT, r)) MOMENT.in = m; };
+/* a film moment (view/film.js): begun only on the dungeon as it is being watched, with nothing asked, open, held or fought;
+   played with time standing still; ended at once if the game is taken elsewhere */
+const filmMay = () => onScreen === 'run' && live() && !run.epic && !hud.modal && !hud.watchScene && !hud.deciding && !hud.arriving && !hud.war && !hud.peek && !hud.tipOpen && !hud.cardOpen && !(run.door && run.door.t < DOOR_T - 1.5) && !paused && speed > 0 && !catchUp && !cloud.gate && !warming && !START.on && !FV.on && !SV.on && !pts.size && !((guild.realm.raids || {}).live) && !!settingsOf(guild).film;
+function filmFrame(dt, now){ if (FM.on){ if (hud.modal || catchUp || START.on || cloud.gate || !live() || run !== FM.F.run) filmEnd(); else filmTick(dt); return; }
+  if (run && filmMay()){ const f = filmDue(run, guild, now); if (f){ filmStart(f, run, guild, view); FM.after = 0; } } }
 /* slowed, a scene's and a raid's people are drawn between two of the sim's steps, as a dungeon's always are; whoever is
    not in the fight (the hall's own people, in its list hv) stands where they are */
 const bigGlide = (r, hv) => { if (!MOMENT.on || r.part == null || r.result) return 1; if (hv){ const I = new Set(r.heroes.concat(r.foes)); for (const u of hv.heroes.concat(hv.foes || [])) if (!I.has(u)){ u.px = u.x; u.py = u.y; } } return Math.min(1, r.part); };
@@ -828,7 +834,7 @@ const PREP_MS = (dt, fast) => Math.min(WARPREP.max, Math.max(WARPREP.ms, dt*1000
 function hallTime(){
   const now = Date.now(); let d = Math.min(60, Math.max(0, (now - (guild.at || now)) / 1000)); guild.at = now;
   epicFrame();
-  if (paused || restoring || cloud.gate || !d || catchUp || hud.deciding) return;      // a decision card open: time waits for the answer
+  if (paused || restoring || cloud.gate || !d || catchUp || FM.on || hud.deciding) return;      // a decision card open: time waits for the answer
   if (raidBehind()) return;
   const k = campPace(); if (k > 1 && !hud.campFast && hud.modal) hud.note = {text: live() ? 'The Company sleeps: time runs faster while the night is quiet.' : 'The Company makes camp: time runs four times faster until it sets out again.', t: 0}; hud.campFast = k > 1;
   // while a raid is still being worked out the clock eases down short of the hour that needs it, never into a halt (sim/warband.js warPrep)
@@ -1103,6 +1109,7 @@ function frameFault(e){ FRAME_ERR.n++; const msg = String((e && e.message) || e)
   try { localStorage.setItem('ironquill.lasterr', JSON.stringify(FRAME_ERR.last)); } catch (_) {}
   try { console.error('frame error', e); } catch (_) {}
   if (GL.on && /gfx\/glbatch\.js/.test(String((e && e.stack) || ''))) toClassic('a frame failed on the graphics chip: ' + msg.slice(0, 80));      // (GPU mode: Classic from the next frame on)
+  if (FM.on) filmEnd();      /* (a film that breaks ends there, and the dungeon goes on) */
   cleanSlate();
   if (FRAME_ERR.n === 1 && hud) hud.note = {text: `Something went wrong drawing that frame; the game carried on. (${msg.slice(0, 60)})`, t: 0}; }
 function frame(now){
@@ -1164,12 +1171,13 @@ function frameBody(now){
   const still = speed === 0, vdt = still ? 0 : dt; if (!still) vclock += dt; const vt = vclock;
   SKY = skyNow(guild, vdt);      // the sky, eased once a frame for every view (view/wxmix.js)
   const L = live();
-  if (L && !(run.epic && !epicWatched) && !paused && !catchUp && !hud.deciding && !cloud.gate) acc += dt * speed * PACE * campPace();      /* (the one pace hallTime gives the realm's clock: asleep in the dungeon both run DCAMP.pace faster together, and while a scene is watched both keep the game's own pace; the dungeon had run four times faster alone then, iq-m5-324b) */      // (an epic's deep waits while the player looks elsewhere, iq-m5-187)      // (asleep in a camp inside the dungeon: four times faster, as the realm's clock in hallTime, iq-m5-130)      // a decision card open: the fight waits for the answer
+  if (L && !(run.epic && !epicWatched) && !FM.on && !paused && !catchUp && !hud.deciding && !cloud.gate) acc += dt * speed * PACE * campPace();      /* (the one pace hallTime gives the realm's clock: asleep in the dungeon both run DCAMP.pace faster together, and while a scene is watched both keep the game's own pace; the dungeon had run four times faster alone then, iq-m5-324b) */      // (an epic's deep waits while the player looks elsewhere, iq-m5-187)      // (asleep in a camp inside the dungeon: four times faster, as the realm's clock in hallTime, iq-m5-130)      // a decision card open: the fight waits for the answer
   let n = 0; const NCAP = Math.ceil(40*Math.max(1, dt*60));      // (the steps a frame may take grow with the time since the last drawn one: at 30 or 5 frames a second the sim keeps real time, iq-m5-281)
   if (L) while (acc >= DT && n < NCAP){ step(run); bigStep('run', run); noteHeard(run); view.ingest(run); soundHear(run); hud.ingest(run); acc -= DT; n++; if (run.result) break; }
   else acc = 0;
   if (run && run.result && guild.applied !== run.seed) settleRun();
   if (n >= NCAP) acc = 0;
+  filmFrame(dt, vt);
   tlap('sim');
   view.tick(vdt * Math.max(speed, 1) * PACE * fightK(FIGHT)); hud.tick(dt); bigTick(MOMENT, vdt, !!MOMENT.in && bigIn[MOMENT.in](), pts.size > 0); FIGHT.big = bigK(MOMENT);
   const alpha = speed ? acc / DT : 1;
@@ -1204,7 +1212,7 @@ function frameBody(now){
   // the season the town, the hall or a scene is drawn in, by the calendar's month and the country (iq-m5-116; cosmetic)
   { const m = seasonAt(todayOf(guild)).month, P = mode === 'town' ? placeOf(hud.townPlace || 'town') : mode === 'camp' && hud.campWar ? placeOf('highmoor') : mode === 'camp' && theCamp(guild) ? placeOf(theCamp(guild).place) : null, reg = mode === 'scene' && sv && sv.d ? sv.d.region : mode === 'road' && roadWalk.R ? roadWalk.R.d.region : P ? P.region : 'vellmarch';
     SEASON.month = m; SEASON.region = reg; SEASON.now = mode === 'run' || mode === 'realm' || sv && sv.d && sv.d.map === 'bivouac' ? null : viewSeason(m, reg); }
-  const BM = MOMENT.in === mode, s = sceneScale(mode, dt) * (BM ? bigZ(MOMENT, zoomC[mode]) : 1), k = s / dev.us, fitW = world.width, fitH = world.height; fitWorld(s); dev.s = s; view.lean = sceneWV.lean = hallView.lean = null; if (BM) ({run: view, scene: sceneWV, hall: hallView})[mode].lean = bigLean(MOMENT);
+  const BM = MOMENT.in === mode, s = FM.on && FM.F.z ? Math.max(1, Math.round(dev.ws*FM.F.z)) : sceneScale(mode, dt) * (BM ? bigZ(MOMENT, zoomC[mode]) : 1), k = s / dev.us, fitW = world.width, fitH = world.height; fitWorld(s); dev.s = s; view.lean = sceneWV.lean = hallView.lean = null; if (BM) ({run: view, scene: sceneWV, hall: hallView})[mode].lean = bigLean(MOMENT);
   if (mode !== 'hall' && raidAgain && !SV.on){ raidAgain = null; raidRun = null; hud.raidAgain = null; }      // a replay ends when the hall is left (iq-m5-136); the screensaver only covers it
   if (mode !== 'hall' && !raidAgain && hallView.nums.length + hallView.fx.length) hallView.forget();
   warOnward(WAR_SLICE);      // the war under way built again a slice a frame (412)
@@ -1332,7 +1340,7 @@ function frameBody(now){
     view.wing = run && run.allies && hud.watchWing != null && run.allies.some(A => A.id === hud.watchWing) ? hud.watchWing : null;      /* a party beside the Company followed (iq-m5-353, GR_HOOKS.watchWing) */
     /* under a sheet that covers it (hud.coversScene), the dungeon left as it was last drawn: no cost while a hero's page is read
        in a fight (iq-m5-404, tools/dunframe.cjs); drawn again the frame the world canvas changes size or the sheet moves */
-    if (!hid){ view.draw(wg, run, alpha, vt);
+    if (!hid){ view.draw(wg, FM.on ? filmRun(view) : run, FM.on ? 1 : alpha, vt); if (FM.on) view.labels = view.labels.filter(l => l.kind === 'bubble');
     view.avoid = mode === 'run' && !hud.modal ? hud.reserve || hud.runBoxes || null : null; view.drawLabels(ug, k, ui.width); }      // (speech keeps clear of the dungeon's cards, map and party panel, iq-m5-203)
   }
   } catch (e){ frameFault(e); hud.tagHits = []; }
@@ -1343,12 +1351,13 @@ function frameBody(now){
   if (GL.on) wg.finish();      // (GPU mode: the world's last calls laid on the chip before the frame is shown)
   tlap('draw');
   gmark('interface');
-  try { hud.draw(ug, run, ui.width, ui.height, safeTop, speed, cloud); drawFeel(hud, ug, ui.width, ui.height);      /* how a tap answers, over the finished interface (view/tapfeel.js) */ if (warWatch && !hud.war && !catchUp) warChip(hud, ug, ui.width, (hud.headerB || safeTop + 40) + 4); } finally { const FL = globalThis.__IQ_STEADY; if (FL && FL.on){ FL.hud = false; FL.frames.push({t: performance.now(), mode, s: FL.s, u: FL.u}); FL.s = []; FL.u = []; if (FL.frames.length > (FL.max || 4000)) FL.frames.shift(); } }      // (the anti-flicker probe, tools/flicker215.cjs: each frame's words and figures, iq-m5-215)
+  const FAFTER = FM.after > 0 ? Math.max(0, FM.after -= dt)/FILM.out : 0;
+  try { if (FM.on) filmOver(ug, ui.width, ui.height); else { hud.draw(ug, run, ui.width, ui.height, safeTop, speed, cloud); if (FAFTER > 0) filmOver(ug, ui.width, ui.height, FAFTER); } drawFeel(hud, ug, ui.width, ui.height);      /* how a tap answers, over the finished interface (view/tapfeel.js) */ if (warWatch && !hud.war && !catchUp && !FM.on) warChip(hud, ug, ui.width, (hud.headerB || safeTop + 40) + 4); } finally { const FL = globalThis.__IQ_STEADY; if (FL && FL.on){ FL.hud = false; FL.frames.push({t: performance.now(), mode, s: FL.s, u: FL.u}); FL.s = []; FL.u = []; if (FL.frames.length > (FL.max || 4000)) FL.frames.shift(); } }      // (the anti-flicker probe, tools/flicker215.cjs: each frame's words and figures, iq-m5-215)
   meterEnd(ug, 2, safeTop - dev.meter + 1, {width: fontWidth, draw: (g, t, x, y, c) => fontText(g, t, x, y, c)});      // (the meter's plate, on the interface, iq-m5-401)
   tlap('ui');
   if (GL.on){ glFrameEnd(); if (++glAsk >= 120){ glAsk = 0; const gl = wg.chip.gl, er = gl.getError(), bad = er && er !== gl.CONTEXT_LOST_WEBGL; if (bad && glErr) toClassic(`the graphics chip reported error ${er}`); else if (bad){ GL.lastErr = er; console.warn(`(GPU) the chip reported error ${er} once; Classic only if it comes again`); } glErr = !!bad; } }      /* (410: a single error, one call the chip turned down, costs one picture; the same again at the next ask means the pictures are wrong, so Classic. One stray error had sent a whole session, and its next ones, to Classic) */      // (asked twice a minute or so: an error the chip reports means a wrong picture, so Classic)
   if (!warming) guardFrame(gk, now);      // the frame held to its scene's budget (view/frameguard.js, iq-m5-405)
-  if (mode === 'run' && run && run.d && !run.result && !hud.modal) for (const t of view.tagHits || []) if ((t.it || String(t.id).startsWith('hero:') && guild.heroes[t.id.slice(5)] && !hud.deciding && !(run.door && !(run.door.den ? run.denPick : run.doorPick))) && !(hud.reserve || []).some(q => t.x < q.x + q.w && q.x < t.x + t.w && t.y < q.y + q.h && q.y < t.y + t.h)) hud.hits.push(t.it ? {x: t.x, y: t.y, w: t.w, h: t.h, fn: () => hud.tip({item: t.it, where: 'floor'})} : {x: t.x, y: t.y, w: t.w, h: t.h, fn: () => { hud.peek = {name: t.id.slice(5)}; }, fig: true, near: t.sprite ? [t.x + t.w/2, t.y + t.h/2, 0] : null});      // a tap on a piece lying on the floor: its card, the fight going on (iq-m5-158) (a hero's card not while the lair door or another card asks: a hero stood by it took NOT YET's room to grow, 424)
+  if (mode === 'run' && run && run.d && !run.result && !hud.modal && !FM.on) for (const t of view.tagHits || []) if ((t.it || String(t.id).startsWith('hero:') && guild.heroes[t.id.slice(5)] && !hud.deciding && !(run.door && !(run.door.den ? run.denPick : run.doorPick))) && !(hud.reserve || []).some(q => t.x < q.x + q.w && q.x < t.x + t.w && t.y < q.y + q.h && q.y < t.y + t.h)) hud.hits.push(t.it ? {x: t.x, y: t.y, w: t.w, h: t.h, fn: () => hud.tip({item: t.it, where: 'floor'})} : {x: t.x, y: t.y, w: t.w, h: t.h, fn: () => { hud.peek = {name: t.id.slice(5)}; }, fig: true, near: t.sprite ? [t.x + t.w/2, t.y + t.h/2, 0] : null});      // a tap on a piece lying on the floor: its card, the fight going on (iq-m5-158) (a hero's card not while the lair door or another card asks: a hero stood by it took NOT YET's room to grow, 424)
   tlap('gpu');
   // our warband on the road: the hall it rides to painted first, a town after it (view/ridepaint.js)
   const riding = !warming && !grew && ridePaint(guild, {dt, pace: (speed || 0)*PACE, hall, w: dev.W/((dev.ws || 1)*zoomT.hall), h: dev.H/((dev.ws || 1)*zoomT.hall),
@@ -1510,6 +1519,7 @@ function directPlaces(sv){ const G = guild, R = G.realm || {}, L = [], P = compa
 const directKey = () => { const m = hud.modal; return hud.watchScene ? 'scene' : !m ? live() ? 'co' : null : m.k === 'hallmap' ? 'hall' : m.k === 'realm' ? m.co ? 'co' : null : ['town', 'camp', 'bivouac', 'road'].includes(m.k) ? 'co' : null; };
 function directTick(sv, dt){ const D = hud.direct; if (!D || hud.modal || hud.watchScene || !live()) view.aim = null; if (!D) return;
   if (START.on || FV.on || catchUp){ hud.setClean(false); return; }
+  if (FM.on) return;      /* (a film plays: it has the camera) */
   if (!dt || SV.on || hud.waits4 || hud.arriving || hud.war || forcedScene || raidAgain || hud.sceneFade || rideOn()) return;      // paused, or something is being watched already
   if (run && run.result && !hud.modal && !hud.watchScene){ D.over = (D.over || 0) + dt; if (D.over < DIRECT.won) return; } else D.over = 0;      // a contract just done: a moment with them first, its summary kept for him
   D.t += dt; if (D.key == null || D.key !== 'horde' && D.key !== 'band' && directKey() !== D.key){ D.key = directKey(); D.at = D.t; D.shot = null; D.fresh = true; }      /* (a scene done, or the Company moved on: the view is where the game put it) */
@@ -1556,6 +1566,7 @@ function press(ev){
   if (FV.on){ finaleDown(ev.clientX * dev.dpr / dev.us, ev.clientY * dev.dpr / dev.us); try { canvas.setPointerCapture(ev.pointerId); } catch (e) {} ev.preventDefault(); return; }      // the finale's SKIP (R10)
   if (START.on){ const hx = ev.clientX * dev.dpr / dev.us, hy = ev.clientY * dev.dpr / dev.us; if (holdDown(hx, hy)){ try { canvas.setPointerCapture(ev.pointerId); } catch (e) {} ev.preventDefault(); return; } }      // (iq-m5-223) the hold that confirms a new game or a switch
   if (!START.on && (touched(performance.now()) || SV.swallow)){ ev.preventDefault(); return; }      // a touch on the screensaver wakes the screen and does nothing else (iq-m5-203)
+  if (!START.on && FM.on){ filmSkip(); SV.swallow = true; ev.preventDefault(); return; }      /* (a film: one tap and it is over, and the tap does nothing else) */
   if (!START.on && hud.direct && !hud.waits4){ directZoom(hud.direct); hud.setClean(false); SV.swallow = true; ev.preventDefault(); return; }      // a touch hands the view back where it stands, and does nothing else
   if (!START.on && hud.holdDown(ev.clientX * dev.dpr / dev.us, ev.clientY * dev.dpr / dev.us)){ try { canvas.setPointerCapture(ev.pointerId); } catch (e) {} pts.delete(ev.pointerId); drag = null; ev.preventDefault(); return; }      /* (iq-m5-280) a button held to confirm: DISMISS on a hero's page */
   if (ev.isPrimary) pts.clear();          // a fresh touch: forget any finger the browser never told us had lifted

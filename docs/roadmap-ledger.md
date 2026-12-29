@@ -508,3 +508,5 @@ BIG-SKIES | An eclipse or falling stars that make everyone stop and look up | th
 WILD-HERDS | Herds, flocks and wolves on the hunt | the user, 28 Dec (23) | missing | fourth of the moods and sights builds | later
 PLAYS-OF-US | Travelling players act out the guild's own deeds, a bit wrongly | the user, 28 Dec (24) | missing | fifth of the moods and sights builds | later
 DISASTERS | Floods, forest fires and avalanches with people helping each other; never a death, the hall, gold, gear, renown or experience | the user, 28 Dec (22) | missing | last of the moods and sights builds | later
+WATCH-FILMS | Film moments: now and then, in a quest or a dungeon, a short scene plays out like a film; the first five, kept secret from him | the user, 29 Dec: "a (short) scene plays out ... so it feels like a movie" | built | src/view/film.js, src/view/filmset.js, src/main.js filmFrame; tools/police/films461.mjs and its canary | next build, his yes first
+WATCH-FILMS-MORE | More film moments, for the new lands and the legendary dungeons too | the user, 29 Dec, the same words | missing | docs/m5-living.md, Film moments | later

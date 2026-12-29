@@ -8251,3 +8251,13 @@ The user, 28 Dec, of ideas to make this a game to watch: "i like 1, 8, 4, 3". Th
 - **Talk:** the rest of that day it is what people talk about (`talklines/life12.js`, conditions `mis.*`, slots `{mis}`, `{misto}`).
 - **Hall only.** View only: no gold, stats, renown, pace or save.
 - **Check:** `tools/police/mishaps461.mjs` (one by name: `node tools/police/mishaps461.mjs prank`) and its canary.
+
+## Film moments (461 or after)
+
+The user, 29 Dec: "for questlines or quests in dungeons are there any live cinematic moments ... a (short) scene plays out ... so it feels like a movie?", and "best keep it a secret from me so its fresh"; the same day, of dungeons with a shape of their own: "these are some only right, NOT ALL, otherwise its gonna feel repetitive and rehearsed". **What a film holds is a secret from him:** say how many there are and nothing more, in What's New, reports, commits and pictures; `view/filmset.js` is the only file that tells.
+- **How one is filmed** (`view/film.js Film`): on the very floor the party stands on, with its own light, people and creatures: cues on a clock (`at`, `during`), a camera (`cut`, `pan`, `hold`), people who walk, turn, act and speak, lights, pieces, sound, dark. No template; each lays its own shots. It plays on a copy that reads the contract and never writes to it (`F.R`).
+- **Time stands still:** neither the contract nor the realm takes a step while one plays, as for a decision card, so a contract ends the same watched, skipped, switched off or away; a few seconds of his own time pass, nothing of the game's.
+- **Seldom:** a film waits for its own moment (`when`, read only), the contract's own draw (`share`), `FILM.rest` days since the last, one a contract at most, each once a save (`g.films`). Those a quest turns on (`keep`) wait only for their moment. A visit with a shape of its own sets `run.noFilm` and has none.
+- **His:** a tap ends it; ended before `FILM.half` of it, it may come another day. SETTINGS › FILM MOMENTS turns them off and on. None begins over a page, a card, a tip, a fight, a raid, a door that has been waiting, an epic or while paused; one that is playing ends if the game is taken elsewhere. Missed while away, it simply has not been seen yet.
+- **Another one, for a new land or a legendary dungeon:** `addFilm({id, share or keep, when(run, g), make(F, run, g)})` from its own file, imported beside `filmset.js` in `main.js`, with a case in `tools/police/films461.mjs CASES`.
+- **Check:** `tools/police/films461.mjs` (rare, once, skipped, switched off; each played on a real contract that is left as it was, one ending the same as its twin) and its canary (a film that writes on the contract).

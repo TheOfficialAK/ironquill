@@ -103,7 +103,7 @@ import { loanOf, loanAt, loanLine } from '../sim/loans.js';
 import { canCaptain, ledBy } from '../sim/muster.js';
 import { sceneTitle } from '../sim/scene.js';
 import { partyAt } from '../sim/trip.js';      // the Company's leg, for the mount's words (iq-m5-324a)      // a squad's captain marked (iq-m5-324a)
-import { settingsOf, setSetting, SAVER_AFTER, PHONE_LOCK, SMOOTH, QUALITY_SET, BIG_SET, METER_SET, TOWN_VIEW, TOWN_CROWD, isPhone, SOUND_SWITCH } from './saver.js';
+import { settingsOf, setSetting, SAVER_AFTER, PHONE_LOCK, SMOOTH, QUALITY_SET, BIG_SET, FILM_SET, METER_SET, TOWN_VIEW, TOWN_CROWD, isPhone, SOUND_SWITCH } from './saver.js';
 import { VOLUME } from '../audio/engine.js';      // a volume's three steps (iq-m5-283)
 import { TEXT_SIZE } from './uiengine.js';      // the text size (iq-m5-265)      // SETTINGS (iq-m5-203)
 import { IN_KINDS, OUT_KINDS, spend } from '../sim/ledger.js';
@@ -3436,6 +3436,12 @@ export class Hud {
     ly += 6; this.tipT(g, 'BIG MOMENTS', x + 10, ly, GOLD, 'left', 'bigMoments'); ly += 12;
     this.tabs(g, x + 10, ly, w - 20, BIG_SET.map(([v, nm]) => [String(v), nm, 'bigMoments']), String(S.big), k => { setSetting(G, 'big', +k); save(); }); ly += 22;
     para(S.big ? 'When a master falls or somebody is saved at the last, the fight slows for a breath and the view leans in.' : 'Fights keep one speed and your own view from start to end.', DIM);
+    });
+    sec(g => {
+    // film moments in the dungeon (view/film.js): on or off
+    ly += 6; this.tipT(g, 'FILM MOMENTS', x + 10, ly, GOLD, 'left', 'filmMoments'); ly += 12;
+    this.tabs(g, x + 10, ly, w - 20, FILM_SET.map(([v, nm]) => [String(v), nm, 'filmMoments']), String(S.film), k => { setSetting(G, 'film', +k); save(); }); ly += 22;
+    para(S.film ? 'Once in a while, on a quest or deep in a dungeon, a few seconds play out like a film. A tap skips one.' : 'No film moments: the dungeon plays on without them.', DIM);
     });
     sec(g => {
     // how near the camera sits in a town, on a phone (iq-m5-404, view/saver.js TOWN_VIEW): WIDE, the usual, or CLOSE, quicker in a busy town

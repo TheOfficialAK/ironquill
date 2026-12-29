@@ -83,7 +83,7 @@ export const HANDBOOK = [
     "The strip at the top: place, gold, the date, time, weather and the save light; SETTINGS under LOOK, SETTINGS AND HELP on the Guild screen.",
     'settings'),
   P('watching', 'Watching',
-    "Two buttons in the lower left corner of every view of the world: HIDE for a screen with nothing on it, DIRECTOR for a view that goes where the action is.",
+    "Lower left of every view: HIDE clears the screen, DIRECTOR goes where the action is. Now and then a dungeon has a film moment: a tap skips it, SETTINGS has its switch.",
     [['cleanScreen', "HIDE puts every button and card away; drag and pinch as ever, and a tap brings them back."],
      ['director', "DIRECTOR moves the view by itself between raids, fights, scenes, the town, the Company and people about the hall. A touch stops it where it is."],
      ['whileGone', "SINCE YOU LEFT begins with WATCH THE BEST OF IT: about a minute of the best fights while the game was away, ending as they ended."],
