@@ -9,16 +9,16 @@ import { hashSeed } from '../sim/rng.js';
 import { DAY } from '../sim/hall.js';
 import { glow, META } from '../gfx/draw.js';
 
-const near = (a, x, y) => Math.hypot(a.x - x, a.y - y), up = run => run.heroes.filter(h => h.alive !== false && !h.downed && !h.asleep);
+export const near = (a, x, y) => Math.hypot(a.x - x, a.y - y), up = run => run.heroes.filter(h => h.alive !== false && !h.downed && !h.asleep);
 const at = (run, x, y) => Math.floor(y)*run.d.W + Math.floor(x), seen = (run, x, y) => x >= 0 && y >= 0 && x < run.d.W && y < run.d.H && !!run.explored[at(run, x, y)];
-const together = (run, r) => { const H = up(run); return H.length > 1 && H.every(h => near(h, H[0].x, H[0].y) < r); };
-const calm = run => !run.inFight && !(run.strangers || []).some(e => e.alive !== false && up(run).some(h => near(e, h.x, h.y) < 9)) && !run.door && !run.foes.some(f => f.alive && f.aware) && !run.foes.some(f => f.alive && up(run).some(h => near(f, h.x, h.y) < 9 && los(run.d, h.x, h.y, f.x, f.y)));
-const frac = (...p) => (hashSeed(...p) % 997)/997;
+export const together = (run, r) => { const H = up(run); return H.length > 1 && H.every(h => near(h, H[0].x, H[0].y) < r); };
+export const calm = run => !run.inFight && !(run.strangers || []).some(e => e.alive !== false && up(run).some(h => near(e, h.x, h.y) < 9)) && !run.door && !run.foes.some(f => f.alive && f.aware) && !run.foes.some(f => f.alive && up(run).some(h => near(f, h.x, h.y) < 9 && los(run.d, h.x, h.y, f.x, f.y)));
+export const frac = (...p) => (hashSeed(...p) % 997)/997;
 /* a pair of eyes in the dark, a pixel each and a dim one under it */
-const specks = (g, L) => { g.beginPath(); for (const [x, y] of L) g.rect(Math.round(x), Math.round(y), 1, 1); g.fill(); };      /* motes and sparks of one brightness, laid at once */
+export const specks = (g, L) => { g.beginPath(); for (const [x, y] of L) g.rect(Math.round(x), Math.round(y), 1, 1); g.fill(); };      /* motes and sparks of one brightness, laid at once */
 const eyes = (g, x, y, a, c = '255,214,120', w = 3) => { if (a < .04) return; x = Math.round(x); y = Math.round(y); g.fillStyle = `rgba(${c},${a.toFixed(2)})`; g.fillRect(x, y, 1, 1); g.fillRect(x + w, y, 1, 1); g.fillStyle = `rgba(${c},${(a*.3).toFixed(2)})`; g.fillRect(x, y + 1, 1, 1); g.fillRect(x + w, y + 1, 1, 1); };
 
-const smooth = (a, b, t) => { const u = Math.max(0, Math.min(1, (t - a)/(b - a))); return u*u*(3 - 2*u); };
+export const smooth = (a, b, t) => { const u = Math.max(0, Math.min(1, (t - a)/(b - a))); return u*u*(3 - 2*u); };
 /* a small flame in somebody's hand, with its glow */
 const wick = (g, x, y, a, now, c = '255,196,110') => { if (a < .03) return; const X = Math.round(x), Y = Math.round(y), q = a*(.88 + .12*Math.sin(now*9 + x)); glow(g, X, Y, 9, c, .6*q); g.globalAlpha = a; g.fillStyle = '#ffb858'; g.fillRect(X - 1, Y - 1, 2, 3); g.fillStyle = '#fff2c8'; g.fillRect(X - 1, Y, 1, 2); g.globalAlpha = 1; };
 

@@ -1041,7 +1041,7 @@ export class WorldView {
     if (e.carryDraw && !e.downed) e.carryDraw(g, Math.round(bx), Math.round(by), e, now, fc, sc, RG);      // what a Quarter's guard carries: a halberd, a lantern after dark (iq-m5-336a)
     if (e.famLook === 'jasmine') drawJasmine(g, bx, by, fc, sc); else if (e.famLook === 'jovane') drawJovane(g, bx, by, fc, sc, now, Math.hypot(e.x - e.px, e.y - e.py) > .002);
     if (RG.hold && !foe){ const H = {hold: RG.hold, fc, sc}; this.held.set(e.id, H);      // the party's light in the bearer's far hand: a torch while one burns, else a lantern
-      if (e.id === this.bearerId || (e.stranger && e.torch && !e.downed && !run.home)){ H.kind = e.stranger ? 'torch' : lightKind(run.where, this.bearerLit); /* (iq-m5-137: a torch, or a lantern where the kind of dungeon calls for one) */ H.src = heldPoint(H.kind, RG.hold.far, fc, sc); (H.kind === 'torch' ? drawTorch : drawLantern)(g, RG.hold.far, fc, sc, now, e.id); } }      // (another party in the dungeon carries its own torch, iq-m5-110)
+      if (e.id === this.bearerId && run.partyLight !== 0 || (e.stranger && e.torch && !e.downed && !run.home)){ H.kind = e.stranger ? 'torch' : lightKind(run.where, this.bearerLit); /* (iq-m5-137: a torch, or a lantern where the kind of dungeon calls for one) */ H.src = heldPoint(H.kind, RG.hold.far, fc, sc); (H.kind === 'torch' ? drawTorch : drawLantern)(g, RG.hold.far, fc, sc, now, e.id); } }      // (another party in the dungeon carries its own torch, iq-m5-110)
     if (e.gear) drawGearFx(g, e, layers, RG.x, RG.y, fc < 0, sc, now, RG.gear);      // each glow where the rig drew its piece (view/rig.js gearAt, iq-m5-408)
     if (!foe && e.team === 0 && e.gear && !dead) drawSetFx(g, e, bx, by, sc, now);      // a set's motes, ring and idle air (view/setfx.js, iq-m5-305)
     { const hf = hitFlash(e, now), ha = hf != null ? hf : e.anim.hit > 0 ? Math.min(1, e.anim.hit * 5) : 0;      /* (the flash in step with the blow's drawn landing, view/weight.js, iq-m5-342) */
@@ -2033,7 +2033,7 @@ export class WorldView {
     drawRedRift(g, run, d, vis, isFloor, S, now, W, H);      // a Red Rift: the red air, the floor's fissures and the swollen foes' haze, after the light (view/redrift.js)
 
     // ---------------- emissive on top
-    if (run.overlay) run.overlay(g, S, now, W, H);      // a scene's own sky and small lights over everything (the Company's camp, view/campwatch.js)
+    if (run.overlay && !run.film) run.overlay(g, S, now, W, H);      // a scene's own sky and small lights over everything (the Company's camp, view/campwatch.js)
     for (const e of run.strangers || []){ if (!e.alive || !e.torch || e.downed || run.home) continue; const ci = Math.floor(e.y)*d.W + Math.floor(e.x), H = this.held.get(e.id); if (exp[ci] && !vis[ci] && H && H.src) glow(g, H.src[0], H.src[1], 7, '255,190,110', .55); }      // another party's torch seen in the dark of a hall the party has left (iq-m5-110)
     for (const q of d.olights || []){ const ci = Math.floor(q.y)*d.W + Math.floor(q.x); if (q.off || q.light === 'day' || !exp[ci] || hid && hid[ci]) continue; const [x, y] = S(q.x, q.y); if (this.offScr(x, y - q.z, 24)) continue;
       glow(g, x, y - q.z - 3, q.light === 'hearth' ? 12 : 7, q.light === 'hearth' ? '255,150,60' : '255,210,130', q.light === 'candle' ? .4 : .6); }
@@ -2051,7 +2051,7 @@ export class WorldView {
       if (c < OCC_C0 || c > OCC_C1) return D.some(([k, , bx, m]) => k > T && (bx ? (bx.many ? bx.many.some(b => b[4] > T && covers(b, x, y)) : covers(bx, x, y)) : bodyOver(m, x, y)));      /* (off the indexed screen: the whole order, as before) */
       if (!OCC) occBuild(); const L = OCC.get(c); if (!L) return false; for (const [k, b, s4] of L) if (k > T && (s4 == null || s4 > T) && covers(b, x, y)) return true; return false; };
     let PPL = null; const personAfter = (T, x, y) => { if (!PPL){ PPL = []; for (const it of D){ const m = it[3]; if (m && m.u && !m.u.art) PPL.push(it); } } return PPL.some(([k, , , m]) => k > T && bodyOver(m, x, y)); };      /* (a wall torch hidden only by a person, iq-m5-419: the people alone asked) */
-    for (const p of d.props) if (p.light && !p.off && exp[Math.floor(p.y)*d.W + Math.floor(p.x)] && !(hid && hid[Math.floor(p.y)*d.W + Math.floor(p.x)])){ const [x, y] = S(p.x, p.y), z = zOf(p.type);
+    if (WL > 0) for (const p of d.props) if (p.light && !p.off && exp[Math.floor(p.y)*d.W + Math.floor(p.x)] && !(hid && hid[Math.floor(p.y)*d.W + Math.floor(p.x)])){ const [x, y] = S(p.x, p.y), z = zOf(p.type);      /* (WL 0: every flame on the floor out, for a film moment) */
       if (p.light === 'lamp'){ glow(g, x, y - z - 4, 7, '255,210,130', .6); continue; }
       if (p.light === 'hearth'){ glow(g, x, y - z, 12, '255,150,60', .45); continue; }
       if (p.light === 'candle') continue;      // (candles: below, each flame on its wick and only where nothing stands in front)
@@ -2063,19 +2063,19 @@ export class WorldView {
         spr(g, 'bflame' + (fr % 3), x + (f > 1.06 ? 1 : 0), y - lift - (f > 1.03 ? 1 : 0)); glow(g, x, y - lift - 7, 14*f, '255,160,70', .5*f); this.ember(x, y - lift - 12, 1.2); } }      // a brazier's flame rises from its bowl, a campfire's from the coals on the ground      // the flame rises out of the coals in the bowl
     // a candle's flame bright again over the dark, with its halo, where nothing drawn after it (a pillar, a wall, a hero)
     // covers its wick; one hidden stays as the sorted pass drew it, dimmed by the dark like what hides it
-    for (const F of flames) for (const [sx, sy, ww] of F.wk){ const tx = sx + ww/2, ty = sy - 2;
+    if (WL > 0) for (const F of flames) for (const [sx, sy, ww] of F.wk){ const tx = sx + ww/2, ty = sy - 2;
       if (coveredAfter(F.k + .001, tx, ty)) continue;
       candleFlame(g, sx, sy, ww, now, sx + F.seed); glow(g, tx, sy - 2, 5, '255,190,90', .55); }
     if (camp){ const [x, y] = S(camp.x, camp.y), f = fire(camp.x + camp.y, 1.3); glow(g, x, y - 6, 18*f, '255,150,60', .4*f); this.ember(x, y - 8, 2); }
     drawCampGlow(run, S, g, now, (x, y, n) => this.ember(x, y, n));
-    for (const dc of d.deco) if (dc.type === 'itorch' && dc.shown){ const [x, y] = S(dc.c, dc.r), [fx, fy] = torchCup(dc, x, y);
+    if (WL > 0) for (const dc of d.deco) if (dc.type === 'itorch' && dc.shown){ const [x, y] = S(dc.c, dc.r), [fx, fy] = torchCup(dc, x, y);
       if (personAfter(dc.c + dc.r + 1.02, fx, fy - 4)) continue;      /* (a wall torch's flame behind someone standing in front of it stays hidden, 13 Nov) */
       const f = fire(dc.c*2.3 + dc.r*5.1), lean = run.weather && /^(draft|wind)$/.test(run.weather.k) ? -1 - (Math.sin(now*2.6 + dc.c) > .3 ? 1 : 0) : 0;      // a draft bends the flame
       spr(g, 'flame' + (Math.floor(now*(6 + (dc.c % 4)) + dc.c) & 1), fx + lean + (f > 1.08 ? 1 : f < .93 ? -1 : 0), fy - (f > 1.04 ? 1 : 0)); glow(g, fx, fy - 3, 9*f, '255,170,80', .5*f); this.ember(fx, fy - 5, .5); }
     for (const dr of run.drops) if (!dr.taken && FLOOR_RAR[dr.rar]){ const [x, y] = S(dr.x, dr.y); drawBeam(g, dr, x, y, now); }      // a beam by rarity from rare up (view/floorloot.js, iq-m5-158)
     for (const f of this.fx) if (f.k === 'pickup' && CALL[f.it.rar] && f.lie > 0 && !f.called){ f.called = true; (this.calls = this.calls || []).push({it: f.it, x: f.x, y: f.y, t0: now}); }      // a fine piece found in a chest or a search: its call too
     if (this.calls){ this.calls = this.calls.filter(c => now - c.t0 < CALL_T && now >= c.t0); for (const c of this.calls){ const [x, y] = S(c.x, c.y); this.labels.push({kind: 'call', x, y, it: c.it, age: now - c.t0}); } }
-    this.drawEmbers(g, now);
+    this.drawEmbers(g, now); if (run.film && run.overlay) run.overlay(g, S, now, W, H);      /* a film moment's own pieces, over the flames too */
     for (const s of run.shots){ const x0 = s.px == null ? s.x : s.px + (s.x - s.px)*alpha, y0 = s.py == null ? s.y : s.py + (s.y - s.py)*alpha; const [x, y] = S(x0, y0);
       if (s.kind !== 'bomb'){ const [tx2, ty2] = S(s.tx, s.ty); if (s.gold == null){ const lw = run.heroes.find(h => h.id === s.src); s.gold = !!(lw && lw.lastLight && lw.name === 'Wren' && run.heroes.filter(q => q.alive && !q.downed && !q.ally).length === 1); } drawShot(g, s, x, y, tx2, ty2, now); }      // arrows with fletching, fireballs with a tail (view/gearfx.js)
       else if (s.kind === 'bomb'){ const left = Math.hypot(s.tx - x0, s.ty - y0), arc = Math.sin(Math.PI*Math.max(0, Math.min(1, 1 - left/(s.d0 || 1))))*18, by = y - 12 - arc;      // a lobbed powder bomb: a dark ball on an arc, its fuse spitting

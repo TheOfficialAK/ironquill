@@ -59,7 +59,7 @@ function painted(t0, id, v, pose){ if (artReady(id, v, null, null, pose)) return
 export function barBuildings(run){ const d = run.d, out = [], C = run.cow; if (!C || !C.bars.length || !run.explored) return out; const ex = seenCells(run);
   for (const b of C.bars) if (b.floor === run.floorIdx && b.state !== 'open') b.cells.forEach((i, k) => { if (!ex[i] || (k*7 + b.room) % 5 < b.hit*4 - .5) return; const v = (i*13 + b.room) % 4, F = painted(performance.now(), v === 3 ? 'sacks' : 'crate', v === 3 ? i % 3 : i % 2, 0); if (F) out.push({x: i % d.W, y: (i/d.W) | 0, B: F, a: 1, birds: 0}); });
   return out; }
-export function doorBuildings(run, now){ const d = run && run.d, out = []; if (!DUNDOORS.on || !isDungeon(d, run) || !run.explored) return {out, chest: null};
+export function doorBuildings(run, now, lid){ const d = run && run.d, out = []; if (!DUNDOORS.on || !isDungeon(d, run) || !run.explored) return {out, chest: null};
   const st = GATE_STYLES[Math.max(0, GATE_STYLES.indexOf(gateStyle(run.where)))], t0 = performance.now(), ex = seenCells(run), sw = SWUNG.get(d) || SWUNG.set(d, new Map()).get(d), gw = giveWay(run); let units = null;
   for (const D of doorsOf(d, run.where)){ if (!D.cells.some(i => ex[i] && !(d.hide && d.hide[i])) || gw && D.cells.concat(D.back).some(i => gw.has(i))) continue;
     const F = painted(t0, 'door' + D.n, faced(doorLook(st, D.kind), D.rot), 0); if (F) out.push({x: D.x, y: D.y, B: F, a: 1, birds: 0, strips: true, nofade: true});      /* (sorted a strip at a time, so whoever is in it stands under its lintel; never faded for them: they show through its opening) */
@@ -70,7 +70,7 @@ export function doorBuildings(run, now){ const d = run && run.d, out = []; if (!
     for (const [x, y, side, form, k] of leavesOf(D)){ const B = painted(t0, 'doorleaf', faced(leafLook(st, side, form, D.n), D.rot), pose); if (B) out.push({x, y, B, a: 1, birds: 0, dk: k ? .3 : -1.25}); } }
   const c = (d.props || []).find(p => p.chest); let chest = null;
   if (c && ex[Math.floor(c.y)*d.W + Math.floor(c.x)] && !(d.hide && d.hide[Math.floor(c.y)*d.W + Math.floor(c.x)])){ if (c.opened && !LID.has(c)) LID.set(c, now);
-    const q = c.opened ? (now - LID.get(c))/DUNDOORS.chest : -1, f = q < 0 ? 0 : q < 4 ? Math.min(CHEST_FRAMES - 1, 1 + Math.floor(q*3)) : CHEST_FRAMES;      // its lid up, the gold seen a moment, then taken
+    const q = c.opened ? (now - LID.get(c))/DUNDOORS.chest : -1, f = lid != null ? lid : q < 0 ? 0 : q < 4 ? Math.min(CHEST_FRAMES - 1, 1 + Math.floor(q*3)) : CHEST_FRAMES;      // its lid up, the gold seen a moment, then taken
     const wall = (dx, dy) => !d.tiles[(Math.floor(c.y) + dy)*d.W + Math.floor(c.x) + dx], turn = wall(0, -1) ? 0 : wall(-1, 0) ? 1 : wall(0, 1) ? 2 : 3;      // its back to the wall it stands by
     const B = painted(t0, 'dunchest', faced(GATE_STYLES.indexOf(st), turn), f); if (B){ out.push({x: Math.floor(c.x), y: Math.floor(c.y), B, a: 1, birds: 0}); chest = c; } }
   return {out, chest}; }

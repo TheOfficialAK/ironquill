@@ -4,8 +4,9 @@
    What a film holds is kept from the player, so a fault here names it by its number alone. */
 import { readFileSync } from 'node:fs';
 const root = new URL('../../', import.meta.url), text = p => readFileSync(new URL(p, root), 'utf8'), where = 'src/view/film.js';
-async function load(){ await import('./canvaslite.mjs'); globalThis.requestAnimationFrame = globalThis.requestAnimationFrame || (() => 0); globalThis.addEventListener = globalThis.addEventListener || (() => {}); globalThis.localStorage = globalThis.localStorage || {getItem: () => null, setItem(){}, removeItem(){}};
-  const run = await import('../../src/sim/run.js'), film = await import('../../src/view/film.js'); await import('../../src/view/filmset.js'); const again = await import('../../src/view/filmagain.js'); return {run, film, again}; }
+let DOC = null;      /* (each check has its globals put back after it, and an import comes only once) */
+async function load(){ await import('./canvaslite.mjs'); DOC = globalThis.document = globalThis.document || DOC; globalThis.requestAnimationFrame = globalThis.requestAnimationFrame || (() => 0); globalThis.addEventListener = globalThis.addEventListener || (() => {}); globalThis.localStorage = globalThis.localStorage || {getItem: () => null, setItem(){}, removeItem(){}};
+  const run = await import('../../src/sim/run.js'), film = await import('../../src/view/film.js'); await import('../../src/view/filmset.js'); await import('../../src/view/filmset2.js'); const again = await import('../../src/view/filmagain.js'); return {run, film, again}; }
 const view = () => ({cam: [0, 0], iso: (x, y) => [(x - y)*16, (x + y)*8], forget(){}});
 export async function data(){
   const out = [], bad = (w, m) => out.push({area: 'film moments', sev: 'error', text: `film moments, ${w}: ${m}`, where}); let n = 0; const is = (w, a, b) => { n++; if (a !== b) bad(w, `${a}, not ${b}`); };
@@ -29,7 +30,7 @@ export async function data(){
   /* the switch, both clocks, and nothing said about what they hold */
   const {settingsOf} = await import('../../src/view/saver.js'); is('on by default', !!settingsOf({}).film, true); is('switched off', !!settingsOf({settings: {film: 0}}).film || !!settingsOf({settings: {film: false}}).film, false);
   const M = text('src/main.js'); n += 2; if (!/\|\| FM\.on \|\| hud\.deciding\) return;/.test(M)) bad('time stands still', 'the realm\'s clock does not wait for a film'); if (!/!FM\.on && !paused && !catchUp && !hud\.deciding && !cloud\.gate\) acc \+=/.test(M)) bad('time stands still', 'the contract\'s clock does not wait for a film');
-  for (const m of text('src/view/filmset.js').matchAll(/F\.say\([^,]+, '((?:[^'\\]|\\.)*)'/g)){ n++; if (m[1].length > 84) bad('few words', 'a line too long for its bubble'); }
+  for (const m of (text('src/view/filmset.js') + text('src/view/filmset2.js')).matchAll(/F\.say\([^,]+, '((?:[^'\\]|\\.)*)'/g)){ n++; if (m[1].length > 84) bad('few words', 'a line too long for its bubble'); }
   /* the page of those seen: not there until one has been, and only ever those */
   const {openBooks} = await import('../../src/sim/collections.js'), has = g => openBooks(g).some(b => b[0] === 'films'); is('no page before the first', has({}), false); is('no page for one that left no note', has({films: {seen: ['f1']}}), false); is('its page once seen', has({films: {seen: ['f1'], kept: [{id: 'f1'}]}}), true);
   { const src = text('src/view/collectsheet.js'), at = src.indexOf('export function filmsSheet'), page = src.slice(at, src.indexOf('export function', at + 9)); n++; if (/filmsOf|filmset/.test(page) || !/films \|\| \{\}\)\.kept/.test(page) || /\bK\.id\b/.test(page)) bad('nothing told', 'its page reads more than the ones seen'); }
@@ -49,17 +50,18 @@ function playOn(F, def, run){ const g = {clock: 0}, before = snap(run), f = F.fi
   while (F.FM.on && secs < 60){ F.filmTick(1/30); secs += 1/30; const R = f.R; for (const h of R.heroes) if (!Number.isFinite(h.x + h.y)) throw new Error('somebody walked nowhere'); if (R.overlay) R.overlay(pen(), S, secs, 402, 700); for (const st of R.stage) st.draw(pen(), ...S(st.x, st.y), secs, {}); }
   return {secs, same: before === snap(run), seen: F.seenOf(g).includes(def.id)}; }
 /* the contracts they are played on: each film where its own moment comes, the last one also left alone and compared */
-const CASES = [{site: 'sexton', kind: 'relic', s: 1, ids: ['f4'], lair: 'f1'}, {site: 'hollowoak', kind: 'rescue', s: 2, ids: ['f2']}, {site: 'gallows', kind: 'none', s: 2, ids: ['f5', 'f3'], twin: true}];
+const CASES = [{site: 'sexton', kind: 'relic', s: 1, ids: ['f4'], lair: 'f1'}, {site: 'hollowoak', kind: 'rescue', s: 2, ids: ['f2']}, {site: 'gallows', kind: 'none', s: 2, ids: ['f5', 'f3'], twin: true},
+  {site: 'brackley', kind: 'escort', s: 3, ids: ['f9', 'f6']}, {site: 'millrace', kind: 'none', s: 7, ids: ['f10', 'f7']}, {site: 'sexton', kind: 'none', s: 1, ids: ['f8'], o: {gen: 7}}];
 export async function live(broken){
   const out = [], bad = (w, m) => out.push({area: 'film moments', sev: 'error', text: `film moments, ${w}: ${m}`, where}), {run: Q, film: F, again: A} = await load(), argv = process.argv; process.argv = [argv[0], 'x']; const {questRun} = await import('../questtest.mjs'); process.argv = argv;
   const {SITES} = await import('../../src/sim/realm.js'), L = new Map(F.filmsOf().map(f => [f.id, f])), GU = await import('../../src/sim/guild.js'), G = GU.newGuild(); GU.startOf(G, SITES[0], Object.keys(G.heroes));      /* (as any guild that has set out once) */ let played = 0, len = [], big = 0;
   const see = (def, run, C) => { const note = A.filmNote(def.id, run, {clock: 0}); if (!note) bad(def.id, 'left no note to watch it again by'); else if (!broken){ big = Math.max(big, JSON.stringify(note).length); const w = layAgain(A, F, note, run, G); if (w) bad(def.id, `${w} (${C.site})`); if (big > 16000) bad(def.id, `its note is ${big} letters long`); }
     const r = playOn(F, broken ? Object.assign({}, def, {make(f, q, g){ def.make(f, q, g); q.heroes[0].hp -= 1; }}) : def, run); played++; len.push(r.secs); if (!r.same) bad(def.id, `the contract was not left as it was (${C.site})`); if (!r.seen) bad(def.id, 'played to its end and not kept as seen'); if (r.secs < 6 || r.secs > 30) bad(def.id, `${Math.round(r.secs)} seconds long`); };
-  for (const C of broken ? CASES.slice(0, 1) : CASES){ const site = SITES.find(q => q.id === C.site), run = questRun(site, C.kind, C.s), left = new Set(C.ids), g = {clock: 0}; let lair = C.lair;
+  for (const C of broken ? CASES.slice(0, 1) : CASES){ const site = SITES.find(q => q.id === C.site), run = questRun(site, C.kind, C.s, C.o), left = new Set(C.ids), g = {clock: 0}; let lair = C.lair;
     const go = (r, watch) => { while (!r.result && r.t < 9000 && (watch ? C.twin || left.size || lair : true)){ Q.step(r); if (!watch || r.inFight || r.tick % 5) continue;
       for (const id of left) if (L.get(id).when(r, g)){ left.delete(id); see(L.get(id), r, C); }
       if (lair){ const m = r.foes.find(f => f.boss && f.alive); if (m && r.heroes.some(h => !h.downed && h.alive !== false && Math.hypot(h.x - m.x, h.y - m.y) < 14)){ see(L.get(lair), r, C); lair = null; } } } };
     go(run, true); for (const id of left) bad(id, `its moment never came (${C.site})`); if (lair) bad(lair, `never near a master (${C.site})`);
-    if (C.twin){ const b = questRun(site, C.kind, C.s); go(b, false); if (snap(run) !== snap(b)) bad('the same ending', `a contract watched ends another way than one nobody watched (${C.site})`); } }
+    if (C.twin){ const b = questRun(site, C.kind, C.s, C.o); go(b, false); if (snap(run) !== snap(b)) bad('the same ending', `a contract watched ends another way than one nobody watched (${C.site})`); } }
   if (!out.length) out.push({area: 'film moments', where, sev: 'info', text: `Film moments: ${played} played on real contracts, ${Math.round(Math.min(...len))} to ${Math.round(Math.max(...len))} seconds, each contract left as it was and one ending the same as its twin; each laid and played again from its note, ${Math.round(big/1000)} KB at most.`}); return out; }
 export async function canary(){ return (await live(true)).some(f => f.sev === 'error' && /not left as it was/.test(f.text)) ? null : 'A film that writes on the contract was not caught.'; }

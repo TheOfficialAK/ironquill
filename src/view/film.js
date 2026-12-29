@@ -16,8 +16,8 @@ import { doubled, doubledWidth } from '../gfx/bigtext.js';
 import { wrap } from '../gfx/font.js';
 import { soundUi, soundHush } from '../audio/sound.js';
 
-export const FILM = {look: .25, rest: 3, bars: .07, barT: .7, soft: 3, at: .54, chest: 14, out: .45, half: .4, step: 1/15};
-      /* look: how often a moment is looked for, in seconds; rest: days of the realm between two of them, whatever they are
+export const FILM = {look: .25, visit: .5, rest: 3, bars: .07, barT: .7, soft: 3, at: .54, chest: 14, out: .45, half: .4, step: 1/15};
+      /* look: how often a moment is looked for, in seconds; visit: the share of contracts that could hold one at all; rest: days of the realm between two of them, whatever they are
          (a film a quest turns on waits for nobody); bars: the thin dark above and below, a share of the screen;
          at, chest: where a subject's middle sits down the screen, and how far over its feet that middle is;
          half: skipped before this share of it, it was not seen, and may come another day; step: the longest a frame counts */
@@ -29,7 +29,8 @@ export const seenOf = g => ((g.films || {}).seen) || [];
 const dayOf = g => Math.floor((g.clock || 0)/DAY);
 
 /* whether this contract's own draw allows a film: from its seed and nothing else, so looking twice changes nothing */
-export const drawn = (def, run) => def.keep || hashSeed(run.seed, 'film', def.id) % 1000 < def.share*1000;
+/* most visits hold none, however many films there come to be: first whether this visit could hold one at all, then which */
+export const drawn = (def, run) => def.keep || hashSeed(run.seed, 'film') % 1000 < FILM.visit*1000 && hashSeed(run.seed, 'film', def.id) % 1000 < def.share*1000;
 /* the films this contract could hold at all, worked out once: most have none. run.noFilm: a visit with a shape of its own
    (sim that plays a dungeon as a story sets it), which wants no second one */
 const COULD = new WeakMap();
@@ -127,7 +128,7 @@ export function filmEnd(){ const F = FM.F; soundHush(1); FM.on = false; FM.F = n
 /* the run as the film shows it, for the dungeon's own drawing: the camera set where the film has it, the floor's light as
    the film wants it */
 export function filmRun(view){ const F = FM.F, R = F.R; R.cam = F.cam; view.cam = view.iso(F.cam[0], F.cam[1]); view.cam[0] += (.5 - F.fr[0])*view.w; view.cam[1] += (.47 - F.fr[1])*view.h - F.fr[2]; view.lean = null;
-  const m = /(\d+)\D+(\d+)\D+(\d+)/.exec(F.run.ambient || 'rgb(74,68,88)'); R.ambient = `rgb(${[1, 2, 3].map(i => Math.round(m[i]*F.amb)).join()})`; return R; }
+  const m = /(\d+)\D+(\d+)\D+(\d+)/.exec(F.run.ambient || 'rgb(74,68,88)'); R.ambient = F.air ? `rgb(${F.air})` : `rgb(${[1, 2, 3].map(i => Math.round(m[i]*F.amb)).join()})`; R.sightR = R.heroes.length ? F.run.sightR : 0;      /* (a picture with none of them in it has no floor they cannot see) */ return R; }
 
 /* over the picture, in the interface's own units: the dark above and below with a soft edge, and any fade */
 export function filmOver(g, w, h, after){ const F = FM.F, k = F ? F.barK : 0;
