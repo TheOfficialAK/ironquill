@@ -8145,6 +8145,18 @@ The user, 28 Dec: "btw for Alastair that now can be downed, he should have a hea
 - **Saves:** nothing new is kept.
 - **Check:** `tools/police/newlands.mjs` and two canaries (a land open early or a waypoint on an older road; a border ruled straight); `tools/police/seat.mjs`.
 
+## The Hundred Meres, the third of the six new lands (29 Dec)
+
+- **Where and when (`sim/meres.js`):** a drowned country of lakes and pine in the north-west, at rank C, one to two days by road from today's hall and nearer from the lake seat. A stilt town (Alderstand: its streets are water, its walks boards on posts), a timber town (Boomgate) and three villages (Haulover, Halfsteeple, Tarhallow); 30 dungeons, a third of them large, each on its own spur with its own master, floors, dressing and map picture; a monster family of its own and its great shape (`tools/art/meres463.py`). Pay as every new land's (`DOWNS.xp`, `DOWNS.rn`): a fifth less renown and experience, the same gear.
+- **To do (`sim/meressigs.js`):** thirteen things with a street event each (`view/meresstage.js`), one monthly feast (the Row Home), three old quarrels that end for good.
+- **Seen (`sim/meressights.js`, `meressightmaps.js`, `meressightscenes.js`, `view/meressightview.js`):** twelve sights, two reasons to go to each, each its own map, way in, movement and ending.
+- **Boats:** every hull is `view/boats.js`, every town boat `view/fleet.js`.
+- **Talk:** `sim/merestalk.js`, `sim/talklines/meres1.js` to `meres3.js`, `meresplaces1.js`, `deepMeres.js`. Lines private.
+- **Its guild (`sim/landrivals.js`):** the Long Oar, founded once the day the land opens.
+- **The Steward:** a few days after the land opens he takes the Company there once for a first look, says why and does a contract there before a quest calls it away (`newlands.js` `look`, `company.js` `landLook`, `lookWork`), from today's hall and from the lake seat; after that contracts and sights like any other. A later land gets the same with one `look` list in its row.
+- **For the whole game:** houses shut for the night have dark panes (`buildart.js nightLayer`) and no lit window shows through a nearer roof (`world.js winSeen`); a temple tower's cap follows its roof's courses; log halls, ship halls and root cellars have timber or root posts (`dunskin.js`); wall style `merelog`; `tools/police/world.mjs` measures a street of water by its walks.
+- **Checks:** one row in `LAND` (`tools/police/downs458.mjs`) with its canary.
+
 ## The Grey Sound, the second of the six new lands (29 Dec)
 
 - **Where and when (`sim/sound.js`):** the drowned mouth of the Grey, south of Greywater, at rank D, about seven hours by road from today's hall. A port (Hawsermouth, the size of a city's lesser half), a salt town (Marram Staithe) and three villages (Cocklewick, Curlew's End, Bitternlode); 29 dungeons, each on its own spur with its own master, floors, dressing and map picture; two monster families and three great shapes of its own (`tools/art/sound462.py`). It pays four fifths of the renown and experience of older ground (`DOWNS.xp`, `DOWNS.rn`, shared by every new land) and drops exactly as much gear.

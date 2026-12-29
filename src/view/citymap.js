@@ -4128,6 +4128,9 @@ export class CityMap {
     const thin = thinOn(g); THIN.n = 0;      // (TOWN CROWDS: FEWER, iq-m5-406)
     const heroes = []; for (const w of this.walkers.values()) if (!w.away && this.inWin(w.x, w.y, w.cart ? 3 : 1) && !this.inside(w)){ if (thin && thinned(w, this)){ THIN.n++; continue; } heroes.push(w); }
     if (this.fleet){ const fg = [], fs = []; this.fleet.view(fg, fs, heroes); if (fs.length) SV.stage = SV.stage.concat(fs); if (fg.length) SV.ground = fg.concat(SV.ground || []); }
+    if (g){ const hr = ((g.clock || 0) % 1800)/75;      /* the floating market's sellers, each sat in the stern of their own boat from seven to seven (the Hundred Meres) */
+      const FM = this.floatSellers || (this.floatSellers = (this.L.objs || []).filter(o => o.type === 'px_floatstall').map((o, i) => { const r = rotOfC(o.type, o.v), [lx, ly] = [3, 1.1], [dx, dy] = r === 0 ? [lx, ly] : r === 1 ? [ly, 4 - lx] : r === 2 ? [4 - lx, 2 - ly] : [2 - ly, lx]; return Object.assign(this.walker('fm' + i, '', [['tf_woman_a', 'tf_man_c', 'tf_woman_c', 'tf_farmer', 'tf_elder', 'tf_woman_b'][i % 6]], o.x + dx, o.y + dy, {extra: true, person: true}), {wait: 1e9, lift: 3, dk: 1.2, facing: i & 1 ? 1 : -1}); }));
+      if (hr >= 7 && hr < 19) for (const w of FM) if (this.inWin(w.x, w.y, 2)){ w.px = w.x; w.py = w.y; w.path = null; w.anim.work = 'sit'; heroes.push(w); } }
     if (LB){ LB.view(buildings, liftG = [], heroes); if (liftG.length) SV.ground = liftG.concat(SV.ground || []); }      /* the lifting bridge and its barge (view/liftbridge.js) */
     outTags(this, heroes, w => w.rival && !w.cast ? {guild: w.rival, cols: w.banner} : null);      // other guilds' people (view/outtags.js); those in a happening keep its own tags
     heroes.push(...squiresFor(this, heroes, g));      // each hero's squire a step behind (round 6; view only)
