@@ -2147,6 +2147,7 @@ export const MON_SAY = {turnout: L('Everyone out! Blades in front!', 'Get the ho
 const GROWN_STAGES = new Set(['lift', 'chains', 'matriarch', 'moot', 'keepers', 'skyiron', 'burrow', 'greatlamp', 'horns', 'cornice', 'eyrie', 'library', 'mate', 'summit', 'raft', 'honey', 'lanterns', 'firebreak', 'heartwood', 'herders', 'deerrun', 'lightsring', 'barrows', 'gale', 'blizzard', 'oldlevels', 'roots', 'ledge', 'stilts', 'shrine', 'cellars', 'barracks', 'avalanche', 'allycamp']);
 export const FEATURES = {
   'iq-m5-460': {what: 'somebody in a town near by asks for the guild at a sight: waiting, helped, or beaten back and to try again', topics: ['sight_ask']},
+  'iq-m5-463': {what: 'the way in to a quiet moment on the road, and the talk by the water at Gull Rock and the harbour (sim/talklines/enter2.js, enter1.js)', topics: []},
   'night-orders': {what: 'orders for the night: the squads sent deep, at one dungeon, at the building or kept home to rest and drill, and the days after it went well or badly', topics: ['night_orders']},
   'iq-m5-462': {what: 'how a road scene begins: something heard at a halt, a scout back with word, a chase, going to ground, parting to come from two sides (sim/staging.js SAY); and the way in to a great beast, its trail, the wait, the runner it is after (sim/talklines/enter1.js)', topics: []},
   'iq-m5-454': {what: 'another guild, or squads of ours sent alone, driven off by a great beast', topics: ['beast_held']},

@@ -8307,6 +8307,14 @@ The user, 28 Dec, of ideas to make this a game to watch: "i like 1, 8, 4, 3". Th
 - **Nobody lost from the walk** (a fault live in 459): the Company could be gone from the road after a good while on another screen; the road under them is laid again whenever they are not on it (`src/view/roadwalk.js lay`). The check of the road now looks away and comes back (`tools/police/roadwalk.mjs back`).
 - **No guild stands at a rank's gate for good**: with the renown for the next rank and its proving site not yet won, the Steward takes the Company there when its level and gear are up to it, after your pick, the story and an open quest, and says why; till then the feed (once), the Guild screen and the guild's own page say what is missing (`src/sim/company.js` `rankSite`, `rankWaits`). One of eight long games on 461 had stood at rank D from day 790 to 1,000 with the renown for rank C. Check: `tools/police/rankgate.mjs` and its canary.
 
+## Quiet moments on the road, and room on the tourney field (29 Dec 2026, a build after 462)
+
+- **Where nobody is met** (`src/view/quietroad.js`): at a shrine, in a fog, by a ford the whole file only walked up and stood. Twenty-three kinds now have three or four ways each out of eight: held still for a breath, close together, sat down first, in file along the edge, one gone on ahead, one behind with a boot, one off in the grass, or by it already when somebody turns round. Never the way that kind last began.
+- **From where they are:** they start from the very places the road has them in, so the small jump there used to be as such a moment began is gone.
+- **Words** in `sim/talklines/enter2.js` (private); a hush has none, nor the places where a joke would be wrong.
+- **Two sides at a bout** stand in a rank of three and one behind it, a name's width apart, till it begins, then close as they go in (`view/arrive.js drawUp`, `view/entrance.js drawnUp`).
+- **Untouched:** what a scene settled, its words, its time, the journey, the bout and the save. Travellers on foot only: by coach a moment begins as before. Check: `tools/police/quietroad.mjs`, `tools/police/entrance459.mjs` and their canaries.
+
 ## People met on the road, each their own way (29 Dec 2026, the build after 460)
 
 He said that scenes begin with people walking "from left to right to start the event, always the same movements in a different skin". The meetings with no fight are seen only on the road walked with the Company, where the people stood waiting at the spot and were gone as it ended.
@@ -8329,3 +8337,14 @@ He said that scenes begin with people walking "from left to right to start the e
 - Left as they were: junipers and dwarf pines, the storm, bone and giant trees, the map's forest masses, ferns and reeds.
 - Where trees stand, what they block and who is hidden by them: as before. The needle litter under evergreens no longer reads as brick (`src/view/openland.js`).
 - Check `tools/police/trees462.mjs` (world) and its canary, a flat triangle on a post.
+
+## The last scenes on foot: the archery and the day at Gull Rock (29 Dec 2026, a build after 462)
+
+View only, through `src/view/arrive.js` like the bouts and the ruins; nothing about either scene's result, time or pay is touched.
+
+- **The tourney's archery** (`tourneybutts`): the archer loosens up behind the line, walks out to look at the butt and read the ground, goes by way of those watching with a wave for them, or is still at the string and gets up when it is right (`early`, `eyeing`, `hail`, `string`). One alone says nothing.
+- **The day at Gull Rock** (`gullrock`): on the quay before the boat they come strung out, are already sat about with their packs, come from two sides, or drift about looking at things (`strung`, `breather`, `twoways`, `spread`).
+- **Short walks in:** both scenes give a step or two before somebody speaks to them, too short for a way of their own, so a beginning now runs on while the herald calls or the skipper waves them aboard (`src/view/entrance.js groundOf`).
+- **Talk by the water:** a bank of its own, 30 conversations, for Gull Rock's quay and the customs on the quay, which had the talk of the ruins (`# quay` in `src/sim/talklines/enter1.js`; private).
+- **Left as they are on purpose:** happenings afloat with no fight (told in the feed, never shown), and the quay's and boats' own drawing (another thread's).
+- **Check:** `tools/police/entrance459.mjs` lays every beginning of both, watches one to its end and holds the new talk; its canary as before.

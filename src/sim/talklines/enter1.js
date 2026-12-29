@@ -193,4 +193,35 @@ Someone came this way before us. / How long before? / Long enough that the moss 
 How did they carry all this up here? / One piece each, for a hundred years. / I've carried one piece today and it's my lunch.
 You've gone quiet. / I'm listening. / To what? / To you, now.
 There's a name cut here. / Whose? / It's worn. An A, maybe. / ... / Somebody stood right here and had a knife and time.
+# quay
+Mind the rope. / I saw the rope. / You saw it with your shin.
+That gull knows you. / It knows my lunch.
+Smell that? / Fish. / Fish and tar. It's a good smell, that.
+Is it always this slippery? / Only where you walk.
+Look how clear it is. / I can see the bottom. / That's not the bottom, that's a pike.
+Who owns all these fish? / Whoever is quickest.
+[a.n.Brann] Everybody got a dry pair of socks? / I've got a pair. / Dry, I said.
+[a.n.Wren] There's an otter by the post. / That's a bucket. / ... It was looking at me.
+[a.n.Odrin] It has come up a finger since we got here. / Who told you? / It did. I left a mark.
+[a.n.Brynja] I was born by water like this. / Do you miss it? / My feet do.
+[b.n.Brynja] Would you swim in that? / Today? Twice.
+[b.n.Wren] What's that bird? / Hungry.
+[b.n.Odrin] Can you tie a proper knot? / I can describe one.
+[b.n.Brann] You're watching your feet. / I've met planks before.
+[a.v.nervous] That gap is wider than it was. / It's the same gap. / Then I'm narrower.
+[a.v.dry] I love the water. / Really? / From about here, yes.
+[a.v.warm] Did you eat something? / I had bread. / Have some more. You've gone pale.
+[a.v.eager] Race you to the end. / It's twelve steps. / Eleven if you jump.
+[a.v.gruff] Too many gulls. / How many is right? / One. On a pie.
+[a.v.poetic] Hear it under the boards? / It's water. / It's a great deal of water, being polite.
+[a.v.blunt] You're green. / We're still on land. / I know.
+[a.c.cleric] Chew this if your stomach turns. / What is it? / Ginger. Mostly.
+[a.c.rogue] Never leave a purse on a quay. / Whose purse? / Exactly.
+[a.c.ranger] Wind's going round. / Good or bad? / Ask me on the way back.
+[a.c.berserker] I could throw that anchor. / Nobody doubts it. / Somebody might.
+[rain] We'll be soaked. / We're off to stand by more of it.
+[rain] Is that rain or spray? / Lick it and see.
+[night] Can't tell where the edge is. / It's where the lamp stops.
+[many] Is there room for all of us? / If some of us breathe in.
+My uncle had a boat. / What happened to it? / It's still there. Just lower.
 `;

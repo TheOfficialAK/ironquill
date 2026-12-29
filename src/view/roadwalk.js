@@ -7,7 +7,7 @@
    (sim/events.js stageScenes, settled as the Company set out) played on this road by the scene engine, in step with the
    clock. Fights still take over as they always have (main.js roadFight). View only: nothing here writes to the guild. */
 import { legOf, cellAt, layRoad, stretchOf, areaOf, ROADSTRIP } from './roadstrip.js';
-import { newScene, sceneStep, DT } from '../sim/run.js';
+import { newScene, DT } from '../sim/run.js';
 import { partyAt } from '../sim/trip.js';
 import { movedFrac } from '../sim/company.js';
 import { partyOf, charterOf } from '../sim/placescenes.js';
@@ -28,6 +28,7 @@ import { isTrue } from '../sim/talktruth.js';
 import { hashSeed, rng } from '../sim/rng.js';
 import { folkLook, northLook } from './folklook.js';
 import { meetWay, wait, meetStep, meetAfter } from './roadmeet.js';
+import { stepShown } from './entrance.js'; import { quietGround, quietBegin } from './quietroad.js';
 
 /* a walker's most over the pace of the file, how far ahead the camera looks, a drag's hold (s), the mean seconds between
    two talks and between two travellers met, and the most of them about at once */
@@ -67,7 +68,7 @@ export class RoadWalk {
     let a = n - 1; { const p = stretchOf(g, T, G, a), c = stretchOf(g, T, G, n); if (STREAMS[p.map] && (STREAMS[c.map] || STREAMS[stretchOf(g, T, G, n + 1).map])) a = n; }
     let N = layRoad(g, T, G, a); if ((N.n0 + N.n)*SEC <= this.x) N = layRoad(g, T, G, n); this.R = N; this.dip = R ? 1 : 0; this.laid = (this.laid || 0) + 1;
     const d = N.d, names = (T.party || []).concat((T.carry || []).filter(x => !(T.party || []).includes(x))); this.scenes = new Map();
-    for (const S of N.secs) if (S.e){ let sr = null; try { sr = newScene(Object.assign({}, S.e.scene.o, {area: areaOf(N, S), knot: SPREAD})); } catch (err){ sr = null; } if (!sr) continue; d.props.push(...sr.d.props); d.vobjs.push(...(sr.d.vobjs || [])); markTravel(sr, true); meetWay(S.e, sr, S, d, x => this.road(x)); this.scenes.set(S.e, {sr, S}); }
+    for (const S of N.secs) if (S.e){ let sr = null; try { sr = newScene(Object.assign({}, S.e.scene.o, {area: areaOf(N, S), knot: SPREAD})); } catch (err){ sr = null; } if (!sr) continue; d.props.push(...sr.d.props); d.vobjs.push(...(sr.d.vobjs || [])); markTravel(sr, true); meetWay(S.e, sr, S, d, x => this.road(x)); const quiet = sr.meet ? null : quietGround(S.e, Object.assign({}, S.e.scene.o, {area: areaOf(N, S), knot: SPREAD})); this.scenes.set(S.e, {sr, S, quiet}); }
     const F = this.F = fileOf(g), was = this.run, C = this.run = newScene({id: 'road', spec: {beats: {any: []}}, seed: hashSeed('roadwalk', G.key), area: Object.assign(Object.create(d), {vobjs: [], props: d.props}), party: partyOf(g, names), level: 1, land: {}, charter: charterOf(g)});
     C.d = d; markTravel(C, true); C.bubbles = this.bubbles; const x0 = this.x - N.n0*SEC, order = [...F.fighters, ...F.bed]; this.men = order.map(nm => C.heroes.find(h => h.name === nm)).filter(Boolean); if (!this.men.length) this.men = C.heroes.slice();
     this.men.forEach((h, i) => { const q = FILE[i % FILE.length], o = was && was.heroes.find(z => z.name === h.name); h.slot = q; h.k = hashSeed(h.name, 'pace') % 100/100; h.nameTag = true; h.hurt = (T.carry || []).includes(h.name) && F.bed.includes(h.name); if (h.hurt && h.gear) { const A = gearLayers(h); h.layers = Object.assign(A.filter(n => !/^h[cow]_/.test(n)), {build: A.build, brute: A.brute}); }      /* (lying hurt: their arms are packed) */
@@ -93,10 +94,11 @@ export class RoadWalk {
     if (s > 0){ this.move(s, v); this.travellers(g, s, v); this.others(s); this.talk(g, s); this.look(s); }
     this.frameCam(dt); }
   /* what happens on the way, played where it stands in step with the clock (main.js sceneView does the same for a fight) */
-  play(g, now){ let P = null; const done = q => { const at = [...q.sr.heroes, ...q.sr.npcs].map(u => [u, u.x, u.y]); for (let n = 0; !q.sr.result && n < 400; n++) sceneStep(q.sr); for (const [u, x, y] of at){ u.x = u.px = x; u.y = u.py = y; } q.over = true; const M = meetAfter(q.sr); this.folk.push(...M.folk); this.left.push(...M.stay);      /* (whatever is left of the walk off is not skipped: they go on from where they are) */
+  play(g, now){ let P = null; const done = q => { const at = [...q.sr.heroes, ...q.sr.npcs].map(u => [u, u.x, u.y]); for (let n = 0; !q.sr.result && n < 400; n++) stepShown(q.sr); for (const [u, x, y] of at){ u.x = u.px = x; u.y = u.py = y; } q.over = true; const M = meetAfter(q.sr); this.folk.push(...M.folk); this.left.push(...M.stay);      /* (whatever is left of the walk off is not skipped: they go on from where they are) */
       for (const h of this.men){ const z = q.sr.heroes.find(u => u.name === h.name); if (z){ h.x = h.px = z.x; h.y = h.py = z.y; } } };
     for (const [e, q] of this.scenes) if (e.firedAt != null && now >= e.firedAt && !q.over){ if (now < e.firedAt + e.scene.time + .5){ P = q; q.e = e; } else if (q.e){ done(q); } } this.playing = P; if (!P) return;
-    const want = Math.floor((now - P.e.firedAt)/DT); for (let n = 0; P.sr.tick < want && !P.sr.result && n < 4000; n++){ meetStep(P.sr); sceneStep(P.sr); }
+    if (P.quiet){ quietBegin(P.e, P.sr, P.quiet, this.men, x => this.road(x)); P.quiet = null; }
+    const want = Math.floor((now - P.e.firedAt)/DT); for (let n = 0; P.sr.tick < want && !P.sr.result && n < 4000; n++){ meetStep(P.sr); stepShown(P.sr); }
     if (P.sr.result && (P.sr.ride !== 'coach' || !P.ride || P.ride.aboard)){ done(P); this.playing = null; } }
   /* each of them in their file: their own drift, a stop to look at something, a few quicker steps to catch up */
   move(s, v){ const F = this.F, X = this.x - this.shift, ride = this.G.mode === 'coach' || F.tier === 3;
