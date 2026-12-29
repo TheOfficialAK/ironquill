@@ -27,7 +27,7 @@ const WIDE = new Set(['shockwave', 'splash', 'chain', 'whirl', 'multi', 'line', 
 /* one raid played and read. Every tenth of a second or so; side 0 the hall's, side 1 the raiders' */
 export const BACK = new Set(['cleric', 'mage', 'ranger', 'warlock', 'bard']);
 export async function read(I, cap = 14000){ const R = await imp('sim/run.js'), {TAC} = await imp('sim/tactics.js'), run = R.newRaid(JSON.parse(JSON.stringify(I)));
-  const S = [0, 1].map(() => ({pile: 0, pileN: 0, most: 0, big: 0, hasty: 0, blast: 0, thin: 0, lone: 0, back: 0, guarded: 0, n0: 0, n1: 0, orders: 0}));
+  const S = [0, 1].map(() => ({pile: 0, pileN: 0, most: 0, big: 0, hasty: 0, blast: 0, thin: 0, lone: 0, back: 0, guarded: 0, heap: 0, heapN: 0}));
   const sideOf = e => run.heroes.includes(e) ? 0 : 1, up = e => e.alive !== false && !e.downed && e.hp > 0 && !e.gone && !e.fled && e.phase !== 'out' && !e.res, isBack = e => BACK.has(e.cls) || !!(e.k && e.k.proj), ready = new Map(); let n = 0, fight = 0, last = -9;
   const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), hp0 = new Map();
   while (!run.result && n++ < cap){
@@ -44,9 +44,21 @@ export async function read(I, cap = 14000){ const R = await imp('sim/run.js'), {
     if (n % 4) continue;
     for (let s = 0; s < 2; s++){ const us = sides[s], them = sides[1 - s], eng = us.filter(e => e.target && them.includes(e.target) && far(e, e.target) < 9), by = new Map(); if (!us.length || !them.length) continue;
       for (const e of eng) by.set(e.target, (by.get(e.target) || 0) + 1);
+      if (them.length >= 6 && by.size){ const [t, c] = [...by].sort((a, b) => b[1] - a[1])[0]; S[s].heapN++; if (c > 8 && !(t.kit || t.lt || t.great)) S[s].heap++; }
       const reach = them.filter(f => us.some(e => far(e, f) < 7)).length; if (eng.length >= 4 && reach >= 3){ const top = Math.max(...by.values()); S[s].pile += top/eng.length; S[s].pileN++; S[s].most = Math.max(S[s].most, top); }
       const backs = us.filter(isBack), fronts = us.filter(e => !isBack(e)), blades = them.filter(e => !isBack(e)); if (fronts.length >= 2 && blades.length >= 2) for (const e of backs){ const b = blades.filter(f => far(e, f) < 2.2); S[s].back++; if (!b.length){ if (blades.some(f => far(e, f) < 9)) S[s].guarded++; else S[s].back--; } else if (!fronts.some(f => far(f, e) < 3)) S[s].lone++; } } }
-  const c = (a, b) => b ? Math.round(100*a/b) : null, side = q => ({pile: c(q.pile, q.pileN), most: q.most, hasty: c(q.hasty, q.big), big: q.big, thin: c(q.thin, q.blast), alone: c(q.lone, q.back), line: c(q.guarded, q.back)});
-  return {secs: Math.round(run.t), fight: Math.round(fight*R.DT), won: !!(run.result && run.result.won), done: !!run.result, n: [run.heroes.length, run.foes.length], us: side(S[0]), them: side(S[1])}; }
-if (process.argv[1] && process.argv[1].endsWith('raidwits.mjs')){ for (const [k, I] of await cases(process.argv[2])){ const t = Date.now(), r = await read(I); console.log(k.padEnd(15), JSON.stringify(r), Date.now() - t + 'ms'); } }
-void F; void NAME; void AT;
+  const c = (a, b) => b ? Math.round(100*a/b) : null, side = (q, i) => ({heap: c(q.heap, q.heapN), orders: run.raid.cap ? run.raid.cap[i].orders || 0 : 0, pile: c(q.pile, q.pileN), most: q.most, hasty: c(q.hasty, q.big), big: q.big, thin: c(q.thin, q.blast), alone: c(q.lone, q.back), line: c(q.guarded, q.back)});
+  return {secs: Math.round(run.t), fight: Math.round(fight*R.DT), won: !!(run.result && run.result.won), done: !!run.result, n: [run.heroes.length, run.foes.length], us: side(S[0], 0), them: side(S[1], 1)}; }
+/* what a fight slipping back into spamming looks like: [case, side, reading, the most it may be, in words]. Raids before
+   29 Dec stood well past every one of these (the canary plays one) */
+const BARS = [['guild large', 'them', 'heap', 58, 'of the time more than eight raiders are on one defender, though others stand'], ['guild large', 'them', 'pile', 60, 'of the raiders in the fight are on the same foe'],
+  ['guild large', 'them', 'hasty', 18, 'of the big skills go the moment they are ready, for no reason'], ['guild middle', 'them', 'heap', 42, 'of the time more than eight raiders are on one defender, though others stand']];
+function judge(k, r, say){ for (const [c, side, w, most, words] of BARS) if (c === k && r[side][w] > most) say(`${k}: ${r[side][w]}% ${words} (at most ${most}%).`);
+  if (!r.us.orders || !r.them.orders) say(`${k}: a side has no captain giving orders.`); }
+export async function sim(){ const out = [], say = m => out.push(F('error', NAME, m, AT));
+  for (const [k, I] of await cases()) if (I.wits !== 1) say(`${k}: this raid begins without its captains.`);
+  for (const [k, I] of await cases('guild middle,guild large')) judge(k, await read(I, 5000), say);
+  out.push(F('info', NAME, 'Raids of every kind begin with captains; targets shared out, big skills kept for a reason.', AT)); return out; }
+export async function canary(){ const why = [], [[k, I]] = await cases('guild large'); delete I.wits; judge(k, await read(I, 5000), m => why.push(m));
+  return ['more than eight', 'same foe', 'big skills', 'no captain'].every(w => why.some(m => m.includes(w))) ? null : 'A raid fought the old way, all on one and every big skill at once, passes the check: ' + why.join(' '); }
+if (process.argv[1] && process.argv[1].endsWith('raidwits.mjs')){ if (process.argv[2] === 'check'){ for (const f of await sim()) console.log(JSON.stringify(f)); } else if (process.argv[2] === 'canary') console.log('canary:', await canary() || 'caught'); else for (const [k, I] of await cases(process.argv[2])){ const t = Date.now(), r = await read(I); console.log(k.padEnd(15), JSON.stringify(r), Date.now() - t + 'ms'); } }

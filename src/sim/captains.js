@@ -163,7 +163,7 @@ function jobs(run, side){
 const send = (q, job, hand = 1) => { q.job = job; q.hand = hand; q.leg = 0; q.goT = null; };
 
 /* an order given is seen: the captain's arm goes up, and someone's horn when the whole band turns (view: type 'order') */
-export function order(run, side, q, what){ const L = [...run.heroes, ...run.foes].find(u => u.id === q.lead && up(u)); q.order = what; q.orderT = run.t; if (L){ L.anim.order = 1.1; run.events.push({type: 'order', id: L.id, what, side}); run.raid.cap[side].word = {id: L.id, what}; } run.raid.cap[side].orders = (run.raid.cap[side].orders || 0) + 1; }
+export function order(run, side, q, what){ const L = [...run.heroes, ...run.foes].find(u => u.id === q.lead && up(u)); q.order = what; q.orderT = run.t; if (L){ L.anim.order = 1.1; run.events.push({type: 'order', id: L.id, what, side}); run.raid.cap[side].word = {id: L.id, what}; } const s = run.raid.cap[side]; s.orders = (s.orders || 0) + 1; (s.did || (s.did = {}))[what] = 1; }
 
 /* a blade whose foes in reach all have their fill, with one that has room not far off, goes on to that one */
 export function spare(run, u, near, foes){ const s = sideOf(run, u); if (!s || !near.length) return false; const shot = isBack(u), n = f => (s.on.get(f.id + (shot ? 's' : 'b')) || 0) - (u.target === f ? 1 : 0), cap = f => f.great ? 99 : f.kit || f.lt || f.master || f.emeritus ? CAP.on.great : shot ? CAP.on.shot : CAP.on.blade;

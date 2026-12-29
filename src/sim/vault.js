@@ -448,7 +448,7 @@ export function settleRaid(g){
     if (res.moods[d.name] != null) h.mood = res.moods[d.name];
     if (res.downed.includes(d.name)) h.injuredUntil = Math.max(h.injuredUntil || 0, g.clock + (.5 + r()*.5) * DAY * [1, .8, .65, .5, .45, .4][roomT(g, 'infirmary')] * (1 - touchK(g, 'raidMend'))); }      // (the infirmary's surgeon's cabinet)      // within a day (the user's rule, 28 Oct)
   if (res.emOut) emToBed(g, 'hall');      // Alastair, badly hurt, to his own bed (sim/emrest.js)
-  const out = {day: dayNo(g), at: L.start, by: L.name, col: L.cols[0], won: res.won, raiders: res.raiders, fallen: res.fallen.length + (res.sealed || []).length, downed: res.downed.filter(n => g.heroes[n]),      /* (Alastair is never a hero on the books, sim/emeritus.js) */ gold: 0, items: [], trophy: null, renown: 0, gear: []};
+  const out = {day: dayNo(g), at: L.start, by: L.name, col: L.cols[0], won: res.won, ...(res.calls ? {calls: res.calls} : {}), raiders: res.raiders, fallen: res.fallen.length + (res.sealed || []).length, downed: res.downed.filter(n => g.heroes[n]),      /* (Alastair is never a hero on the books, sim/emeritus.js) */ gold: 0, items: [], trophy: null, renown: 0, gear: []};
   const stood = () => earnIn(g, L.inputs.defenders.map(d => d.name).filter(n => !out.downed.includes(n)), 'hall');      /* (a squad that held it may earn a new name) */
   if (L.mon){ (L.beast ? settleGate : settleMon)(g, L, out); if (res.won) stood(); }
   else if (res.won){
