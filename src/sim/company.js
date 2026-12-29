@@ -5,6 +5,7 @@
    next stop, going home when the hall needs it, someone is hurt, or it has been out a while.
    A Company hero who is wounded stays behind to mend and the best fit hero of the guild (same class first) stands in
    until they are fit again; then the stand-in goes back to their squad. Seeded and deterministic like every trip. */
+import { roomLean } from './roomread.js';
 import { noteRecent } from './recent.js';      // RECENT (iq-m5-334z)
 import { sendOut } from './rejoin.js';      // a newcomer sets out for the Company at once (iq-m5-324b)
 import { commLean, leanWords } from './commissions.js';
@@ -440,7 +441,7 @@ export function stewardPreview(g){
   const nw = freshFirst(g, lv, q, from, pickSalt(T)); if (nw) return {place: nw.id, name: nw.name, why: `new to the Company, before ${the(q.name)} again`};
   if (q) return {place: q.id, name: q.name, why: 'an open quest needs it cleared'};
   const cw = campWork(g, lv); if (cw) return {place: cw.id, name: cw.name, why: 'work near the forward camp'};
-  const ease = gearEase(g, names), s = pickContract(g, lv, null, placePt(from), pickSalt(T), null, ease); if (!s) return null;
+  const ease = gearEase(g, names), s = pickContract(g, lv, null, placePt(from), pickSalt(T), null, ease, s => roomLean(g, names, s)); if (!s) return null;
   const st = R.sites[s.id] || {}, urgent = g.town && g.town.urgent && g.town.urgent.site === s.id;
   const cl = commLean(g, s), cw2 = cl.c ? ', ' + leanWords(cl.c) : '';      // says so when a commission swayed him (sim/commissions.js)
   return {place: s.id, name: s.name, why: (urgent ? 'the urgent notice on the notice board' : ease && siteLevel(g, s) < lv ? `${EASE_WHY}, at level ${siteLevel(g, s)}` : !st.clears ? `a first clear near the party's level, at level ${siteLevel(g, s)}` : `a good fit for the party's level, at level ${siteLevel(g, s)}`) + cw2};

@@ -6,8 +6,9 @@
 // so (opts.ground) plays by it, so one begun before plays out as it began. sim/run.js hands its functions over in `A`.
 import { T } from './dungeon.js';
 import { depthAt } from './films.js';
+import { passable } from './path.js';
 import { freeze, iceTick, FROST_SK, crack, CRACK_SK, heavyZone } from './ice.js';
-import { fireAt, fireTick } from './fire.js';
+import { fireAt, fireTick, tinder, FIRE } from './fire.js';
 
 export const EL = {
   reach: 6,          // how far the current runs through water, in tiles
@@ -80,7 +81,7 @@ export function elementZone(run, z){
   runThrough(run, src, at, caught(run, src, at).filter(([e]) => !(e.team === 0 && inIt(e))), null, 'mech', null, z.pct);
 }
 function runThrough(run, src, at, L, amount, kind, struck, pct){
-  const E = run.elm, P = poolFrom(run, at.x, at.y); E.busy = true;
+  const E = run.elm, P = poolFrom(run, at.x, at.y); E.busy = true; E.ran = run.fightNo || 0;
   const mean = pct ? run.heroes.reduce((a, h) => a + h.maxHp, 0)/Math.max(1, run.heroes.length) : 0;
   run.events.push({type: 'current', by: src ? src.id : 0, x: at.x, y: at.y, seed: run.tick, pool: P ? [...P] : null, hits: L.map(([e, k]) => ({id: e.id, x: e.x, y: e.y, k}))});
   for (const [e, k] of L){ const aim = e.target; E.A.hurt(run, src, e, pct ? (e.team === 0 ? e.maxHp : mean)*pct*k : amount*k, kind);
@@ -129,6 +130,23 @@ export function stormAim(run, h, tgt, near, reach, blow, hold){
   const coming = near.filter(f => !inWater(run, f) && f.aware && f.target && inWater(run, f.target) && Math.hypot(f.x - f.target.x, f.y - f.target.y) < EL.look).length;
   if (coming >= 2 && best.n < 3 && hold() < EL.wait) return false;
   return best.f; }
+/* who would be caught by a flame at (x, y), counted for the one who sends it: foes less friends, with a friend nearer by */
+function burnSum(run, me, x, y){ const T = tinder(run, x, y, waterOrIce(run)); if (!T.length) return 0; let n = 0; for (const e of bodies(run)) if (e !== me && !(e.k && e.k.el === 'fire') && T.some(q => Math.hypot(e.x - q.x, e.y - q.y) < FIRE.r + .25)) n += e.team === me.team ? -1 : 1; return n; }
+/* a flame kept back where it would set light to more friends than foes */
+export const flameMind = (run, h, at) => burnSum(run, h, at.x, at.y) >= 0;
+/* where a foe that thinks sends its marked blast (sim/run.js monsterAct): at the one whose water, ice or straw catches the
+   most heroes and the fewest of its own; null holds it when every aim would harm its own more. Beasts and the mindless aim as they always did */
+const NO_PLAN = new Set(['beast', 'crag', 'beetle', 'brood', 'lurker', 'gaunt', 'fungal', 'blight', 'undead', 'drowned']);
+export function foeAim(run, f, tgt, heroes, el, reach, sharp){ if (!run.elm || !el || sharp < .8 || f.m && NO_PLAN.has(f.m.fam)) return tgt;
+  const E = run.elm, sum = h => { if (el === 'storm'){ const W = weigh(run, f, h, 0); return W.foes - 1 - W.friends; } if (el === 'fire') return burnSum(run, f, h.x, h.y);
+    let n = 0; for (const e of bodies(run)) if (e !== f && Math.hypot(e.x - h.x, e.y - h.y) < 1.5 && inWater(run, e)) n += e.team === f.team ? -1 : 1; return n; };
+  let best = null; for (const h of heroes) if (h === tgt || Math.hypot(h.x - f.x, h.y - f.y) < reach && E.A.los(run, f, h)){ const s = sum(h) + (h === tgt ? .5 : 0); if (!best || s > best.s) best = {h, s}; }
+  return best && best.s >= 0 ? best.h : null; }
+/* lightning about in this fight: the ones who stand back want dry ground under them (heroes by their own mage or a storm among the foe, foes once it has run through them) */
+export const stormAbout = run => run.heroes.some(h => h.alive && !h.downed && (h.skills || []).some(q => STORM_SK.has(q.id))) || run.foes.some(f => f.alive && f.aware && stormBorn(f));
+export function dryStep(run, f){ if (!run.elm || run.elm.ran !== (run.fightNo || 0) || stormBorn(f) || !inWater(run, f)) return null; let best = null;
+  for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++){ const x = Math.floor(f.x) + a + .5, y = Math.floor(f.y) + b + .5, D = Math.hypot(a, b); if ((!best || D < best[2]) && passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) && !waterAt(run, x, y) && !run.elm.A.solid(run, x, y) && run.elm.A.los(run, f, {x, y})) best = [x, y, D]; }
+  return best; }
 /* the water a storm gathering over it would run through: ground to be out of (sim/run.js dodgeStep) */
 export function stormPool(run, z){ if (!run.elm || z.el !== 'storm' && z.fx !== 'bolt' || !waterAt(run, z.x, z.y)) return; z.pool = new Set(poolFrom(run, z.x, z.y, 4).keys()); z.poolW = run.d.W; }
 export const inPool = (z, e) => !!(z.pool && z.pool.has(Math.floor(e.y)*z.poolW + Math.floor(e.x)));

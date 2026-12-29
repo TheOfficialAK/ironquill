@@ -26,6 +26,7 @@ import { startOf, settle, stewardEquip } from './guild.js';
 import { contractOpts } from './trip.js';
 import { isRift, squadRift, riftInTime } from './rifts.js';      // Hollow Rifts (M6.5)
 import { resolveContract } from './away.js';
+import { roomLean } from './roomread.js';      // lightning goes where there is water
 import { relicPower } from './relics.js';
 import { noteBeyond, snapParty } from './beyond.js';      // a squad's fight, to watch (iq-m5-067)
 import { fixCompany, pathBetween, legHours } from './company.js';
@@ -274,7 +275,7 @@ function pickFor(g, q, r, order){
   if (!c.length) return null;
   const hunt = order === 'bestiary' ? 3 : 0;      // (iq-m5-173: hunting for the Bestiary leans to the families it has met least)
   const over = captainK(g, q) ? CAPT.over : 0;      // (a captain keeps the squad from contracts past its level, iq-m5-324b)
-  return c.map(s => [s, Math.abs(siteLevel(g, s) - (lv - 1)) + over*Math.max(0, siteLevel(g, s) - (lv - 1)) + r()*2.5 - ((g.realm.sites[s.id] || {}).grown || 0) - (hunt ? hunt*bestNeed(g, s) : 0)]).sort((a, b) => a[1] - b[1])[0][0];
+  return c.map(s => [s, Math.abs(siteLevel(g, s) - (lv - 1)) + over*Math.max(0, siteLevel(g, s) - (lv - 1)) + r()*2.5 - ((g.realm.sites[s.id] || {}).grown || 0) - (hunt ? hunt*bestNeed(g, s) : 0) - roomLean(g, q.members, s)]).sort((a, b) => a[1] - b[1])[0][0];
 }
 /* an ordinary town quest's dungeon the Company leaves alone while it works from its forward camp (24 Dec, the user: only
    what "only the company can do" takes it away): a squad taking contracts that is up to it clears it instead, and the

@@ -49,7 +49,7 @@ import { PUZZLES, PZ, STASH, pzKey, puzzleBegin, puzzleStep, wingCall, WING_GO, 
 import { siteById } from './realm.js';
 import { talHurt, talHeals, talFight, talFightEnd, talGuild, meterOut } from './meter.js';      // the fight's meter, read only (the owner, 14 Dec)
 import { BODY, BIG, bigBody, bodyR, hyp, stepAround, friends, RANK } from './bodies.js';
-import { elInit, elementHit, elementZone, elementTick, stormPool, inPool, frostCast, heavyBlow, heavyCast, heavyMind, STORM_SK } from './elements.js'; import { onIce, FROST_SK, CRACK_SK } from './ice.js';      // the room takes part: lightning in water
+import { elInit, elementHit, elementZone, elementTick, stormPool, inPool, frostCast, heavyBlow, heavyCast, heavyMind, STORM_SK, foeAim } from './elements.js'; import { onIce, FROST_SK, CRACK_SK } from './ice.js';      // the room takes part: lightning in water
 import { filmFloor, filmTick, filmPace, filmGoal, filmMaster, filmOut, filmHurry, filmResult, WATER, filmOn } from './films.js';      /* a dungeon with a story of its own (29 Dec) */
 import { questInit, questIntro, questFloor, questGoal, questHold, questArrive, questBreak, questBusy, questTick, questChip, questResult } from './questrun.js';
 import { meetInit, meetFloor, meetTick, meetResult, meetFoe, meetEnd } from './meet.js';
@@ -3357,10 +3357,11 @@ function monsterAct(run, f, k, heroes, tgt){
     if (back){ const ang = Math.atan2(back.y - f.y, back.x - f.x); for (const a of [0, .6, -.6, 1.2, -1.2]){ const nx = back.x + Math.cos(ang + a)*.9, ny = back.y + Math.sin(ang + a)*.9;
       if (passable(run.d, Math.floor(nx), Math.floor(ny), run.gateOpen) && !solidAt(run, nx, ny)){ run.events.push({type: 'blink', x: f.x, y: f.y}); f.x = f.px = nx; f.y = f.py = ny; f.path = null; f.target = back; run.events.push({type: 'blink', x: nx, y: ny}); break; } } } }
   const allies = run.foes.filter(q => q.alive && q.team === 1 && q !== f && q.aware && q.kind !== 'cage');
-  if (f.role === 'caster' && f.roleCD <= 0 && dist(f, tgt) < 7*RANGE_K && los(run.d, f.x, f.y, tgt.x, tgt.y)){ f.roleCD = 8 + run.mr.range(0, 2); f.anim.cast = .6;
+  if (f.role === 'caster' && f.roleCD <= 0 && dist(f, tgt) < 7*RANGE_K && los(run.d, f.x, f.y, tgt.x, tgt.y)){ const el = !run.elm ? undefined : f.m && f.m.look === 'stormsp' ? 'storm' : k.el === 'fire' || k.el === 'frost' ? k.el : undefined, at = foeAim(run, f, tgt, heroes, el, 7*RANGE_K, sharpOf(run, f));      /* (what its water, ice or straw will do, sim/elements.js) */
+    if (!at) f.roleCD = .5; else { f.roleCD = 8 + run.mr.range(0, 2); f.anim.cast = .6;
     // the blast lands for about one and a half of its hits (as a share of the party's health, so armour does not change it)
     const hit = (k.dmg[0] + k.dmg[1])/2*f.scale*1.5, mh = heroes.reduce((q, h) => q + h.maxHp, 0)/heroes.length;
-    addZone(run, {kind: 'blast', shape: 'circle', x: tgt.x, y: tgt.y, r: 1.2, t: 1.5, pct: Math.max(.02, Math.min(.07, hit/mh)), el: run.elm && f.m && f.m.look === 'stormsp' ? 'storm' : undefined, by: f.id}); return true; }
+    addZone(run, {kind: 'blast', shape: 'circle', x: at.x, y: at.y, r: 1.2, t: 1.5, pct: Math.max(.02, Math.min(.07, hit/mh)), el, by: f.id}); return true; } }
   if (f.role === 'healer'){
     if (f.roleCD <= 0){ const w = allies.filter(q => !q.kit && !q.boss && q.hp < q.maxHp*.75 && dist(f, q) < 6).sort((a, b) => a.hp/a.maxHp - b.hp/b.maxHp)[0];
       if (w){ f.roleCD = 6; f.anim.cast = .5; const n = Math.round(Math.min(w.maxHp - w.hp, (k.dmg[0] + k.dmg[1])/2*f.scale*run.mr.range(k.heal[0], k.heal[1]))); w.hp = Math.min(w.maxHp, w.hp + n); run.events.push({type: 'heal', x: w.x, y: w.y, n, id: w.id}); return true; } }

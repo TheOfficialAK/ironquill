@@ -30,7 +30,7 @@ import { CLASSES, classOf, isTank, isFront, isHealer, isBack, RANGE_K } from './
 import { passable, los } from './path.js';
 import { stanceOf } from './phases.js';
 import { witOf } from './bossmech.js';
-import { stormAim, frostMind, heavyMind, STORM_SK } from './elements.js'; import { FROST_SK, CRACK_SK } from './ice.js';
+import { stormAim, frostMind, heavyMind, STORM_SK, flameMind, stormAbout, dryStep, inWater } from './elements.js'; import { FROST_SK, CRACK_SK } from './ice.js';
 
 export const TAC = {
   every: 10,                 // ticks between rethinks (half a second)
@@ -350,11 +350,13 @@ export function spotCtx(run, h, tgt, foes){
     const pk = TAC.pocket*(isBack(h) ? 1 : .46); pocket = [tank.x + (tank.x - mx)/l*pk, tank.y + (tank.y - my)/l*pk]; }
   const anchor = P && P.regroup ? P.regroup.at : null, slot = P && P.held && P.held.slot ? P.held.slot[h.id] : null, room = P && P.held && P.held.kind === 'pull' ? P.held.room : null;
   const pressed = melee.some(f => D(f, h) < 2.6), aim = tgt && tgt.alive && tgt.team !== h.team && (isBack(h) || !healer) ? tgt : null, lanes = aim ? bodies.filter(o => D(o, aim) > 1.3) : [];      // (a friend at blows with the foe is past the line, not in it)
+  const dry = run.elm && isBack(h) && stormAbout(run);      // (lightning about: dry ground under the back line where there is any, sim/elements.js)
   return (x, y) => {
     let s = 0; const a = {x, y};
     if (aim && inLane(a, aim, lanes)) s -= TAC.lane;
     if (archers.length){ let c = 0; for (const f of archers) if (!los(d, f.x, f.y, x, y) || (tank && screened(f, a, tank))) c++; s += TAC.cover*c/archers.length; }
     if (casting) for (const o of others) if (Math.hypot(o.x - x, o.y - y) < 1.5) s -= TAC.spread;
+    if (dry && inWater(run, a)) s -= 1.2;
     if (pocket) s -= .7*Math.hypot(pocket[0] - x, pocket[1] - y);
     if (pressed && tank) s -= TAC.kite*Math.max(0, Math.hypot(tank.x - x, tank.y - y) - 2);
     if (!run.explored[Math.floor(y)*d.W + Math.floor(x)]) s -= 3;
@@ -558,6 +560,7 @@ export function skillGate(run, h, q, X){
   if (run.elm && STORM_SK.has(q.id)){ const f = stormAim(run, h, X.tgt, X.near, X.reach, (CLASSES[h.cls].dmg[0] + CLASSES[h.cls].dmg[1])/2*(h.mult || 1)*(h.lvF || 1)*(q.power || 1), () => t - (S[q.id] ?? (S[q.id] = t)));
     if (f === false) return false; delete S[q.id]; if (f && f !== X.tgt) return Object.assign({}, X, {tgt: f}); }
   if (run.elm && FROST_SK[q.id] && !frostMind(run, h, q, X)) return false;
+  if (run.elm && X.tgt && OFFK.has(q.kind) && (q.burn || CLASSES[h.cls].role === 'caster' && !STORM_SK.has(q.id) && !FROST_SK[q.id]) && !flameMind(run, h, X.tgt)) return false;
   if (run.elm && CRACK_SK[q.id] && X.tgt){ const F = CRACK_SK[q.id], at = F[1] === 'me' ? h : X.tgt; if (!heavyMind(run, h, at.x, at.y, F[0])) return false; }
   if (run.elm && q.kind === 'leapin' && X.tgt && !heavyMind(run, h, X.tgt.x, X.tgt.y, (q.r || 2)*.75, true)) return false;      /* nor the ice broken under one's own */
   // the big ones kept for the master or lieutenant ahead (never when this hero is in trouble)
@@ -754,6 +757,9 @@ export function foeGround(run, f, k, tgt, heroes, mv){
           const c = Math.abs(dx) + Math.abs(dy); if (!best || c < best[2]) best = [x, y, c]; }
         f.hideAt = best; }
       if (f.hideAt){ mv(f, f.hideAt[0], f.hideAt[1]); audit('hang', run, f, H); return true; } } }
+  // lightning has run through the water they stand in: the archers and casters that think go up on dry ground between shots
+  if (k.proj && sh >= .8 && st !== 'pack' && f.cd > .3 && run.elm){ if ((run.tick + f.id) % 10 === 0){ const q = dryStep(run, f); f.dryAt = q && tgt && Math.hypot(tgt.x - q[0], tgt.y - q[1]) < (k.range || 5)*.95 && los(d, q[0], q[1], tgt.x, tgt.y) ? q : null; }
+    if (f.dryAt && Math.hypot(f.dryAt[0] - f.x, f.dryAt[1] - f.y) > .3){ mv(f, f.dryAt[0], f.dryAt[1]); audit('dry', run, f); return true; } }
   // formations: an archer or caster keeps one of its own blades between itself and the heroes' (from Grade III, the
   // families that think; between shots)
   if (TAC.use.form && k.proj && g >= 3 && st !== 'press' && st !== 'hold' && f.cd > .3){

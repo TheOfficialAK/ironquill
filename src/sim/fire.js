@@ -28,6 +28,9 @@ function catchNear(run, x, y, r, by, dry, all){ const E = run.elm, M = burnables
   const L = []; for (const [i, q] of M){ if (OIL[q.type] && !all) continue; const D = Math.hypot(q.x - x, q.y - y); if (D <= r && dry(q.x, q.y)) L.push([D, i, q]); }
   L.sort((a, b) => a[0] - b[0] || a[1] - b[1]); for (const [, i, q] of all ? L : L.slice(0, 1)) light(run, i, q, by, (a, b) => !dry(a, b)); return !!L.length; }
 
+/* what a flame landing at (x, y) would set alight */
+export function tinder(run, x, y, wet){ const L = []; if (!run.elm.rain) for (const q of burnables(run).values()) if (Math.hypot(q.x - x, q.y - y) <= FIRE.great && !wet(q.x, q.y)) L.push(q); return L; }
+
 /* a flame has landed at (x, y): great for a skill or a marked blast. wet(x, y): water or ice there */
 export function fireAt(run, by, x, y, great, wet){ const E = run.elm, d = run.d;
   if (wet(x, y)){ if (!great) return null;

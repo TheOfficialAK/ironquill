@@ -3,6 +3,7 @@
    dungeon, makes camp and rests. A move stop (the hall or Greywater): it walks there and rests. Every step is driven by
    the guild's clock and seeded randomness, so it plays out the same whether you watch it, fast-forward it or are away.
    Old saves may still hold a party walking home ('back'); it finishes the walk and rests at the hall. */
+import { roomLean } from './roomread.js';
 import { familyHome as emeritusHome } from './alastair.js';      /* Alastair's Battle Counsel (iq-m5-336e) */
 import { roadTalesWalked } from './roadtales.js';
 import { companyOutOnRun, canCarryOn, unfilled, longOdds } from './finder.js';      // the Party Finder: the Company carries on or waits for one of its own out on a run (iq-m5-211)
@@ -540,7 +541,7 @@ export function tripStep(g){
     // the Steward favours a dungeon an open quest needs cleared, when it is within reach of the party's level (sim/life.js)
     const rsite = dest ? null : riftNear(g, lv, place);      // a Hollow Rift open near by, there and done before it closes: three days only, ahead of the quests that wait (iq-m5-327)
     const qs0 = dest || rsite ? null : questSite(g, lv), cf = questWait(g, lv, qs0), nw = cf ? null : freshFirst(g, lv, qs0, place, pickSalt(T)), qsite = cf || nw ? null : qs0;      /* (nw: a new dungeon before a set's again) */      // (sim/company.js: a story's dungeon even when the Company has outgrown it, iq-m5-060; a forward camp's own work first, sim/camps.js campFirst)
-    const cw = dest || qsite || rsite || nw ? null : cf || campWork(g, lv), ease = gearEase(g, F.names), site = dest ? siteById(dest) : rsite || nw || qsite || cw || pickContract(g, lv, null, placePt(place), pickSalt(T), null, ease);      // working from a forward camp: work near it first (sim/camps.js)
+    const cw = dest || qsite || rsite || nw ? null : cf || campWork(g, lv), ease = gearEase(g, F.names), site = dest ? siteById(dest) : rsite || nw || qsite || cw || pickContract(g, lv, null, placePt(place), pickSalt(T), null, ease, s => roomLean(g, F.names, s));      // working from a forward camp: work near it first (sim/camps.js)
     // why the Steward chose it, said in the feed (the user's points 13 and 25, 31 Oct)
     const sWhy = !site ? null : dest ? (pick ? null : why) : rsite ? `a Hollow Rift is open at ${site.name}, and the Company can be in and out before it closes` : nw ? `new to the Company, and ${the(qs0.name)} can wait for one contract` : qsite ? `a quest wants ${site.name} cleared` : cw ? 'work near the forward camp' : (ease && siteLevel(g, site) < lv ? EASE_WHY + `, at level ${siteLevel(g, site)}, near ${placeName(place)}` : `a contract at level ${siteLevel(g, site)} to suit the Company's level (${lv}) near ${placeName(place)}`) + ((c => c ? ', ' + leanWords(c) : '')(commLean(g, site).c)) + adaptWord(g, famsOf(site), f => (FAMILIES[f] || {}).plural || f);      // (a family there that has adapted, sim/adapt.js, M6.5)      // (a site the Steward named itself: the quest the player tracks, sim/questlog.js)
     if (!site){ R.trip = Object.assign({}, T || {}, {phase: 'home', place, party: F.names, carry, readyAt: g.clock + HOUR, restUntil: null, why: 'has no contract it can take yet'}); return null; }      // the wounded stay with it (T.carry)

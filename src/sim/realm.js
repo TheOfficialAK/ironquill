@@ -415,7 +415,7 @@ export const pickSalt = T => !T ? 0 : T.start != null ? T.start : T.readyAt != n
    lies nearer (the cleared places near by taken again, thin pickings and all); an urgent notice or a patron's contract
    is a purpose of its own and goes past both; quests, the story and the player's own pick never pass through here */
 export const STEWARD_PICK = {below: 4, reach: 10};
-export function pickContract(g, partyLv, focus, from, salt, only, ease = 0){      // (only: the Steward's own narrowing, company.js freshFirst; ease: levels easier while the Company's gear is behind, company.js gearEase)
+export function pickContract(g, partyLv, focus, from, salt, only, ease = 0, lean = null){      // (only: the Steward's own narrowing, company.js freshFirst; ease: levels easier while the Company's gear is behind, company.js gearEase)
   const T = (g.charter || {}).temperament || 'Steady', top = partyLv + ({Bold: 2, Steady: 0, Careful: -2})[T] - ease;
   let cands = SITES.filter(s => !blocked(g, s) && (!only || only(s)));
   if (!cands.length) return null;
@@ -441,6 +441,7 @@ export function pickContract(g, partyLv, focus, from, salt, only, ease = 0){    
     if (from){ const w = cityWay(s.id), P = w && placeOf(w.place), at = P && NODES[P.node], dw = at && Math.hypot(at[0] - from[0], at[1] - from[1]) < 1 ? 0 : Infinity;      // (a city's own way in: no road at all from the city, SF1)
       sc -= .3 * Math.min(dw, Math.hypot(s.x - from[0], s.y - from[1])) / 95; }            // hours on the road: nearer work first (realism, 28 Oct)
     sc += commLean(g, s).sc + RF.lean + ashLean(g, s).sc;      /* (the Cult's cells, a scheme's and a Herald's hold, sim/ashcult.js, iq-m5-346) */      // a commission it would serve on the guild board, a pinned one more (sim/commissions.js, iq-m5-203)
+    if (lean) sc += lean(s);      // what the party can make of the place (sim/roomread.js)
     sc += r()*1.5;
     if (!best || sc > best.sc) best = {s, sc};
   }
