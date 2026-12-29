@@ -14,7 +14,7 @@ import { waitAlpha, WAIT } from './waitfoes.js';      // a waiting foe the party
 import { floodedRooms } from '../sim/run.js';
 import { tideRooms } from '../sim/northspecial.js';
 import { asMix, easeMix, flashAt, drawFlash } from './wxmix.js';
-import { drawStars, drawNorth, drawEclipse } from './skies.js';
+import { skyWater, drawEclipse } from './skies.js';
 import { SHED } from './frameguard.js';
 import { LRU_CLOCK } from '../gfx/lru.js';
 import { upCtx } from '../gfx/glbatch.js';
@@ -325,7 +325,7 @@ function rbDraw(R, g){ const B = R.box, P = R.last, U = B && P ? [Math.min(B[0],
 export function dropRuns(W, H, lay){ let x0 = 0, y0 = 0, w = 0, h = 0, r0 = 0, g0 = 0, b0 = 0, a0 = 0; const end = () => { if (w){ lay(x0, y0, w, h, r0, g0, b0, a0); RAIN_ONE.px += w*h; w = 0; } };
   return {end, put(x, y, r, gg, b, a){ if (!(a > 0) || x < 0 || y < 0 || x >= W || y >= H) return; if (w && a === a0 && r === r0 && gg === g0 && b === b0){ if (w === 1 && x === x0 && y === y0 - 1){ y0--; h++; return; } if (h === 1 && y === y0 && x === x0 + w){ w++; return; } }
     end(); x0 = x; y0 = y; w = h = 1; r0 = r; g0 = gg; b0 = b; a0 = a; }}; }
-export function drawSky(g, run, W0, cells, open, S, now, W, H, indoor){
+export function drawSky(g, run, W0, cells, open, S, now, W, H, indoor, wat){
   if (!W0 || !cells.length) return; if (!sky) sky = {drops: [], st: {}, t: now, mist: {}};
   const M = easeMix(sky.st, asMix(W0), now), dt = Math.min(.1, Math.max(0, now - sky.t)); sky.t = now;
   const {light, sun} = lightOf(run, M.dim), [x0, y0] = S(0, 0), wind = M.wind || 0, P = M.rain || 0, kind = M.precip || 0;
@@ -367,7 +367,7 @@ export function drawSky(g, run, W0, cells, open, S, now, W, H, indoor){
   if (RUN){ RUN.end(); RAIN_ONE.frames++; } else if (RB) rbDraw(RB, g);
   if (D.length > want + 400) D.length = want + 400;      // (a view shrunk at once: the spare drops let go)
   // a storm: now and then the sky lights up, softly and from above
-  if (M.part > .7) drawEclipse(g, M, W, H, x0, y0, now, indoor); if (M.aur > .05) drawNorth(g, W, H, now, M.aur, indoor); drawStars(g, M, W, H, now, indoor);      // what stops people in the street (view/skies.js)
+  if (M.part > .7) drawEclipse(g, M, W, H, x0, y0, now, indoor); if (wat) skyWater(g, M, wat.d, cells, wat.wet, S, W, H, now, true);      // what stops people in the street (view/skies.js)
   drawFlash(g, W, H, flashAt(now, M.storm || 0)*(.65 + .35*light));      // (softer still at night, over a dark scene)
 }
 

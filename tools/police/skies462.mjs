@@ -1,10 +1,15 @@
 // The sky doing something worth stopping for (28 Dec, view/skies.js): eclipses, falling stars, the northern lights.
 // data: an eclipse now and then in the light hours, never on top of another; stars only by night, thickest in Reaping and
 //       Frostmoot; the same for the same guild and nothing written in its save; every pose, word and tip is there.
+//       In a street a falling star and the lights are drawn on open water only, never on the ground (the owner's picture, 29 Dec).
 // live: at the hall as the sun goes, those out of doors stop and look up and nobody indoors does; no walker is moved while
 //       they look; when it is over every one of them goes back to their day. Run on its own: prints what it saw.
 import { F } from './lib.mjs'; import { hall } from './mishaps461.mjs'; import { setupFail } from './honest.mjs';
 const imp = p => import(new URL('../../' + p, import.meta.url)), SK = 'src/view/skies.js', AREA = 'skies', DAY = 1800, HOUR = 75, YEAR = 336;
+/* what skyWater lays down over a few seconds on a small map with a pond in it, or none: how many strokes, how many off the water */
+function strokes(M, pond, sky){ const d = {W: 20, H: 20, tiles: new Uint8Array(400).fill(1), objs: []}, cells = [], S = (c, r) => [200 + (c - r)*16, 40 + (c + r)*8], R = {n: 0, off: 0}; for (let r = 0; r < 20; r++) for (let c = 0; c < 20; c++){ if (pond && c > 4 && c < 15 && r > 4 && r < 15) d.tiles[r*20 + c] = 2; cells.push([c, r, ...S(c, r)]); }
+  const wet = (x, y) => { const u = (x - 200)/16, v = (y - 40)/8, c = Math.floor((u + v)/2), r = Math.floor((v - u)/2); return d.tiles[r*20 + c] === 2; }, g = {set globalAlpha(v){}, set fillStyle(v){}, fillRect(x, y, w, h){ R.n++; if (![[x - 3, y], [x, y], [x + w, y]].some(q => wet(...q))) R.off++; }};
+  for (let t = 1000; t < 1012; t += .05) for (const top of [false, true]) M.skyWater(g, sky, d, cells, () => true, S, 400, 400, t, top); return R; }
 export async function data(o = {}){ const M = Object.assign({}, await imp(SK), o), R = await imp('src/view/rigdata.js'), T = await imp('src/sim/talklines/life13.js'), { TIPS } = await imp('src/view/tips.js'), out = [], bad = t => out.push(F('error', AREA, t, SK));
   for (const seed of [7, 4100, 90210]){ const g = {clock: 0, realm: {seed}}, was = JSON.stringify(g); let c = 0, last = -1e9, n = 0; const months = new Array(12).fill(0);
     for (; n < 40;){ c = M.skyAhead(g, 'eclipse', c); if (!(c > last)) { bad('no next eclipse'); break; } const h = c % DAY/HOUR, mid = M.skyOf(g, c + M.SKIES.len*HOUR/2); if (h < 7.5 || h + M.SKIES.len > 18) bad(`an eclipse at ${h.toFixed(1)}`); if (c - last < 6*DAY) bad('two eclipses within a week'); if (!(mid.total > .9)) bad('an eclipse that never goes dark'); last = c; n++; }
@@ -12,8 +17,9 @@ export async function data(o = {}){ const M = Object.assign({}, await imp(SK), o
     for (let d = 0; d < YEAR*12; d++){ if (M.skyOf(g, d*DAY + 13*HOUR).stars > 0) { bad('falling stars at noon'); break; } if (M.skyOf(g, d*DAY + 23*HOUR).k === 'stars') months[Math.floor(d % YEAR/28)]++; }
     if (!(months[5] >= months[3] && months[9] >= months[8] && months[5] > 0)) bad(`the stars fall thickest in the wrong months (${months})`); if (JSON.stringify(g) !== was) bad('it writes in the save'); }
   if (M.northK(4000, 10, 23, 0) > 0) bad('northern lights over the south'); for (const k of ['gaze', 'shade', 'aloft']) if (!R.CYCLES[k] || !R.CYCLES[k + 'sit'] && k === 'gaze') bad(`${k} has no pose`);
-  for (const k of ['eclipse', 'total', 'stars', 'lights']) if (!((T.SKY_SAY[k] || []).length >= 6)) bad(`too few words for ${k}`); for (const k of ['eclipse', 'stars', 'lights']) if (!TIPS['weather:' + k]) bad(`the header's word for ${k} has no tip`); return out; }
-export const canary = async () => { const M = await imp(SK); return (await data({skyOf: (g, c) => ({...M.skyOf(g, c), total: 0, stars: 1})})).length > 0; };
+  for (const k of ['eclipse', 'total', 'stars', 'lights']) if (!((T.SKY_SAY[k] || []).length >= 6)) bad(`too few words for ${k}`); for (const k of ['eclipse', 'stars', 'lights']) if (!TIPS['weather:' + k]) bad(`the header's word for ${k} has no tip`);
+  for (const [k, sky] of [['a falling star', {stars: 2, cloud: 0, aur: 0, side: 1}], ['the northern lights', {stars: 0, cloud: 0, aur: .9, side: 1}]]){ const a = strokes(M, true, sky), b = strokes(M, false, sky); if (!a.n) bad(`${k} never shows in open water`); if (a.off || b.n) bad(`${k} drawn on the ground (${a.off} strokes off the water, ${b.n} with none in sight)`); } return out; }
+export const canary = async () => { const M = await imp(SK); return (await data({skyOf: (g, c) => ({...M.skyOf(g, c), total: 0, stars: 1})})).length > 0 && (await data({skyWater: (g, W, d, C, wet, S, w, h) => g.fillRect(w - 9, h - 9, 4, 1)})).some(f => /on the ground/.test(f.text)); };
 /* the hall through an eclipse: {out, up, indoors, moved, late} */
 export async function eclipse(){ const { skyAhead, skyOf } = await imp(SK), { mixAt } = await imp('src/view/wxmix.js'), {m, g} = await hall(12, 'court'); let c = g.clock; for (let i = 0; i < 40; i++){ c = skyAhead(g, 'eclipse', c + 10); if (mixAt(g, c).cloud < .3) break; }
   const d = m.L.d, open = w => !!d.sky[Math.floor(w.y)*d.W + Math.floor(w.x)], S = {out: 0, up: 0, indoors: 0, moved: 0, late: 0, words: new Set()}; g.clock = c - 60; m.sync(g, new Set());
@@ -22,4 +28,4 @@ export async function eclipse(){ const { skyAhead, skyOf } = await imp(SK), { mi
     if (g.clock > c + 150 + 35) S.late = Math.max(S.late, G.length); } return S; }
 export async function live(){ const out = [], bad = t => out.push(F('error', AREA, t, SK)), S = await eclipse(); if (S.out < 5) setupFail('nobody out of doors to see it'); if (S.up < S.out*.5) bad(`${S.up} of ${S.out} out of doors look up as the sun goes`); if (S.indoors) bad(`${S.indoors} stare at a ceiling`); if (S.moved) bad('somebody slides along while looking up'); if (S.late) bad(`${S.late} still looking up half an hour after`); if (!S.words.size) bad('nobody says a word');
   out.push(F('info', AREA, `${S.up} of ${S.out} looked up`, SK)); return out; }
-if (import.meta.url === `file://${process.argv[1]}`){ console.log('data', (await data()).map(f => f.msg || f), 'canary', await canary()); const S = await eclipse(); console.log({...S, words: S.words.size}, (await live()).map(f => f.msg || f)); process.exit(0); }
+if (import.meta.url === `file://${process.argv[1]}`){ console.log('data', (await data()).map(f => f.text), 'canary', await canary()); const S = await eclipse(); console.log({...S, words: S.words.size}, (await live()).map(f => f.msg || f)); process.exit(0); }

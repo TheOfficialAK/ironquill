@@ -43,34 +43,76 @@ export function skyNews(g){ const c = (g && g.clock) || 0, o = skyOf(g, c); if (
 /* the word the header has for it, with its tip (view/tips.js weather:<k>), or null; W the eased weather */
 export const skyKey = (g, W) => { const o = skyOf(g); return o.k === 'eclipse' && o.part > .08 ? 'eclipse' : W && W.aur > .25 ? 'lights' : o.k === 'stars' && !(W && W.cloud > .6) ? 'stars' : null; };
 export const SKY_WORD = {eclipse: 'Eclipse', stars: 'Falling stars', lights: 'Northern lights'};
-/* a view's light with the sky's own in it: [r, g, b] thinned to silver, then a deep blue dusk; a green breath by night */
+/* a view's light with the sky's own in it: [r, g, b] thinned to silver, then a deep blue dusk; by the northern lights the night's own light thinned, so that theirs shows (skyLight) */
 export function skyTint(c, wx){ const e = wx && wx.ecl || 0, n = wx && wx.aur || 0; if (!e && !n) return c; const q = Math.min(1, e*1.05), m = (c[0] + c[1] + c[2])/3, v = Math.min(1, e*2)*.5*(1 - q);
-  return [c[0] + (m - c[0])*v + (46 - c[0])*q, c[1] + (m - c[1])*v + (48 - c[1])*q + 16*n, c[2] + (m + 6 - c[2])*v + (92 - c[2])*q + 8*n]; }
+  return [c[0] + (m - c[0])*v + (46 - c[0])*q - 14*n, c[1] + (m - c[1])*v + (48 - c[1])*q + 4*n, c[2] + (m + 6 - c[2])*v + (92 - c[2])*q + 2*n]; }
 
 /* ---- drawn ---- */
 export const SEEN = {at: -1e9, big: false, n: 0};      /* the last star that fell on a screen, for the people under it */
 let FALL = [], next = null, was = null;
 const spark = (g, x, y, w, h, a, c) => { g.globalAlpha = clamp(a); g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
-/* the stars falling now, M.stars a second: each a bright head on a thinning tail, from one quarter of the sky */
-export function drawStars(g, M, W, H, now, indoor){ if (was == null || now < was || now - was > 2){ FALL = []; next = null; } was = now; const rate = (M.stars || 0)*clamp(1 - (M.cloud || 0)*1.5);
-  if (rate > .001){ if (next == null) next = now - Math.log(1 - Math.random())/rate; if (next > now + 3/rate) next = now + Math.random()/rate;
-    if (now >= next){ next = now - Math.log(1 - Math.random())/rate; const big = Math.random() < .16, dir = M.side < 0 ? 1 : -1, an = .5 + Math.random()*.34, L = (big ? 1.05 : .5 + Math.random()*.35)*W;
-      FALL.push({x: W*(dir > 0 ? -.05 + Math.random()*.75 : .3 + Math.random()*.75), y: H*(.03 + Math.random()*.42), dx: Math.cos(an)*dir, dy: Math.sin(an), L, t0: now, life: SKIES.life[0] + Math.random()*(SKIES.life[1] - SKIES.life[0]) + (big ? .35 : 0), big}); if (FALL.length > 5) FALL.shift(); SEEN.at = now; SEEN.big = big; SEEN.n++; } }
-  else next = null;
-  for (const f of FALL){ const u = (now - f.t0)/f.life; if (u >= 1.45) continue; const hd = Math.min(1, u*(1.25 - .25*u)), tl = Math.max(0, u*1.3 - .8), n = Math.round(f.L*Math.max(0, hd - tl)/2), fade = clamp((1.45 - u)/.5);
-    if (f.big && u < 1)spark(g, 0, 0, W, H, .13*Math.sin(Math.PI*u), 'rgb(170,200,255)');      /* (its passing lights the ground a moment) */
-    for (let i = 0; i <= n; i++){ const k = n ? i/n : 1, p = (tl + (hd - tl)*k)*f.L, x = f.x + f.dx*p, y = f.y + f.dy*p; if (indoor && indoor(x, y)) continue; const w = f.big ? k > .8 ? 4 : k > .4 ? 3 : 2 : k > .7 ? 3 : 2;
-      spark(g, x, y, w, w, fade*k*.95, k > .8 ? 'rgb(255,255,246)' : k > .45 ? 'rgb(206,226,255)' : 'rgb(132,166,240)'); if (k > .6) spark(g, x - 1, y - 1, w + 2, w + 2, fade*(k - .6)*.9, 'rgb(150,190,255)'); }
-    if (u < 1.02){ const x = f.x + f.dx*hd*f.L, y = f.y + f.dy*hd*f.L, r = f.big ? 8 : 5; if (!(indoor && indoor(x, y))){ spark(g, x - r, y, r*2 + 2, 2, .55, 'rgb(220,236,255)'); spark(g, x, y - r, 2, r*2 + 2, .55, 'rgb(220,236,255)'); spark(g, x - 2, y - 2, 4, 4, .3, 'rgb(190,215,255)'); spark(g, x - 1, y - 1, 4, 4, .95, 'rgb(255,255,250)'); } } } g.globalAlpha = 1; }
-/* curtains of green, teal and rose rippling slowly over the land, under the clouds; lk how strong (first on the realm map,
-   M6.7, iq-m5-352) */
+/* the stars falling now, M.stars a second, all from one quarter of the sky. at: a spot of open water in view, if there is any,
+   whose mirror one is seen to cross */
+function fall(M, W, H, now, at){ if (was === now) return; if (was == null || now < was || now - was > 2){ FALL = []; next = null; } was = now; FALL = FALL.filter(f => now - f.t0 < f.life*1.45); const rate = (M.stars || 0)*clamp(1 - (M.cloud || 0)*1.5);
+  if (!(rate > .001)){ next = null; return; } if (next == null) next = now - Math.log(1 - Math.random())/rate; if (next > now + 3/rate) next = now + Math.random()/rate;
+  if (now < next) return; next = now - Math.log(1 - Math.random())/rate; const big = Math.random() < .16, dir = M.side < 0 ? 1 : -1, an = .5 + Math.random()*.34, L = (big ? 1.05 : .5 + Math.random()*.35)*W, dx = Math.cos(an)*dir, dy = Math.sin(an), m = .45 + Math.random()*.3;
+  FALL.push({x: at ? at[0] - dx*L*m : W*(dir > 0 ? -.05 + Math.random()*.75 : .3 + Math.random()*.75), y: at ? at[1] + dy*L*m : H*(.03 + Math.random()*.42), dx, dy, L, t0: now, life: SKIES.life[0] + Math.random()*(SKIES.life[1] - SKIES.life[0]) + (big ? .35 : 0), big}); if (FALL.length > 5) FALL.shift(); SEEN.at = now; SEEN.big = big; SEEN.n++; }
+const along = (f, now) => { const u = (now - f.t0)/f.life, hd = Math.min(1, u*(1.25 - .25*u)), tl = Math.max(0, u*1.3 - .8); return {u, hd, tl, n: Math.round(f.L*Math.max(0, hd - tl)/2), fade: clamp((1.45 - u)/.5)}; };
+/* on the realm map, high over the land: each a bright head on a thinning tail, its pale light running over the country a
+   long way under it */
+export function drawStars(g, M, W, H, now){ fall(M, W, H, now);
+  for (const f of FALL){ const {u, hd, tl, n, fade} = along(f, now), dy = f.dy*.34, q = u < .55 ? 1 : clamp((1.05 - u)/.5); if (u >= 1.45) continue;      /* (all but level, and burnt out before it comes to anything: it passes over the land, never down onto it) */
+    if (u < 1.05){ const x = f.x + f.dx*hd*f.L, y = f.y + dy*hd*f.L + H*.17, a = Math.sin(Math.PI*Math.min(1, u*.95))*(f.big ? 1.5 : 1); g.fillStyle = 'rgb(176,204,255)'; for (let k = 5; k > 0; k--){ g.globalAlpha = .035*a; g.beginPath(); g.ellipse(x, y, k*W*.045*(f.big ? 1.4 : 1), k*W*.022*(f.big ? 1.4 : 1), 0, 0, 7); g.fill(); } }
+    for (let i = 0; i <= n; i++){ const k = n ? i/n : 1, p = (tl + (hd - tl)*k)*f.L, x = f.x + f.dx*p, y = f.y + dy*p, w = k > (f.big ? .5 : .75) ? 2 : 1; spark(g, x, y, w, w, fade*q*k*.95, k > .8 ? 'rgb(255,255,246)' : k > .45 ? 'rgb(206,226,255)' : 'rgb(132,166,240)'); }
+    if (u < 1.02){ const x = f.x + f.dx*hd*f.L, y = f.y + dy*hd*f.L, r = f.big ? 4 : 2; spark(g, x - r, y, r*2 + 2, 1, .5*q, 'rgb(220,236,255)'); spark(g, x, y - r, 1, r*2 + 2, .5*q, 'rgb(220,236,255)'); spark(g, x - 1, y - 1, 2, 2, .95*q, 'rgb(255,255,250)'); } } g.globalAlpha = 1; }
+/* curtains of green, teal and rose rippling slowly over the land on the realm map, under the clouds; lk how strong (M6.7,
+   iq-m5-352) */
 const COLS = ['rgb(96,232,160)', 'rgb(80,210,210)', 'rgb(214,120,196)'];
-export function drawNorth(c, vw, vh, t, lk, indoor){ if (!(lk > .05)) return; const sc = Math.max(1, Math.round(vh/440));
+export function drawNorth(c, vw, vh, t, lk){ if (!(lk > .05)) return; const sc = Math.max(1, Math.round(vh/440));
   for (let k = 0; k < 3; k++){ const base = vh*(.1 + k*.07), amp = 18 + k*6, ph = t*.12*(1 + k*.3) + k*2.1; c.fillStyle = COLS[k];
     for (let x = 0; x < vw; x += 2*sc){ const w = Math.sin(x/(110 + k*30) + ph) + .5*Math.sin(x/47 - ph*1.7), yy = Math.round(base + w*amp), hh = Math.round((40 + 30*Math.sin(x/70 + ph*.8 + k))*sc), pulse = .55 + .45*Math.sin(x/160 - ph*2.3);
-      if (hh <= 2) continue; if (indoor){ const n = 9, st = Math.ceil(hh*2.6/n), top = Math.round(yy + k*vh*.2); for (let j = 0; j < n; j++) if (!indoor(x, top + j*st)){ c.globalAlpha = lk*.27*pulse*Math.sin(Math.PI*(j + .5)/n); c.fillRect(x, top + j*st, 2*sc, st); } continue; }      /* (over a street, what falls on the snow and the roofs: soft both ways, no hem) */
-      c.globalAlpha = lk*.21*pulse; c.fillRect(x, yy, 2*sc, hh); c.globalAlpha = lk*.36*pulse; c.fillRect(x, yy + hh - 3*sc, 2*sc, 3*sc); } }
+      if (hh <= 2) continue; c.globalAlpha = lk*.21*pulse; c.fillRect(x, yy, 2*sc, hh); c.globalAlpha = lk*.36*pulse; c.fillRect(x, yy + hh - 3*sc, 2*sc, 3*sc); } }
   c.globalAlpha = 1; }
+
+/* ---- in a street, a yard, a camp ----
+   Looked down on, the sky itself is never in sight: a star or the northern lights are seen by what they do (the owner's
+   picture, 29 Dec: a streak across the paving read as a spell). Their light falls on roofs, snow and faces, laid into the
+   scene's own light (L, adding, view/world.js) so each thing takes it in its own colour; and open water holds them upside
+   down (skyWater). Nothing is ever drawn on the ground. */
+const band = (L, W, H, mid, half, dir, stops) => { const nx = dir*.94, ny = .34, cx = W/2, cy = H/2, gr = L.createLinearGradient(cx + nx*(mid - half), cy + ny*(mid - half), cx + nx*(mid + half), cy + ny*(mid + half)); if (!gr) return; for (const [p, c] of stops) gr.addColorStop(p, c); L.fillStyle = gr; L.fillRect(0, 0, W, H); };
+const MIRROR = ['rgb(176,255,212)', 'rgb(160,246,250)', 'rgb(255,176,240)'];      /* (paler than the curtains themselves: the night's light is laid over the water after) */
+const NORTH_LIT = ['14,128,66', '8,104,104', '112,24,92'];
+export function skyLight(L, M, W, H, now){ if (M.aur > .05){ const q = M.aur; L.globalCompositeOperation = 'multiply'; L.fillStyle = `rgb(${Math.round(255 - 135*q)},${Math.round(255 - 58*q)},${Math.round(255 - 52*q)})`; L.fillRect(0, 0, W, H); L.globalCompositeOperation = 'lighter';      /* (the night's grey taken down, the lamps' pools not yet laid) */
+    const R = (W + H)*.5; for (let k = 0; k < 3; k++){ const a = M.aur*(.62 + .38*Math.sin(now*.23 + k*2.4)), mid = (((now*7*(1 + k*.17) + k*R*1.1) % (R*3.3)) + R*3.3) % (R*3.3) - R*1.65;
+      band(L, W, H, mid, R*.95, 1, [[0, `rgba(${NORTH_LIT[k]},0)`], [.3, `rgba(${NORTH_LIT[k]},${(.4*a).toFixed(3)})`], [.5, `rgba(${NORTH_LIT[k]},${a.toFixed(3)})`], [.7, `rgba(${NORTH_LIT[k]},${(.4*a).toFixed(3)})`], [1, `rgba(${NORTH_LIT[k]},0)`]]); } }
+  for (const f of FALL){ const u = (now - f.t0)/f.life; if (u >= 1.1) continue; const a = Math.sin(Math.PI*u/1.1)*(f.big ? .62 : .3), R = (W + H)*.5, C = '150,184,235'; L.globalAlpha = a*.3; L.fillStyle = 'rgb(150,184,235)'; L.fillRect(0, 0, W, H); L.globalAlpha = 1;
+    band(L, W, H, (u*1.8 - 1)*R*.75, R*.6, f.dx < 0 ? -1 : 1, [[0, `rgba(${C},0)`], [.35, `rgba(${C},${(.45*a).toFixed(3)})`], [.6, `rgba(${C},${a.toFixed(3)})`], [.8, `rgba(${C},${(.4*a).toFixed(3)})`], [1, `rgba(${C},0)`]]); } }
+/* the fountains of a map: where their water lies, in tiles, and what stands in the middle of it */
+const BASIN = {fountain_grand: [3, 2.44, 1.62, 10], fountain: [2.5, 1.96, .75, 9], fountain_small: [1, .76, .24, 6]}, BASINS = new WeakMap();
+const basins = d => { let B = BASINS.get(d); if (!B) BASINS.set(d, B = (d.objs || []).filter(o => BASIN[o.type]).map(o => { const [c, r, q, z] = BASIN[o.type]; return [o.x + c, o.y + c, r, q, z]; })); return B; };
+/* what open water in view holds of it: the curtains hanging upside down in the harbour, the river, a pond, a fountain's
+   basin, broken into level strokes by the ripples; a falling star running up through it. cells the ground in sight, wet(c, r)
+   whether one is open water with nothing over it.
+   Laid with the ground, so that whatever stands before the water stands before its light; a fountain is a thing that stands,
+   so its basin is done after (top), and only its far side, clear of whoever is at its near rim */
+export const starsNow = () => FALL.length > 0;
+export function skyWater(g, M, d, cells, wet, S, W, H, now, top){ const aur = M.aur > .05 ? M.aur : 0; if (!aur && !(M.stars > .001)) return; const P = [], pool = [];
+  for (const q of cells) if (d.tiles[q[1]*d.W + q[0]] === 2 && wet(q[0], q[1])) P.push(q);
+  for (const [bx, by, r, q, z] of basins(d)){ const [x, y] = S(bx, by); if (x > -60 && x < W + 60 && y > -40 && y < H + 60) pool.push([x, y - z, r*22.6, r*11.3, q*22.6, q*11.3]); }
+  const inPool = (x, y) => pool.some(([a, b, rx, ry, qx, qy]) => ((x - a)/rx)**2 + ((y - b)/ry)**2 < 1 && (y < b ? Math.abs(x - a) > qx : y < b + 4 && ((x - a)/qx)**2 + ((y - b)/qy)**2 > 1)), [ox, oy] = S(0, 0), mine = P.length ? new Set(P.map(q => q[1]*d.W + q[0])) : null;
+  const water = (x, y) => { if (top) return inPool(x, y); if (mine){ const u = (x - ox)/16, v = (y - oy)/8; if (mine.has(Math.floor((v - u)/2)*d.W + Math.floor((u + v)/2))) return true; } return false; };
+  if (aur && (top ? pool.length : P.length)){ /* how bright the curtains are where a point of the water mirrors them, and which: their hem uppermost, the rays running down from it */
+    /* (worked out once a frame for each 4 px across the view) */
+    const n = Math.ceil(W/4) + 2, hem = new Float32Array(n*3), lit = new Float32Array(n*3), sway = new Float32Array(64), o = [0, 0]; for (let y = 0; y < 64; y++) sway[y] = Math.sin(y*.785 + now*1.7)*1.5 + (y*7 % 11)*.5;
+    for (let k = 0; k < 3; k++){ const ph = now*.16*(1 + k*.3) + k*2.1; for (let i = 0; i < n; i++){ const x = i*4; hem[i*3 + k] = (Math.sin(x/(74 + k*17) + ph) + .5*Math.sin(x/31 - ph*1.7))*15 + k*44; lit[i*3 + k] = (.6 + .4*Math.sin(x/9 + k*2 + now*.5))*(.65 + .35*Math.sin(x/90 - ph*2.3)); } }
+    const at = (x, y) => { let v = 0, c = 0; const i = Math.max(0, Math.min(n - 1, x >> 2))*3; for (let k = 0; k < 3; k++){ const dy = ((y - hem[i + k]) % 132 + 132) % 132; if (dy > 97) continue; const b = (dy < 5 ? dy/5 : 1 - (dy - 5)/92)*lit[i + k]; if (b > v){ v = b; c = k; } } o[0] = v; o[1] = c; };
+    const dash = (x, y, w) => { at(x + w/2, y); if (o[0] > .08){ const X = Math.round(x + sway[y & 63]), L = w + (o[0] > .5 ? 2 : 0); if (!top && !(water(X, y) && water(X + L - 1, y))) return;      /* (never over the bank) */ g.globalAlpha = Math.min(1, aur*o[0]*(top ? 1.1 : 2.4)); g.fillStyle = (top ? COLS : MIRROR)[o[1]]; g.fillRect(X, Math.round(y), L, 1); } };
+    if (!top) for (const [, , x, y] of P) for (let j = 1; j < 16; j += 3){ const hw = 16*(1 - Math.abs(j - 8)/8); for (let q = -hw; q < hw - 2; q += 7) dash(x + q, y + j, 5); }
+    else for (const [a, b, rx, ry] of pool) for (let y = b - ry + 1; y < b + 4; y += 3) for (let x = a - rx; x < a + rx; x += 5) if (inPool(x, y) && inPool(x + 4, y)) dash(x, y, 4); }
+  const pick = P.length ? P[Math.floor(Math.random()*P.length)] : null, pl = pool.length && (!pick || Math.random() < .5) ? pool[Math.floor(Math.random()*pool.length)] : null; if (top) fall(M, W, H, now, pl ? [pl[0] + (Math.random() - .5)*pl[2]*.6, pl[1] - (pl[3] + pl[5])/2] : pick ? [pick[2], pick[3] + 8] : null);
+  if (top ? pool.length : P.length) for (const f of FALL){ const {u, hd, tl, n, fade} = along(f, now); if (u >= 1.45) continue; for (let i = 0; i <= n; i++){ const k = n ? i/n : 1, p = (tl + (hd - tl)*k)*f.L, x = f.x + f.dx*p + Math.sin((f.y - f.dy*p)*1.1 + now*3)*2, y = Math.round(f.y - f.dy*p), w = f.big ? k > .5 ? 7 : 4 : k > .6 ? 5 : 3; if (y % 3 === 2 || !water(x, y) || !water(x + w, y)) continue;
+      spark(g, x, y, w, 1, fade*k*.95, k > .8 ? 'rgb(255,255,246)' : k > .45 ? 'rgb(206,226,255)' : 'rgb(132,166,240)'); } }
+  g.globalAlpha = 1; }
 /* the eclipse over a scene: ripples of shade over the ground as the last of the sun goes and as it comes back, and while it
    is gone a sunset's glow all round the edge of the land. (x0, y0) where the ground lies on the screen */
 export function drawEclipse(g, M, W, H, x0, y0, now, indoor){ const e = M.part || 0, T = M.total || 0, rip = ease((e - .8)/.14)*(1 - T);
@@ -92,13 +134,13 @@ export function gazeOn(w, k, t, side){ w.gaze = {k, t, n: 0, side: Math.random()
 export const gazing = w => !!w.gaze;
 /* what each does with their eyes on it, by turns: a hand up against what light there is, a finger after a star, a look at
    whoever is by them, to see that they see it too */
-const TURN = {eclipse: ['shade', 'gaze', 'shade', 'aloft', 'gaze'], total: ['gaze', 'gaze', 'aloft'], stars: ['gaze', 'aloft', 'gaze', 'gaze'], lights: ['gaze', 'gaze', 'aloft']};
+const TURN = {eclipse: ['shade', 'gaze', 'shade', 'aloft', 'gaze'], total: ['gaze', 'gaze', 'aloft'], stars: ['aloft', 'gaze', 'aloft', 'gaze'], lights: ['gaze', 'gaze', 'aloft']};
 const armed = w => !!(w.carryDraw || w.gear && w.gear.weapon && !w.armsOff);
 /* once a frame for a map's people: M the eased weather, night whether it is late. Whoever begins, begins in their own time */
 export function gazeStep(S, dt, ws, M, g, say){ const o = skyOf(g), k = o.k === 'eclipse' && o.part > .12 ? 'eclipse' : M.aur > .25 ? 'lights' : o.stars > 0 && !(M.cloud > .6) && !(M.rain > .1) ? 'stars' : null, now = SEEN.at, fell = now !== S.skyAt; S.skyAt = now;
   const lone = k === 'stars' && o.k !== 'stars', pull = !k || S.sg || M.storm > .3 ? 0 : k === 'eclipse' ? (.05 + .5*o.dark + .9*o.total)*(1 - .5*(M.cloud || 0)) : k === 'lights' ? .05 : 0;
   for (const w of ws){ const z = w.gaze; if (z){ if (!k || !able(w) || !outside(S, w) || (z.t -= dt) <= 0 && !(z.k === 'eclipse' && o.total > .3)){ w.gaze = null; w.anim.felt = null; w.gazeT = rnd(SKIES.again)*(k === 'lights' || lone ? 3 : 1); continue; }
-      if ((z.n -= dt) <= 0){ z.n = 1.6 + Math.random()*3; let p = TURN[z.k === 'eclipse' && o.total > .5 ? 'total' : z.k]; p = p[Math.floor(Math.random()*p.length)]; if (p !== 'gaze' && (w.seated || armed(w))) p = 'gaze'; z.p = w.seated ? p + 'sit' : p; } w.anim.felt = z.p; if (!w.seated) w.facing = z.side; continue; }
+      if ((z.n -= dt) <= 0){ z.n = 1.6 + Math.random()*3; let p = TURN[z.k === 'eclipse' && o.total > .5 ? 'total' : z.k]; p = p[/child|urchin/.test(w.role || '') && z.k !== 'eclipse' ? p.indexOf('aloft') : Math.floor(Math.random()*p.length)]; if (p !== 'gaze' && (w.seated || armed(w))) p = 'gaze'; z.p = w.seated ? p + 'sit' : p; } w.anim.felt = z.p; if (!w.seated) w.facing = z.side; continue; }
     if (!pull && !(fell && k === 'stars')) continue; if (w.gazeT > 0 && !(o.total > .3)){ w.gazeT -= dt; continue; } if (!able(w) || !outside(S, w)) continue;
     if (k === 'stars' ? Math.random() < (SEEN.big ? .8 : lone ? .35 : .5) : Math.random() < pull*dt) gazeOn(w, k, rnd(SKIES.eyes)*(lone ? .4 : 1), o.side); else continue; if (say && Math.random() < .3) say(w, k === 'eclipse' && o.total > .5 ? 'total' : k); }
   if (S.roomAt && S.spot && S.route) comeOut(S, k === 'eclipse' ? o.dark > .02 && o.u < 0 && 'eclipse' : k === 'stars' && !lone && 'stars', o); }
