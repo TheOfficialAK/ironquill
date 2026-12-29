@@ -29,8 +29,9 @@ import { roadMult, shiftThreat } from './cult.js';
 import { HOUSES, addRep, fixHouses, repTier } from './houses.js';
 import { offerMaster } from './forge.js';
 import { gainBook, rareFor } from './skills.js';
-import { resolveScene } from './run.js';
+import { resolveScene, sceneSteps } from './run.js';
 import { sceneSpec, TEXT_ONLY } from './scene.js';
+import { stagesFor, sameEnd, CAUSE, STAGE } from './staging.js';      // how a road fight begins, moves and ends
 import { arcRoad, arcRoadDone } from './arcs.js';
 import { traitsOf } from './people.js';
 import { noteHappen } from './happen.js';
@@ -577,7 +578,7 @@ function stageScenes(g, out, c, dest, r){
       foes: id === 'waylay' && rv ? ambushParty(g, rv, level).heroes.map(h => Object.assign({kind: 'rival', n: 1, cls: h.cls, at: 'end'}, h.stolen ? {name: h.name, k: stolenK(h)} : {})) : S.foes ? S.foes(sc) : [], npcs: S.npcs ? S.npcs(sc) : [], vars: Object.assign({rivalCols: rv && rv.banner ? rv.banner.cols : null}, e.vars)};      // (an ambush: the hero who holds a stolen piece by name, as strong as it makes them, sim/theft.js, 413)
     if (res.foeK) o.foeK = res.foeK;      // an ambushed guild's heroes fight at their own level against the Company's
     const R = resolveScene(o).result;
-    e.scene = {o, time: R.time, fought: !!R.fought}; e.halt = R.time; if (e.call) e.hp = R.hp;      /* (a squad's answer to a call keeps who went down, sim/callsquads.js) */      /* (fought: iq-m5-296, only a fight is shown as a scene) */
+    e.scene = {o, time: R.time, fought: !!R.fought, ...(R.fought && CAUSE[id] ? {end: {lost: R.lost, duelWon: R.duelWon, downed: R.downed.slice()}} : null)}; e.halt = R.time; if (e.call) e.hp = R.hp;      /* (a squad's answer to a call keeps who went down, sim/callsquads.js) */      /* (fought: iq-m5-296, only a fight is shown as a scene) */
     if (R.fought){ res.fx = Object.assign({}, res.fx); delete res.fx.hp; res.hpOf = {};
       for (const [n, f] of Object.entries(R.hp)) res.hpOf[n] = Math.round((1 - (1 - f)*.6)*100)/100;      // bandaged and walked off a little before the next stop
       hpStart = Object.assign({}, res.hpOf); }
@@ -600,6 +601,20 @@ function stageScenes(g, out, c, dest, r){
     if (R.fought && !R.lost && res.fightWon){ res.text = res.text.replace(/\s*$/, '') + res.fightWon.text; res.fx = Object.assign({}, res.fx); for (const [k, v] of Object.entries(res.fightWon.fx || {})) res.fx[k] = (res.fx[k] || 0) + v; res.luck = 1; }
     e.won = !R.lost; });
 }
+/* how the next fight on the road is staged (sim/staging.js), worked out a few milliseconds a live frame while the Company
+   is still on its way there (main.js), so setting out holds no frame for it. What a fight settles was settled as they set
+   out, by the plain scene; a staging is used only where it comes to the same end in much the same time, and is the
+   view's alone: a journey nobody watches never asks for one. The last few used are kept, so none comes twice running */
+const AHEAD = {e: null, L: null, S: null, s: null};
+export function stageAhead(g, dt){ const T = g && g.realm && g.realm.trip, e = T && (T.events || []).find(q => q.scene && q.scene.end && q.firedAt == null); if (!e) return false;
+  if (AHEAD.e !== e) Object.assign(AHEAD, {e, S: null, L: stagesFor(e.scene.o, e.scene.o.map || 'road', fixEvents(g).staged)});
+  const ms = Math.min(20, Math.max(3, (dt || 0)*150)), C = e.scene;
+  try { if (!AHEAD.S){ AHEAD.s = AHEAD.L.shift(); if (!AHEAD.s){ delete C.end; return false; } AHEAD.S = sceneSteps(Object.assign({}, C.o, {stage: AHEAD.s})); }
+    if (!AHEAD.S.step(ms)) return true; const R = AHEAD.S.run.result, s = AHEAD.s; AHEAD.S = null;
+    if (!sameEnd(C.end, R) || R.time > C.time + STAGE.over) return true;
+    C.o.stage = s; C.time = R.time; delete C.end; const ev = fixEvents(g); ev.staged = (ev.staged || []).concat({open: s.open, lay: s.lay, turn: s.turn}).slice(-STAGE.keep); }
+  catch (x){ AHEAD.S = null; delete C.end; try { console.error('staging', x); } catch (_) {} }      /* (it is only how the scene looks: on a fault it plays as it always did) */
+  return false; }
 /* space a journey's scenes so each finishes before the next begins, and before the Company arrives (span: the whole
    journey in clock seconds, halts included) */
 export function fitScenes(events, span){

@@ -8181,3 +8181,12 @@ The user, 28 Dec: "remove bonds entirely its a pointless stat to effect anything
 - **Dragged:** the Steward's next stop was worked out two or three times a frame and the quest marks once, a fifth of the map's work. `view/nextstop.js previewSoon`, `marksSoon` read them four times a second, and at once when the journey, your pick, the pursued quest, the Charter or the Company changes. The map's own traffic and every party finds its place on its road from lengths added up once (`onWay`, the same to the last figure).
 - **Check:** `tools/police/realmholes292.mjs rest` and its canary.
 - **Pace of the three parts together, rank C day** (4100 / 7300 / 5200 / 1234 / 10300 / 6100 / 8400 / 9100): 508 / 546 / 508 / 555 / 515 / 565 / 506 / 565, average 533.5 (454: 520; 6100 and 9100 not there by day 560, both still climbing). Fewer hordes, nothing raised to make up for them.
+## Scenes begin in their own ways (459, batch 1: the fights on the road)
+
+The user, 28 Dec: "a major inadequacy is instances where people walk from left to right to start the event, always the same movements in a different skin".
+- **The cause:** one map shape (`sim/scene.js buildArea`: the road from the left to the right, the set piece at its middle) and one beat list opening (`walk` in, stand, `walk` off the far end); 143 of 153 scenes began that way.
+- **Now (`sim/staging.js`):** what happens picks the beginning (`CAUSE`), the seed picks among those that fit, and the last one is never given again. Six new grounds, each turned any of four ways. Whoever is there first is at something when the Company comes up; those who fall on them come from where the beginning says; they go on in file, off across country or spread out.
+- **Nothing settled changes:** the scene is settled at departure as before (`stageScenes`). `stageAhead` plays candidate stagings a few milliseconds a frame on the way and keeps the first that ends alike (won or lost, the duel, about as many down); with none, the scene plays the old way. The halt on the road is the plain scene's. Time away never works one out.
+- **Saves:** an event without `o.stage` plays as it did (compared with 456, 38 scenes, the same to the last figure).
+- **The camera** frames the Company and whoever waits there from the first moment, then holds as before.
+- **Check:** `tools/police/staging459.mjs` and its canary.

@@ -357,10 +357,12 @@ function flagEdge(I, wc, wr, X, Y){
 let ROADS = 0, ROADHW = 0;
 function roadAt(L, wc, wr, s){
   if (L.lane){ if (wr < L.y - 2){ ROADS = 9; ROADHW = 0; return; } ROADS = wc - wayX(L, wr); ROADHW = L.hw*Math.min(1, (wr - L.y + 2)/2) + (vn(wr*.55, 3.7, s + 71) - .5)*.5 + (vn(wr*2.3, 9.1, s + 72) - .5)*.18; return; }      // (the lane out of a guild's gate: wayOut)
-  const a = (wc - .5)*L.f + L.ph, k = flatK(L, wc), cy = L.y0 + Math.sin(a)*L.amp*k, slope = Math.cos(a)*L.amp*L.f*k;      // (straight and square to a river near its crossing, iq-m5-146)
+  if (L.turn){ const c0 = wc, r0 = wr; if (L.turn === 1){ wc = L.W0 - r0; wr = c0; } else if (L.turn === 2){ wc = L.W0 - c0; wr = L.H0 - r0; } else { wc = r0; wr = L.H0 - c0; } }      // (a scene turned a quarter or more, sim/scene.js turnArea: read back as it was laid)
+  const a = (wc - .5)*L.f + L.ph, k = flatK(L, wc), cy = L.y0 + Math.sin(a)*L.amp*k + (L.m ? L.m*(wc - L.x0) : 0), slope = Math.cos(a)*L.amp*L.f*k + (L.m || 0);      // (straight and square to a river near its crossing, iq-m5-146)
   let sd = (wr - cy)/Math.sqrt(1 + slope*slope), along = wc;
   if (L.cross != null){ const b = wr*.3 + L.ph*1.7, cx = L.cross + Math.sin(b)*.22, s2 = (wc - cx)/Math.sqrt(1 + (Math.cos(b)*.066)**2); if (Math.abs(s2) < Math.abs(sd)){ sd = s2; along = wr + 500; } }
   ROADS = sd; ROADHW = L.hw + (vn(along*.55, 3.7, s + 71) - .5)*.34 + (vn(along*2.3, 9.1, s + 72) - .5)*.14;
+  if (L.x1 != null) ROADHW *= Math.max(0, Math.min(1, (L.x1 - wc + (vn(wr*.9, 5.3, s + 73) - .5)*2.4)/4));      // (a road that peters out: thinner over its last few paces, then only grass)
 }
 
 /* footpaths trodden across grass at any angle (the Guild Tourney's ground, iq-m5-408: sim/arenamap.js d.walks, each
