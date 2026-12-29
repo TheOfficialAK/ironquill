@@ -16,7 +16,7 @@ import { laneMid } from './ground.js';
 import { contactBlob } from '../gfx/shade.js';
 import { dawnLooks } from '../sim/run.js';
 
-export const RIDEIN = {nobody: 27.4,      // how long after the fire the empty road is looked at
+export const RIDEIN = {nobody: 29.6,      // how long after the fire the empty road is looked at
   horse: 8.6, foot: 4.7,      // tiles a second up the road, in the saddle and on foot (a run)
   far: 236, rank: 2.3, lane: .8, stride: .62,      // past any picture of the hall; between ranks; from the road's middle; tiles a beat of the gallop
   down: .5, verge: 4.2, lead: 2.6,                 // swinging down (s); how far off the road the horses wait; the walk there (tiles a second)
