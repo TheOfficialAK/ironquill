@@ -24,7 +24,7 @@ import { CHAPTER_PEOPLE } from '../sim/chapter.js';
 import { heroChat, heroExchange, folkMood, followOn } from '../sim/chitchat.js';
 import { raidedNow } from '../sim/changes.js';
 import { T } from '../sim/dungeon.js';
-import { findPath, WALK } from '../sim/path.js';
+import { findPath, passable, WALK } from '../sim/path.js';
 import { rng, hashSeed } from '../sim/rng.js';
 import { outskirts209 } from './outskirts209.js';      // the fen's peat and withies, the Reach's old workings round their towns (iq-m5-209)
 import { townDress } from './more/town.js';      // twice the art (15 Dec): the towns' new pieces, placed view-only after the layout
@@ -3313,6 +3313,7 @@ export class CityMap {
     // crates carried between the water's edge and the cargo on the quay; to the tavern after dark
     { const Dk = bySvc.docks || []; if (Dk.length){ const n = Math.min(10, 3 + Dk.length*2); for (let k = 0; k < n; k++){ const B = Dk[k % Dk.length], c = B.cells && B.cells.length ? B.cells[Math.floor(R('dk' + k)*B.cells.length)] : this.near(B); if (!c) continue;
       const w = this.walker('dk' + k, '', [['tf_docker', 'tf_sailor', 'tf_porter'][k % 3]], c[0], c[1], {docker: B, role: 'docker', wait: R('dkw' + k)*5}); this.walkers.set('dk' + k, w); } } }
+    for (const [k, q] of (bySvc.docks ? this.waterfront() : []).entries()){ const w = this.walker('wf' + k, '', [q.look], q.at[0], q.at[1], {front: q, role: q.role, wait: R('wfw' + k)*4}); this.walkers.set('wf' + k, w); }
     // carts on the wide streets: a horse in harness, drawn in 3D (view/propart.js), each its own load and coat
     this.wide = []; for (let i = 0; i < d.W*d.H; i++) if (L.wide[i]) this.wide.push(i);
     for (let k = 0; k < (L.kind === 'stilt' || !this.wide.length ? 0 : E.carts); k++){ const i = this.wide[Math.floor(R('ca' + k)*this.wide.length)], v = (hsh(this.place, 'cart', k) % 24) | 0;
@@ -3397,6 +3398,16 @@ export class CityMap {
     if (D.horn && w.down === 2){ w.bgone = !!o.shelter || !(o.night || h > 16); if (w.bgone) return null; w.hold = o.night ? holdLantern : null; w.leg = (w.leg + 1) % D.horn.length; const at = D.horn[w.leg]; w.next = {at, face: {x: at[0] - 2, y: at[1] - 4}, act: 'look'}; return at.slice(); }
     w.bgone = !!o.shelter || !!o.night && w.down > 0; if (w.bgone) return null; if (o.night) w.hold = holdLantern; else w.hold = null;
     w.leg = (w.leg + 1 + (D.k === 'ring' && w.down ? W.length - 2 : 0)) % W.length; const at = W[w.leg], f = D.face; if (w.layers[0] !== 'a_dog') w.next = {at, face: {x: f[0], y: f[1]}, act: D.acts ? pick(D.acts[w.down]) : D.k === 'bells' ? pick(['tap', 'tap', 'wipe', 'look']) : D.k === 'fold' ? pick(['sweep', 'wipe', 'look']) : pick(['look', 'look', 'point'])}; return at.slice(); }
+  /* the waterfront's own people (29 Dec: "dockers, net menders, fishwives, sailors"): at three places along the water, or
+     one at a small landing, a net mended, the catch sorted and sold to somebody who has come down for it, a sailor at his
+     ropes looking the boats over, a child with a line; home or to the tavern after dark and in hard rain */
+  waterfront(){ const d = this.L.d, {W, H, tiles} = d, B = this.bySvc.docks[0], big = this.L.kind === 'port', out = [], free = (x, y) => x > 1 && y > 1 && x < W - 2 && y < H - 2 && tiles[y*W + x] !== T.WATER && passable(d, x, y), wet = (x, y) => tiles[y*W + x] === T.WATER, c = [B.x + B.w/2, B.y + B.h/2], E = [];
+    for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) if (free(x, y)) for (const [i, j] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) if (wet(x + i, y + j) && wet(x + i*2, y + j*2) && free(x - i, y - j) && free(x - i + j, y - j + i) && free(x - i - j, y - j - i)){ E.push([x, y, i, j]); break; }
+    for (let n = 0; n < (big ? 3 : 1); n++){ const to = [c[0], c[1] + (n === 1 ? -1 : n)*(big ? 17 : 0)*(n === 2 ? .5 : 1)], e = E.filter(q => out.every(o => Math.hypot(o.at[0] - q[0], o.at[1] - q[1]) > 9)).sort((a, b) => Math.hypot(a[0] - to[0], a[1] - to[1]) - Math.hypot(b[0] - to[0], b[1] - to[1]))[0]; if (!e) break; const [x, y, i, j] = e, sea = {x: x + i*6 + .5, y: y + j*6 + .5}, at = (a, b) => [x + .5 - i*a - j*b, y + .5 - j*a + i*b], P = (look, role, a, b, face, acts) => { const p = at(a, b); if (free(Math.floor(p[0]), Math.floor(p[1]))) out.push({look, role, at: p, face, acts}); };
+      const wife = at(1.1, -1.1), buyer = at(2.1, -1.5); P(n % 2 ? 'tf_man_b' : 'tf_sailor', 'net-mender', 1, 1, sea, ['mend', 'mend', 'mend', 'look']); P('tf_fishwife', 'fishwife', 1.1, -1.1, {x: buyer[0], y: buyer[1]}, ['sort', 'talk', 'sort', 'wipe']); P(['tf_woman_a', 'tf_man_c', 'tf_woman_d'][n], 'buyer', 2.1, -1.5, {x: wife[0], y: wife[1]}, ['look', 'talk', 'point']);
+      P(n === 1 ? 'tf_child_a' : n ? 'tf_child_b' : 'tf_docker', n ? 'child' : 'docker', .15, 0, sea, n ? ['fish', 'fish', 'look'] : ['haul', 'look', 'haul', 'point']); }
+    return out; }
+  frontHand(w, o){ const Q = w.front; w.next = null; w.anim.work = null; w.bgone = !!(o.shelter || o.night || w.role === 'child' && o.evening); if (w.bgone) return null; w.next = {at: Q.at, face: Q.face, act: pick(Q.acts)}; return Q.at.slice(); }
   /* Barefold's fence: by night two of its people stand it, one at each lamp, looking out at the hills; by day they
      see to the yard, one at the oven and the shoes, the other at the washing line; indoors in hard rain */
   fenceWatch(w, o){ const F = this.L.fold, [x, y] = F.lamps[w.fence], at = [x + 1.6, y + .5]; w.next = null; w.anim.work = null; w.bgone = !!o.shelter; if (w.bgone) return null;
@@ -3545,7 +3556,7 @@ export class CityMap {
       if (w.animal === 'dog' && rnd < .5){ const ppl = [...this.walkers.values()].filter(q => q.person && Math.abs(q.x - w.x) + Math.abs(q.y - w.y) < 10); const q = ppl.length && pick(ppl); if (q) return [q.x + .6, q.y + .4]; }
       return this.street(w.x, w.y, w.animal === 'cat' ? 7 : 12); }
     if (w.cart){ if (shelter || night) return this.L.gate.slice(); const W0 = this.L.d.W; for (let t = 0; t < 8; t++){ const i = this.wide[Math.floor(Math.random()*this.wide.length)], x = i % W0 + .5, y = Math.floor(i / W0) + .5; if (Math.abs(x - w.x) + Math.abs(y - w.y) > 10) return [x, y]; } return null; }
-    if (w.moot) return this.mootHand(w, o); if (w.airs != null) return this.garthKeeper(w, o); if (w.fence != null) return this.fenceWatch(w, o); if (w.dead) return this.coldWatcher(w); if (w.down != null) return this.downsHand(w, o);
+    if (w.moot) return this.mootHand(w, o); if (w.airs != null) return this.garthKeeper(w, o); if (w.fence != null) return this.fenceWatch(w, o); if (w.front) return this.frontHand(w, o); if (w.dead) return this.coldWatcher(w); if (w.down != null) return this.downsHand(w, o);
     if (w.worker){ w.anim.work = null; if (shelter || night) return this.near(r0(taverns) || null); const sp = w.worker.spots; return sp[Math.floor(rnd*sp.length)].slice(); }      // at the work site by day
     if (w.docker){ if (shelter || night){ w.anim.work = null; return this.near(r0(taverns) || null); } const B = w.docker, cells = B.cells && B.cells.length ? B.cells : null; w.load = !w.load; w.anim.work = w.load ? 'sack' : rnd < .5 ? 'rummage' : null;      // (iq-m5-116)
       return cells ? cells[Math.floor(Math.random()*cells.length)].slice() : this.near(B); }
@@ -3888,7 +3899,7 @@ export class CityMap {
     if (w.danceNext){ w.danceNext = false; w.dance = 1; w.wait = 10 + Math.random()*14; if (w.hero) w.doing = 'dancing in the common room'; return; }
     if (w.pubAct === 'dance'){ w.dance = 1; return; } if (w.pubAct === 'up' && w.pub){ this.goUp(w, w.pub); return; }
     if (w.hero && w.bedAt && !w.upstairs){ const f = w.bedAt.pub.stair.foot; if (Math.hypot(w.x - f[0], w.y - f[1]) < 2.2){ this.goUp(w, w.bedAt); w.bedAt = null; return; } }      // up the stair on reaching its foot (iq-m5-076)
-    if ((w.moot || w.airs != null || w.fence != null || w.dead) && w.next){ w.task = w.next; w.next = null; w.wait = (w.task.act === 'strike' ? 6 : 10) + Math.random()*10; return; }
+    if ((w.moot || w.airs != null || w.fence != null || w.front || w.dead) && w.next){ w.task = w.next; w.next = null; w.wait = (w.task.act === 'strike' ? 6 : 10) + Math.random()*10; return; }
     if (w.hero && w.next){ w.task = w.next; w.next = null; w.doing = w.task.doing; w.wait = 12 + Math.random()*14; noteUse(w.task.type, 'hero'); return; }
     if (w.sleepBed && !w.downed && Math.hypot(w.x - w.sleepBed.cx, w.y - w.sleepBed.cy) < 1.8){ w.x = w.px = w.sleepBed.cx; w.y = w.py = w.sleepBed.cy; w.downed = true; w.bed = w.sleepBed; w.path = null; w.anim.work = null; w.wait = 40 + Math.random()*30; noteUse(w.sleepType, 'the poor'); return; }      // lain down for the night (iq-m5-155)
     if (w.worker){ w.anim.work = 'pry'; w.wait = 4 + Math.random()*6; return; } if (w.lighter == null || !this.dusk) return; for (const p of this.lamps) if (p.lit !== this.day && Math.abs(p.x - w.x) < 1.6 && Math.abs(p.y - w.y) < 1.6){ w.anim.work = 'lift'; w.useLean = leanOf([w.x, w.y], {x: p.x + .5, y: p.y + .5}); w.wait = Math.max(w.wait || 0, 1.6); noteUse(p.type || 'lamp', 'lamplighter'); p.lit = this.day; p.claim = null; } }
