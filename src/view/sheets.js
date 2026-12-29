@@ -62,6 +62,7 @@ export const SHEETS = {
   trophies: {name: 'TROPHIES', tab: 'hall', from: ['room']},      // every trophy and where it hangs (iq-m5-335l, view/trophysheet.js)
   annals: {name: 'THE ANNALS', tab: 'guild', from: ['collections']},
   tomes: {name: 'TOMES AND DEEDS', tab: 'guild', from: ['collections']},      // the rare skills as the guild has come by them (iq-m5-312, view/collectsheet.js tomesSheet)
+  films: {name: 'FILM MOMENTS', tab: 'guild', from: ['collections']},      // the ones seen, to watch again (view/filmagain.js, view/collectsheet.js filmsSheet)
   houses: {name: 'NOBLE HOUSES', tab: 'guild', from: ['guildgroup', 'treasury>power']},
   gate: {name: 'THE GATE LODGE', tab: 'hall', from: ['hallmap']},      // recent raids both ways (iq-m5-382, view/raidsheet.js gateSheet)
   raids: {name: 'RAIDS AND RANKINGS', tab: 'guild', from: ['guildgroup', 'rival', 'feed', 'hallmap', 'allies', 'vault']},      // every guild ranked, rival halls, the warband, the war chest and the record of raids (iq-m5-276, view/raidsheet.js; GUILDS and RECORD from the menu merges of 15 Dec)

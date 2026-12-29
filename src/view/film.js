@@ -122,7 +122,7 @@ export function filmTick(dt){ const F = FM.F; if (!FM.on) return;
   if (!F.tick(dt)) filmEnd(); }
 export function filmSkip(){ if (FM.on && FM.gone == null) FM.gone = 0; }
 export function filmEnd(){ const F = FM.F; soundHush(1); FM.on = false; FM.F = null; FM.after = F && FM.gone == null && F.leave !== 'dark' ? 0 : FILM.out; FM.gone = null; if (!F) return;
-  const G = F.g.films; if (F.t >= F.len*FILM.half && !G.seen.includes(F.def.id)){ G.seen = [...G.seen, F.def.id]; G.day = dayOf(F.g); }
+  const G = F.g.films; if (F.t >= F.len*FILM.half && !G.seen.includes(F.def.id)){ G.seen = [...G.seen, F.def.id]; G.day = dayOf(F.g); if (FILM.note) FILM.note(F.def.id, F.run, F.g); }      /* (its note, to watch it again: view/filmagain.js) */
   if (F.view){ F.view.cam = FM.back; F.view.forget && F.view.forget(); } }
 /* the run as the film shows it, for the dungeon's own drawing: the camera set where the film has it, the floor's light as
    the film wants it */
@@ -134,5 +134,6 @@ export function filmOver(g, w, h, after){ const F = FM.F, k = F ? F.barK : 0;
   if (k > .002){ const b = Math.round(h*FILM.bars*k), s = FILM.soft; g.fillStyle = '#050408'; g.fillRect(0, 0, w, b); g.fillRect(0, h - b, w, b);
     for (let i = 0; i < s; i++){ g.globalAlpha = (1 - (i + .5)/s)**1.6*k; g.fillRect(0, b + i, w, 1); g.fillRect(0, h - b - 1 - i, w, 1); } g.globalAlpha = 1; }
   const L = F && F.line; if (L && L.t < L.T){ const R = wrap(L.text, w - 40, doubledWidth), y0 = Math.round(h*(1 - FILM.bars)) - 18 - R.length*20; g.globalAlpha = Math.min(1, L.t*5, (L.T - L.t)*4); R.forEach((r, i) => doubled(g, r, w >> 1, y0 + i*20, '#f4ecd8', 'center')); g.globalAlpha = 1; }
-  const dark = Math.max(F ? F.blk : 0, F && FM.gone != null ? Math.min(1, FM.gone/FILM.out*1.15) : 0, after || 0); if (dark > .004){ g.fillStyle = `rgba(5,4,8,${Math.min(1, dark).toFixed(3)})`; g.fillRect(0, 0, w, h); } }
-export const FILM_TIPS = {filmMoments: {title: 'FILM MOMENTS', what: 'Once in a while, on a quest or deep in a dungeon, a few seconds play out like a film.', forWhat: 'So the road has moments of its own. Nothing in the contract changes, watched or not.', how: 'They come by themselves, seldom, and never the same one twice. A tap skips one. Turn them OFF or ON on SETTINGS.', page: 'watching'}};
+  const dark = Math.max(F ? F.blk : 0, FM.again && FM.again.wait > 0 ? 1 : 0, F && FM.gone != null ? Math.min(1, FM.gone/FILM.out*1.15) : 0, after || 0); if (dark > .004){ g.fillStyle = `rgba(5,4,8,${Math.min(1, dark).toFixed(3)})`; g.fillRect(0, 0, w, h); } }
+export const FILM_TIPS = {filmMoments: {title: 'FILM MOMENTS', what: 'Once in a while, on a quest or deep in a dungeon, a few seconds play out like a film.', forWhat: 'So the road has moments of its own. Nothing in the contract changes, watched or not.', how: 'They come by themselves, seldom, and never the same one twice. A tap skips one. Turn them OFF or ON on SETTINGS. One you have seen is kept under COLLECTIONS on the Guild screen, to watch again.', page: 'watching'},
+  filmsAgain: {title: 'WATCH AGAIN', what: 'The film moments the guild has seen, newest first, by place and day.', forWhat: 'So a good one can be seen twice. The Company looks as it does today, and nothing else changes.', how: 'Tap one to watch it again; a tap skips it. The game waits meanwhile, and comes back to this page.', page: 'watching'}};

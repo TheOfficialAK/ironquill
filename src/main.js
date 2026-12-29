@@ -156,7 +156,7 @@ import { WAR, newWar, warStep, sampleForce, warFromSnap, warRebuild, warRebuildS
 import { WarView } from './view/warview.js';
 import { warChip } from './view/warhud.js';
 import { warOn, ashfallEnd } from './sim/ashfall.js';
-import { FM, FILM, filmDue, filmStart, filmTick, filmSkip, filmEnd, filmRun, filmOver } from './view/film.js'; import './view/filmset.js';      // film moments (29 Dec): a few seconds filmed on the dungeon's own floor, time standing still
+import { FM, FILM, filmDue, filmStart, filmTick, filmSkip, filmEnd, filmRun, filmOver } from './view/film.js'; import './view/filmset.js'; import { filmFloor } from './view/filmagain.js';      // film moments (29 Dec): a few seconds filmed on the dungeon's own floor, time standing still
 import { FV, openFinale, finaleFrame, finaleDown, finaleUp } from './view/finale.js';      // the finale (R10, FN-U1)
 import { finaleDue, finaleSnap, fixFinale } from './sim/finale.js';
 import { FOOT_ID } from './sim/unending.js';      // the Ashfall War in the game (AW5)      // the whole screen, to its foot (iq-m5-113)
@@ -314,7 +314,13 @@ const bigStep = (m, r) => { if (bigIn[m]() && bigSee(MOMENT, r)) MOMENT.in = m; 
 /* a film moment (view/film.js): begun only on the dungeon as it is being watched, with nothing asked, open, held or fought;
    played with time standing still; ended at once if the game is taken elsewhere */
 const filmMay = () => onScreen === 'run' && live() && !run.epic && !hud.modal && !hud.watchScene && !hud.deciding && !hud.arriving && !hud.war && !hud.peek && !hud.tipOpen && !hud.cardOpen && !(run.door && run.door.t < DOOR_T - 1.5) && !paused && speed > 0 && !catchUp && !cloud.gate && !warming && !START.on && !FV.on && !SV.on && !pts.size && !((guild.realm.raids || {}).live) && !!settingsOf(guild).film;
-function filmFrame(dt, now){ if (FM.on){ if (hud.modal || catchUp || START.on || cloud.gate || !live() || run !== FM.F.run) filmEnd(); else filmTick(dt); return; }
+/* one seen before, watched again: its floor laid off to the side (view/filmagain.js) and played there, the contract in hand
+   and the realm waiting as for any film; then back to the page it was opened from */
+function filmAgain(K, back){ if (FM.on || (guild.realm.raids || {}).live) return 'Not while the hall is under attack.'; if (hud.war || hud.watchScene) return 'Not while a scene is playing.';
+  let X = null; try { X = filmFloor(K, guild); if (X) filmStart(X.def, X.run, X.g, view); } catch (e){ X = null; if (FM.on) filmEnd(); }
+  if (!X) return 'That dungeon has changed since, and it can no longer be shown.'; FM.again = {run: X.run, back, wait: .4}; FM.after = 0; hud.modal = null; return null; }
+function filmFrame(dt, now){ const A = FM.again; if (A && !FM.on){ FM.again = null; if (!hud.modal && !catchUp && !START.on) hud.open(A.back); return; }
+  if (FM.on){ if (hud.modal || catchUp || START.on || cloud.gate || (!A && (!live() || run !== FM.F.run))) filmEnd(); else if (A && A.wait > 0) A.wait -= dt; else filmTick(dt); return; }
   if (run && filmMay()){ const f = filmDue(run, guild, now); if (f){ filmStart(f, run, guild, view); FM.after = 0; } } }
 /* slowed, a scene's and a raid's people are drawn between two of the sim's steps, as a dungeon's always are; whoever is
    not in the fight (the hall's own people, in its list hv) stands where they are */
@@ -1206,7 +1212,8 @@ function frameBody(now){
   hud.sceneRun = sv; hud.sceneLive = sv && !(hud.sceneFade && hud.sceneFade.run === sv) && !(sv.result && !sceneRun) ? sv.scene.title.charAt(0) + sv.scene.title.slice(1).toLowerCase() : null;
   if (!sv && hud.watchScene){ hud.watchScene = false; if ((sceneAuto || !hud.modal) && !epicDeepNow()) hud.open(hud.sceneBack || {k: 'realm'}); sceneAuto = false; hud.sceneBack = null; }      // (an epic's deep: its dungeon is what shows, iq-m5-187)
   if (viewNext){ const f = viewNext; viewNext = null; if (hud.modal && ['road', 'bivouac'].includes(hud.modal.k)) f(); }      /* (from the road to their camp, the town or the dungeon, and back: between two frames, never within one) */
-  const mode = sv && hud.watchScene && !hud.modal ? 'scene' : hud.inHall ? 'hall' : hud.inTown ? 'town' : hud.inCamp ? 'camp' : hud.inBivouac ? 'bivouac' : hud.inRoad ? 'road' : hud.inRealm || !L && !(run && hud.showResult === run.seed) ? 'realm' : 'run';
+  const shown = FM.on && FM.again ? FM.again.run : run;      /* (the dungeon on the screen: a film watched again has its own floor) */
+  const mode = FM.on && FM.again ? 'run' : sv && hud.watchScene && !hud.modal ? 'scene' : hud.inHall ? 'hall' : hud.inTown ? 'town' : hud.inCamp ? 'camp' : hud.inBivouac ? 'bivouac' : hud.inRoad ? 'road' : hud.inRealm || !L && !(run && hud.showResult === run.seed) ? 'realm' : 'run';
   onScreen = hud.war || warming ? null : mode;
   hud.mode = mode; realm.zoom = 1; let grew = false;
   // the season the town, the hall or a scene is drawn in, by the calendar's month and the country (iq-m5-116; cosmetic)
@@ -1326,7 +1333,7 @@ function frameBody(now){
     hud.realmMap = realm; hud.realmK = k;
   } else if (mode === 'scene'){                               // an event on the road, played out where it happens
     sceneWV.draw(wg, sceneFrame(sv), bigGlide(sv), vt); sceneWV.minLabelY = (hud.headerB || safeTop + 30) + 4; sceneWV.avoid = hud.reserve || null; sceneWV.drawLabels(ug, k, ui.width); hud.tagHits = [];
-  } else {
+  } else { const run = shown;
     towerSight(run, guild, hourF());      /* the tower's floors: the hour outside, whose pennants hang there, before the floor is dressed (view/towerlife.js, 448) */
     if (run && run.d){ const d = run.d; if (!d._d3 && !run.home && !run.raid) lairBedding(d.props, run.where && run.where.set); if (!d._d3) d._d3 = dungeonPieces(d.props, (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1, {lie: giantOf(run) > 1 ? d.props.filter(p => !GIANT_SCALE.beds.includes(p.type)) : d.props, open: !!(floorLook(run, d) || {}).open, dress: propsOf(d, run)}); if (!(floorLook(run, d) || {}).open && !run.home && !run.raid){ const fl = (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1; d._d3 = d._d3.concat(reskin(d, run.where && run.where.set, propsOf(d, run), d._d3, fl)); }      /* the setting's own pieces and the rooms' furniture in 3D facing out from its wall (view/dunskin.js, the art pass of 11 Dec) */      // the dungeon's 3D pieces, as they are seen (src/world/catalogue.js; under the open sky its yard's things too, iq-m5-216)
       run.buildings = d._d3.length ? d._d3.filter(q => seenCells(run)[q.y*d.W + q.x] && !sweptAt(run, q)).map(q => ({x: q.x, y: q.y, B: art(q.type, q.v, q.cond), a: 1, birds: 0})) : null; }
@@ -1346,7 +1353,7 @@ function frameBody(now){
   } catch (e){ frameFault(e); hud.tagHits = []; }
   bgLife(mode === 'hall' && host ? 'raid' : mode, vdt);
   if (!capsAt || now - capsAt > 1000){ capsAt = now; try { globalThis.__IQ_CAPTAINS = new Set(captainsOf(guild)); } catch (e){ globalThis.__IQ_CAPTAINS = null; } }      /* (the squads' captains, marked where they are drawn: view/travelkit.js captainOver, iq-m5-324a) */
-  if (!warming) soundFrame({mode: hud.war ? 'war' : mode, war: hud.war ? hud.war.W : null, guild, run, scene: mode === 'scene' ? sv : null, raid: mode === 'hall' ? hud.raidRun : null, town: mode === 'town' ? lastTown : null, hall, hud, place: hud.townPlace || 'town', region: hud.realmPlace, sky: SKY, vt, saver: SV.on && SV.a >= 1});      // the score and the sounds of what is on the screen (audio/sound.js)
+  if (!warming) soundFrame({mode: hud.war ? 'war' : mode, war: hud.war ? hud.war.W : null, guild, run: shown, scene: mode === 'scene' ? sv : null, raid: mode === 'hall' ? hud.raidRun : null, town: mode === 'town' ? lastTown : null, hall, hud, place: hud.townPlace || 'town', region: hud.realmPlace, sky: SKY, vt, saver: SV.on && SV.a >= 1});      // the score and the sounds of what is on the screen (audio/sound.js)
   { const FL = globalThis.__IQ_STEADY; if (FL && FL.on) FL.hud = true; }
   if (GL.on) wg.finish();      // (GPU mode: the world's last calls laid on the chip before the frame is shown)
   tlap('draw');
@@ -1706,7 +1713,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
     const I = hall.personInfo(id, guild), w = hall.walkers.get(id); if (!I || !w) return; hud.follow = null; hud.peek = null; hud.followInfo = null;
     if (I.worth){ hud.npc = {id}; if (next) hall.cam = [w.x, w.y]; } else { hud.npc = null; w.nameUntil = now + 3.5; } };
   hud.onWatchBeyond = e => watchBeyond(e); hud.onWatchReel = e => !!e && watchReel(e);      // a contract played again from its line in the feed (view/workreel.js)
-  hud.onWatchBoss = e => watchBoss(e); hud.onWatchGone = () => { if (gone) gone.want = true; };
+  hud.onFilmAgain = (K, back) => filmAgain(K, back); hud.onWatchBoss = e => watchBoss(e); hud.onWatchGone = () => { if (gone) gone.want = true; };
   hud.onFinale = () => startFinale(true);
   hud.onWarAgain = () => { const L = ((guild.realm.ashfall || {}).last) || {}, C = L.climax; if (!C || !C.snap || warOn(guild)) return false;      // WATCH THE WAR AGAIN: the climax only, from Ashgrave's unbinding to his fall, a minute or two (R10)
     const W = warFromSnap(C.snap, {}); W.replay = (C.cards || []).slice(); const secs = (C.n || 0)*WAR.dt;

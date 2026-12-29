@@ -205,7 +205,7 @@ import { careLine } from '../sim/care.js';
 import { slotChoices, orderFor, keepPiece, gearSpot, SPOT_WORD, FIT_WORD, fitMode } from '../sim/gear.js';
 import { cabinetSheet } from './cabinetsheet.js';
 import { shownLog } from '../sim/changelog.js';      // WHAT'S NEW (iq-m5-315)
-import { collectionsSheet, deedsSheet, fameSheet, annalsSheet, tomesSheet } from './collectsheet.js';
+import { collectionsSheet, deedsSheet, fameSheet, annalsSheet, tomesSheet, filmsSheet } from './collectsheet.js';
 import { trophiesSheet } from './trophysheet.js';      // TROPHIES: every trophy and where it hangs (iq-m5-335l)
 import { PRESETS, presetOf, applyPreset } from '../sim/presets.js';
 import { CHARTER_TABS, charterTabOf, CHARTER_DIALS, EDICTS, PRESET_SHORT } from './charterparts.js';      /* the Charter's tabs (iq-m5-334u) */      // Charter presets (iq-m5-266)      // collections (iq-m5-191)
@@ -2263,6 +2263,7 @@ export class Hud {
     } else if (m.k === 'fame'){ fameSheet(this, g, x, y, w, h, closeBtn);
     } else if (RAIDS_MOVED[m.k]){ Object.assign(m, RAIDS_MOVED[m.k](m)); raidsSheet(this, g, x, y, w, h, closeBtn);      // the War Record, the rankings and the wall moved into RAIDS and the guilds' pages (the menu merges, 15 Dec)
     } else if (m.k === 'tomes'){ tomesSheet(this, g, x, y, w, h, closeBtn);      // TOMES AND DEEDS (view/collectsheet.js, iq-m5-312)
+    } else if (m.k === 'films'){ filmsSheet(this, g, x, y, w, h, closeBtn);      // the film moments seen (view/filmagain.js)
     } else if (m.k === 'annals'){ annalsSheet(this, g, x, y, w, h, closeBtn);      // the Guild's Annals (view/collectsheet.js, iq-m5-266)
     } else if (m.k === 'banner'){ bannerSheet(this, g, x, y, w, h, closeBtn);
     } else if (m.k === 'handbook'){ handbookSheet(this, g, x, y, w, h, closeBtn);

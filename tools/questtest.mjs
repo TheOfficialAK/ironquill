@@ -21,8 +21,8 @@ export function questRun(site, kind, s, opts){
   const quest = kind === 'none' ? null : Object.assign({id: 1, way: 'a stair behind a sealed niche'}, SPEC[kind]);
   if (quest && kind === 'lair'){ const sp = lairBoss(site, {src: 'test' + s, boss: quest.boss}); if (sp) bosses.final = sp; }
   const g = {contracts: s}; fixMonsters(g); const ros = directorRoster(g, kind === 'relic' ? Object.assign({}, site, {family: 'cultist'}) : site, s*31 + gr);
-  return newRun(Object.assign({seed: s*7919 + gr, level: site.level, grade: gr, floors: G.floors, finalBoss: bosses.final ? bosses.final.kind : G.final, deathmark: G.deathmark, lts, party,
-    monsters: {list: ros.list, champ: championSpec(g, ros)}, bosses, where: placeWhere(site), site: site.id, name: site.name, quest, grand: grandOf(site)}, opts || {}));      // (a great place is grand, iq-m5-126)
+  const o = Object.assign({seed: s*7919 + gr, level: site.level, grade: gr, floors: G.floors, finalBoss: bosses.final ? bosses.final.kind : G.final, deathmark: G.deathmark, lts, party,
+    monsters: {list: ros.list, champ: championSpec(g, ros)}, bosses, where: placeWhere(site), site: site.id, name: site.name, quest, grand: grandOf(site)}, opts || {}), run = newRun(o); run.ropts = o; return run;      // (a great place is grand, iq-m5-126)
 }
 if (import.meta.url === 'file://' + process.argv[1]){
   for (const gr of grades){
