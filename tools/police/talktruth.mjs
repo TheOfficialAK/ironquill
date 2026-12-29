@@ -30,7 +30,9 @@ export const WAS = {conversations: 1861, topics: 185};
 const WORK = /^(now|guild|lately|osric|nell|hadrik|ysa|nurses|aldo|mira|pell|gate|guards|grooms|courier|scout|apprentice|household)\b/;
 const NOT_OURS = /\b(football|soccer|goalkeeper|penalty kick|mon|tues|wednes|thurs|fri|satur|sun)day\b|\bfootball\b|\bsoccer\b/i;
 
-export async function data(){ const out = [], L = await imp(LT), lib = L.library(), n = L.lifeCounts(), bad = (t, w) => out.push(F('error', AREA, t, w || LT));
+/* the talk that belongs to a place: a long turn is said in up to three bubbles, split between its sentences (sim/placetalk.js breaths), so each bubble is measured; every other turn is one bubble */
+const PLACE = /^(saw\.|at\.|road\.places)/;
+export async function data(){ const out = [], P = await imp('src/sim/placetalk.js'), L = await imp(LT), lib = L.library(), n = L.lifeCounts(), bad = (t, w) => out.push(F('error', AREA, t, w || LT));
   if (n.conversations < WAS.conversations) bad(`The library has ${n.conversations} conversations, fewer than the ${WAS.conversations} there were before it: the talk is no longer doubled.`);
   if (n.topics < WAS.topics) bad(`The library has ${n.topics} topics, fewer than the ${WAS.topics} there were before it.`);
   const life = lib.filter(T => !WORK.test(T.id)).reduce((a, T) => a + T.lines.length, 0); if (life < n.conversations*.5) bad(`Only ${Math.round(100*life/n.conversations)}% of the conversations are about life, not work.`);
@@ -40,7 +42,7 @@ export async function data(){ const out = [], L = await imp(LT), lib = L.library
     for (const l of T.lines){ for (const k of l.cond) if (!L.condition(k)) bad(`A conversation of ${T.id} waits on "${k}", which nothing answers.`);
       const all = l.turns.map(t => t[1]).join(' / '); if (seen.has(all)) bad(`A conversation of ${T.id} is also in ${seen.get(all)}.`); seen.set(all, T.id); if (NOT_OURS.test(all)) bad(`A conversation of ${T.id} speaks of a weekday or a game this world has not got.`);
       if (l.turns.length < 2) bad(`A conversation of ${T.id} has one turn.`);
-      for (const [, t] of l.turns){ if (t.replace(/\{[\w.]+\}/g, 'a word').length > L.LIFE.max) bad(`A turn of ${T.id} is longer than a bubble.`); for (const m of t.matchAll(/\{([\w.]+)\}/g)) if (!L.slotKnown(m[1])) bad(`A conversation of ${T.id} asks for {${m[1]}}, which nothing fills.`); } } }
+      for (const [, t] of l.turns){ const w = t.replace(/\{[\w.]+\}/g, 'a word'), bub = PLACE.test(T.id) ? P.breaths(w) : [w]; if (bub.some(x => x.length > L.LIFE.max) || bub.length > 3) bad(`A turn of ${T.id} is longer than a bubble.`); for (const m of t.matchAll(/\{([\w.]+)\}/g)) if (!L.slotKnown(m[1])) bad(`A conversation of ${T.id} asks for {${m[1]}}, which nothing fills.`); } } }
   out.push(F('info', AREA, `${n.conversations} conversations on ${n.topics} topics, ${Math.round(100*life/n.conversations)}% of them about life.`, LT));
   const g = await guild('day120'); if (!g) return out.concat([setupFail(AREA, 'No saved guild to talk about.', LT)]);      /* (the nameless of a town's crowd: their ids never said, iq-m5-428) */
   let said = 0; const nobody = k => ({name: 'cw' + k, anon: true, cls: 'knight', id: 'cw' + k, h: null, folk: true}); for (let i = 0; i < 1200; i++){ if (i % 40 === 0) L.forget(); const T = L.lifeTalk(g, nobody(i % 7), nobody(7 + i % 5), i % 3 ? nobody(12 + i % 4) : null, {where: 'town', place: 'town', placeName: 'Greywater', wx: 'clear'}); if (!T) continue; said++; const t = T.turns.find(q => /\bcw\d/i.test(q[1])); if (t){ bad(`One of a town's crowd is called by an id: "${t[1]}".`); break; } }
