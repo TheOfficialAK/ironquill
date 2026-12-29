@@ -130,9 +130,8 @@ def chainer(v=0):
     elif v == 2: P += [('hidea', cut(ell((0, y + .8, 4.4), (5.7, 6.4, 5.9)), box((0, y - 2, 11), (3.6, 5, 5), 1)), {'tex': ROWS(.3, .12)}), ('brass', ring((-2, y + .4, 9.6), 1.6, .6, (1.57, 0, 0)), {}), ('brass', ring((2, y + .4, 9.6), 1.6, .6, (1.57, 0, 0)), {})]
     else: P += scarfhead(hc, 'drab', 4.8)
     P += arm(vest, (-12*w, 42, 0), (-18*w, 32, 3), (-15, 24, 11), 4, skin, 3, .7) + arm(vest, (12*w, 42, 0), (19*w, 34, 2), (18, 37, 13), 4, skin, 3, .7) + [('iron', ring((-16*w, 27.6, 7.4), 3.3, 1.1, (.8, 0, .2)), {}), ('iron', ring((18.4*w, 35.4, 7.6), 3.3, 1.1, (1.2, 0, 0)), {})]
-    # wound shoulder to hip, then from hand to hand, then the hook
-    for k in range(2): P += [('iron', ring((0, 36 + k*2.4, 0), 12.4*w + k*.4, 1.15, (.06*k, 0, .66)), {'tex': lambda p: .3*np.sign(np.sin(np.arctan2(p[..., 2], p[..., 0])*17)), 'rough': .04})]
-    P += chain((18, 34, 15), (-14, 22, 14), 13, 1.35, 4) + chain((18, 40, 15), (25, 52, 13), 5, 1.35, -.6) + path('iron', [(25.4, 53, 13), (26, 58, 13), (29.6, 60.6, 13), (33, 58, 13), (32.6, 53, 13), (30, 51.4, 13)], 1.9, .7) + [('rust', ring((25.2, 52, 13), 1.9, .9, (1.57, 0, 0)), {})] + chain((-15, 21, 14), (-17, 4, 15), 7, 1.35, 0)
+    # one chain hung from hand to hand, and the great hook held up at the end of it
+    P += chain((18, 34, 16), (-14, 22, 16), 13, 1.5, 11) + path('iron', [(18, 40, 15), (19.6, 50, 14), (18.4, 57, 13.6), (22, 64, 13), (29, 65, 13), (33, 59, 13), (31, 52.4, 13), (27, 52, 13)], 2.5, .9) + [('rust', ring((18.4, 41, 15), 2.6, 1.1, (1.57, 0, 0)), {})] + chain((-15, 21, 14), (-17, 4, 15), 7, 1.35, 0)
     return P, (0, -99, 0), 1
 def ladler(v=0):
     """a pourer: hides to the floor, smoked glass for a face, and what is in the ladle never sets"""

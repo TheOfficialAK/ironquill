@@ -309,20 +309,20 @@ jjjjjjjjjjjjjj
 ......wl......
 ''',
  'mothermould': '''
-....R....R....
-.....R..R.....
-......RR......
-...vwwwYvvv...
-..vwwwvWvvvv..
-.vwwCCvYvCcvv.
-.wwwwwvWvvvvv.
-.RRRRRRYRRRRR.
-.vwwwwyWyvvvv.
-.vwwwvOYOvvvv.
-.RRRRRRWRRRRR.
-.vwCCwvYvCcvn.
-..vwwwvWvvvn..
-...nvvvYvnn...
+.....RR.......
+...wwwwvvvv...
+..wvvvYOvvvn..
+..wvvYWWOvvn..
+..wvvYWWOvvn..
+..wvvvYOvvvn..
+..RRRRYORRRR..
+..wvYYWWOOvn..
+..wvYvWWvOvn..
+..wvYvWWvOvn..
+..wvvvYOvvvn..
+..RRRYYOORRR..
+..wvvYvvOvvn..
+...nnnnnnnn...
 '''}
 def floor_of(ic):
     import math
