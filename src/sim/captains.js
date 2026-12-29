@@ -15,9 +15,9 @@ export const CAP = {
   knot: 3, knotR: 3,          // foes together that are worth a blast, within so many paces
   patience: [2.5, 9],         // seconds a big skill is held without a reason, by a green hand and by a seasoned one
   open: 2.6,                  // seconds after a squad meets the enemy before any big skill: shields first
-  gap: 2.4, turn: 4.4,        // seconds between two big ones at one place, whoever's; after ours the others have theirs first, for so long
+  gap: 2, turn: 3.8,        // seconds between two big ones at one place, whoever's; after ours the others have theirs first, for so long
   all: .9,                    // and between two of a side's, wherever
-  small: 2.4,                 // seconds between two of a squad's lesser skills
+  small: 1.6,                 // seconds between two of a squad's lesser skills
   same: 1.6,                  // seconds before a second big one goes at the same foe
   see: 14,                    // how far from its captain a squad goes for the enemy; past it, it goes on with what it came for
   lag: 3, lead: 2.2, slow: .6, hurry: 1.12,      // a squad moves as one: who has fallen this far behind steps out, who is this far ahead waits for the rest

@@ -18,6 +18,7 @@ export const FRONT = {
   tired: .55, fresh: .6,            // a squad this spent is relieved by one this sound
   pace: 1.1,                        // how far a place moves on in half a second once nobody holds against it
   wave: 6, look: 4,                 // seconds a place is fought at before a second squad comes at its side; before a squad nobody comes for goes to its friends
+  lend: 3.4,                        // a squad nobody faces goes on until it is this near them, so nobody stands by while friends fight
   near: 10, chase: 24,              // the enemy this near, a squad with no place takes one; how far it looks for the next
 };
 const hyp = Math.hypot, up = u => u.alive && !u.downed && !u.safe, shot = u => u.cls ? isBack(u) && !isFront(u) : !!(u.k && u.k.proj), heals = u => u.cls ? isHealer(u) && !isFront(u) : !!(u.k && u.k.heal);
@@ -64,7 +65,7 @@ export function fronts(run, side, s, o, live, foes, U, V, order){
     if (q.wait && !q.post){ const F = live.find(p => p !== q && set(p) && p.z === q.z && foes.filter(e => e.foe === p.i && set(e)).length > 1 && !live.some(z => z.by === p.i && set(z))), e = F && foes.find(e => e.foe === F.i && set(e) && e.hand); if (e){ const p = ground(run, F.at[0] - F.dir[1]*e.hand*4.6, F.at[1] + F.dir[0]*e.hand*4.6); if (p){ q.wait = false; q.by = F.i; q.foe = e.i; face(q, p, e.at); order(run, side, q, 'up'); continue; } } }
     if (q.wait) q.by = null; if (E) q.foe = E.i; if (q.wait || !E) continue;
     /* nobody left at its place: it goes on to the next, a pace at a time, or home to where it stood */
-    if (!V.some(f => f.phase !== 'out' && hyp(f.x - q.at[0], f.y - q.at[1]) < FRONT.hold + 1.5)){ const met = q.metT != null || s.met != null && t - s.met > FRONT.look, T = met && hyp(E.x - q.at[0], E.y - q.at[1]) < FRONT.chase ? [E.x, E.y] : null; if (T){ const l = hyp(T[0] - q.at[0], T[1] - q.at[1]), k = Math.min(FRONT.pace, Math.max(0, l - 2)), d = unit(q.at, T), p = ground(run, q.at[0] + d[0]*k, q.at[1] + d[1]*k); if (p) face(q, p, T); if (!q.on && k > .5){ q.on = true; order(run, side, q, 'on'); } } }
+    if (!V.some(f => f.phase !== 'out' && hyp(f.x - q.at[0], f.y - q.at[1]) < (mine.length ? FRONT.hold + 1.5 : FRONT.lend))){ const met = q.metT != null || s.met != null && t - s.met > FRONT.look, T = met && hyp(E.x - q.at[0], E.y - q.at[1]) < FRONT.chase ? [E.x, E.y] : null; if (T){ const l = hyp(T[0] - q.at[0], T[1] - q.at[1]), k = Math.min(FRONT.pace, Math.max(0, l - 2)), d = unit(q.at, T), p = ground(run, q.at[0] + d[0]*k, q.at[1] + d[1]*k); if (p) face(q, p, T); if (!q.on && k > .5){ q.on = true; order(run, side, q, 'on'); } } }
     else { q.on = false; if (mine[0] && hyp(mine[0].x - q.at[0], mine[0].y - q.at[1]) > 1.5) q.dir = unit(q.at, [mine[0].x, mine[0].y]); } }
   for (const q of live) if (q.at) ranks(run, q, of(U, q)); }
 
