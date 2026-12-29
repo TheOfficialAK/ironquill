@@ -16,7 +16,7 @@ import { laneMid } from './ground.js';
 import { contactBlob } from '../gfx/shade.js';
 import { dawnLooks } from '../sim/run.js';
 
-export const RIDEIN = {nobody: 29.6,      // how long after the fire the empty road is looked at
+export const RIDEIN = {nobody: 29.6, next: [2, 2.6],      // how long after the fire the empty road is looked at
   horse: 8.6, foot: 4.7,      // tiles a second up the road, in the saddle and on foot (a run)
   far: 236, rank: 2.3, lane: .8, stride: .62,      // past any picture of the hall; between ranks; from the road's middle; tiles a beat of the gallop
   down: .5, verge: 4.2, lead: 2.6,                 // swinging down (s); how far off the road the horses wait; the walk there (tiles a second)
@@ -107,7 +107,8 @@ export function dismount(R, t){ for (const h of R.heroes || []) if (h.riding && 
 export const headsTo = (R, t) => { const W = R.raid && R.raid.dawn; return W && W.on && t - W.on < RIDEIN.heads && !R.result ? R.d.raid.entry : null; };
 /* where the camera would go, or null: the fire catching and heads turning to the horn, the road as the first of them come up
    it, then along with them as they run in, till the fight has them. Only when nobody is looking about by hand */
-export function roadLook(R, t){ const W = R.raid && R.raid.dawn; if (!W || !W.t || R.result) return null; const [ex, ey] = R.d.raid.entry; if (t < W.t + RIDEIN.fire) return [ex, ey - 3]; if (!W.parties.length) return W.said && t < W.t + RIDEIN.nobody ? [ex, ey + 2.5] : null; const q = W.parties[0]; if (!q || !q.at || t < q.at - RIDEIN.look) return null; if (t < q.at + RIDEIN.hold) return [ex, ey + 2.5];
+export function roadLook(R, t){ const W = R.raid && R.raid.dawn; if (!W || !W.t || R.result) return null; const [ex, ey] = R.d.raid.entry; if (t < W.t + RIDEIN.fire) return [ex, ey - 3]; if (!W.parties.length) return W.said && t < W.t + RIDEIN.nobody ? [ex, ey + 2.5] : null; for (let i = W.parties.length - 1; i > 0; i--){ const a = W.parties[i].at; if (a && t > a - RIDEIN.next[0]){ if (t < a + RIDEIN.next[1]) return [ex, ey + 2.5]; break; } }      /* (each party after the first gets a look of its own as it comes) */
+  const q = W.parties[0]; if (!q || !q.at || t < q.at - RIDEIN.look) return null; if (t < q.at + RIDEIN.hold) return [ex, ey + 2.5];
   if (t > q.at + RIDEIN.along) return null; const P = R.heroes.filter(h => h.riding && !h.downed && h.inT != null && Math.abs(h.inT - q.at) < 2); if (!P.length) return null; const x = P.reduce((a, h) => a + h.x, 0)/P.length, y = P.reduce((a, h) => a + h.y, 0)/P.length;
   return R.foes.some(f => f.alive && Math.hypot(f.x - x, f.y - y) < 6) ? null : [x, y]; }
 /* laid on whatever the raid is drawn as: the living hall's view, or a raid watched again (src/main.js). hv the view, R its run */

@@ -5,6 +5,7 @@
    coming to stand a while. Their horses wait by the road all this time. Some hours later, by day, each party goes: a
    guild and one alone in the saddle, down the whole road behind the standard, a fallen rider's horse led home with nobody
    on it; a town's people on foot. View only: who came, who is hurt and who is dead are the raid's (g.realm.raids.after). */
+import { WHY } from '../sim/riders.js';
 import { DAY, HOUR } from '../sim/realm.js';
 import { riderKit } from '../sim/run.js';
 import { looking } from './leave.js';
@@ -68,7 +69,6 @@ function atBier(map, w, L, words, dur){ const b = L[Math.floor(Math.random()*L.l
 /* one of the guild's own heroes, now and then: to the biers for a while */
 export function respectsJob(map, w){ if (!(map.biers || []).length || Math.random() > RIDERHALL.respects) return null; return atBier(map, w, map.biers, 'By the biers in the great hall, paying their respects to those who rode for the guild.', 12); }
 /* who they are, on a tap (view/hallmap.js personInfo) */
-const WHY = {brought: 'The guild brought theirs home once.', held: 'The guild stood with them against the Cult.', lent: 'The guild lent them its own when they asked.', caravan: 'The guild rode their road with them.', fire: 'The guild stood on their firebreak.', boss: 'The guild stood beside them when it was worst.', hunt: 'The guild hunted beside them.', joint: 'The guild went down into the dark with them.', rebuilt: 'The guild raised their homes again.', quest: 'The guild saw their trouble through.', rescued: 'The guild brought them out of a dungeon alive.'};
 export function riderInfo(map, w, out){ const st = w.staff; out.who = st.kind === 'guild' ? `Of ${the(st.party)}, who rode for this hall` : st.kind === 'town' ? `${st.role ? st.role[0].toUpperCase() + st.role.slice(1) + ', of ' : 'Of '}${st.party}, who came up the road when the fire was lit` : 'Rode alone for this hall when the fire was lit'; out.what = WHY[st.why] || WHY.held; out.now = w.job && w.job.saddling ? 'Setting off home.' : map.doingOf(w); out.worth = true; return out; }
 
 /* the horses waiting by the road, and the ride home: things on the ground in the hall's view (view/hallmap.js view) */

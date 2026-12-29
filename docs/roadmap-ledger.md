@@ -495,3 +495,4 @@ ROAD-CHOICES | Choices on the road with results seen afterwards, each undone unt
 ROAD-CHANGES | The road changing with the season, the war and what the guild has done | the journeys plan, 28 Dec | missing | world-growth/journeys/plan.md, build 4 | later
 ROAD-REASONS | More reasons to set out | the journeys plan, 28 Dec | missing | world-growth/journeys/plan.md, build 5 | later
 ROAD-SQUADS | Walk with a squad | the journeys plan, 28 Dec | missing | world-growth/journeys/plan.md, build 6 | later
+RIDERS-DAWN | Riders at dawn: when a large raid is truly taking the hall, a fire at the gate and a horn, and the guilds, towns and people the guild once helped ride in and turn it; their dead mourned, the morning after and the ride home seen | the user, 29 Dec: "ok 1 and 2" | built | src/sim/riders.js, src/view/riderroad.js, src/view/riderhall.js, tools/police/riders460.mjs and its canary | awaits his yes

@@ -92,3 +92,10 @@ export function ridersAfter(g, L, res){ const Z = res.riders; if (!Z) return nul
   return out; }
 /* everyone who has ridden for the hall, newest first, for the wall of the great hall and the talk */
 export const rode = g => ((g.realm.riders || {}).rode || []).slice().reverse();
+/* why each came, in a sentence (the card on them, the gate lodge's list) */
+export const WHY = {brought: 'The guild brought theirs home once.', held: 'The guild stood with them against the Cult.', lent: 'The guild lent them its own when they asked.', caravan: 'The guild rode their road with them.', fire: 'The guild stood on their firebreak.', boss: 'The guild stood beside them when it was worst.', hunt: 'The guild hunted beside them.', joint: 'The guild went down into the dark with them.', rebuilt: 'The guild raised their homes again.', quest: 'The guild saw their trouble through.', rescued: 'The guild brought them out of a dungeon alive.'};
+export const RIDERS_TIPS = {
+  gateFire: {title: 'The fire at the gate', what: 'A great fire the Steward has lit by the hall\'s gate when its defenders are being overrun.', forWhat: 'It is seen for miles. Anyone who owes the guild a debt, and is near enough, takes horse for the hall.',
+    how: 'He lights it by himself, in a large raid only, and only once the line is truly failing. A raid the hall can hold never sees it, and he never plans a defence around who might come.', page: 'riders'},
+  ridersCame: {title: 'Who rode for us', what: 'Those who saw the fire at the gate and came: another guild\'s heroes, a town\'s own people, or somebody the guild once brought out of a dungeon.', forWhat: 'They fight as themselves, with their own arms, and whoever they lose is lost to them. Coming warms them to the guild still more.',
+    how: 'Stand by other guilds when they call, hold a town the Cult marches on, help one rebuild, and bring lost people home. Each debt is repaid once, and a new deed makes a new one. Those too far off to be there in time cannot come.', page: 'riders'}};
