@@ -682,7 +682,7 @@ const skyAt = (place, at, bg) => { const p = precipFor(guild, place, at); if (!b
    there; never a camera that drifts after everyone each frame, never one resting on empty grass between two parties. A
    drag looks round, and the camera keeps where it was put for SCENE_CAM.hand seconds. The dungeon's camera still
    follows the party. Checked by tools/scenecam274.cjs */
-const SCENE_CAM = {x: .42, y: .36, hand: 10, hold: 2.5};      // hold: seconds a re-frame stands before another unless the Company would leave the screen      // the box the Company may walk in before the camera moves (a share of the screen each side), a drag's hold (s)
+const SCENE_CAM = {x: .42, y: .36, hand: 10, hold: 2.5, seen: 9};      // hold: seconds a re-frame stands before another unless the Company would leave the screen      // the box the Company may walk in before the camera moves (a share of the screen each side), a drag's hold (s)
 const sceneCam = {key: null, c: null, hand: 0, n: 0};      // n: re-frames since the scene opened (the check reads it)
 function panScene(sx, sy){ const c = sceneCam.c, d = sceneCam.key; if (!c || !d) return; const dX = (sx/16 + sy/8)/2, dY = (sy/8 - sx/16)/2;
   c[0] = Math.max(2, Math.min(d.W - 2, c[0] - dX)); c[1] = Math.max(2, Math.min(d.H - 2, c[1] - dY)); sceneCam.hand = performance.now() + SCENE_CAM.hand*1000; }
@@ -701,8 +701,9 @@ function companyIn(sr, c){ const co = sr.heroes.filter(h => !h.downed && h.x != 
   const k = (dev.ws || 1)*(zoomC.scene || 1), sw = (dev.W || 400)/k, sh = (dev.H || 800)/k, mx = co.reduce((a, h) => a + h.x, 0)/co.length, my = co.reduce((a, h) => a + h.y, 0)/co.length;
   return Math.abs((mx - my - c[0] + c[1])*16) <= sw*SCENE_CAM.x && Math.abs((mx + my - c[0] - c[1])*8) <= sh*SCENE_CAM.y; }
 function sceneCamAt(sr, d, all){
-  if (sceneCam.key !== d){ sceneCam.key = d; sceneCam.c = d.sight && d.sight.cam ? d.sight.cam.slice() : sceneFrameAt(sr, d, all); sceneCam.hand = 0; sceneCam.n = 0; sceneCam.hall = false; return sceneCam.c; }
+  if (sceneCam.key !== d){ sceneCam.key = d; sceneCam.c = d.sight && d.sight.cam ? d.sight.cam.slice() : sceneFrameAt(sr, d, all); sceneCam.hand = 0; sceneCam.n = 0; sceneCam.hall = false; sceneCam.met = false; return sceneCam.c; }
   if (performance.now() < sceneCam.hand || restHeld(sr)) return sceneCam.c;
+  if (d.sight && !sceneCam.met){ if (companyIn(sr, sceneCam.c)) sceneCam.met = true; else if (sr.t < SCENE_CAM.seen) return sceneCam.c; }      // (a sight is looked at first, as it is, and the Company comes into it from wherever it comes)
   const co = sr.heroes.filter(h => !h.downed && h.x != null); if (!co.length) return sceneCam.c;
   const k = (dev.ws || 1)*(zoomC.scene || 1), sw = (dev.W || 400)/k, sh = (dev.H || 800)/k, c = sceneCam.c;
   const mx = co.reduce((a, h) => a + h.x, 0)/co.length, my = co.reduce((a, h) => a + h.y, 0)/co.length;      // (the Company's middle: one hero wandering off alone never moves it)

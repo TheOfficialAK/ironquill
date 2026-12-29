@@ -77,7 +77,7 @@ const each = (G, f) => { for (let y = 0; y < G.H; y++) for (let x = 0; x < G.W; 
 function ninemaids(seed){
   const G = open(seed, 'ninemaids', SFK.grass), {r, fk, decals, at, set, PL, keepAt} = G, C = [34, 34], w = wave(r, .35, 1.9, 3.7), s = {};
   each(G, (x, y, u, v, i) => { const dx = x + .5 - C[0], dy = y + .5 - C[1], a = Math.atan2(dy, dx); if (Math.hypot(dx, dy) < 2.3 + w(a)) fk[i] = SFK.sand; });
-  const spot = (k, u, v, R) => { s[k] = uv(u, v); keepAt(s[k], R); }; spot('start', 45, 1.6); spot('end', 45.4, 1.3); spot('mid', 38.6, .4); spot('set', 34, 0); spot('hole', 41, -3.6); spot('beside', 40.9, -2.3); spot('fold', 41.6, 2.6);
+  const spot = (k, u, v, R) => { s[k] = uv(u, v); keepAt(s[k], R); }; spot('start', 45, 1.6); spot('end', 45.4, 1.3); spot('mid', 38.6, .4); spot('set', 34, 0); spot('hole', 41, -3.6); spot('beside', 40.9, -2.3); spot('fold', 41.6, 2.6); spot('west', 37.4, -6.6); spot('east', 34.6, 6.8); spot('top', 25, .6);
   s.north = uv(29, 0); s.south = s.mid.slice(); for (let u = 34; u < 46; u += .5) keepAt(uv(u, .3 + Math.max(0, u - 39)*.2), 1);
   const ring = []; for (let k = 0; k < 9; k++){ const a = k/9*Math.PI*2 + .52, R = 6.3 + (k*5 % 3)*.25, q = PL.put('px_maid', Math.round(C[0] + Math.cos(a)*R - 1), Math.round(C[1] + Math.sin(a)*R - 1), k); if (q) ring.push([q.x + 1, q.y + 1]); }
   G.keep.clear(); for (const k in s) keepAt(s[k], 1);
@@ -93,7 +93,7 @@ function blacksands(seed){
   const G = open(seed, 'blacksands', SFK.sand), {r, fk, tiles, used, decals, at, set, PL, keepAt} = G, w = wave(r, .7, .45, 1.3), g = wave(r, 1, .5, 1.2), s = {};
   each(G, (x, y, u, v, i) => { if (v < -6.6 + Math.max(0, u - 37)*.34 + Math.max(0, 27 - u)*-.25 + w(u)){ tiles[i] = T.WATER; } else if (u - v < 25.5 + g(u + v)*1.4) fk[i] = SFK.grass; });
   const X = 26, Y = 31, bits = [PL.put('px_blackhold', X, Y, 0), PL.put('px_blackribs', X + 4, Y, 0), PL.put('px_blackbow', X + 12, Y, 0)];
-  const spot = (k, u, v, R) => { s[k] = uv(u, v); keepAt(s[k], R); }; spot('start', 46, 3.4); spot('end', 46.4, 3); spot('mid', 40.4, -.4); spot('set', 37.4, -2.6); s.hold = [X + 2, Y + 5.6]; keepAt(s.hold, 1); s.ribs = [X + 7, Y + 5.4]; keepAt(s.ribs, 1); s.north = s.ribs.slice(); s.south = s.mid.slice();
+  const spot = (k, u, v, R) => { s[k] = uv(u, v); keepAt(s[k], R); }; spot('start', 46, 3.4); spot('end', 46.4, 3); spot('mid', 40.4, -.4); spot('set', 37.4, -2.6); s.hold = [X + 2, Y + 5.6]; keepAt(s.hold, 1); s.ribs = [X + 7, Y + 5.4]; keepAt(s.ribs, 1); spot('dunes', 41.4, 7.4); spot('shore', 48.6, -1.6); s.north = s.ribs.slice(); s.south = s.mid.slice();
   for (let u = 36; u < 47; u += .5) keepAt(uv(u, -3 + (u - 36)*.62), 1);
   set('barrelstack', 37.8, -.6, faced(0, 0)); set('strongbox', 35.6, -4.9, 0); set('fx_anchor', 42.6, 3.2, faced(0, 0)); set('fx_kelpheap', 41.2, -3.4); set('fx_kelpheap', 45.8, -1.1); set('fx_driftwood', 44.2, .8, faced(1, 0)); set('fx_rockpool', 47.6, 1); set('fx_gorse', 28.6, 6.6, 0); set('fx_blackthorn', 24.8, 3.4, 0); set('fx_gorse', 33.4, 8.4, 0); set('fx_driftwood', 40.4, 6.4, faced(0, 0)); set('fx_seastack', 27.4, -8.6, 0); set('fx_whalebones', 49, 5.4, 0); set('shellheap', 43.8, -.8);
   each(G, (x, y, u, v, i) => { if (tiles[i] !== T.FLOOR) return; const q = r(); if (G.clear(i) && q < .02) PL.put(r() < .5 ? 'f_rocks' : 'f_rock_moss', x, y, 0); else if (q < .06) decals.push({c: x, r: y, type: r.pick(['d_puddle', 'd_moss'])}); });
@@ -111,7 +111,7 @@ function wykehall(seed){
   for (let x = X0 - 2; x < X1 + 1; x++) if (!gapX(x)){ wall(x, Y0 - 1); if (!thin(x) || x < X0) wall(x, Y0 - 2); } for (let y = Y0; y < Y1 - 1; y++) if (!gapY(y)){ wall(X0 - 1, y); if (!thin(y)) wall(X0 - 2, y); }
   for (const [t, x, y] of [['ox_tumbled', X0 + 11, Y0 - 2], ['ox_tumbled', X0 - 2, Y0 + 5], ['fx_ruinfloor', X0 - 3, Y1 - 4], ['ox_tumbled', X1 - 3, Y0 - 1]]) PL.put(t, x, y, 0);
   const stack = PL.put('px_wykestack', X0 + 7, Y0, 0), stair = PL.put('px_wykestair', X0 + 1, Y0, 0), cellar = PL.put('px_wykecellar', X0 + 3, Y0 + 8, 0);
-  const spot = (k, x, y, R) => { s[k] = [x, y]; keepAt(s[k], R === undefined ? 1 : R); }; s.start = uv(46, 1); s.end = uv(46.4, .8); keepAt(s.start, 1); spot('mid', 37.5, 36.5); spot('set', 34.5, 33.5); spot('hearth', X0 + 8.5, Y0 + 3.4); spot('cellar', X0 + 4.5, Y0 + 11.2); spot('stool', X0 + 10.6, Y0 + 2.7, 0); s.north = s.hearth.slice(); s.south = s.mid.slice();
+  const spot = (k, x, y, R) => { s[k] = [x, y]; keepAt(s[k], R === undefined ? 1 : R); }; s.start = uv(46, 1); s.end = uv(46.4, .8); keepAt(s.start, 1); spot('mid', 37.5, 36.5); spot('set', 34.5, 33.5); spot('hearth', X0 + 8.5, Y0 + 3.4); spot('cellar', X0 + 4.5, Y0 + 11.2); spot('stool', X0 + 10.6, Y0 + 2.7, 0); spot('west', X0 - 4.5, Y1 - 2.5); spot('wood', X1 + 3.5, Y0 + 2.5); s.north = s.hearth.slice(); s.south = s.mid.slice();
   for (let q = 0; q < 1; q += .05) keepAt([34.5 + (s.start[0] - 34.5)*q, 33.5 + (s.start[1] - 33.5)*q], 1);
   // what the fire left and what has moved in since
   const P2 = (t, x, y, f) => { if (G.clear(at(x, y))) PL.put(t, x, y, f || 0); }; P2('ux_burntbeams', X0 + 12, Y0 + 9); P2('ox_tumbled', X1 - 1, Y1 - 5); P2('fx_ruinwall', X1 - 3, Y1); P2('ox_ruincorner', X1 - 1, Y1 - 1); P2('ox_tumbled', X0 + 1, Y1 - 1); P2('fx_bramblebank', X0 + 7, Y1 + 1); P2('fx_burntstand', X1 + 4, Y0 - 1); P2('fx_ruinwell', X1 + 3, Y1 - 7); P2('fx_drums', X0 + 8, Y0 + 11);
@@ -120,5 +120,46 @@ function wykehall(seed){
   s.cover = [[X0 + 4.5, Y0 + 10.8], [X0 + 3.4, Y0 + 11], [X0 + 5.8, Y0 + 11], [X0 + 2.6, Y0 + 9], [X0 + 6.6, Y0 + 9]];
   return G.done({spots: s, terrain: 'farm', crossing: null, bg: null, sight: {k: 'roofless', cam: uv(35.4, -.4), stack: stack && [stack.x + 1.5, stack.y + 1.6], stair: stair && [stair.x + 1.5, stair.y + .4], cellar: cellar && [cellar.x + 1.5, cellar.y + 1]}}); }
 
-export const SIGHT_MAPS = {st_gullhole: gullhole, st_ninemaids: ninemaids, st_blacksands: blacksands, st_wykehall: wykehall};
+/* ASHLOW: the old battle field, grave mounds in two rows with their marker stones, the broken standard in its cairn between
+   them, a drowned lane of a hedge along the top, and one mound somebody has been into. */
+function ashlow(seed){
+  const G = open(seed, 'ashlow', SFK.grass), {r, fk, decals, set, PL, keepAt} = G, w = wave(r, .5, .5, 1.3), s = {};
+  each(G, (x, y, u, v, i) => { if (Math.abs(v - w(u)*.8) < .5 && u > 27) fk[i] = SFK.sand; });
+  const spot = (k, u, v, R) => { s[k] = uv(u, v); keepAt(s[k], R); };
+  spot('start', 49, 1); spot('end', 49, 1); spot('west', 39.6, -7.6); spot('east', 29.6, 7.6); spot('north', 21.4, 1.6); spot('mid', 36.6, .3); spot('set', 32.6, 1.5); spot('grave', 28.8, 1.9); spot('rowW', 34.4, -1.9); spot('rowE', 38.8, 1.9); spot('rowS', 41.6, -1.6); spot('dig', 42.4, 2.2); spot('digW', 44.4, .4);
+  s.south = s.mid.slice(); for (let u = 22; u < 49; u += .5) keepAt(uv(u, .1), 0);
+  const stand = set('px_ashstandard', 30.6, -.7, 0, {}, 12), mounds = []; for (const [u, v, f] of [[25.6, 4.1, 3], [31.6, 4.6, 2], [37, 4.9, 3], [42.4, 5.4, 3], [26.8, -3.7, 0], [32.8, -4.6, 0], [38.4, -4.5, 1], [44.2, -4.6, 0]]){ const q = set('px_ashmound', u - 1, v, faced(mounds.length, f), {}, 14); if (q) mounds.push([q.x + q.w/2, q.y + q.h/2]); }
+  const open_ = set('ox_opengrave', 43.6, 2.8, faced(0, 0), {}, 20);
+  for (const [t, u, v, f] of [['fx_wrack', 34.8, .9, 0], ['fx_wrack', 40.4, -1, 0], ['fx_wrack', 28, -1.4, 0], ['fx_lonegraves', 47.6, 3, 0], ['fx_lonegraves', 23.4, -1.6, 0], ['ox_headstones', 29.4, -2.4, 0], ['fx_swordgrave', 46.8, -2, 0], ['fx_blackthorn', 19.6, -3, 0], ['fx_blackthorn', 20, 4.6, 0], ['fx_gorse', 18.8, .6, 0], ['fx_blackthorn', 19.4, -6.4, 0], ['fx_brokenwheel', 48.8, -3, 0], ['fx_carcass', 52, 3.4, 0]]) set(t, u, v, f, {}, 24);
+  each(G, (x, y, u, v, i) => { const q = r(); if (G.clear(i) && fk[i] === SFK.grass && q < .012) PL.put('f_rock_moss', x, y, 0); else if (q < .05) decals.push({c: x, r: y, type: 'd_moss'}); });
+  s.cover = [uv(24, -3), uv(24, 3), uv(47, 4)];
+  return G.done({spots: s, terrain: 'plain', crossing: null, bg: null, sight: {k: 'gravefield', cam: uv(35.4, 0), mounds, stand: stand && [stand.x + 1, stand.y + 1], grave: open_ && [open_.x + open_.w/2, open_.y + open_.h/2]}}); }
+
+/* THE WHITE HORSE: a slope of down seen from over the valley, the great horse cut across it (the view paints it whole, to the
+   pixel, view/sightview.js: its middle at (u, v) = (35, 0), its head to the west); the top of the down is up the screen. */
+function whitehorse(seed){
+  const G = open(seed, 'whitehorse', SFK.grass), {r, decals, set, PL, keepAt} = G, s = {}, spot = (k, u, v, R) => { s[k] = uv(u, v); keepAt(s[k], R); };
+  spot('start', 50, 1.8); spot('end', 50, 1.8); spot('north', 20.6, 1.4); spot('west', 40.6, -8); spot('east', 28.6, 8); spot('mid', 28.6, .6); spot('eye', 32.6, -4.4); spot('back', 33.6, .4); spot('tail', 34.4, 4.8); spot('chest', 36, -2.6); spot('hind', 38, 2.6); spot('set', 41.4, -1.5); spot('hoof', 39.6, -2.7, 0); spot('bank', 45.6, 1.4); spot('cart', 45.2, 4.2);
+  s.south = s.set.slice(); G.keep.clear();      // (nothing but the horse on the horse)
+  const drop = PL.put('px_chalkdrop', ...uv(38.6, -2.7).map(q => Math.round(q - .5)), 0); for (const k in s) keepAt(s[k], 1); for (let u = 30.5; u < 41; u += .5) for (let v = -5.8; v < 6; v += .25) G.keep.add(G.at(Math.floor(u + v), Math.floor(u - v)));
+  for (const [t, u, v, f] of [['fx_wreckcart', 46.6, 5, 0], ['ox_reapersrest', 46.4, 2.8, 0], ['ox_hurdles', 24.6, -4.6, 0], ['fx_gorse', 23, 5.4, 0], ['fx_gorse', 48.6, -4.4, 0], ['fx_flatrock', 47.6, -.8, 0], ['fx_blackthorn', 19.4, -2, 0], ['ox_shepherdhut', 22.4, -5.6, 0], ['fx_gorse', 52.6, 4.8, 0], ['fx_blackthorn', 53, -2.4, 0], ['fx_waycairn', 19.6, 3.2, 0]]) set(t, u, v, f, {}, 24);
+  each(G, (x, y, u, v, i) => { const q = r(); if (G.clear(i) && q < .008) PL.put('f_rocks', x, y, 0); else if (G.clear(i) && q < .04) decals.push({c: x, r: y, type: 'd_moss'}); });
+  s.cover = [uv(24, -4), uv(23, 4), uv(27, 6)];
+  return G.done({spots: s, terrain: 'hills', crossing: null, bg: null, sight: {k: 'chalkhorse', cam: uv(35.6, 0), at: uv(35, 0), drop: drop && [drop.x + 1.5, drop.y + 1]}}); }
+
+/* THE OLD BEACON HILL: the round crown of a hill and nothing else to stand on, the great hearth in the middle of it in a ring
+   of low stones, its cellar steps; the ground drops away all round, and past the bank the view paints the three counties. */
+function beaconhill(seed){
+  const G = open(seed, 'beaconhill', SFK.grass), {r, fk, block, set, PL, keepAt} = G, C = [34, 34], w = wave(r, .3, 2, 5), s = {}, spot = (k, u, v, R) => { s[k] = uv(u, v); keepAt(s[k], R); };
+  each(G, (x, y, u, v, i) => { const dx = x + .5 - C[0], dy = y + .5 - C[1], R = Math.hypot(dx, dy); if (R < 2.9 + w(Math.atan2(dy, dx))) fk[i] = SFK.sand; });
+  spot('start', 41.2, .8); spot('end', 41.2, .8); spot('west', 36.2, -5.9); spot('east', 32.6, 7.1); spot('north', 26.8, .6); spot('mid', 37.5, -.6); spot('set', 37.4, 1.4); spot('trap', 39.2, -1.7); spot('edgeW', 35, -4.7); spot('edgeE', 33.4, 4.9); spot('edgeN', 29.2, -.6); spot('wood', 31.4, 3); spot('bench', 37.2, .4);
+  s.south = s.mid.slice(); G.keep.clear();
+  const hearth = PL.put('px_beaconhearth', 32, 32, 0); for (const k in s) keepAt(s[k], 1);
+  const trap = set('px_beacontrap', 37.2, -2.9, 0, {}, 16); set('fx_logpile', 30, 3.2, faced(0, 0), {}, 14); set('ox_cordwood', 31, 4.4, faced(1, 0), {}, 14);
+  for (let k = 0; k < 11; k++){ const a = k/11*Math.PI*2 + .3, R = 6.5 + (k*7 % 3)*.2; if (k % 5 === 3) continue; PL.put(k % 3 ? 'fx_erratic' : 'fx_menhir', Math.round(C[0] + Math.cos(a)*R - .5), Math.round(C[1] + Math.sin(a)*R - .5), k % 4); }
+  each(G, (x, y, u, v, i) => { const R = Math.hypot(x + .5 - C[0], y + .5 - C[1]); if (R > 11.4) block[i] = 1; else if (R > 3 && R < 8 && G.clear(i) && r() < .03) PL.put('f_rock_moss', x, y, 0); });
+  s.cover = trap ? [[trap.x + 1, trap.y + 2.4], [trap.x + 2.5, trap.y + 1.5], [trap.x - .5, trap.y + 1.5], [trap.x + 2.4, trap.y + 2.6]] : [s.trap.slice()];
+  return G.done({spots: s, terrain: 'hills', crossing: null, bg: null, sight: {k: 'beaconcrown', cam: uv(34.6, 0), at: C.slice(), crown: 8, trap: trap && [trap.x + 1, trap.y + 1]}}); }
+
+export const SIGHT_MAPS = {st_gullhole: gullhole, st_ninemaids: ninemaids, st_blacksands: blacksands, st_wykehall: wykehall, st_ashlow: ashlow, st_whitehorse: whitehorse, st_beaconhill: beaconhill};
 export const sightMap = (seed, map) => SIGHT_MAPS[map](seed);
