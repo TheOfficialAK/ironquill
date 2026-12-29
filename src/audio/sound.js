@@ -28,7 +28,7 @@ const PK = new Proxy({}, {get: (o, id) => placeKind(id)});
 export function dungeonKey(site){ if (!site) return 'crypt'; const set = site.set && SETTINGS[site.set] && !(SITE_SET[site.id] && SITE_SET[site.id].look) ? site.set : null;
   if (set) return set === 'fells' ? 'fellsdeep' : set; const k = siteKindOf(site); return ['crypt', 'barrow', 'tower', 'abbey', 'mine', 'gate', 'den', 'dig', 'cave'].includes(k) ? k : 'crypt'; }
 /* the country a road scene or the map is in (the north's regions and the five older ones) */
-const REGION_OK = new Set(['vellmarch', 'heartland', 'gloamfen', 'cinder', 'frostspine', 'fells', 'rimefields', 'deepweald']);
+const REGION_OK = new Set(['vellmarch', 'heartland', 'gloamfen', 'cinder', 'frostspine', 'fells', 'rimefields', 'deepweald', 'downs']);
 const region = r => REGION_OK.has(r) ? r : 'vellmarch';
 
 /* the moment on the screen, from the frame's bag (main.js): pure but for what it reads */
@@ -82,7 +82,7 @@ export function ambienceOf(st, o){ const sky = o.sky || {}, out = !(st.mode === 
   return {beds: W, rates: R}; }
 
 /* where footsteps fall, by the ground the place is on */
-export function groundOf(st, o){ if (st.mode === 'run'){ const d = st.dungeon; return d === 'frost' || d === 'rimeice' || d === 'lightsring' ? 'snow' : d === 'crater' || d === 'eyrie' ? 'stone' : /sewer|wreck/.test(d) ? 'wet' : /mine|cave|den|dig|karrow/.test(d) ? 'dirt' : st.open ? (d === 'quarry' ? 'sand' : 'grass') : 'stone'; }
+export function groundOf(st, o){ if (st.mode === 'run'){ const d = st.dungeon; return d === 'frost' || d === 'rimeice' || d === 'lightsring' ? 'snow' : d === 'crater' || d === 'eyrie' ? 'stone' : /sewer|wreck/.test(d) ? 'wet' : /mine|cave|den|dig|karrow|chalk/.test(d) ? 'dirt' : st.open ? (d === 'quarry' ? 'sand' : 'grass') : 'stone'; }
   if (st.mode === 'scene'){ const r = st.region; return r === 'frostspine' || r === 'rimefields' ? 'snow' : r === 'gloamfen' ? 'mud' : r === 'cinder' ? 'sand' : 'dirt'; }
   if (st.mode === 'town'){ const P = PK[st.place]; return P.region === 'frostspine' || P.region === 'rimefields' ? 'snow' : P.kind === 'stilt' ? 'wood' : P.kind === 'village' || P.kind === 'camp' || P.kind === 'fair' ? 'dirt' : 'cobble'; }
   if (st.mode === 'hall') return st.stage ? 'cobble' : 'grass';

@@ -51,6 +51,7 @@ import { talHurt, talHeals, talFight, talFightEnd, talGuild, meterOut } from './
 import { BODY, BIG, bigBody, bodyR, hyp, stepAround, friends, RANK } from './bodies.js';
 import { questInit, questIntro, questFloor, questGoal, questHold, questArrive, questBreak, questBusy, questTick, questChip, questResult } from './questrun.js';
 import { meetInit, meetFloor, meetTick, meetResult, meetFoe, meetEnd } from './meet.js';
+import { DOWNS } from './downs.js';
 import { HIGH } from './highdungeons.js';
 import { leaderOf, heroPlan, planTarget, holdTarget, guardTarget, tauntNow, foeTarget, foePlans, flankPoint as tacFlank, alliesOf, bindFoes, callKind, speaks, styleOf, CALLS, TAC, groundGoal, spotCtx, foeGround, passTarget, foeRole, weightRatio, skillOrder, skillGate, skillDone, masterCall, calledOf, guardOf, placeAdd, tacAudit, bigSkill, sharpOf, inLane as tacInLane } from './tactics.js';      // the fight plan for both sides (iq-m5-167, the battle AI's build 1)
 import { taleFoe, TALE } from './tales.js';      // rumours that are sometimes wrong (iq-m5-188)
@@ -312,7 +313,7 @@ export function newRun(opts){
   // boss strength by grade (tuned so a party that knows the bosses wins about 4 in 5); test runs without a site keep the M1 tuning
   run.gfind = opts.level ? GRADES[Math.max(1, Math.min(10, run.grade))].find || 1 : 1;      // legendary and ancestral finds more often at Grades IX and X (M6.5, m2 A)
   run.bossF = opts.bossF != null ? opts.bossF : opts.level ? GRADES[Math.max(1, Math.min(10, run.grade))].bossF : 1;
-  { const Gr = opts.level ? GRADES[Math.max(1, Math.min(10, run.grade))] : {}; run.foeK = (Gr.foeK || 1)*(opts.where && opts.where.band && !opts.where.warden ? TOWER_FOE : 1); run.xpK = (Gr.xpK || 1)*(opts.where && opts.where.wits ? HIGH.xp : 1); }      /* the top grades' floors harder and paying more XP (the road to 100 shortened, 30 Nov) */
+  { const Gr = opts.level ? GRADES[Math.max(1, Math.min(10, run.grade))] : {}; run.foeK = (Gr.foeK || 1)*(opts.where && opts.where.band && !opts.where.warden ? TOWER_FOE : 1); run.xpK = (Gr.xpK || 1)*(opts.where && opts.where.wits ? HIGH.xp : opts.where && opts.where.land ? DOWNS.xp : 1); }      /* the top grades' floors harder and paying more XP (the road to 100 shortened, 30 Nov) */
   run.red = opts.level && opts.red ? Object.assign({}, opts.red) : null;      /* a Red Rift inside (sim/redrift.js, 15 Dec): harder by stats, paying more */
   if (run.red){ const P = RED.pay(run.red.k); run.gs *= P; run.xpK *= P; run.gfind *= RED.find(run.red.k); }
   run.pages = rollPages(opts.guild);      // the Armourer's Roll's filled pages (iq-m5-199)
@@ -2064,6 +2065,7 @@ function hurt(run, src, tgt, amount, kind){
   if (hero && run.bt && tgt.team === 1 && (hero.dimT > run.t || run.foes.some(f => f.haze)) && goesWide(run, hero, kind)){ run.events.push({type: 'dmg', x: tgt.x, y: tgt.y, n: 0, image: true, team: tgt.team, kind}); return; }      // the phoenix's Heat Haze, its Ash Wings' dimmed sight (iq-m5-337e)
   if (run.epic || run.efoes){ const ek = epicHurt(run, src, tgt, kind, epicApi(run)); if (!ek){ run.events.push({type: 'dmg', x: tgt.x, y: tgt.y, n: 0, immune: true, team: tgt.team, kind}); return; } amount *= ek; }      // the epics' foes: light, blessings, rime; a great beast under the rock (E4)
   if (NORTH_TRAITS.has((tgt.k || {}).trait) || NORTH_TRAITS.has(((src || {}).k || {}).trait)) amount *= northHurt(run, src, tgt, kind);
+  if (tgt.k && tgt.k.trait === 'chalk' && (tgt.loose = (tgt.loose || 0) + 1) <= FT.chalk.n) amount *= FT.chalk.k;      // the Chalkborn (the White Downs): the first blows only knock the loose chalk off
   if (BASE_TRAITS.has(((src || {}).k || {}).trait)) amount *= baseHurt(run, src, tgt, kind);      // a cultist's zeal, a demon's fel brand (sim/basefoes.js)      // glass, plates, the tide, the Gaunt's cold (sim/northfoes.js, M6.8)
   if (run.where && run.where.unique) amount *= uniqueHurt(run, src, tgt);      // the Cathedral's choir, Moonhollow's dark moon (M6.11c)
   if (run.lad) amount *= hitK(run, src, tgt);      // a shrine's blessing or chill, false-hallowed light (iq-m5-077)
@@ -3279,7 +3281,7 @@ const MINION = {undead: {fam: 'undead', look: 'mites', role: 'skirmisher'}, cult
    split: a wisp-mother breaks into two wisps when she falls; an ice wraith's bite chills.
    web: a weaver's shot holds a hero's feet for a breath (a chill).
    lurk: a lurker may lie still under the water; its first bite lands half again as hard. */
-const FT = {rime: EF.hide, regen: .008, sun: .004, burn: 4, slam: {cd: 11, r: 1.5, t: 1.3, pct: .1}, shout: {cd: 13, r: 2.2, chill: 1.6}, breath: {len: 3.6, w: 1.3}, wake: .5, lurk: .45, hex: 2.6, web: 1.4};
+const FT = {chalk: {n: 3, k: .5}, rime: EF.hide, regen: .008, sun: .004, burn: 4, slam: {cd: 11, r: 1.5, t: 1.3, pct: .1}, shout: {cd: 13, r: 2.2, chill: 1.6}, breath: {len: 3.6, w: 1.3}, wake: .5, lurk: .45, hex: 2.6, web: 1.4};
 /* a sleeping barrow-wight lies in a wall-niche: the nearest floor cell against a wall within two paces (else where it is) */
 function niche(run, f){
   const d = run.d, x0 = Math.floor(f.x), y0 = Math.floor(f.y); let best = null;
@@ -4761,7 +4763,7 @@ function monSetup(run, o, L){
    dead: one mass that turns aside for nobody but what stands in its way, all of it on the same room
    nest: keeps from the fighters and settles in the rooms farthest from them
    brute: straight for a room and through it in half the time, slow to turn from the smashing */
-const MON_WAY = {stoked: 'brute', petitioner: 'dead', folded: 'pack', wicker: 'nest', donor: 'brute', hauler: 'brute', wrecker: 'pack', beast: 'pack', crag: 'pack', gaunt: 'pack', moon: 'pack', moonlost: 'pack', lightless: 'pack',
+const MON_WAY = {stoked: 'brute', petitioner: 'dead', folded: 'pack', wicker: 'nest', donor: 'brute', hauler: 'brute', wrecker: 'pack', chalkborn: 'brute', beast: 'pack', crag: 'pack', gaunt: 'pack', moon: 'pack', moonlost: 'pack', lightless: 'pack',
   undead: 'dead', barrow: 'dead', drowned: 'dead', wraith: 'dead', bound: 'dead', hollowborn: 'dead', hallowed: 'dead',
   brood: 'nest', fungal: 'nest', blight: 'nest', beetle: 'nest', lurker: 'nest', rootbound: 'nest',
   troll: 'brute', giant: 'brute', construct: 'brute', watchstone: 'brute', clockwrought: 'brute', storm: 'brute', rimeborn: 'brute'};
@@ -5462,6 +5464,7 @@ export function newScene(o){
     else w.layers = NPC_LOOK[q.look] || [q.look];
     if (q.busy) w.busy = q.busy; if (q.home) w.home = true; if (q.bearer) w.bearer = true; if (q.pair) w.pair = true;      /* (pair: two of them carry a litter between them) */      // one come to carry the fallen out (a rescue's bearers, iq-m5-289)
     if (q.look === 'bear') w.big = 1.4; if (q.look === 'shade') w.ghost = true; if (q.tint) w.tint = q.tint; if (q.big) w.big = q.big; if (q.ghost) w.ghost = true;
+    if (q.stays) w.stays = true;      // (they live or work there: never walked home with the Company)
     run.npcs.push(w); });
   let cv = 0;
   for (const g of o.foes || []){ const F = g.spec || SCENE_FOE[g.kind]; if (!F) continue;      // (g.spec: a giant beyond a dungeon, built from its master, iq-m5-277)

@@ -32,9 +32,12 @@ export const CAVES = {
   ice:   {f: ice, r: ['#d4ecf8', '#a9d0e8', '#86b6d8', '#6a9cc6', '#5284b2', '#406e9c'], s: [['#e2f2fc', '#a8cce4', '#5e8cb8'], ['#c4e0f0', '#8cb6d6', '#4c7aa8']], d: '#c6d8e6', w: '#34628e'},
   roots: {f: roots, r: ['#7e6448', '#685139', '#53402d', '#403123', '#2f241b'], s: [['#8a7a60', '#665844', '#40362a'], ['#7a6e58', '#594f3e', '#383026']], d: '#80684a', w: '#33302a'},
   sea:   {f: sea, r: ['#b4a78c', '#9e917a', '#877c6a', '#706759', '#59534b'], s: [['#aab4b6', '#7e888c', '#4f585e'], ['#c0b69c', '#928872', '#5e564c'], ['#9ca6a2', '#727c7a', '#485052']], d: '#b0a284', w: '#4a5a60'},
+  starbowl: {f: glass, r: ['#94a468', '#7e8e56', '#687646', '#525e3a', '#404a32', '#2e3528'], s: [['#aeb6d8', '#46508a', '#1c1e3a'], ['#b4d0e0', '#48607e', '#1c2238'], ['#e8e2d0', '#b4ae9c', '#7e7a6c'], ['#c0cad4', '#76808e', '#3c4250']], d: '#8c9a62', w: '#262a48'},      // (a star come down on the green downs: the turf scorched, not red grit)
   crater: {f: glass, r: ['#c68a66', '#ad7050', '#925743', '#754238', '#59322e', '#402526'], s: [['#b7a8d4', '#544d80', '#262344'], ['#92b4cc', '#3f5678', '#20243c'], ['#bc7c5c', '#8c5040', '#4c2c2a'], ['#c0cad4', '#76808e', '#3c4250']], d: '#b98a6a', w: '#33304a'},
   ledge: {f: ledge, r: ['#cbc5b8', '#b1aba0', '#979189', '#7b7672', '#5f5b5c', '#46434a'], s: [['#cfcac0', '#a09a92', '#625e60'], ['#bab6b2', '#8a8686', '#535058'], ['#c4b8a0', '#968a78', '#5a5048']], d: '#b8a888', w: '#46525e'},
   heath: {f: heath, r: ['#8b8169', '#756b57', '#605648', '#4c443b', '#3a3430'], s: [['#d6dadb', '#a2a8ac', '#626872'], ['#c4c6bc', '#90948e', '#565a5e'], ['#b8c0cc', '#848c9c', '#4c5264']], d: '#9a8e78', w: '#46607c', over: lights},
+  chalk: {f: chalk, r: ['#e6e0cf', '#d2cbb8', '#bbb4a1', '#9f9988', '#7f7a6d'], s: [['#f2eddf', '#cfc8b6', '#8f897b'], ['#8f8d98', '#4c4a56', '#2c2a34'], ['#ddd6c4', '#b4ad9b', '#7c7669']], d: '#efe9da', w: '#6c7a80'},
+  banks: {f: downturf, r: ['#8fa552', '#7b9345', '#69813b', '#576d33', '#46592b'], s: [['#efe9d8', '#c9c2ae', '#8a8472'], ['#7c7a84', '#4a4852', '#2e2c36']], d: '#d6cdb0', w: '#5a7078'},
   howe:  {f: howe, r: ['#85705a', '#6f5c49', '#5a4a3b', '#46392f', '#342b25'], s: [['#a0988e', '#787068', '#4c4642'], ['#8e8274', '#695f54', '#443c36']], d: '#7a6650', w: '#38342f'}};
 for (const F of Object.values(CAVES)){ F.r = R(F.r); F.s = G3(F.s); for (const k of ['d', 'w', 'lime']) if (F[k]) F[k] = P(F[k]); F.raw = true; }
 const MOSSY = R(['#8a9c44', '#6a8236', '#4e6a2e', '#384f28']), STRAW = R(['#dcc27a', '#b8984e', '#8a6c38']), BONE = R(['#efe6cc', '#cbbd9c', '#8e8068']), SNOWY = R(['#f6fafe', '#dde8f4', '#bccfe2']);
@@ -43,7 +46,7 @@ const PLATE = G3([['#a79edc', '#4a4578', '#2c2850', '#1c1936'], ['#8ab6d4', '#3d
 const WEED = R(['#7c9048', '#566e36', '#3a4e2c']), SHELL = R(['#f4ead8', '#d8b8a0']), BOARD = [['#a88a64', '#866a4a', '#5a4430'], ['#9a7e60', '#785e46', '#503c2c'], ['#b0946e', '#8e7252', '#604a34']].map(ramp), PITCH = P('#2a211c');
 
 /* which ground an unbuilt place has (null: built, under the sky, or its own already) */
-export function caveFamily(w){ if (!w || w.rift) return null; const k = w.kind, t = w.terrain; if (w.set && w.set !== 'crypt') return {rimeice: 'ice', rootdeep: 'roots', seacave: 'sea', shiphowe: 'howe', crater: 'crater', eyrie: 'ledge', lightsring: 'heath'}[w.set] || null;
+export function caveFamily(w){ if (!w || w.rift) return null; const k = w.kind, t = w.terrain; if (w.set === 'crater' && w.land === 'downs') return 'starbowl'; if (w.set && w.set !== 'crypt') return {rimeice: 'ice', rootdeep: 'roots', seacave: 'sea', shiphowe: 'howe', crater: 'crater', eyrie: 'ledge', lightsring: 'heath', chalk: 'chalk', banks: 'banks'}[w.set] || null;
   return k === 'den' ? 'den' : k !== 'cave' ? null : t === 'ash' ? 'slag' : t === 'peaks' ? 'hoar' : t === 'wood' || t === 'marsh' || t === 'fen' ? 'glade' : 'cave'; }
 
 const di = (X, Y) => B4[(Y & 3)*4 + (X & 3)], tone = (F, v) => F.r[Math.max(0, Math.min(F.r.length - 1, Math.floor(v)))];
@@ -125,6 +128,23 @@ function heath(I, F, wc, wr, X, Y){ const s = I.seed; let col = tone(F, swell(I,
   return col; }
 /* the lights' own colour in the snow and the rime of the ring: long slow curtains of green, violet at their hems */
 function lights(I, col, wc, wr, X, Y){ if (((col >>> 8) & 255) < 176) return col; const s = I.seed, z = (wc*.24 - wr*.17) + vn(wc*.3, wr*.3, s + 871)*1.7, q = z - Math.floor(z), k = vn(wc*.16, wr*.16, s + 872) + di(X, Y)*.16; if (k < .42) return col; return q < .2 ? mix(col, GREENL, q > .06 && q < .14 ? .34 : .2) : q < .32 ? mix(col, VIOL, .2) : col; }
+
+/* chalk trodden to a paste and dried again: scuffed white, grey where it is wet, flint lying as it fell, black or broken
+   open, and the chips where somebody sat and worked it */
+function chalk(I, F, wc, wr, X, Y){ const s = I.seed; let col = tone(F, swell(I, wc, wr, X, Y, .7, 5) + .1); const n = vn(wc*1.5, wr*1.5, s + 881);
+  { const z = (wc + wr)*.9 + n*1.3, q = z - Math.floor(z); if (vn(wc*.6, wr*.6, s + 882) > .6 && q < .14) col = scale(col, .92); }      // (a sledge's drag marks)
+  const knap = vn(wc*.5, wr*.5, s + 883) + L(F_NEAR)*.22; if (knap > .66){ vor(wc*5.2, wr*5.2, s + 884); const h = h2(VX, VY, s + 885); if (h < (knap - .6)*2.4 && V1 < .3) return F.s[1][VOX + VOY*.4 < -.06 ? 0 : VOX > .1 ? 2 : 1]; }      // a knapper's litter
+  vor(wc*1.5, wr*1.5, s + 886); const h = h2(VX, VY, s + 887), r = V1 + (vn(wc*8, wr*8, s + 888) - .5)*.22, R0 = .1 + h*1.4; if (h < .09){ if (r < R0) return r > R0*.74 ? F.s[0][0] : F.s[1][VOX + VOY*.5 < -.04 ? 0 : VOX > .07 ? 2 : 1]; if (r < R0 + .07 && VOX > 0) col = scale(col, .8); }      // a flint nodule in its white rind
+  return col; }
+/* the short turf of the Downs over chalk: sheep walks, molehills white as salt, the bare chalk showing by the banks */
+function downturf(I, F, wc, wr, X, Y){ const s = I.seed, n2 = vn(wc*2.6, wr*2.6, s + 891), t0 = vn(wc*.8, wr*.8, s + 892); let col = tone(F, 1.9 - (t0 - .5)*4 - (n2 - .5)*1.6 - (L(F_TONE) - .5)*1.2 + di(X, Y)*.6);
+  const tr = vn(wc*.5 + n2*.12, wr*.5, s + 893) - .5, a = Math.abs(tr), bare = L(F_NEAR)*.5 + (vn(wc*.9, wr*.9, s + 894) - .5)*.9 + (n2 - .5)*.3;
+  if (a < .012) col = mix(col, P('#cfc6a6'), .55); else if (a < .024 && tr > 0) col = scale(col, .86);      // a sheep walk, its lower edge in shade
+  if (bare > .55){ const f = vn(wc*5, wr*5, s + 895); col = bare > .62 || f > .5 ? CHALKY[f > .62 ? 0 : f > .4 ? 1 : 2] : mix(col, CHALKY[1], .4); }
+  vor(wc*.9, wr*.9, s + 896); const h = h2(VX, VY, s + 897), r = V1 + (n2 - .5)*.12; if (h < .05 && r < .2) return r > .16 ? F.r[4] : CHALKY[VOX + VOY*.5 < -.05 ? 0 : VOX > .06 ? 2 : 1];      // a molehill of chalk
+  const g = h2(X, Y, s + 898), m = vn(wc*.6, wr*.6, s + 899); if (g < .012) return F.r[0]; if (m > .56 && g > .994) return FLOW[Math.floor(h2(X, Y, s + 900)*4)];      // thyme, daisies, cowslips
+  return col; }
+const CHALKY = R(['#f0ebdc', '#d8d1be', '#aea793']), FLOW = R(['#f6f4ec', '#f0d860', '#b48acc', '#f6f4ec']);
 
 export function cavePaint(I, i, wc, wr, X, Y){ const Q = I.pave, F = Q.F, s = I.seed; let col = F.f(I, F, wc, wr, X, Y, i); const d = di(X, Y);
   if (F.f !== howe){ const w = field(I, Q.wear, wc, wr) + (vn(wc*1.7, wr*1.7, s + 791) - .5)*.8; if (w > .4) col = mix(col, F.d, w + d*.3 > .72 ? .42 : .2); }      // the way worn from door to door

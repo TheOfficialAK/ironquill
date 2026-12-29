@@ -2,6 +2,8 @@
    Steward's choice of contract. Everything here is plain data and pure functions of the guild and the hall clock, so it
    replays exactly. Nothing here runs inside a contract except the level and power curves. */
 import { commLean } from './commissions.js';
+import { landOpen, LANDS } from './newlands.js';
+import { DOWNS, DOWNS_ROWS, DOWNS_SET, DOWNS_OFF } from './downs.js';      // the White Downs' dungeons, last of all
 import { HIGH_ROWS, HIGH_OFF, HIGH } from './highdungeons.js';      // twelve more on today's map, eight of them round the hall (Dec 2026)
 import { NORTH_ROWS, NORTH_OFF, NORTH_IDS } from './northdungeons.js';      // the north's dungeons (M6.8)
 const NORTH_RANK = 'C';      // (the north opens at rank C: sim/northways.js NORTH.rank, kept here so no import goes round in a circle)
@@ -162,7 +164,9 @@ export function renownFor(site, R, first){
    a win still, so a guild that tries hard fights climbs */
 export const LOSS = {back: .2, beaten: .5};      /* (.1 and .3 until 437; the user, 26 Dec: "is the loss amount too little?") */
 const plainWin = g => Math.max(renownFor({grade: g}, {won: true}), g > 1 ? plainWin(g - 1) : 0);      /* (never less than the grade below: IX and X pay a little under VIII) */
-export const renownLoss = (site, beaten) => Math.max(1, Math.round(plainWin(site.grade)*(site.late ? HIGH.rn : 1)*(beaten ? LOSS.beaten : LOSS.back)));
+/* what a place pays of a plain win's renown: the late dungeons near home half, a new land's a little under the whole (sim/downs.js rn) */
+export const renownShare = s => s.land ? DOWNS.rn : s.late ? HIGH.rn : 1;
+export const renownLoss = (site, beaten) => Math.max(1, Math.round(plainWin(site.grade)*renownShare(site)*(beaten ? LOSS.beaten : LOSS.back)));
 /* never below what its present rank needs: what a loss of n takes from a guild of this renown and rank */
 export const lossFrom = (renown, rank, n) => Math.max(0, Math.min(n, (renown || 0) - RANKS[rankIndex(rank || 'F')][1]));
 /* and for this guild as it stands: what the dungeon's sheet and the lair door say before going in */
@@ -249,9 +253,10 @@ const MYTHIC_ROWS = [
 Object.assign(OFF, {emberthrone: [-6, -78], hollowheart: [-96, -74], lastgate: [70, -100]});
 Object.assign(OFF, NORTH_OFF);      // the north's own fifty-eight (sim/northdungeons.js, M6.8 to M6.11), listed last so every older site keeps its place
 Object.assign(OFF, HIGH_OFF); const LATES = new Set(HIGH_ROWS.map(r => r[0]));      // last of all, for the same reason
-export const SITES = [...SITE_ROWS, ...WORLD_SITES, ...MYTHIC_ROWS, ...NORTH_ROWS, ...HIGH_ROWS].map(([id, name, grade, level, node, terrain, blurb]) => {
+Object.assign(OFF, DOWNS_OFF); Object.assign(SITE_SET, DOWNS_SET); const LAND_OF = Object.fromEntries(DOWNS_ROWS.map(r => [r[0], 'downs']));      // the new lands', after them (sim/newlands.js)
+export const SITES = [...SITE_ROWS, ...WORLD_SITES, ...MYTHIC_ROWS, ...NORTH_ROWS, ...HIGH_ROWS, ...DOWNS_ROWS].map(([id, name, grade, level, node, terrain, blurb]) => {
   const [nx, ny] = NODES[node], [ox, oy] = OFF[id] || WORLD_OFF[id];
-  return {id, name, grade, level, node, terrain, blurb, x: nx + ox, y: ny + oy, floors: GRADES[grade].floors, set: (SITE_SET[id] || {}).set || null, north: ny + oy < 0 || NORTH_IDS.has(id), karrow: !!(SITE_SET[id] || {}).karrow || undefined, special: (SITE_SET[id] || {}).special || undefined, unique: (SITE_SET[id] || {}).unique || undefined, pave: (SITE_SET[id] || {}).pave, late: LATES.has(id) || undefined, ...(LATES.has(id) ? {floors: GRADES[grade].floors + HIGH.deeper, wits: (SITE_SET[id] || {}).wits || HIGH.wits} : null)};      /* (north: past the old map's top, the north's dungeons, M6.8) */
+  return {id, name, grade, level, node, terrain, blurb, x: nx + ox, y: ny + oy, floors: GRADES[grade].floors, set: (SITE_SET[id] || {}).set || null, north: ny + oy < 0 || NORTH_IDS.has(id), karrow: !!(SITE_SET[id] || {}).karrow || undefined, special: (SITE_SET[id] || {}).special || undefined, unique: (SITE_SET[id] || {}).unique || undefined, pave: (SITE_SET[id] || {}).pave, late: LATES.has(id) || !!LAND_OF[id] || undefined, land: LAND_OF[id], ...(LATES.has(id) ? {floors: GRADES[grade].floors + HIGH.deeper, wits: (SITE_SET[id] || {}).wits || HIGH.wits} : null)};      /* (north: past the old map's top, the north's dungeons, M6.8) */
 });
 export const siteById = id => SITES.find(s => s.id === id);
 /* one of the late dungeons (sim/highdungeons.js) the guild has no word of yet: left out of whatever draws over places
@@ -370,13 +375,14 @@ export function mythicWhy(g, grade){ const top = mythicTop(g); if (grade <= top)
 export function mapReach(g){ const t = (g.rooms || {}).maproom || 0; return [2, 4, 6, 8, 8][Math.min(4, t)]; }      // (tier IV the War Room charts no further, iq-m5-276)
 /* bring the sites in line with the guild's rank and Map Room; called whenever either may have changed */
 export function chart(g){
-  const R = g.realm, reach = mapReach(g), ri = rankIndex(R.rank), told = ri < rankIndex('C') || SITES.some(s => s.late && R.sites[s.id]);
+  const R = g.realm, reach = mapReach(g), ri = rankIndex(R.rank), told = ri < rankIndex('C') || SITES.some(s => s.late && !s.land && R.sites[s.id]);
+  for (const id in LANDS) if (landOpen(g, id) && !(R.landsTold || (R.landsTold = {}))[id]){ R.landsTold[id] = dayNo(g); R.feed.push({day: dayNo(g), text: `The cloud has lifted off ${LANDS[id].name.replace(/^The /, 'the ')}: new country for the guild, with a road in, towns to stay in and dungeons of its own.`, good: true}); }      // (a new land opens with the guild's rank, sim/newlands.js)
   for (const s of SITES){ const st = R.sites[s.id];
     if (s.north && (ri < rankIndex(NORTH_RANK) || (s.karrow && !karrowWalked(g)))) continue;      // the north's dungeons: nothing said of them before the north opens, Karrowdeep's side halls before the Long Dark is walked (M6.8)
-    if (s.late && ri < rankIndex('C')) continue;      // the late dungeons: not a word of them before rank C, and no rumour after it either: the cloud, then the chart (sim/highdungeons.js)
-    if ((s.grade >= 9 ? s.grade <= mythicTop(g) : s.grade <= Math.min(reach, gradeTop(R.rank))) && (!st || st.state === 'rumour')){ R.sites[s.id] = Object.assign(st || {clears: 0, visits: 0, last: null, quietUntil: 0, grown: 0}, {state: 'charted'}); if (st || (s.late && told)) R.feed.push({day: dayNo(g), text: s.late ? (Math.hypot(s.x - NODES.hall[0], s.y - NODES.hall[1]) < 400 ? `Another door off the old seat's ledger: the Map Room charts ${s.name}.` : `An old tale turns out to have a road to it: the Map Room charts ${s.name}.`) : `The Map Room charts ${s.name}.`}); }
+    if (s.land ? !landOpen(g, s.land) : s.late && ri < rankIndex('C')) continue;      // the late dungeons: not a word of them before rank C, and no rumour after it either: the cloud, then the chart (sim/highdungeons.js)
+    if ((s.grade >= 9 ? s.grade <= mythicTop(g) : s.grade <= Math.min(reach, gradeTop(R.rank))) && (!st || st.state === 'rumour')){ R.sites[s.id] = Object.assign(st || {clears: 0, visits: 0, last: null, quietUntil: 0, grown: 0}, {state: 'charted'}); if (st || (s.late && !s.land && told)) R.feed.push({day: dayNo(g), text: s.late && !s.land ? (Math.hypot(s.x - NODES.hall[0], s.y - NODES.hall[1]) < 400 ? `Another door off the old seat's ledger: the Map Room charts ${s.name}.` : `An old tale turns out to have a road to it: the Map Room charts ${s.name}.`) : `The Map Room charts ${s.name}.`}); }
     else if (!st && !s.late && s.grade <= ri + 2) R.sites[s.id] = {state: 'rumour', clears: 0, visits: 0, last: null, quietUntil: 0, grown: 0}; }
-  if (!told && SITES.some(s => s.late && R.sites[s.id])) R.feed.push({day: dayNo(g), text: `A ledger turned up behind the old seat's chimney: places the last masters locked, a short walk from the hall, and struck off their own map. The guild starts putting them back on.`, good: true});
+  if (!told && SITES.some(s => s.late && !s.land && R.sites[s.id])) R.feed.push({day: dayNo(g), text: `A ledger turned up behind the old seat's chimney: places the last masters locked, a short walk from the hall, and struck off their own map. The guild starts putting them back on.`, good: true});
 }
 /* the level a site stands at now: sites left alone for a long time grow, up to 3 levels */
 export function siteLevel(g, s){ const st = g.realm.sites[s.id]; return s.level + ((st && st.grown) || 0); }

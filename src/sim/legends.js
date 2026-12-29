@@ -17,7 +17,7 @@ import { placeById, PLACES } from './world.js';
 import { NORTH_LEGENDS } from './northlegends.js';      // the north's thirty-six (CG3, M6.11e)
 
 /* the region's own creature for a legend that turns out a beast (sim/run.js SCENE_FOE) */
-export const REGION_BEAST = {vellmarch: 'blackdog', heartland: 'greyboar', gloamfen: 'bogwyrm', cinder: 'emberking', frostspine: 'snowwolf'};
+export const REGION_BEAST = {vellmarch: 'blackdog', heartland: 'greyboar', gloamfen: 'bogwyrm', cinder: 'emberking', frostspine: 'snowwolf', downs: 'greyboar'};
 /* how a legend is looked into: a night out (at the tavern or on the quay till the small hours), a search of the town by
    day, or a short scene out in the country (a map: woods, ruin, fen, shrine, pass, crossroads) */
 export const HOW_WORD = {night: 'a night out', search: 'a search of the town', road: 'a walk out into the country'};
@@ -144,7 +144,14 @@ const L0 = [
     'Somebody sits down by {hero} at the moot fire whose cloak has no badge on it, and asks after a guild that nobody has heard of for two hundred years. The tent is gone by light. The grass under it is not even bent.', 'The tent is the marshal\'s. On the nights when the snoring from the other tents is past bearing, the marshal goes and sleeps where nobody will think to look.', 'No tent comes. But when the guilds are counted at breakfast there is one bowl too many used, and it has been washed.'],
   ['bf-warmpair', 'barefold', 'The pair that is always warm', 'on the lowest shelf of the shoe house at Barefold there is one pair that is always warm to the hand, as if somebody had only just stepped out of it', 'night', null, 'curio',
     ['A red bootlace', 'cord', ['#b03a30', '#5a4030'], 'A bootlace from the pair on the lowest shelf at Barefold. Whoever wears the boots now has tied the other one.'],
-    '{hero} sits up with the shoes, and at some hour the pair on the lowest shelf is wet, and there is snow on the soles, and it is summer. In the morning there is a knock at the gate, and somebody barefoot, and the boots fit.', 'The shelf backs onto the bakers\' flue. The shoemaker has known for years, and puts there whichever pair is wanted soonest.', 'They are cold as stones. But the tag has a name on it that was not there at supper, and nobody at Barefold will say who wrote it.']
+    '{hero} sits up with the shoes, and at some hour the pair on the lowest shelf is wet, and there is snow on the soles, and it is summer. In the morning there is a knock at the gate, and somebody barefoot, and the boots fit.', 'The shelf backs onto the bakers\' flue. The shoemaker has known for years, and puts there whichever pair is wanted soonest.', 'They are cold as stones. But the tag has a name on it that was not there at supper, and nobody at Barefold will say who wrote it.'],
+  // the White Downs (sim/downs.js)
+  ['cm-ownrider', 'chalkminster', 'The runner nobody rides', 'on a night with no moon a horse goes round the race ground at Chalkminster by itself, at full stretch, and there is never a horse out of its stall in the morning', 'night', null, 'curio',
+    ['A white horsehair', 'cord', ['#f0ece2', '#a8a49a'], 'A single long hair, as white as chalk, found on the winning post at Chalkminster when every horse in the town was brown.'],
+    'Past midnight {hero} feels it come through the ground first. Something passes the post at Chalkminster with nobody on it and does not slow down, and there is a white hair caught in the wood.', 'It is the old farrier\'s mare, who lets herself out by the latch, does one round of the turf for the pleasure of it, and lets herself in again. The farrier has oiled the latch.', 'Nothing runs. But at first light the turf is beaten flat all the way round, and every horse in the stables is standing at its door, looking out.'],
+  ['sx-lentstone', 'sarsencross', 'The stone that was lent', 'one of the ring at Sarsen Cross does not belong to it, but was lent for a wedding by another ring, a very long way off, and has never been asked for', 'night', null, 'curio',
+    ['A chip of blue stone', 'stone', ['#6a86a8', '#3a4a62'], 'A flake of blue stone. There is one blue stone in the ring at Sarsen Cross, and no other for two hundred miles.'],
+    '{hero} walks the ring at Sarsen Cross at sundown with a wet rag, and one of the stones comes up blue. There is a mark at its foot like a knot, and a chip of it lies ready in the grass.', 'The blue is paint. A pedlar did it two summers ago so as to have a story to sell, and Sarsen Cross liked the story and has touched it up every spring.', 'They are all grey. But the grass is worn on the outside of the ring, in a line, as if something heavy had been walked part of the way home.']
 ];
 /* a new place's legend, drawn from these by the realm's seed ({place} its name) */
 const T0 = [

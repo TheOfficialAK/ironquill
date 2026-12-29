@@ -6,3 +6,4 @@ node_modules/
 tools/art/sheet_x4.png
 .claude/worktrees/
 .cache/
+__pycache__/

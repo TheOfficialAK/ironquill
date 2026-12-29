@@ -35,6 +35,8 @@ import { legendById } from './legends.js';
 import { fixLife, hearLegendFrom } from './life.js';
 import { stageSight } from './events.js';      // an explorable sight's beasts (SF5, iq-m5-353)
 import { earn } from './ledger.js';
+import { landOpen } from './newlands.js';
+import { DOWNS_SIGHTS } from './downsights.js';
 import { ASK, askNow, sightAsk, askSettle, askDays, sightState as fixSights } from './sightasks.js';      // somebody near by asks for the guild there
 
 /* the knobs (D6A: the pace is held by how long a stop takes and how often the Steward stops, never by the rewards) */
@@ -208,8 +210,11 @@ export const SIGHTS = [
     what: 'A little chapel fallen in on the Brede road, its east gable still standing with an empty window, its yard full of leaning stones. Not everyone in the yard lies still.',
     say: ['The Company steps over the fallen nave of St Brede\'s and stands at the old altar; {hero} lays a hand on the stone and says the saint\'s name.',
       'On the way to {dest} the Company walks the yard of St Brede\'s; {hero} rights a fallen headstone and reads the name on it aloud.',
-      'The Company shelters a while under the standing gable of St Brede\'s; {hero} finds a scrap of red glass in the grass where the window was.']}
+      'The Company shelters a while under the standing gable of St Brede\'s; {hero} finds a scrap of red glass in the grass where the window was.']},
+  ...DOWNS_SIGHTS
 ];
+/* a sight of a new land is not there to see or stop at before its land opens (sim/newlands.js) */
+export const sightThere = (g, S) => !S.land || landOpen(g, S.land);
 export const sightById = id => SIGHTS.find(s => s.id === id) || null;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -242,7 +247,7 @@ export function sightOnWay(g, path, party, o = {}){
   const S0 = fixSights(g), today = dayNo(g), care = (g.charter || {}).care || 'Balanced', p = SIGHT.p[care] != null ? SIGHT.p[care] : SIGHT.p.Balanced;
   const cands = [];
   const NA = askNow(g);
-  for (const S of SIGHTS){ if (o.send && S.id !== o.send) continue; const last = S0.last[S.id], ask = NA && NA.S === S; if (!o.send && !ask && last != null && today - last < SIGHT.every) continue;
+  for (const S of SIGHTS){ if (!sightThere(g, S) || (o.send && S.id !== o.send)) continue; const last = S0.last[S.id], ask = NA && NA.S === S; if (!o.send && !ask && last != null && today - last < SIGHT.every) continue;
     const N = nearest(path, S.x, S.y), det = 2*N.d/WALK_PX; if (o.send){ if (path.via != null) N.l = path.via; } else if (det > (ask ? ASK.detour : SIGHT.detour) || N.l < .04 || N.l > .96) continue;
     const at = timeAt(path.legs, N.l) || (o.send ? {t: N.l, mode: 'foot'} : null); if (!at || (!o.send && (at.t < .03 || at.t > .97))) continue; cands.push({S, N, det, at, sure: !!(o.send || ask)}); }
   if (!cands.length) return null;

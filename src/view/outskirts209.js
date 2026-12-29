@@ -100,7 +100,7 @@ const ROADX = ['ox_milestone', 'ox_wayshrine', 'ox_gatebrazier', 'ox_mountblock'
 // the town's country, as the town's builder reads it (view/citymap.js buildCitySteps COUNTRY)
 function countryOf(K){ const P = K.P, kind = P.kind, region = P.region || 'vellmarch', loose = kind === 'camp' || kind === 'fair' || kind === 'village', NT = northTown(P);
   const snowy = kind === 'hold' || loose && region === 'frostspine' || region === 'rimefields' || region === 'hoarfast';
-  return NT ? NT.country : region === 'deepweald' || P.style === 'weald' ? 'weald' : region === 'fells' ? 'alpine' : region === 'rimefields' || region === 'hoarfast' ? 'glacier' : region === 'skerry' ? 'snow' : snowy ? 'snow' : K.ashy ? 'ash' : K.fen ? 'fen' : region === 'heartland' ? 'field' : 'wood'; }
+  return NT ? NT.country : region === 'deepweald' || P.style === 'weald' ? 'weald' : region === 'fells' ? 'alpine' : region === 'rimefields' || region === 'hoarfast' ? 'glacier' : region === 'skerry' ? 'snow' : snowy ? 'snow' : K.ashy ? 'ash' : K.fen ? 'fen' : region === 'heartland' || region === 'downs' ? 'field' : 'wood'; }
 export function outskirtsMore(K, out){
   const O = OUTSKIRTS_MORE, P = K.P; if (!O.on || P.moving || P.kind === 'camp') return out;
   const {W, H, at, tiles, used, street, sky, ZN, T, PL} = K, [x0, y0, x1, y1] = K.core, G = O.grid, land = countryOf(K);

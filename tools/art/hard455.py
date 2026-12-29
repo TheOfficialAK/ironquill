@@ -185,7 +185,7 @@ def usher():
     return P, (26, 86, 15), 30
 WARM, COLD = (255, 140, 60), (150, 220, 255)
 FIGS = {'mt_stoked': (stoked, 60, 66, 30, 60, WARM), 'mt_petitioner': (petitioner, 48, 67, 23, 61, COLD), 'mg_stoked_overseer': (overseer, 86, 103, 43, 96, WARM), 'mg_petitioner_usher': (usher, 70, 108, 32, 101, COLD)}
-def main():
+def main():      # (tools/art/downs458.py lays its own figures by it)
     look = sys.argv[sys.argv.index('--look') + 1] if '--look' in sys.argv else None; only = [a for a in sys.argv[1:] if a in FIGS]; NEW = {}
     from multiprocessing import Pool
     with Pool(4) as pool: NEW = dict(pool.map(one, [(n, bk) for n in FIGS if not only or n in only for bk in (0, 1)], 1))

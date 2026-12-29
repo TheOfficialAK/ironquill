@@ -85,7 +85,7 @@ export const CAMP_TUNE = {k: .1};
 /* the options a contract at this site runs with */
 /* the dungeons that grow for a Company of five or six: some of the great built places (not the barrows, towers, sewers,
    wrecks and quarries), from Grade III, lasting sites only; 1 for five, 2 for six (a floor deeper too). Never shown as a room count */
-export const BIG_KINDS = new Set(['crypt', 'abbey', 'mine', 'gate', 'fort', 'temple', 'giant', 'vault', 'forge', 'feyhall']);
+export const BIG_KINDS = new Set(['crypt', 'abbey', 'mine', 'gate', 'fort', 'temple', 'giant', 'vault', 'forge', 'feyhall', 'chalk', 'banks', 'seacave', 'crater', 'rootdeep']);      // (the last five: only the new lands' sites are south of the north and of these kinds)
 export const isGreat = site => !!site && (site.north ? !!(SITE_SET[site.id] || {}).grand : site.grade >= 3 && !site.dyn && BIG_KINDS.has(siteKindOf(site)) && hashSeed(site.id, 'great') % 5 < 2);      /* (the north's twelve grand ones by name, sim/northdungeons.js, M6.8) */      // (about two in five of them: the larger ones feel special)
 /* the large dungeons (438; the user, 26 Dec: "we definitely need more large dungeons"): those great places and more of their
    kinds, from Grade II in the south and all over the north. Only their size, their marks and their longer clear go by it;

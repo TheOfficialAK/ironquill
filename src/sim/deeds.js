@@ -98,7 +98,7 @@ export const DEEDS = [
     g => noted(g, 'deathmark')),
   D('grand', 'dungeons', 'A grand dungeon mastered', 'The Company cleared one of the realm\'s grand dungeons to its master.', 'Take a contract at one of the great places (they are marked grand on their sheet) and clear it.', 'The great places keep halls the guild has not yet walked to the end.',
     g => noted(g, 'grand')),
-  ...Object.keys(REGIONS).map(k => { const P = GREAT_CITY[k]; return D('city_' + k, 'road', `${P ? P.name : REGIONS[k].name} reached`, `The Company stayed in ${P ? P.name : 'the great city'}, the great city of ${rgn(k)}.`,
+  ...Object.keys(REGIONS).filter(k => !REGIONS[k].land).map(k => { const P = GREAT_CITY[k]; return D('city_' + k, 'road', `${P ? P.name : REGIONS[k].name} reached`, `The Company stayed in ${P ? P.name : 'the great city'}, the great city of ${rgn(k)}.`,
     `Make ${P ? P.name : 'the city'} the Company's next stop.`, `The great city of ${rgn(k)} has not seen the Company yet.`, g => !!(P && life(g)[P.id] && (life(g)[P.id].visits || 0) > 0)); }),
   D('toll', 'road', 'A toll talked down', 'A lordling\'s chain across the road came down for nothing, on words alone.', 'On the road, a toll chain may be talked down by the Company\'s best talker (a bard or a quick tongue helps).', 'Somewhere a toll chain could come down for a few good words.',
     g => noted(g, 'toll') || ((g.ev && g.ev.log) || []).some(e => e && e.id === 'toll' && /^TALKED THEM DOWN/.test(e.text || ''))),

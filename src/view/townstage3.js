@@ -38,7 +38,7 @@ const holdLoaf = (g, x, y, e) => { const hx = x + e.facing*3, hy = y - 14; g.fil
 /* a beast drawn on the town's floor as a canvas figure (cattle, a herd's dog), lit from the upper left */
 /* a ewe (iq-m5-309, the sheep wash and the shearing): a contact shadow, banded wool lit from the upper left, dark face and
    legs; shorn, her wool short and pale; wet, her fleece darker and dripping */
-function ewe(g, X, Y, f, shorn, wet){ g.fillStyle = 'rgba(20,16,34,.3)'; g.fillRect(X - 5, Y, 11, 2);
+export function ewe(g, X, Y, f, shorn, wet){ g.fillStyle = 'rgba(20,16,34,.3)'; g.fillRect(X - 5, Y, 11, 2);
   const W = wet ? ['#a8a296', '#c4beb2', '#d6d0c4'] : shorn ? ['#cfc8b8', '#e4ded0', '#f0ebe0'] : ['#c8c0b0', '#e6e0d2', '#f4f0e6'], h = shorn ? 4 : 5;
   g.fillStyle = '#2e2a30'; g.fillRect(X - 4, Y - 2, 1, 2); g.fillRect(X + 3, Y - 2, 1, 2);
   g.fillStyle = W[0]; g.fillRect(X - 5, Y - 2 - h, 10, h); g.fillStyle = W[1]; g.fillRect(X - 5, Y - 2 - h, 10, h - 1); g.fillStyle = W[2]; g.fillRect(X - 4, Y - 2 - h, 6, 1);

@@ -67,6 +67,9 @@ const KINDS = {
   icecity: {wall: [['d_snow1', 3], ['d_snow0', 2], ['d_crack', 2], ['d_rubble', 1]], open: [['d_snow0', 3], ['d_crack', 1]], stand: [['m:icecarve', 1], ['f_crate_broken', 1]]},
   shiphowe: {wall: [['d_dirt', 3], ['d_bones', 2], ['f_bones', 2], ['d_rubble', 2], ['d_moss', 1]], open: [['d_dirt', 3], ['d_bones', 1]], stand: [['f_skulls', 1], ['m:furbale', 1]]},
   seacave: {wall: [['d_puddle', 4], ['d_weeds', 3], ['f_rocks', 2], ['d_moss', 2]], open: [['d_puddle', 3], ['d_weeds', 1]], stand: [['m:creelheap', 2], ['f_rocks', 1]]},
+  // the White Downs' two: chips and flints in the galleries; the banks' own turf, a molehill, what the sheep left
+  chalk:  {wall: [['f_rubble', 3], ['d_rubble', 3], ['f_rocks', 2], ['d_crack', 2], ['f_bucket', 1]], open: [['d_rubble', 2], ['d_crack', 2]], stand: [['m:px_flintstack', 2], ['m:px_chalkheap', 2]]},
+  banks:  {wall: [['d_weeds', 3], ['f_rocks', 2], ['d_dirt', 2], ['d_bones', 1]], open: [['d_weeds', 2], ['d_dirt', 1]], stand: [['m:px_bankpost', 2], ['f_rocks', 1]]},
   lightsring: {wall: [['d_snow1', 3], ['d_snow0', 2], ['f_rocks', 2], ['d_crack', 1]], open: [['d_snow0', 3]], stand: [['m:lightstone', 2], ['f_rocks', 1]]},
   karrow: {wall: [['d_rubble', 3], ['f_rubble', 2], ['d_dirt', 2], ['d_crack', 2]], open: [['d_rubble', 2], ['d_crack', 1]], stand: [['f_orepile', 1], ['m:pitprop', 1]]},
   rimeice: {wall: [['d_snow1', 3], ['d_snow0', 3], ['d_crack', 2]], open: [['d_snow0', 3]], stand: [['f_stalag', 2], ['m:rimeurn', 1]]},
@@ -266,6 +269,13 @@ export const GROUPS = [
   G('weald', 'hall store', 2, ['m:loghive', 'm:rootknot@1']),
   G('fells', 'any', 3, ['f_rocks', 'm:eyrienest', 'f_rocks']),
   G('fells', 'hall store ante', 2, ['m:runestone', 'm:sledge']),
+  // the White Downs' (sim/downs.js): the flint miners' stacks and spoil, a candle ledge; the banks' old posts and a chalk-cut beast
+  G('chalk', 'any', 3, ['m:px_flintstack', 'm:px_chalkheap', 'm:px_flintstack@1']),
+  G('chalk', 'any', 2, ['m:px_chalkledge', 'm:px_flintstack']),
+  G('chalk', 'hall store gallery', 1, ['m:px_chalkheap@1', 'm:dx_windlass']),
+  G('banks', 'any', 3, ['m:px_bankpost', 'm:stonepile', 'm:px_bankpost@1']),
+  G('banks', 'hall ante throne', 2, ['m:px_turfbeast']),
+  G('chalk banks', 'boss', 1, ['f_bonepile', 'f_skulls']),
   G('crater rootdeep canopy eyrie icecity shiphowe seacave lightsring karrow rimeice weald fells', 'boss', 1, ['f_bonepile', 'f_skulls']),
   // the lair: what the master keeps (one group at most, never in the arena's middle)
   G('crypt cult fort temple frost forge sewer quarry mine fey wreck', 'boss', 1, ['f_bonepile', 'f_cage']),

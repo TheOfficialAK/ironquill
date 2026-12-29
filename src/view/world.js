@@ -176,7 +176,7 @@ const zOf = type => { const L = lightSpec(type); return L ? L.z : 20; };      //
 const WICKS = {f_candelabra: [[3, 6, 2], [9, 6, 2], [16, 6, 2]], f_candles: [[6, 7, 1], [12, 7, 1], [19, 7, 1]], candles: [[2, 5, 2], [6, 2, 2], [10, 6, 2]], f_spa_candles: []};
 /* the great beasts' and the giants' art (tools/art/beasts333b.py): drawn far taller than a person, so the bar over them
    follows the drawing (the canvas's height above the feet, about this share of it filled) */
-const GB_ART = /^(mgq_wb_|mgc_wb_|mg_gb_|mgc_gb_|mg_shard_heart|mg_storm_mother|mgc_beetle_elderstag|mgq_moon_greymother|mg_gaunt_jarl|mg_fin_wife|mg_aurora_crown|mg_stoked_overseer|mg_petitioner_usher|mg_folded_shepherd|mg_wicker_foster|mg_donor_patron|mg_hauler_jarl|mg_wrecker_keeper)/, GB_TOP = .9;
+const GB_ART = /^(mgq_wb_|mgc_wb_|mg_gb_|mgc_gb_|mg_shard_heart|mg_storm_mother|mgc_beetle_elderstag|mgq_moon_greymother|mg_gaunt_jarl|mg_fin_wife|mg_aurora_crown|mg_stoked_overseer|mg_petitioner_usher|mg_folded_shepherd|mg_wicker_foster|mg_donor_patron|mg_hauler_jarl|mg_wrecker_keeper|mg_chalkborn_poles)/, GB_TOP = .9;
 const wickTips = (sn, x, y, flip) => { const m = META[sn], L = WICKS[sn]; if (!m || !L) return []; const [, , w, , ax, ay] = m, X = flip ? Math.round(x - (w - 1 - ax)) : Math.round(x - ax), Y = Math.round(y - ay);
   return L.map(([c, r, ww]) => [flip ? X + w - c - ww : X + c, Y + r, ww]); };
 /* a candle's flame standing on its wick (sx, sy: the wick's top) */
@@ -262,7 +262,7 @@ let curD = null;
    sites but its watchtowers, a giant's barrow) the dead's own coffins and sarcophagi; in a roofless ruin under the sky
    (a fort, a quarry, a temple court, a wreck) no beds out in the rain, racks and barrels; drawn so, the sim's furniture
    (its cells, its search) unchanged */
-const bunkAs = w => w.set === 'giant' || (w.set || 'crypt') === 'crypt' && w.kind !== 'tower' ? ['f_coffin', 'f_sarc'] : ['fort', 'quarry', 'temple', 'wreck'].includes(w.set) ? ['f_rack', 'f_barrels'] : null;
+const bunkAs = w => w.set === 'giant' || (w.set || 'crypt') === 'crypt' && w.kind !== 'tower' ? ['f_coffin', 'f_sarc'] : ['fort', 'quarry', 'temple', 'wreck', 'chalk', 'banks'].includes(w.set) ? ['f_rack', 'f_barrels'] : null;
 /* a hood pulled up against the rain (unitOver): a cowl over the crown and the back of the head, open at the face (which
    way fc says), its cloth one of a few muted ones, lit from the upper left with a darker fold; (x, y) the head's top */
 const HOODS = [['#6a5a46', '#4e4232', '#382e24'], ['#5a6650', '#434c3b', '#2f362a'], ['#4e5668', '#3a404e', '#282c38'], ['#7a5a48', '#5a4234', '#3e2e24'], ['#6a6670', '#4e4b54', '#36343c']];
@@ -433,7 +433,18 @@ globalThis.__IQ_WINCMP = () => { if (typeof document === 'undefined') return {n:
 const shadeReach = sh => { if (sh._reach != null) return sh._reach; let m = 0;
   for (const px of [sh.ox, sh.ox + sh.cv.width]) for (const py of [sh.oy, sh.oy + sh.cv.height]){ const a = px/TW, b = py/TH; m = Math.max(m, Math.abs((a + b)/2), Math.abs((b - a)/2)); }
   return (sh._reach = m); };      // (cells from the thing to its shadow's farthest corner)
+/* a 3D piece brings its own shadow (B.sh); a building does not, however it is painted: its shade is made of its walls and
+   roofs (B.sv, view/buildart.js shadeOf). The houses built in ranges and the round tents are painted as pieces are, so
+   until 458 theirs was worked out and never drawn, and they stood on the bare ground */
+export const ownShade = B => !!B.obj && !B.sv;
 const bakedShade = (o, B) => !!B.sh && shadeReach(B.sh) <= SHADE_M - 1;
+/* the things whose short shadows the ground's chunks really hold (lowThings, raidLow): by where they stand, kept with the
+   list. A piece a view adds beside its map's own list, or any piece on a map drawn as no home of ours (a sight by the road),
+   is in no chunk, so its shadow is laid with the standing ones (458, the user: "they look shadowless for some") */
+const LAID = new WeakMap(), spotKey = o => Math.round(o.x*16)*1048576 + Math.round(o.y*16);
+export function laidIn(run, d){ const L = run.raid ? d.raidLow : run.home ? d.low : null; if (!L || !L.length) return null;
+  let q = LAID.get(L); if (!q || q.n !== L.length){ q = {n: L.length, S: new Set(L.map(spotKey))}; LAID.set(L, q); } return q.S; }
+export const shadeLaid = (b, S) => !!(b.baked && S && S.has(spotKey(b)) && bakedShade(b, b.B));
 /* the closing actions of a road scene (iq-m5-064, the user's point 4), drawn on the figure: crouched (kneel, bind,
    bandage, search, light, mourn), sat by the fire, or with arms up (wave, salute, cheer, lift, give) */
 const POSE = {kneel: 'kneel', bind: 'kneel', bandage: 'kneel', light: 'kneel', mourn: 'low', sit: 'sit'};
@@ -1078,7 +1089,7 @@ export class WorldView {
     if (wa < 1){ if (wa <= WAIT.min) return; g.save(); g.globalAlpha = wa; try { this.unitTop0(run, e, foe, dead, x, y, g, now); } finally { g.restore(); } return; }
     this.unitTop0(run, e, foe, dead, x, y, g, now); }
   unitTop0(run, e, foe, dead, x, y, g, now){ let tg = null;
-        if (!dead){ const w = e.boss ? 28 : e.rank === 'champion' ? 22 : 14, pp = (!foe || e.person || e.stranger || e.npc) && !e.boss && !e.small ? headDrop() : 0, gb = foe && e.layers && GB_ART.test(e.layers[0]) && META[e.layers[0]], top = Math.round(Math.min(y - (e.boss ? 60 : e.rank === 'champion' ? 46 : e.small ? 28 : 36) + pp, gb ? y - gb[5]*(e.big || 1)*GB_TOP - (e.lift || 0) - 3 : 1e9)),      /* (a great beast or a giant drawn at its own size: its bar over its back, iq-m5-333b) */      /* (a person's bar comes down with their crown, iq-m5-137) */ v = Math.max(0, e.hp / e.maxHp);      // (on a whole pixel, iq-m5-129: a moving hero's bar between two rows was smeared, half lit by the wall behind)
+        if (!dead){ const w = e.boss ? 28 : e.rank === 'champion' ? 22 : 14, pp = (!foe || e.person || e.stranger || e.npc) && !e.boss && !e.small ? headDrop() : 0, gb = foe && e.layers && GB_ART.test(e.layers[0]) && META[e.layers[0]], top = Math.round(Math.min(y - (gb ? 0 : e.lift || 0) - (e.boss ? 60 : e.rank === 'champion' ? 46 : e.small ? 28 : 36) + pp, gb ? y - gb[5]*(e.big || 1)*GB_TOP - (e.lift || 0) - 3 : 1e9)),      /* (a great beast or a giant drawn at its own size: its bar over its back, iq-m5-333b) */      /* (a person's bar comes down with their crown, iq-m5-137) */ v = Math.max(0, e.hp / e.maxHp);      // (on a whole pixel, iq-m5-129: a moving hero's bar between two rows was smeared, half lit by the wall behind)
       if (foe && e.rank === 'champion' && e.aware && !run.home) this.labels.push({kind: 'text', x, y: top - 2, text: e.name, col: '#ffd36a', up: 2});      // only a champion is worth naming over its head
       const hasBar = (!run.home && run.bars !== false || run.bars) && !e.npc && (!foe || e.aware || e.hp < e.maxHp) && !(globalThis.__IQ_LIT && globalThis.__IQ_LIT.nobars);
       if (e.emeritus) this.labels.push({kind: 'name', x, y: top, above: true, text: String(e.name).split(' ')[0], col: EM_NAME, who: run.raid && !run.home ? e.name : null, keep: true, bar: hasBar ? {w, fw: Math.round(w*v), foe} : null});      /* (his bar goes with his name, drawLabels: 456) */
@@ -1452,7 +1463,8 @@ export class WorldView {
        only drawn shifted when it moves a little, and made again when it moves past the margin, or a building near the screen
        comes, goes or changes; a building that bobs on the water or fades as it opens drawn each frame over it */
     let CX0 = 0, CY0 = 0, CX1 = W, CY1 = H;      // (where a shadow is worth drawing: the screen, or the kept picture's wider frame)
-    const shadeB = (g, b) => { if (b.B.obj){ const sh = b.B.sh; if (sh && !(b.baked && bakedShade(b, b.B))){ const [tx, ty] = S(b.x, b.y), X = Math.round(tx + sh.ox), Y = Math.round(ty + sh.oy) - (b.heave || 0); if (X < CX1 && Y < CY1 && X + sh.cv.width > CX0 && Y + sh.cv.height > CY0) g.drawImage(sh.cv, X, Y); } return; }      // a thing drawn in 3D brings its own shadow (only one on the screen is drawn, iq-m5-287)
+    const LD = laidIn(run, d);
+    const shadeB = (g, b) => { if (ownShade(b.B)){ const sh = b.B.sh; if (sh && !shadeLaid(b, LD)){ const [tx, ty] = S(b.x, b.y), X = Math.round(tx + sh.ox), Y = Math.round(ty + sh.oy) - (b.heave || 0); if (X < CX1 && Y < CY1 && X + sh.cv.width > CX0 && Y + sh.cv.height > CY0) g.drawImage(sh.cv, X, Y); } return; }      // a thing drawn in 3D brings its own shadow (only one on the screen is drawn, iq-m5-287)
         if (b.B.scar){ const [tx, ty] = S(b.x, b.y), sc = b.B.scar; g.drawImage(sc.cv, Math.round(tx + sc.ox), Math.round(ty + sc.oy)); }      // a burned house: scorched ground, ash, fallen timbers, puddles
         // its soft shadow along the sun and the contact shadow at its foot (view/buildart.js shadeOf; depth everywhere,
         // 30 Oct), fading with the building when it opens
@@ -1462,7 +1474,7 @@ export class WorldView {
         const s = Math.min(2.4, b.B.hz/24), w = b.B.w, h = b.B.h, pts = [[w, 0], [w + s, s*.3], [w + s, h + s*.3], [s*.45, h + s*.3], [0, h]].map(([u, v]) => S(b.x + u, b.y + v));
         g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); };
     // where a building's shadow falls on the screen (as shadeB draws it), or null where it draws none
-    const shadeBox = b => { const B = b.B, [tx, ty] = S(b.x, b.y); if (B.obj){ const sh = B.sh; if (!sh || b.baked && bakedShade(b, B)) return null; const X = Math.round(tx + sh.ox), Y = Math.round(ty + sh.oy) - (b.heave || 0); return [X, Y, X + sh.cv.width, Y + sh.cv.height]; }
+    const shadeBox = b => { const B = b.B, [tx, ty] = S(b.x, b.y); if (ownShade(B)){ const sh = B.sh; if (!sh || shadeLaid(b, LD)) return null; const X = Math.round(tx + sh.ox), Y = Math.round(ty + sh.oy) - (b.heave || 0); return [X, Y, X + sh.cv.width, Y + sh.cv.height]; }
       let r = null; const add = (x0, y0, x1, y1) => { r = r ? [Math.min(r[0], x0), Math.min(r[1], y0), Math.max(r[2], x1), Math.max(r[3], y1)] : [x0, y0, x1, y1]; };
       if (B.scar){ const sc = B.scar, X = Math.round(tx + sc.ox), Y = Math.round(ty + sc.oy); add(X, Y, X + sc.cv.width, Y + sc.cv.height); }
       const SB = SHADE.on ? shadeOf(B) : null; if (SB){ const X = tx + SB.ox, Y = ty + SB.oy; add(Math.floor(X) - 1, Math.floor(Y) - 1, Math.ceil(X + SB.cv.width*SB.k) + 1, Math.ceil(Y + SB.cv.height*SB.k) + 1); return r; }
@@ -1470,7 +1482,7 @@ export class WorldView {
     const still = b => !b.heave && (b.a == null || b.a >= 1), SM = SHADOW_LAYER.margin;
     if (BL){ const SLon = SHADOW_LAYER.on && g.globalAlpha === 1 && (W + 2*SM)*(H + 2*SM) <= 2.5e6 && typeof document !== 'undefined';
       let L = this._shL, dx = 0, dy = 0;
-      if (SLon){ const o0 = S(0, 0), o1 = S(1, 0), sig = b => { const B = b.B; return b.x + ',' + b.y + ',' + idOfB(B) + ',' + idOfB(B.sh) + ',' + idOfB(B.scar) + ',' + idOfB(B.obj ? null : SHADE.on ? shadeOf(B) : null) + (b.baked ? 'b' : ''); };
+      if (SLon){ const o0 = S(0, 0), o1 = S(1, 0), sig = b => { const B = b.B; return b.x + ',' + b.y + ',' + idOfB(B) + ',' + idOfB(B.sh) + ',' + idOfB(B.scar) + ',' + idOfB(ownShade(B) ? null : SHADE.on ? shadeOf(B) : null) + (b.baked ? 'b' : ''); };
         const key = (o1[0] - o0[0]) + ',' + (o1[1] - o0[1]) + '|' + W + 'x' + H + '|' + Math.round(sunK*64) + '|' + (SHADE.on ? 1 : 0);
         if (!L || L.c.width !== W + 2*SM || L.c.height !== H + 2*SM){ const c = document.createElement('canvas'); c.width = W + 2*SM; c.height = H + 2*SM; L = this._shL = {c, key: null, o: [0, 0], items: new Map()}; }
         dx = o0[0] - L.o[0]; dy = o0[1] - L.o[1];

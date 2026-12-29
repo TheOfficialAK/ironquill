@@ -55,7 +55,7 @@ export async function streets(ids){ const CM = await imp('src/view/citymap.js'),
   finally { CM.STREET_BEND.on = was; }
   if (!n) err('No town laid its main streets out wandering.');
   for (const id of ['highmoor', 'saltmere', 'cinderhold']) if (ids.includes(id) && !bentIds.has(id)) err(`${id}, a great city, keeps its main streets dead straight.`);
-  if (n < ids.length*.8) err(`Only ${n} of ${ids.length} places lay their main streets out wandering.`);
+  if (n < ids.length*.8) err(`Only ${n} of ${ids.length} places lay their main streets out wandering (straight: ${ids.filter(i => !bentIds.has(i)).join(', ')}).`);
   if (!out.length) out.push(F('info', 'wandering streets', `${n} of ${ids.length} towns with wandering main streets, their whole width every row, no service lost and their homes kept.`, 'src/view/citymap.js'));
   return out; }
 /* the tourney's grandstands (iq-m5-404): four tiers of benches inside their 5 by 3 cells in every look, standing on the

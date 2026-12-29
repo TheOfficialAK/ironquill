@@ -8158,6 +8158,28 @@ The user, 28 Dec: "btw for Alastair that now can be downed, he should have a hea
 - **In bed:** his card says about how many hours more (`view/hallmap.js personInfo`).
 - **Check:** `tools/police/embar456.mjs` and its canary (his name parted from his bar).
 
+## The wider map: the groundwork, and one place in the middle for the seat (28 Dec, the sim and the map)
+
+- **Six new lands, one a rank (`sim/newlands.js`):** west and south of the older land, about two thirds more of it. None is built yet (`built: false`), so nothing opens, no journey goes over them and the pace is untouched; each land's own build adds its places and turns it on.
+- **The hall may move:** a land opens by rank alone, so it stays open after a move and opens the same for a hall that had moved already. Every way in leaves from a town, never the hall; from Hrimgard a road and a coach go down the west side. Every land is within about a day of today's hall and of the seat in the middle.
+- **Nothing older changes:** no place, dungeon or road moved, and a journey between two older places never goes by a new way (`travel.js plan0`), with the hall at either seat.
+- **The map (`view/newland.js`):** the west and south edges of the older land became country, a coast all round, and a billowing bank of cloud over each land not open. Every border on the map wanders (`warp`), held still round places and dungeons so none stands on strange ground.
+- **Moving the Seat:** one place in the middle of the whole realm in place of three (`NEW_SEAT`), shown with its picture and hours, a yes or a no, taken back until half a day into the work. Rank A is all it asks: the Company's stay in the north is no longer needed (the user, 28 Dec). A save moving or moved to an old site keeps it.
+- **Mended on the way, both in the live game:** after a move the sealed dungeons' short roads were drawn from the new hall right across the map to the old gate; and from the seat by the Slowwater no journey to any older place could be planned.
+- **Saves:** nothing new is kept.
+- **Check:** `tools/police/newlands.mjs` and two canaries (a land open early or a waypoint on an older road; a border ruled straight); `tools/police/seat.mjs`.
+
+## The White Downs, the first of the six new lands (28 Dec, the sim, the map and the towns)
+
+- **Where and when (`sim/downs.js`):** open chalk hills west of Vellmarch, at rank E, about seven hours from today's hall and fourteen from the middle of the realm. One town (Chalkminster) and three hamlets, eleven dungeons of Grades II and III with a few harder ones to come back for, each on a spur of its own, so no older road or journey changes.
+- **Unsaid until it opens:** its places join the realm at rank E (`changes.js syncDyn`), and nothing draws over them, talks of them or counts them before.
+- **Pay:** a short walk is a short trip, so its dungeons pay half the renown and four fifths of the experience, gold and finds as anywhere: more to do, no quicker climb.
+- **To do (`sim/downsigs.js`):** two things a place, one by day and one by night, each in a house of its own: turf races and the runners' stables, the scouring of the white figure and the filling of the pond, the stone count and the stone watch, the clip and the lambing fold. A race is won by the rider's form, the horse and the ground, never a roll. The figure on the hill whitens on the map over the days scoured (`g.realm.pu.scour`, the only thing kept).
+- **Who:** a monster family of its own with its master (`tools/art/downs458.py`), a young guild founded the day the land opens (`sim/landrivals.js`), the land's own talk, music, home and wall looks, curios and legends.
+- **Drawn (`view/more/downs.js`):** eleven pieces for its greens and six for the insides of its four houses; flocks that move.
+- **Moving the Seat:** asks rank A alone now; the Company's stay in the north is no longer needed (the user, 28 Dec: "ok").
+- **Check:** `tools/police/downs458.mjs` and its canary.
+
 ## No bonds between heroes (457)
 
 The user, 28 Dec: "remove bonds entirely its a pointless stat to effect anything". The sheet, the words, the tips and every effect are out.

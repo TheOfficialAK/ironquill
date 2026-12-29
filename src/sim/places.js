@@ -423,7 +423,10 @@ export const FEASTS = {
   roadfeast: {sig: 'house-seats', name: 'the Wayfarers\' Feast at Ashcombe', at: P => P.id === 'ashcombe', from: 17, len: 7, cycle: () => 28, steer: false,
     for: 'House Ashcombe sets its tables for everyone on the road that day, as it has since the Kingsroad was cut: spirits and the house\'s regard'},
   holdnight: {sig: 'house-seats', name: 'Hold Night at the Morrandt Keep', at: P => P.id === 'morrandt', from: 18, len: 7, cycle: () => 28, steer: false,
-    for: 'House Morrandt drinks to everyone who has held the north, by name, under its banners: spirits and the house\'s regard, and a toast to the guild when its deeds are worth it'}};
+    for: 'House Morrandt drinks to everyone who has held the north, by name, under its banners: spirits and the house\'s regard, and a toast to the guild when its deeds are worth it'},
+  // the White Downs' (sim/downsigs.js): never steered to either, so the road stays the player's
+  flockfair: {sig: 'bw-flock-fair', name: 'the Flock Fair at Bellwether', at: P => P.id === 'bellwether', from: 7, len: 12, cycle: () => 28, steer: false,
+    for: 'all seven flocks of the Downs come in to be looked over and one is best in show: high spirits, and the regard of Bellwether and of the winner\'s village'}};
 /* the feast calendar (M6.4, t4 A): every feast on fixed days each year. A monthly feast already falls on the same day of
    every month (a month is 28 days); the rest are fixed: Harvest Home once a year in Reaping, each village's wake once a
    year on its saint's day, a ship's launch on its day each month, the stilt races twice a month. ON_YEAR: the month (or

@@ -20,7 +20,7 @@
 import { GL, markPainted, upCtx } from '../gfx/glbatch.js';
 import { META, atlas, pageImg } from '../gfx/draw.js';
 import { backLayers, sideName } from './backs.js';
-import { DEPTH, lit } from '../gfx/depth.js';
+import { DEPTH, castOf, lit } from '../gfx/depth.js';
 import { shadeCanvas } from '../gfx/shade.js';
 import { bodyOf, bendBody, bendHem, shadeUnder } from './onebody.js';      // a monster's body bent, never cut (423's photos)
 import { PixelLru, LRU_CLOCK } from '../gfx/lru.js';
@@ -906,6 +906,7 @@ function shadowWithBlob(SH, sc, B, X, Y, smooth){
 function shadowOf(L, flip, layers, now){
   const k = flip ? 'shf' : 'sh'; if (L[k] !== undefined) return L[k]; if (L[k + 't'] === now) return null; L[k + 't'] = now;      // (tried once a frame while the lit copies are still being made)
   const list = []; for (const n of L.gait ? [layers[0]] : L.shadowOf){ const S = lit(n, flip); if (S === null && DEPTH.skipped) return null; if (S && S.sh) list.push([S, Math.round(-S.ax) - S.sp, Math.round(-S.ay) - S.sp]); }
+  if (!list.length){ const S = castOf(layers[0], flip); if (!S && DEPTH.skipped) return null; if (S && S.sh) list.push([S, Math.round(-S.ax) - S.sp, Math.round(-S.ay) - S.sp]); }      // (a figure drawn as it is still throws one, 458)
   if (!list.length) return (L[k] = null);
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [S, dx, dy] of list){ x0 = Math.min(x0, dx); y0 = Math.min(y0, dy); x1 = Math.max(x1, dx + S.sh.width); y1 = Math.max(y1, dy + S.sh.height); }
   const c = cv(x1 - x0, y1 - y0), q = c.getContext('2d'); for (const [S, dx, dy] of list) q.drawImage(S.sh, dx - x0, dy - y0);

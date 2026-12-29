@@ -37,10 +37,10 @@ export const PZ = {
 /* where a site's dungeon is: the art's kind (barrow, crypt, tower, abbey, mine, gate; den, dig, cave for the places that
    come and go) and its country (also used by the realm map, view/realmmap.js) */
 const KIND_BY = {farm: 'barrow', wood: 'barrow', marsh: 'crypt', hills: 'tower', ash: 'crypt', peaks: 'gate'};
-export const siteKindOf = s => !s ? 'crypt' : s.set && SITE_SET[s.id] && !SITE_SET[s.id].look ? SETTINGS[s.set].kind : s.dyn === 'lair' ? 'den' : s.dyn === 'ruin' ? 'dig' : s.dyn === 'cave' ? 'cave' : s.dyn === 'crypt' ? (s.look || 'crypt')
+export const siteKindOf = s => !s ? 'crypt' : s.set && SITE_SET[s.id] && !SITE_SET[s.id].look ? SITE_SET[s.id].kind || SETTINGS[s.set].kind : s.dyn === 'lair' ? 'den' : s.dyn === 'ruin' ? 'dig' : s.dyn === 'cave' ? 'cave' : s.dyn === 'crypt' ? (s.look || 'crypt')
   : s.id === 'palewatch' || s.id === 'barrowdown' ? (s.id === 'barrowdown' ? 'barrow' : 'tower') : s.id === 'quietbells' || s.id === 'sunless' || s.id === 'mirefane' ? 'abbey'
   : s.id === 'emberdeep' || s.id === 'hollowmere' ? 'mine' : KIND_BY[s.terrain] || 'crypt';
-export const placeWhere = s => ({kind: siteKindOf(s), terrain: (s && s.terrain) || 'farm', set: (s && s.set) || 'crypt', rift: !!(s && s.dyn === 'rift'), north: !!(s && s.north), id: s ? s.id : undefined, special: (s && s.special) || undefined, unique: (s && s.unique) || undefined, pave: (s && s.pave) || undefined, wits: (s && s.wits) || undefined});      /* (north: the north's dungeons, majestic and with big bodies, M6.8) */      // (rift: a Hollow Rift's own look, view/settinglook.js, M6.5)      // set: its setting's look (sim/settings.js, iq-m5-067)
+export const placeWhere = s => ({kind: siteKindOf(s), terrain: (s && s.terrain) || 'farm', set: (s && s.set) || 'crypt', rift: !!(s && s.dyn === 'rift'), north: !!(s && s.north), id: s ? s.id : undefined, special: (s && s.special) || undefined, unique: (s && s.unique) || undefined, pave: (s && s.pave) || undefined, wits: (s && s.wits) || undefined, land: (s && s.land) || undefined});      /* (north: the north's dungeons, majestic and with big bodies, M6.8) */      // (rift: a Hollow Rift's own look, view/settinglook.js, M6.5)      // set: its setting's look (sim/settings.js, iq-m5-067)
 
 /* the library. best: the callings that read it best (ideal, then also); traits: who else has a knack; fits: the kinds of
    site it belongs in (weight); roles: where it can stand (way: across the only way on; shortcut: across a loop; room: the
@@ -245,6 +245,7 @@ for (const [k, add] of Object.entries({runes: {icecity: 2, shiphowe: 2, lightsri
   bars: {rootdeep: 3, eyrie: 2, icecity: 1, crater: 2, seacave: 2, canopy: 1}, seal: {shiphowe: 3, icecity: 2, lightsring: 2}, statues: {icecity: 3, lightsring: 2, shiphowe: 1},
   key: {shiphowe: 2, icecity: 2, seacave: 2, rootdeep: 1}, flood: {seacave: 3, rootdeep: 2, shiphowe: 1}, bridge: {canopy: 3, eyrie: 3, crater: 2, rootdeep: 2, icecity: 1, seacave: 2},
   riddle: {lightsring: 2, shiphowe: 2, canopy: 1}})) Object.assign(PUZZLES[k].fits, add);
+for (const [k, add] of Object.entries({runes: {banks: 2}, plates: {chalk: 1, banks: 1}, bars: {chalk: 3, banks: 1}, seal: {banks: 3, chalk: 1}, statues: {banks: 1}, key: {chalk: 2, banks: 1}, flood: {chalk: 1}, bridge: {chalk: 3}, riddle: {banks: 2, chalk: 1}})) Object.assign(PUZZLES[k].fits, add);      // (the White Downs' two)
 export const pzKey = p => p.kind + ':' + p.variant;
 /* how many puzzles a floor sets, by grade (deeper grades longer and harder) */
 export const perFloor = (grade, floor, floors, big) => (grade <= 1 ? 1 : grade <= 3 ? (floor === floors - 1 ? 1 : 2) : 2) + (big ? 1 : 0);      // (one more on a bigger Company's larger floor, iq-m5-093)

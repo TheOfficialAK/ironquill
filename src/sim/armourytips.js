@@ -8,7 +8,7 @@ import { MAKE_TIPS } from './makes.js';
 import { siteById } from './realm.js';
 import { placeById, NORTH_PLACES } from './world.js';
 const REGION = {vellmarch: 'the Vellmarch', heartland: 'the Heartland', gloamfen: 'the Gloamfen', cinder: 'the Cinder Reach', frostspine: 'the Frostspine',
-  fells: 'the High Fells', rimefields: 'the Rimefields', deepweald: 'the Deepweald', shatter: 'the Shatter', hoarfast: 'the Hoarfast', skerry: 'the Skerry Coast'};      // (the north's, G20)
+  fells: 'the High Fells', rimefields: 'the Rimefields', deepweald: 'the Deepweald', shatter: 'the Shatter', hoarfast: 'the Hoarfast', skerry: 'the Skerry Coast', downs: 'the White Downs'};      // (the north's, G20)
 const DEED = {lists: 'win the crowning of the King\'s Lists at Highmoor', anvil: 'win the Anvil Trial', fair: 'go to the Harvest Fair in Greywater, where now and then one of the Company is crowned',
   regatta: 'win the Grey regatta', hunt: 'bring down the Long Hunt\'s beast', 'games:tourney': 'win the Guild Tourney as champions', 'games:archery': 'win the archery at the Guild Tourney',
   'games:melee': 'win the melee at the Guild Tourney', 'games:all': 'win the cup, the archery and the melee at one Guild Tourney', auction: 'win a lot at the Highmoor auction for the first time'};

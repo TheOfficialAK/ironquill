@@ -7,7 +7,7 @@
    - SHADE.on: the switch (false brings back the old hard and dithered shadows; set it before the first paint, or reload).
    Pure helpers: nothing here touches the page until it is called, so the node tools can import the modules that use it.
    Cosmetic only. */
-export const SHADE = {on: true, sun: .4, ao: .5, rgb: [20, 16, 34]};
+export const SHADE = {on: true, sun: .5, ao: .55, foot: 1.7, rgb: [20, 16, 34]};      // (458, the user: "some shadows on all the assets as they look shadowless": the sun's shade a step deeper, and foot: the contact shade drawn that much fuller, so its soft edge shows round the feet)
 export const SUN = {x: 1/24, y: .3/24};
 /* the screen offset (px) of the shadow of a point z pixels up: SUN in tiles, turned to the iso screen */
 export const sunPx = z => [(SUN.x - SUN.y)*16*z, (SUN.x + SUN.y)*8*z];
@@ -23,7 +23,7 @@ export function blurA(a, w, h, r, n){ if (r <= 0) return a; const t = new Float3
 export function shadeImage(sun, ao, w, h, ks, ka){ ks = ks == null ? SHADE.sun : ks; ka = ka == null ? SHADE.ao : ka;
   if (typeof ImageData === 'undefined') return null;
   const im = new ImageData(w, h), u = im.data, [R, G, B] = SHADE.rgb; let any = false;
-  for (let i = 0; i < w*h; i++){ const s = sun ? Math.min(1, sun[i]) : 0, o = ao ? Math.min(1, ao[i]) : 0, A = 1 - (1 - s*ks)*(1 - o*ka); if (A < .01) continue;
+  for (let i = 0; i < w*h; i++){ const s = sun ? Math.min(1, sun[i]) : 0, o = ao ? Math.min(1, ao[i]*SHADE.foot) : 0, A = 1 - (1 - s*ks)*(1 - o*ka); if (A < .01) continue;
     const j = i*4; u[j] = R; u[j + 1] = G; u[j + 2] = B; u[j + 3] = Math.round(A*255); any = true; }
   return any ? im : null; }
 /* the same as a canvas (for its callers that draw on it later) */

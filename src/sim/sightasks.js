@@ -48,6 +48,7 @@ export const askDays = (g, N) => Math.max(1, N.q.until - dayNo(g));
 const companyPt = g => { const T = g.realm.trip, id = !T ? 'hall' : T.phase === 'home' ? T.place : T.kind === 'move' ? T.dest : T.site; return placePt(id || 'hall') || placePt('hall'); };
 /* once a day (sim/changes.js worldDay): an old ask lapses, a new one comes in */
 export function asksDay(g){ const S0 = sightState(g), today = dayNo(g), N = askNow(g);
+  for (const W of (S0.ways || []).filter(W => g.realm.sites[W.site])){ S0.ways = S0.ways.filter(q => q !== W); const w = addHiddenWay(g, W.site, W.from, 'sight', W.name); if (w) feed(g, `The Map Room has laid ${W.name} over ${siteById(W.site).name}: it leads in, by a way nobody else knows.`, {good: true, site: W.site}); }      // a way found before its dungeon was charted
   if (S0.ask && (!N || (today >= S0.ask.until && !bound(g, N.S)))){ if (N) feed(g, `Nobody could go to ${lower(N.S)} in time; ${placeName(N.S.near)} managed as best it could.`); S0.ask = null; S0.nextAsk = today + ASK.gap[0]; }
   if (S0.ask) return; if (S0.nextAsk == null) S0.nextAsk = today + ASK.first; if (today < S0.nextAsk) return;
   const known = new Set(knownPlaces(g)), P = companyPt(g), asked = S0.asked || (S0.asked = {});
@@ -61,7 +62,7 @@ export function askSettle(g, S, won){ const N = sightAsk(g, S), S0 = sightState(
   if (!won){ N.q.until = Math.max(N.q.until, dayNo(g) + ASK.more); return [`${N.A.who} still waits: the Company can try again when it is ready.`]; }
   const met = S0.met || (S0.met = {}), r = rng(hashSeed('askgap', g.realm.seed, S.id, met[S.id] || 0)), out = [N.A.done];
   met[S.id] = (met[S.id] || 0) + 1; S0.ask = null; S0.nextAsk = dayNo(g) + ASK.gap[0] + Math.floor(r()*(ASK.gap[1] - ASK.gap[0] + 1));
-  const G = N.A.gift || {}; if (G.way){ const s = siteById(G.way), w = addHiddenWay(g, G.way, 'sight:' + S.id, 'sight', G.name); if (w) out.push(`There is a way into ${s.name} that nobody else knows: ${w.name.replace(/^The /, 'the ')}.`); else if (!G.boon) G2(g, S, 'chart', out); }
+  const G = N.A.gift || {}; if (G.way){ const s = siteById(G.way), w = addHiddenWay(g, G.way, 'sight:' + S.id, 'sight', G.name); if (w) out.push(`There is a way into ${s.name} that nobody else knows: ${w.name.replace(/^The /, 'the ')}.`); else if (s && !g.realm.sites[s.id]){ (S0.ways || (S0.ways = [])).push({site: s.id, from: 'sight:' + S.id, name: G.name}); out.push(`The guild marks ${G.name} and keeps it to itself, until the Map Room can say what lies under it.`); if (!G.boon) G2(g, S, 'chart', out); } else if (!G.boon) G2(g, S, 'chart', out); }
   if (G.boon) G2(g, S, G.boon, out);
   return out; }
 function G2(g, S, k, out){ sightState(g).boon = {k, from: S.id, day: dayNo(g)}; out.push(`It helps them on: ${BOONS[k].says}.`); }

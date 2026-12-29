@@ -11,10 +11,12 @@
                   rarer (sim/events.js weightOf)
      placesDepart the Company sets out: a thread's lead or a knot-cord reading, a fen tonic, a pilgrim's or the hart's blessing (trip.js) */
 import { hashSeed } from './rng.js';
-import { REGIONS } from './world.js';
+import { REGIONS, regionsAt } from './world.js';
+import { isNewLand } from './newlands.js';
 import { dayNo, NODES } from './realm.js';
 
 export const PU_TUNE = {
+  stones: {safe: .7},
   threads: {visits: 3, cold: .14, way: .5, book: .25, lead: 60},
   beggar: {alms: 1, days: 21, wrong: .2},
   trade: {caught: .2, mem: .03, caughtMax: .4, ship: .15, shipDays: 7, book: .05, fight: .12, lamp: .2, seal: .2},
@@ -47,7 +49,8 @@ export const PU_TUNE = {
 const pu = g => (g && g.realm && g.realm.pu) || null;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 /* the region a point lies in (as sim/services.js regionAt) */
-export function regionAt(x, y){ let best = 'vellmarch', bd = Infinity; for (const [k, R] of Object.entries(REGIONS)){ const d = Math.hypot(x - R.at[0], y - R.at[1])/R.reach; if (d < bd){ bd = d; best = k; } } return best; }
+const ALL = Object.entries(REGIONS).filter(([, R]) => !R.land);
+export function regionAt(x, y){ let best = 'vellmarch', bd = Infinity; for (const [k, R] of isNewLand(x, y) ? regionsAt(x, y) : ALL){ const d = Math.hypot(x - R.at[0], y - R.at[1])/R.reach; if (d < bd){ bd = d; best = k; } } return best; }
 export const regionOfNode = node => { const p = NODES[node]; return p ? regionAt(p[0], p[1]) : null; };
 export const siteRegion = s => s && s.x != null ? regionAt(s.x, s.y) : null;
 
@@ -84,6 +87,7 @@ export function roadDangerK(g, e, region){ if (!pu(g)) return 1;
   if (region === 'frostspine' && passOn(g) && (e.danger || e.id === 'frost')) return PU_TUNE.pass.safe;
   if (region === 'frostspine' && until(g, 'herd') && e.danger) return PU_TUNE.herd.safe;
   if (region === 'cinder' && cairnOn(g) && (e.danger || e.id === 'ashsquall')) return PU_TUNE.cairn.safe;
+  if (region === 'downs' && until(g, 'stones') && e.danger) return PU_TUNE.stones.safe;
   return 1; }
 /* a thread's lead for a site, a knot-cord reading for a site of the Gloamfen */
 export const leadFor = (g, siteId) => { const Ld = pu(g) && pu(g).lead; return !!(Ld && Ld.site === siteId && Ld.until >= dayNo(g)); };

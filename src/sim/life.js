@@ -628,7 +628,7 @@ act('friendwalk', 'walking with a friend', null, [1, 2], 'day', {mates: .8, fun:
   [.35, {mood: .06, rel: .05, rumour: 1}, '{npc} tells {hero}, as a friend and in confidence: {rumour}'], [.2, {mood: .1, rel: .04, item: 'trinket'}, '{npc} presses {ware} on {hero} for the road, and will not hear a word against it.']],
   {cond: c => !!c.friend && !c.friendDone, trait: {loyal: .6, cheerful: .4}, say: ['Good to see you!', 'How is the family?', 'You look well.', 'Same as ever.', 'I missed this place.']});
 /* the north's places (M6.7, iq-m5-352; sim/northplaces.js): each place's own thing, added after every older activity */
-for (const S of PLACE_SIGS) act(S.act, S.title, S.bld, S.h, S.when === 'any' ? null : S.when, S.need, [[1, {pu: 1}, '{pu}']], {cond: c => !!c.pu[S.act], trait: S.trait, say: S.say});
+for (const S of PLACE_SIGS) act(S.act, S.title, S.bld, S.h, S.when === 'any' ? null : S.when, S.need, [[1, {pu: 1}, '{pu}']], {cond: c => !!c.pu[S.act], trait: S.trait, say: S.say, ...(S.feast && {feast: S.feast})});
 export const ACTIVITIES = A;
 
 /* ------------------------------------------------------------------ the quests
@@ -747,7 +747,7 @@ export const PURPOSE = {
   defend: {one: true, say: 'on its way home to defend the hall', acts: ['market', 'physic']},
   smith: {say: 'to have its gear mended', acts: ['temper', 'fitting', 'masterwork', 'whetstone']}};      // the Steward's detour to a smith (sim/wear.js smithDetour, iq-m5-069)
 /* why a hero does what they do, when it is not the visit's purpose: by the need it serves most */
-const NEED_WHY = {rest: 'to rest before the road', fun: 'to lift their spirits', coin: 'to earn the guild some coin', gear: 'to see to their gear', faith: 'to keep their faith', fame: 'to make the guild\'s name here',
+export const NEED_WHY = {rest: 'to rest before the road', fun: 'to lift their spirits', coin: 'to earn the guild some coin', gear: 'to see to their gear', faith: 'to keep their faith', fame: 'to make the guild\'s name here',
   lore: 'to learn what the town knows', mates: 'to be with the Company', train: 'to keep sharp', heal: 'to mend', quest: 'for a quest the Company has taken up'};
 const OWN_WHY = 'for what this place is known for';
 function whyOf(a, own, N){ if (own) return OWN_WHY; let best = null, bv = 0; for (const k in a.need){ const v = (N[k] || 0)*a.need[k]; if (v > bv){ bv = v; best = k; } } return NEED_WHY[best] || NEED_WHY.fun; }
@@ -1010,6 +1010,7 @@ function finish(g, L, name, a, H){
   if (fx.renown){ const n = Math.max(1, Math.round(fx.renown * Math.max(1, gradeOfLevel(h.lv || 1)/2))); g.realm.renown = (g.realm.renown || 0) + n; L.tally.renown += n; }
   if (fx.rep) addRep(g, houseFor(h, place), fx.rep, 'life');
   if (fx.regard) addRegard(placeRec(L, place), fx.regard*(h.cls === 'bard' && fx.regard > 0 ? 1.3 : 1)*(fx.regard > 0 ? 1 + collBoon(g, 'standing', placeRegion(place)) + seasonStanding(g) : 1));      // the books' boon (iq-m5-191)
+  if (fx.regardAt) addRegard(placeRec(L, fx.regardAt[0]), fx.regardAt[1]);      // a kindness done to another place's people
   if (fx.regard > 0) noteRegard(g, place, fx.regard, H, id => placeRec(L, id), t => feed(g, t));      // a great deed for a town cools its old rival (sim/wayfare.js, towns that compete, iq-m5-189)      // a bard wins a town's heart a third more (iq-m5-066)
   commAct(g, a.id, step, stepOf(placeRec(L, place).regard));      // a tavern's evening, a standing raised: the board's commissions (sim/commissions.js)
   if (fx.rel && npc){ const N0 = npcRec(L, npc.id); N0.rel[name] = clamp((N0.rel[name] || 0) + fx.rel, -1, 1); N0.met = N0.met || H; N0.last = H;

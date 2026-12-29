@@ -606,7 +606,7 @@ export function bossSpec(site, lt, floor){
   // harder under the Deathmark, so it never takes a Grade III master; from Grade IV the warden alone)
   const frame = want || (grade >= 4 ? 'warden' : grade === 3 ? (body.frames.includes('bulwark') && r() < .5 ? 'bulwark' : 'warden') : body.frames.includes(u) ? u : body.frames.find(f => f !== 'warden') || u);
   const el0 = r.weighted(FAMILIES[fam].elements), el = (B[body.look] || {}).el || el0, sig0 = r.pick(Object.keys(SIGS).filter(s => s !== 'brood' || frame === 'warden')), sig = lt ? null : sig0;      // (a lieutenant is lesser kin: no passive signature, measured, one made a Grade III dungeon far harder; it carries a move of its own instead, LT_MOVES)      // (a caller's brood would feed it more often)
-  const s1 = r.pick(SYL1), s2 = r.pick(SYL2.filter(q => !s1.toLowerCase().endsWith(q.slice(0, 2)) && q !== s1.toLowerCase())), given = s1 + s2, title = (!lt && SITE_SET[site.id] && SITE_SET[site.id].title) || r.pick(TITLES[body.look]), moves = moveNames(frame, fam, body.look, el), b0 = B[body.look];
+  const s1 = r.pick(SYL1), s2 = r.pick(SYL2.filter(q => !s1.toLowerCase().endsWith(q.slice(0, 2)) && q !== s1.toLowerCase())), given = (!lt && SITE_SET[site.id] && SITE_SET[site.id].given) || s1 + s2, title = (!lt && SITE_SET[site.id] && SITE_SET[site.id].title) || r.pick(TITLES[body.look]), moves = moveNames(frame, fam, body.look, el), b0 = B[body.look];
   const gb = !body.great && GREAT_BEAST[body.look], layers = body.great ? [body.great] : gb ? [gb] : LOOK_LAYERS[body.look] || bodyOf(b0, body.head, body.weapon);      // (the newer families' masters in a great form of their own, drawn at its own size: gsize, iq-m5-067d)
   const big = SS && SS.bossBig && !lt ? SS.bossBig : 1;      // (a giant's barrow's master stands a head taller still; its size is only how it is drawn)
   return {site: site.id, lt: !!lt, kind: FRAME_KIND[frame], frame, fam, look: body.look, layers, size: Math.round((body.great ? body.gsize : gb ? body.size/greatK(gb) : body.size)*(lt ? .82 : 1)*big*100)/100, el,
@@ -843,9 +843,9 @@ Object.assign(FAM_WORDS, {
 /* the harder dungeons' own (sim/harder.js): the Stoked, the furnace levies of the Reach who were worked past dying, and the
    Petitioners, who waited on the Frostspine until they froze in line. Each has its one master, drawn front and back */
 Object.assign(FAMILIES, {
-  stoked: {name: 'The Stoked', plural: 'Stoked', elements: [['fire', 3], ['physical', 3]], weak: {frost: .15}, grade: 8, trait: 'burst', x: 1.05,
+  stoked: {name: 'The Stoked', plural: 'Stoked', elements: [['fire', 3], ['physical', 3]], weak: {frost: .15}, grade: 8, own: true, trait: 'burst', x: 1.05,
     what: 'People sent below to feed a furnace, who went on feeding it. There is a fire banked where the breath was, and it goes out badly.', how: 'Met in the harder dungeon of the Cinder Reach. Frost bites them; stand clear as one falls, for the fire in it bursts.'},
-  petitioner: {name: 'The Petitioners', plural: 'Petitioners', elements: [['frost', 3], ['shadow', 2], ['physical', 1]], weak: {fire: .15}, grade: 8, trait: 'chill', x: 1.05,
+  petitioner: {name: 'The Petitioners', plural: 'Petitioners', elements: [['frost', 3], ['shadow', 2], ['physical', 1]], weak: {fire: .15}, grade: 8, own: true, trait: 'chill', x: 1.05,
     what: 'People told to wait, who waited. The cold took them in order of arrival, and they have kept their places since.', how: 'Met in the harder dungeon of the Frostspine. Fire bites them; their blows chill and slow whoever they strike, so do not let them gather round one hero.'}});
 Object.assign(B, {stoked: {body: 'biped', look: 'stoked', bodies: ['mt_stoked'], big: 1.3}, petitioner: {body: 'biped', look: 'petitioner', bodies: ['mt_petitioner'], big: 1.3},
   overseer: {body: 'biped', look: 'overseer', sprite: 'mg_stoked_overseer'}, usher: {body: 'biped', look: 'usher', sprite: 'mg_petitioner_usher'}});
@@ -905,3 +905,17 @@ GREAT.hauler = [{look: 'hauljarl', great: 'mg_hauler_jarl', master: true, gsize:
 GREAT.wrecker = [{look: 'lampkeeper', great: 'mg_wrecker_keeper', master: true, gsize: 1, body: 2.3, size: 1, frames: ['caller', 'warden']}, ...GREAT.drowned];
 Object.assign(FAM_WORDS, {hauler: {adds: 'More Hands', feast: 'Breath from the Ropes', hands: 'Hands on the Line', sweep: 'Swing of the Stone', charge: 'All Together', bulwark: 'Dig In', slam: 'Set the Marker', prison: 'Roped Fast', ward: 'Old Ice', shell: 'Under the Sledge', ltmend: 'Splice and Bind', ltcall: 'Call the Haul', lash: 'Rope End', ltburst: 'Snap the Line'},
   wrecker: {adds: 'Something Ashore', feast: 'Drink the Oil', hands: 'Hands from the Wash', sweep: 'Swing of the Anchor', charge: 'Running Aground', bulwark: 'Ship\'s Side', slam: 'Drop Anchor', prison: 'Netted', ward: 'Salt Glass', shell: 'Behind the Shutters', ltmend: 'Trim the Wick', ltcall: 'Raise the Fog', lash: 'Chain Swing', ltburst: 'Burning Oil'}});
+/* the White Downs' own (sim/downs.js): the Chalkborn, pieces of the hill that stand up with the turf still on them. own: a
+   family of one land or one dungeon: in the Bestiary once met, and never asked for by the end game's mark */
+Object.assign(FAMILIES, {
+  chalkborn: {name: 'The Chalkborn', plural: 'Chalkborn', elements: [['physical', 5]], weak: {frost: .15}, grade: 2, own: true, trait: 'chalk', x: 1.05,
+    what: 'Where the turf is cut too deep on the White Downs, what is under it sometimes gets up. They are chalk all through, with grass on their backs and flints for teeth, and they put the holes back.', how: 'Met in the dungeons of the White Downs. Frost gets into the cracks and bites them; their first few knocks land on loose chalk, so strike them often rather than hard.'}});
+Object.assign(B, {chalkborn: {body: 'biped', look: 'chalkborn', bodies: ['mt_chalkborn'], big: 1.3}, poles: {body: 'biped', look: 'poles', sprite: 'mg_chalkborn_poles'}});
+ROLEBODY.chalkborn = Object.fromEntries(ROLES.map(r => [r, ['chalkborn']]));
+NOUN.chalkborn = {brute: 'Chalk hauler', skirmisher: 'Turf-walker', archer: 'Flint-thrower', caster: 'Dust-breather', healer: 'Turf-layer', summoner: 'Hill-knocker'};
+Object.assign(TITLES, {chalkborn: ['the Unfilled Pit', 'the Second Spit'], poles: ['the One on the Hill']});
+FORMS.chalkborn = ['Cut Again', 'Twice-Cut', 'Thrice-Cut', 'the Ever-White'];
+RETURN_LINE.chalkborn = 'Rain got into the heap, and the heap set, and the grass took on it again.';
+FAM_KIN.chalkborn = 'construct';
+GREAT.chalkborn = [{look: 'poles', great: 'mg_chalkborn_poles', master: true, gsize: 1, body: 2.3, size: 1, frames: ['warden', 'bulwark']}, ...GREAT.construct];
+FAM_WORDS.chalkborn = {adds: 'Knock on the Hill', feast: 'Fill the Hollow', hands: 'Hands from the Turf', sweep: 'Both Poles Round', charge: 'Down the Slope', bulwark: 'Hill Stands', slam: 'Pole Fall', prison: 'Buried to the Knees', ward: 'Fresh Turf', shell: 'Back in the Hill', ltmend: 'Pack It In', ltcall: 'Knock One Up', lash: 'Flint Rake', ltburst: 'White Dust'};

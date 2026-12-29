@@ -113,6 +113,9 @@ const MAT = {
   lime: {r: R5('#eee8da', '#dcd4c2', '#c2b8a2', '#a09682', '#746c5c'), tex: 'rough'},
   bluetile: {r: R5('#a6b2c0', '#8492a6', '#66748a', '#4c586c', '#333c4c'), tex: 'tiles'}, browntile: {r: R5('#c27a52', '#a05c3a', '#7c442a', '#58301e', '#3a1e14'), tex: 'tiles'}, darktile: {r: R5('#64748e', '#4a5870', '#384256', '#282f40', '#1a1e2c'), tex: 'tiles'}, shingle: {r: R5('#b4a490', '#968670', '#78695a', '#5a4e44', '#3c342e')}, verdigris: {r: R5('#9ad6b6', '#74b898', '#56997c', '#3e7860', '#2a5644'), tex: 'tiles'}, hallstone: {r: R5('#d6cfc2', '#bcb3a4', '#a09687', '#80786c', '#5a544c'), tex: 'block'}, quarterstone: {r: R5('#c4c2c0', '#a8a6a6', '#8c8a8c', '#6e6c70', '#4c4a50'), tex: 'block'}, cinderstone: {r: R5('#64605e', '#504c4c', '#3e3b3d', '#2e2b2f', '#1d1b1f'), tex: 'block'}, cindertile: {r: R5('#565c68', '#424752', '#32363f', '#24272e', '#16181d'), tex: 'tiles'}, logs: {r: R5('#b88e62', '#9a7048', '#7c5634', '#5e3e24', '#3e2816'), tex: 'logs'}, whitewash: {r: R5('#ffffff', '#fdfcf9', '#f6f4ee', '#e8e4da', '#c6c0b2'), tex: 'patch'},      /* (R10b: a place's own roofs and limewash on the ranges, view/rangeart.js) */ petal: {r: R5('#ffeef4', '#f8d2e2', '#eab0c8', '#d08ea8', '#a86a88')},
   // knapped flint of the downs (iq-m5-276): blue-black cores, grey-white cortex at the edges
+  // the White Downs' walls (Dec 2026), as its buildings' (view/buildart.js flint): knapped flint in lime, laced with brick
+  sarsen: {r: R5('#c4c4b8', '#9c9c94', '#77787a', '#55575e', '#383a44'), tex: 'rough'},
+  knapped: {r: R5('#dcd8cc', '#a4a6a8', '#7e828a', '#5a5e68', '#3a3d46'), tex: 'knapped', lace: R5('#dc9878', '#c47a5c', '#a86248', '#8a4e3a', '#5e3226')},
   flint: {r: R5('#dcdcdc', '#9a9aa8', '#6c6c7c', '#46465a', '#2c2c3a'), tex: 'rough'},
   gnarl: {r: R5('#8a7262', '#6e5a4a', '#584638', '#42342a', '#2a201a'), tex: 'grain'},
   ice: {r: R5('#f4fcff', '#d2ecfa', '#a8d2ee', '#7aaed6', '#5282b0')},
@@ -250,6 +253,8 @@ function texIdx(m, x, y, z, n, i, sd){
     case 'leaf': { const k = hh(Math.floor(x*16/2), Math.floor(y*16/2), Math.floor(z/2)); return k < .2 ? i + 1 : k > .86 ? Math.max(0, i - 1) : i; }
     case 'soil': return hh(Math.floor(x*16), Math.floor(y*16), Math.floor(z)) < .2 ? i + 1 : i;
     case 'brick': { const c = Math.floor(z/3), u = (x + y)*16 + (c & 1)*3; return z % 3 < .8 || u % 6 < .8 ? i + 1 : i; }
+    case 'knapped': { if (Math.abs(n[2]) > .7) return i; const lz = z % 15, u = (x + y)*16; if (lz < 4) return lz % 2 < .5 || (u + Math.floor(lz/2)*3) % 6 < .8 ? Math.min(4, i + 1) : i;      // flints set close in lime, laced with brick (m.lace)
+      const w = Math.floor(z/2.75), k = hh(Math.floor((u + hh(w, 35, sd)*5)/3.6), w, sd + 11); return (u + hh(w, 35, sd)*5) % 3.6 < .7 || lz % 2.75 < .6 ? Math.max(0, i - 1) : k < .35 ? Math.min(4, i + 1) : k < .55 ? Math.min(4, i + 2) : i; }
     case 'water': { const k = hh(Math.floor(x*16/3), Math.floor(y*16), 7); return k < .08 ? 0 : k < .3 ? Math.max(1, i - 1) : i; }
     case 'dapple': return hh(Math.floor(x*16/2), Math.floor(z/2), sd) < .25 ? i + 1 : i;
     case 'patch': { const u = (x - y)*16, w = Math.floor(z/5), k = hh(Math.floor((u + (w & 1)*4)/9), w, sd + 5); return z < 2.5 ? i + 1 : k < .09 ? i + 1 : i; }      // limewash and plaster laid in patches, renewed here and there, a damp foot; never salt and pepper
@@ -342,7 +347,7 @@ export function* modelPix(md){
     if (s.dots && hh(Math.floor(x*16/1.5), Math.floor(y*16/1.5) + Math.floor(z/1.5)*7, 13) < s.dots[1]){ const c = MAT[s.dots[0]].r[li < 2 ? 1 : 2]; buf[i] = pack(...c); lvl[i] = li; continue; }
     if (md.snowcap && n[2] > (s.roof ? .5 : .62) && !s.noSnow && s.m !== 'water' && hh(Math.floor(x*16/4), Math.floor(y*16/4) + Math.floor(z/3)*5, 17) < (s.roof ? .985 : .94)){ const c = MAT.snow.r[li < 2 ? 1 : li < 3 ? 2 : 3]; buf[i] = pack(...c); lvl[i] = li; continue; }      // snow lying on it (iq-m5-336k)
     if (s.roof){ const [cl, lv] = roofPix(s, m, P, n, li, sd, md.soot, md.snowcap); buf[i] = cl; lvl[i] = lv; continue; }
-    li = Math.max(0, Math.min(4, texIdx(m, x, y, z, n, li, sd))); lvl[i] = li; buf[i] = pack(...m.r[li]); }
+    li = Math.max(0, Math.min(4, texIdx(m, x, y, z, n, li, sd))); lvl[i] = li; buf[i] = pack(...(m.lace && z % 15 < 4 && Math.abs(n[2]) < .7 ? m.lace : m.r)[li]); }
   // the outline: the edge of the silhouette darkest, a nearer part's edge over a farther one a step darker
   const out = new Uint32Array(buf);
   for (let i = 0; i < N; i++){ if ((i & 4095) === 4095) yield; if (id[i] < 0) continue; const px = i % CW, py = (i / CW) | 0, m = MAT[S[id[i]].m] || MAT.stone;
@@ -381,7 +386,7 @@ export function* modelPix(md){
     /* depth everywhere (30 Oct): the sun's shadow from every part, soft at its edges, and the contact shadow (ambient
        occlusion) where the thing meets the ground, darkest under what stands on it or hangs low over it */
     /* (far: a tower's shade falls from high up, so its edge is wide and soft, never ruled across the grass, 447) */
-    const far = hz > 120 ? Math.min(12, Math.round(hz/30)) : 1, reach = hz/24 + .2, pad = .32 + (far - 1)/10, gx0 = -pad, gy0 = -pad, gx1 = fw + reach + pad + .2, gy1 = fh + reach*.3 + pad + .2;
+    const far = hz > 120 ? Math.min(12, Math.round(hz/30)) : 1, reach = hz/24 + .2, skirt = fw + fh >= 3 ? 4 : 0, pad = .32 + (far - 1)/10 + skirt*.05, gx0 = -pad, gy0 = -pad, gx1 = fw + reach + pad + .2, gy1 = fh + reach*.3 + pad + .2;
     const corners = [[gx0, gy0], [gx1, gy0], [gx0, gy1], [gx1, gy1]].map(([x, y]) => proj(x, y, 0));
     const SX0 = Math.floor(Math.min(...corners.map(c => c[0]))), SX1 = Math.ceil(Math.max(...corners.map(c => c[0]))), SY0 = Math.floor(Math.min(...corners.map(c => c[1]))), SY1 = Math.ceil(Math.max(...corners.map(c => c[1])));
     const sw = SX1 - SX0, shh = SY1 - SY0, SUNF = new Float32Array(sw*shh), AO = new Float32Array(sw*shh), UP = [0, 0, 1]; let any = false;
@@ -392,7 +397,9 @@ export function* modelPix(md){
       // how low the nearest thing overhead is: right on the ground darkest, fading out by 14 px up
       let o = 0; for (const s2 of low){ if (x < s2.bb[0] - .02 || x > s2.bb[3] + .02 || y < s2.bb[1] - .02 || y > s2.bb[4] + .02) continue; const H = hit(s2, G, UP); if (H && H[1] > 0){ const z = Math.max(0, H[0] + .5); o = Math.max(o, 1 - z/14); if (o >= 1) break; } }
       if (o > 0){ AO[i] = o; any = true; } } }
-    if (any){ blurA(SUNF, sw, shh, far, 2); blurA(AO, sw, shh, 2, 2); sh = {sun: SUNF, ao: AO, w: sw, h: shh, ox: SX0, oy: SY0}; } }
+    if (any){ blurA(SUNF, sw, shh, far, 2); const W2 = skirt && blurA(AO.slice(), sw, shh, skirt, 2); blurA(AO, sw, shh, 2, 2);
+      if (W2) for (let i = 0; i < AO.length; i++) AO[i] = Math.max(AO[i], Math.min(1, W2[i]*1.1));      /* (a wide thing's shade on the grass all round it, soft, so a long low one is never seen without: a hull turned over for a house, a wagon, 458) */
+      sh = {sun: SUNF, ao: AO, w: sw, h: shh, ox: SX0, oy: SY0}; } }
   else if (!md.noShadow){ const reach = hz/24 + .2, gx0 = -.1, gy0 = -.1, gx1 = fw + reach + .3, gy1 = fh + reach*.3 + .3;
     const corners = [[gx0, gy0], [gx1, gy0], [gx0, gy1], [gx1, gy1]].map(([x, y]) => proj(x, y, 0));
     const SX0 = Math.floor(Math.min(...corners.map(c => c[0]))), SX1 = Math.ceil(Math.max(...corners.map(c => c[0]))), SY0 = Math.floor(Math.min(...corners.map(c => c[1]))), SY1 = Math.ceil(Math.max(...corners.map(c => c[1])));
@@ -409,7 +416,7 @@ export function* modelPix(md){
 export function modelFinish(P){ const cv = pixPicture(P.out, P.cw, P.ch);      // (a picture with no context of its own: gfx/picture.js, iq-m5-409 memory)
   let sh = null; const S = P.sh;
   if (S && S.px){ sh = {cv: pixPicture(S.px, S.w, S.h), ox: S.ox, oy: S.oy}; }
-  else if (S){ const im = shadeImage(S.sun, S.ao, S.w, S.h, .4, .62); if (im) sh = {cv: picture(im), ox: S.ox, oy: S.oy}; }
+  else if (S){ const im = shadeImage(S.sun, S.ao, S.w, S.h, null, .62); if (im) sh = {cv: picture(im), ox: S.ox, oy: S.oy}; }
   const segs = P.segs ? P.segs.map(q => ({fx: q.fx, fy: q.fy, fw: q.fw, fh: q.fh, ox: q.ox, oy: q.oy, cw: q.cw, ch: q.ch, cv: pixPicture(q.px, q.cw, q.ch)})) : null;      // (a long board's sections, each its own picture: 412)
   const B = Object.assign({}, P, {cv, sh, segs}); delete B.out; return B; }
 

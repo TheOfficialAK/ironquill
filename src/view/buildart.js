@@ -74,9 +74,11 @@ const MAT = {
   // the Hoarfast: stacked turf walls ribbed with whalebone
   sod: ['#8a9460', '#6e7a4a', '#566038', '#3e4628', '#262c18'], whalebone: ['#f2ecdc', '#e0d8c2', '#c8bea4', '#a49a82', '#6e6656'],
   // the Skerry Coast: tarred upright timber, glossy black-brown
-  tarred: ['#6a5040', '#4e3a2e', '#3a2a22', '#2a1e18', '#140e0a']};
+  tarred: ['#6a5040', '#4e3a2e', '#3a2a22', '#2a1e18', '#140e0a'],
+  // the White Downs (Dec 2026): flints knapped flat and set in white lime, some grey as smoke, some near black
+  flint: ['#dcd8cc', '#a4a6a8', '#7e828a', '#5a5e68', '#3a3d46']};
 /* the north's (M6.7): ramps its patterns borrow (the fieldstones on a turf roof, a whale's rib in a turf wall, canvas) */
-const MAT_RAMP_FS = ramp(MAT.fellstone, 1), MAT_RAMP_WB = ramp(MAT.whalebone, 1), MAT_RAMP_CV = ramp(MAT.canvas, 1);
+const MAT_RAMP_FS = ramp(MAT.fellstone, 1), MAT_RAMP_WB = ramp(MAT.whalebone, 1), MAT_RAMP_CV = ramp(MAT.canvas, 1), MAT_RAMP_BR = ramp(MAT.brick, 1);
 const SHUTTER = ['#4a7a5a', '#4a6a9a', '#9a4a3a', '#6a5a3a', '#3a6a6a', '#7a5a8a'];
 const BANNER = [['#b83a3a', '#f2c55e'], ['#3a5aa8', '#f2e8d0'], ['#2e7a4e', '#f2c55e'], ['#6a3a8a', '#e8dcc0'], ['#1e1e2a', '#c8402e'], ['#c8962e', '#3a2414']];
 const STRIPE = [['#d8483c', '#f4ecd8'], ['#3a6ab8', '#f2d266'], ['#3a8a5a', '#f4ecd8'], ['#8a4aa8', '#f2d266'], ['#e08a2a', '#7a2a2a']];
@@ -91,7 +93,7 @@ const STYLE_KEY = new Map(Object.entries(STYLE).map(([k, v]) => [v, k]));
    colour, how high it climbs, how strong), the streaks run down from the eaves (streak, streakK), broad stains (stain),
    and how often a patch of plaster has fallen to show the wattle or the stone under it (fall) */
 export const TRIM_OF = {plaster: 'timber', wattle: 'timber', logs: 'timber', planks: 'timber', whitewash: 'stone', stone: 'stone', brick: 'stone', darkstone: 'cindertrim', livewood: 'carved', carved: 'carved',
-  fellstone: 'stone', slatewall: 'slate', felt: 'timber', bark: 'timber', clapboard: 'timber', rawplank: 'planks', redstone: 'stone', sod: 'whalebone', tarred: 'tarred'};
+  fellstone: 'stone', slatewall: 'slate', felt: 'timber', bark: 'timber', clapboard: 'timber', rawplank: 'planks', redstone: 'stone', sod: 'whalebone', tarred: 'tarred', flint: 'stone'};
 const CHINK = [pack(166, 152, 124), pack(112, 120, 84)];      // (the logs' chinking: clay, and moss in it)
 export const WEATHERING = {
   town: {foot: [92, 96, 62], footH: 10, footK: .42, streak: [58, 56, 60], streakK: .5, stain: .26, fall: .6},
@@ -99,6 +101,7 @@ export const WEATHERING = {
   port: {foot: [66, 102, 90], footH: 11, footK: .44, salt: [236, 234, 222], streak: [92, 100, 96], streakK: .45, stain: .2, fall: .55},
   hold: {foot: [226, 232, 244], footH: 7, footK: .5, streak: [62, 52, 46], streakK: .4, stain: .3, fall: 0},
   stilt: {foot: [56, 88, 50], footH: 16, footK: .56, streak: [52, 60, 48], streakK: .5, stain: .42, fall: 0},
+  downs: {foot: [212, 208, 190], footH: 7, footK: .34, streak: [84, 88, 78], streakK: .34, stain: .18, fall: 0},      /* (chalk splashed up from the lanes) */
   village: {foot: [116, 92, 62], footH: 9, footK: .4, streak: [66, 62, 54], streakK: .4, stain: .28, fall: .8},
   // Merchants' Rise (world-growth/new-places.md): limewash kept up by its owners: garden damp at the foot, a little of the tile's red run down
   rise: {foot: [104, 108, 74], footH: 7, footK: .3, streak: [120, 78, 58], streakK: .28, stain: .16, fall: .15},
@@ -767,6 +770,11 @@ export function paint(sp){
         const ch = 7, row = Math.floor(z/ch), off = hh(row, 31, sd)*9, bw = 7 + Math.floor(hh(row, 32, sd)*5), bi = Math.floor((u + off)/bw), pu = (u + off) - bi*bw, pz = z - row*ch, rr = hh(bi, row, sd + 301);
         const dx = (pu - bw/2)/(bw/2), dz = (pz - ch/2)/(ch/2), e = dx*dx + dz*dz*1.3; if (e > .92 - rr*.1) return R[4];
         let c = R[dx + dz < -.5 ? 0 : dx + dz < .3 ? 1 : dx + dz < .9 ? 2 : 3]; if (rr > .86 && e < .4) c = tintc(c, 196, 196, 150, .35); if (rr < .04 && e < .5) c = tintc(c, 120, 140, 80, .3); return c; }
+      case 'flint': { /* the Downs' flint: small knapped faces, no two of a size, set close in white lime, laced every storey
+           or so with three thin courses of red brick that carry the wall's weight */
+        const lz = z % 15; if (lz < 4){ const c = Math.floor(lz/2); if (lz % 2 < .5 || (u + c*3 + Math.floor(z/15)*2) % 6 < 1) return MAT_RAMP_BR[4]; return MAT_RAMP_BR[hh(Math.floor((u + c*3)/6), c + Math.floor(z/15)*7, sd + 310) < .35 ? 1 : 2]; }
+        const row = Math.floor(lz/2.75) + Math.floor(z/15)*4, off = hh(row, 35, sd)*5, bw = 3.2 + hh(row, 36, sd)*1.4, bi = Math.floor((u + off)/bw), pu = (u + off) - bi*bw, pz = lz % 2.75, rr = hh(bi, row, sd + 311);
+        if (pu < .7 || pz < .6) return R[rr < .5 ? 0 : 1]; if (rr > .93) return R[0]; return R[pz > 1.9 && rr < .5 ? 1 : rr < .34 ? 2 : rr < .74 ? 3 : 4]; }
       case 'slatewall': { /* split slate laid flat in thin courses, the long edges catching the light, a darker bed between */
         const row = Math.floor(z/2.5), pz = z - row*2.5, off = hh(row, 33, sd)*14, bw = 9 + Math.floor(hh(row, 34, sd)*8), bi = Math.floor((u + off)/bw);
         if (pz < .7 || (u + off) % bw < .8) return R[4]; return R[hh(bi, row, sd + 302) < .2 ? 0 : pz < 1.4 ? 1 : hh(bi, row, sd + 303) < .5 ? 2 : 3]; }
@@ -2248,7 +2256,7 @@ function byWorker(key, sp){ if (JOBS.has(key) || WFAIL.has(key)) return null; le
   if (!w){ const W = workerOf(); if (!W) return null; if (inFlight() >= PAINT_WORKER.max) return false;
     let md; try { md = rangedModel(sp); } catch (e){ WFAIL.add(key); return null; }
     const id = ++PWN; notePaint();
-    try { W.postMessage({id, md, shade: {on: SHADE.on, sun: SHADE.sun, ao: SHADE.ao, rgb: SHADE.rgb}}); } catch (e){ WFAIL.add(key); return null; }      // (a model that cannot be sent: painted here)
+    try { W.postMessage({id, md, shade: {on: SHADE.on, sun: SHADE.sun, ao: SHADE.ao, foot: SHADE.foot, rgb: SHADE.rgb}}); } catch (e){ WFAIL.add(key); return null; }      // (a model that cannot be sent: painted here)
     WJ.set(key, {id, state: 'sent', t: performance.now()}); WBYID.set(id, key); PAINT_WORKER.sent++; return false; }
   if (w.state === 'sent') return false;
   WJ.delete(key); if (w.state === 'err'){ WFAIL.add(key); if (WFAIL.size > 512) WFAIL.clear(); return null; }
@@ -2297,4 +2305,4 @@ export function shadeOf(B){ if (B._shade !== undefined) return B._shade; B._shad
   for (const H of hulls) fillPoly(sun, fw, fh, at(H), 1);
   fillPoly(ao, fw, fh, at(foot), 1);
   blurA(sun, fw, fh, 2, 2); blurA(ao, fw, fh, 2, 2);
-  const im = shadeImage(sun, ao, fw, fh, .36, .58), cv = im && picture(im); B._shade = cv ? {cv, ox: X0, oy: Y0, k, id: ++SID} : null; return B._shade; }
+  const im = shadeImage(sun, ao, fw, fh, .48, .58), cv = im && picture(im); B._shade = cv ? {cv, ox: X0, oy: Y0, k, id: ++SID} : null; return B._shade; }
