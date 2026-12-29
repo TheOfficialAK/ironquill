@@ -967,7 +967,7 @@ const HOME_KIT = {
   barber: [['barber', 'range', 'barber', 'letters', 'tub'], ['barber', 'barber', 'laid']],
   toys: [['toys', 'range', 'bunks', 'toys', 'cobbler'], ['toys', 'laid', 'pram', 'toys']],
   letters: [['letters', 'letters', 'letters', 'letters'], ['rent', 'pram', 'laid']]};
-function homeKit(rm, doors, bigPut, r){ const K = HOME_KIT[rm.home]; if (!K) return; let n = r.int(0, 40)*16;      /* (a landing is dressed by the view: view/dundress.js) */
+function homeKit(rm, doors, bigPut, r){ const K = HOME_KIT[rm.home]; if (!K) return; let n = 64 + (rm.id % 29)*32;      /* (a landing is dressed by the view: view/dundress.js) */
   const near = (x, y) => doors.some(([a, b]) => Math.abs(a - x) + Math.abs(b - y) < 3), set = (id, x, y, rot) => !near(x, y) && bigPut(rm, doors, 'ipillar', x, y, 'kx_' + id, n++, rot);
   const L = K[0].concat(K[0]); let k = 0; for (let x = rm.x + 1; x < rm.x + rm.w - 1 && k < L.length; x++) if (set(L[k], x, rm.y, 0)){ k++; x += 2; }
   for (let y = rm.y + 3; y < rm.y + rm.h - 1 && k < L.length; y++) if (set(L[k], rm.x, y, 1)){ k++; y += 2; }
