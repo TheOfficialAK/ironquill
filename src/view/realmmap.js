@@ -38,6 +38,7 @@ import { HOUSES } from '../sim/houses.js';
 import { realmWoods, styleOf, REALM_ROOF, REALM_WALL, REALM_SCALE, REALM_SEASON, nightK, duskK, winShare, riverHalf, riverHalfAt, coastLine, realmRivers, oldTownAt, townOnMap, TOWN_R } from '../world/rules.js';
 import { snowBase } from './snowlie.js';      // the snow lying by month and country, the same the towns' scenes lay (iq-m5-352)
 import { seasonAt, today } from '../sim/calendar.js';      // the map by the calendar's month (iq-m5-087)
+import { drawNorth, drawStars, drawShadow, skyOf } from './skies.js';
 import { asMix, mistAt, flashAt, drawFlash } from './wxmix.js';      // the sky as it is seen, eased (iq-m5-094)
 import { TOWNS } from '../world/towns.js';
 import { worksOf, worksKey } from '../world/works.js';
@@ -2172,12 +2173,7 @@ export class RealmMap {
     // the northern lights (M6.7, iq-m5-352): on clear nights from Hearthfall to Seedtide, when the map looks over the north,
     // curtains of green, teal and rose rippling slowly across the sky above the land, under the clouds
     { const mo = seasonAt(Math.floor((g.clock || 0)/DAY) + 1).month, cy = this.cam ? this.cam[1] : 0, lk = NKc*Math.max(0, Math.min(1, (-cy - 350)/500))*Math.max(0, 1 - (SK.cloud || 0)*1.4);
-      if (lk > .05 && (mo >= 8 || mo <= 1)){ const COLS = [[96, 232, 160], [80, 210, 210], [214, 120, 196]], sc = Math.max(1, Math.round(vh/440));
-        for (let k = 0; k < 3; k++){ const [r0, g0, b0] = COLS[k], base = vh*(.1 + k*.07), amp = 18 + k*6, ph = t*.12*(1 + k*.3) + k*2.1;
-          for (let x = 0; x < vw; x += 2*sc){ const w = Math.sin(x/(110 + k*30) + ph) + .5*Math.sin(x/47 - ph*1.7), yy = Math.round(base + w*amp), hh = Math.round((40 + 30*Math.sin(x/70 + ph*.8 + k))*sc), pulse = .55 + .45*Math.sin(x/160 - ph*2.3);
-            if (hh <= 2) continue; c.globalAlpha = lk*.21*pulse; c.fillStyle = `rgb(${r0},${g0},${b0})`; c.fillRect(x, yy, 2*sc, hh);
-            c.globalAlpha = lk*.36*pulse; c.fillRect(x, yy + hh - 3*sc, 2*sc, 3*sc); } }
-        c.globalAlpha = 1; } }
+      if (mo >= 8 || mo <= 1) drawNorth(c, vw, vh, t, lk); drawStars(c, SK, vw, vh, t); }
     for (const cl of this.clouds){ const [x, y] = S(cl.x, cl.y); if (x < -200 || x > vw + 200 || y < -200 || y > vh + 200) continue; const X = Math.round(x - cl.w/2), Y = Math.round(y - cl.h/2 - cl.up), f = cl.f == null ? 1 : cl.f; if (f <= 0) continue;
       c.globalAlpha = cl.a*f; c.drawImage(cl.img, X, Y);
       if (NKc > .01 || DKc > .01){ const sil = cl.sil || (cl.sil = silhouette(cl.img)); if (DKc > .01){ c.globalAlpha = cl.a*f*DKc*.3; c.drawImage(sil.dusk, X, Y); } if (NKc > .01){ c.globalAlpha = cl.a*f*NKc*.8; c.drawImage(sil.night, X, Y); } }
@@ -2185,6 +2181,7 @@ export class RealmMap {
     // the spot the map has just glided to: two gold rings opening on it, gone in a moment and a half (the user, 24 Dec)
     if (this.spot){ const a = (performance.now() - this.spot.t0)/1000, q = this.spot.to || this.companyPt(g); if (a > 1.5 || !q) this.spot = null; else { const [x, y] = S(q[0], q[1]); c.save();
       for (const d of [0, .35]){ const u = (a - d)/1.1; if (u <= 0 || u >= 1) continue; const r = 12 + 30*(1 - (1 - u)*(1 - u)), al = Math.min(1, (1 - u)*1.6); for (const [w, m] of [[4, .28], [1.5, 1]]){ c.strokeStyle = `rgba(255,216,120,${(al*m).toFixed(3)})`; c.lineWidth = w; c.beginPath(); c.ellipse(x, y, r, r*.55, 0, 0, Math.PI*2); c.stroke(); } } c.restore(); } }
+    drawShadow(c, skyOf(g), vw, vh, S, this.companyPt(g) || [2200, 1700]);      // an eclipse's shadow going over the land (view/skies.js)
     // the weather over everything, eased (iq-m5-094: a fog's veil, a storm's dark and a downpour's grey came on at once)
     if (SK.fog > .01){ c.fillStyle = `rgba(190,196,210,${(.1*SK.fog).toFixed(3)})`; c.fillRect(0, 0, vw, vh); }      // (the banks themselves lie over the low ground: fogLayer)
     const dk = .36*(SK.storm || 0) + .16*Math.max(0, Math.min(1, ((SK.rain || 0) - .7)/.3))*(1 - (SK.storm || 0)); if (dk > .004){ c.fillStyle = `rgba(20,24,40,${dk.toFixed(3)})`; c.fillRect(0, 0, vw, vh); }

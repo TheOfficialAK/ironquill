@@ -87,7 +87,7 @@ import * as CF434 from './crowdfx434.mjs';
 import * as EB456 from './embar456.mjs';      // Alastair's health over his head (28 Dec)
 import * as WL456 from './welcome456.mjs';      // a hello once, then friends (28 Dec)
 import * as FP441 from './fightplace441.mjs';      // the speaker's place in a fight (27 Dec)
-import * as BT460 from './bodytalk460.mjs'; import * as MS461 from './mishaps461.mjs';
+import * as BT460 from './bodytalk460.mjs'; import * as MS461 from './mishaps461.mjs'; import * as SK462 from './skies462.mjs';
 import * as LS431 from './listener431.mjs';      // talk is between people (25 Dec)
 import * as TT428 from './talktruth.mjs';      // talk that is true (24 Dec)
 import * as T326 from './talk326.mjs';      // memories rare and earned (iq-m5-326)
@@ -277,6 +277,7 @@ export const CANARIES = [
   {name: 'Alastair\'s bar lost in the crowd', guards: 'data:Alastair\'s health over his head in every fight (456)', fn: async () => { const w = await EB456.canary(); return w ? fail('Alastair\'s bar lost in the crowd', w, 'tools/police/embar456.mjs') : []; }},
   {name: 'a friend greeted as new', guards: 'data:a hello once, then friends (456)', fn: async () => { const w = await WL456.canary(); return w ? fail('a friend greeted as new', w, 'tools/police/welcome456.mjs') : []; }},
   {name: 'a cleric calling the party in', guards: 'data:words that fit the speaker\'s place in a fight (441)', fn: async () => { const w = await FP441.canary(); return w ? fail('a cleric calling the party in', w, 'tools/police/fightplace441.mjs') : []; }},
+  {name: 'skies', guards: 'data:skies: eclipses, falling stars, northern lights', fn: async () => await SK462.canary() ? [] : fail('skies', 'an eclipse that never goes dark, and stars at noon')},
   {name: 'mishaps', guards: 'data:mishaps: burnt dinners, pranks, lost bets', fn: async () => await MS461.canary() ? [] : fail('mishaps', 'everybody taking a prank alike, and cards won by nobody in particular')},
   {name: 'body language', guards: 'data:body language: laughing, sulking, hugging', fn: async () => await BT460.canary() ? [] : fail('body language', 'people who hear a joke, and friends who meet, and show nothing')},
   {name: 'talk between people', guards: 'live:nobody talks to nobody, and talk comes and goes as in life', fn: async () => await LS431.canary() ? [] : fail('talk between people', 'a guard talking alone on the grounds, or a hall that chatters all night, was not caught (or two by the fire were).', 'tools/police/listener431.mjs')},

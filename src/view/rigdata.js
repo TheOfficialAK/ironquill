@@ -301,7 +301,9 @@ const FELT_BASE = {
   laugh: [{lean: -5, hd: [-1, -1], up: 1, ar: [-.75, 0, 0], bk: [1, 0]}, {lean: -3, hd: [-1, 0], ar: [-.75, 0, 0], bk: [1, 0]}, {lean: 7, hd: [1, 2], g: [0, 1], ar: [-.9, 1, 1], bk: [2, 1]}, {lean: 5, hd: [1, 1], g: [0, 1], ar: [-.9, 1, 1], bk: [2, 1], up: 1}],
   chuckle: [{up: 1, lean: -2}, {hd: [0, 1], lean: -1}], nod: [{}, {hd: [1, 2]}], shake: [{hd: [-1, 0]}, {hd: [1, 0]}],
   slump: [{lean: 6, hd: [2, 4], ar: [.2, 0, 1], bk: [0, 1]}, {lean: 6, hd: [2, 3], ar: [.2, 0, 1], bk: [0, 1]}, {lean: 6, hd: [2, 4], ar: [.2, 0, 1], bk: [0, 1], lb: [2, 0]}],
-  fling: [{ar: [-2.1, 2, -2], bk: [-2, -3], hd: [0, -1], lean: -2}, {ar: [-1.1, 3, -1], bk: [-2, -1], hd: [1, 0], lean: 2}]};
+  fling: [{ar: [-2.1, 2, -2], bk: [-2, -3], hd: [0, -1], lean: -2}, {ar: [-1.1, 3, -1], bk: [-2, -1], hd: [1, 0], lean: 2}],
+  /* looking up at the sky (view/skies.js): the head right back, the weight going from heel to heel */
+  gaze: [{lean: -6, hd: [-3, -1], ar: [.15, 0, 0], bk: [-1, 0]}, {lean: -7, hd: [-3, -1], ar: [.15, 0, 0], bk: [-1, 0], up: 1}, {lean: -5, hd: [-2, -1], ar: [.25, 0, 0], bk: [-1, 0]}]};
 /* sulking: the arms folded (view/rig.js, fold), the head down, what they carry slung behind (sl, ob: the shield set down at
    the heel), a foot swung at a pebble */
 const SULK = {sl: 7, ob: 1, o: [-5, 4], fold: 1, lean: 4, hd: [1, 4]};
@@ -310,9 +312,12 @@ Object.assign(CYCLES, FELT_BASE, SITS, {
   fold: [SULK, Object.assign({}, SULK, {hd: [2, 5], lean: 5}), Object.assign({}, SULK, {lb: [-3, -1]}), Object.assign({}, SULK, {lb: [4, -2], peb: [10, -1]}), Object.assign({}, SULK, {peb: [15, -3]}), Object.assign({}, SULK, {hd: [2, 5], lean: 5, up: 1})],
   pat: [{lean: 3, ar: [-1.55, 4, -1], hd: [1, 0]}, {lean: 3, ar: [-1.25, 4, -1], hd: [1, 1]}],
   hug: [{sl: 7, ob: 1, o: [-5, 7], lean: 6, ar: [-1.5, 6, -1], bk: [3, -1], hd: [1, 1]}, {sl: 7, ob: 1, o: [-5, 7], lean: 7, ar: [-1.4, 6, -1], bk: [3, -1], hd: [1, 1], up: 1}],
-  spring: [{g: [0, -2], hd: [0, -1], ar: [-.3, 0, 0]}, {up: 1}, {}]});
-export const FELT_POSES = [...Object.keys(FELT_BASE), ...Object.keys(SITS), 'fold', 'pat', 'hug', 'spring'];
-for (const k of FELT_POSES) if (!/^(chuckle|nod|shake|slump|spring)/.test(k)) CYCLES[k] = CYCLES[k].map(f => Object.assign({stow: 1}, f));
+  spring: [{g: [0, -2], hd: [0, -1], ar: [-.3, 0, 0]}, {up: 1}, {}],
+  /* a hand up against the light; an arm out at what they see up there */
+  shade: [{lean: -4, hd: [-2, -1], ar: [-2.15, 3, -3], bk: [-1, 0]}, {lean: -5, hd: [-2, -1], ar: [-2.1, 3, -3], bk: [-1, 0], up: 1}],
+  aloft: [{lean: -5, hd: [-2, -1], ar: [-2.5, 3, -4], bk: [-1, 0]}, {lean: -6, hd: [-2, -1], ar: [-2.65, 3, -4], bk: [-1, 0]}]});
+export const FELT_POSES = [...Object.keys(FELT_BASE), ...Object.keys(SITS), 'fold', 'pat', 'hug', 'spring', 'shade', 'aloft'];
+for (const k of FELT_POSES) if (!/^(chuckle|nod|shake|slump|spring|gaze)/.test(k)) CYCLES[k] = CYCLES[k].map(f => Object.assign({stow: 1}, f));
 export const ONCE = {yawn: 1, stretch: 1, heed: 1};
 for (const k in ONCE) if (k !== 'heed') CYCLES[k] = CYCLES[k].map(f => Object.assign({stow: 1}, f));
 export const WAIT_POSES = ['shift', 'sway', 'chant', 'mutter', 'tend', 'preside', 'brood', 'invoke', 'scry', 'gnaw', 'wind', 'abase', 'offer', 'attend', 'heed', 'huddle'];
@@ -330,7 +335,7 @@ const MIS_POSES = {flap: [{ar: [-2.2, 1, -2], bk: [0, -1], tool: 'cloth'}, {ar: 
 for (const k in MIS_POSES) CYCLES[k] = MIS_POSES[k].map(f => Object.assign({stow: 1}, f));
 export const WALK_HOLD = {serve: 'serve', bowl: 'bowl', sack: 'sack', pipe: 'pipe', haul: 'haul', board: 'board', pail: 'pail', scoop: 'scoop', snowball: 'snowball'};
 /* how fast a work's frames loop, cycles a second (the rest at .8) */
-export const WORK_RATE = {flap: 2.1, laugh: 1.15, laughsit: 1.15, chuckle: 2.6, chucklesit: 2.6, nod: 1.5, nodsit: 1.5, shake: 1.5, shakesit: 1.5, slump: .16, slumpsit: .16, fold: .26, fling: 1.3, flingsit: 1.3, pat: 1.6, hug: .4, spring: 1.6, bowl: .3, juggle: 1.6, pry: 1.7, browse: .35, cheer: 1.5, wave: 1.5, sipsit: .32, sip: .32, eatsit: .55, eat: .55, readsit: .25, read: .25, writesit: 1.1, dicesit: .7, talksit: .5, warmsit: .2, talk: .55, point: .45,
+export const WORK_RATE = {gaze: .3, gazesit: .3, shade: .35, aloft: .9, flap: 2.1, laugh: 1.15, laughsit: 1.15, chuckle: 2.6, chucklesit: 2.6, nod: 1.5, nodsit: 1.5, shake: 1.5, shakesit: 1.5, slump: .16, slumpsit: .16, fold: .26, fling: 1.3, flingsit: 1.3, pat: 1.6, hug: .4, spring: 1.6, bowl: .3, juggle: 1.6, pry: 1.7, browse: .35, cheer: 1.5, wave: 1.5, sipsit: .32, sip: .32, eatsit: .55, eat: .55, readsit: .25, read: .25, writesit: 1.1, dicesit: .7, talksit: .5, warmsit: .2, talk: .55, point: .45,
   hold: .3, warm: .35, stir: .9, look: .22, bow: .25, hang: .45, brush: 1.2, beg: .3, soaksit: .3,
   preside: .1, brood: .16, invoke: .22, scry: .18, gnaw: .5, wind: .2, abase: .16, offer: .2, attend: .2, heed: 1.3, huddle: 1.1, doze: .16,
   yawn: .36, stretch: .31, shift: .12, sway: .18, chant: .3, mutter: .45, tend: .28, sniff: .35, groom: .5,

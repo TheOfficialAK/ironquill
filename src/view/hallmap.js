@@ -8,7 +8,7 @@ import { ESTATE_GATE, estateGateV } from './estategate.js';      /* the estate's
 import { seatCountry, seatMirror } from '../sim/newseat.js';      // Moving the Seat
 import { EVERY, houseLine, guildLine, ctxOf } from '../sim/everyday.js';
 import { sombre } from './lifetalk.js'; import { Chatter, bubbleOn, TALKY, CHAT, remark, hearer, stillHeard, idleLife } from './chatter.js';      /* several talks at once (24 Dec) */
-import { Mishaps } from './mishaps.js'; import { greets, meet } from './bodytalk.js';      /* a friend just home is gone over to (28 Dec) */
+import { Mishaps } from './mishaps.js'; import { skyTint, gazeWords } from './skies.js'; import { greets, meet } from './bodytalk.js';      /* a friend just home is gone over to (28 Dec) */
 import { isTrue, keepTrue } from '../sim/talktruth.js';      /* a line is true when it shows */
 import { groupLine } from '../sim/talkhook.js';      /* the household on what just happened (TK5) */      /* everyday small talk (TK, iq-m5-307) */
 import { WD, watchMap } from '../sim/watchdog.js';
@@ -391,8 +391,8 @@ const hasBow = w => w.cls === 'ranger' || !!(w.gear && w.gear.weapon && w.gear.w
    its eased dim; or the sim's {k, sev}) */
 const easeK = x => x <= 0 ? 0 : x >= 1 ? 1 : x*x*(3 - 2*x);
 export function daylight(hr, wx){ const h = ((hr % 24) + 24) % 24, k = h >= 7 && h < 18 ? 1 : h >= 5 && h < 7 ? easeK((h - 5)/2) : h >= 18 && h < 21 ? 1 - easeK((h - 18)/3) : 0;
-  const dim = !wx ? 1 : typeof wx.dim === 'number' ? wx.dim : wx.k === 'storm' || wx.shelter ? .74 : wx.k === 'rain' ? .86 : wx.k === 'cloud' || wx.k === 'fog' ? .93 : 1, cool = 8*easeK((.86 - dim)/.1);
-  const mix = (a, b) => (a + (b - a)*k)*(1 - (1 - dim)*k); return `rgb(${Math.round(mix(78, 196) - cool)},${Math.round(mix(72, 184))},${Math.round(Math.min(255, mix(102, 164) + cool))})`; }
+  const dim = !wx ? 1 : typeof wx.dim === 'number' ? wx.dim : wx.k === 'storm' || wx.shelter ? .74 : wx.k === 'rain' ? .86 : wx.k === 'cloud' || wx.k === 'fog' ? .93 : 1, cool = 8*easeK((.86 - dim)/.1), T = c => wx && (wx.ecl || wx.aur) ? skyTint(c, wx) : c;
+  const mix = (a, b) => (a + (b - a)*k)*(1 - (1 - dim)*k); return `rgb(${T([mix(78, 196) - cool, mix(72, 184), Math.min(255, mix(102, 164) + cool)]).map(Math.round).join(',')})`; }
 const ROUTE0 = {cap: 16000, ground: true};      /* (ground: the lanes and walks before the grass, sim/path.js GROUND, 15 Dec) */
 /* the lodge's loft (iq-m5-336a): a sleeping job's pallet up on the loft's boards (sim/hallgrid.js layLoft), and the walk up or
    down its ladder and along its boards: w.loftMove {pts: [[x, y, z]...], i} at a climber's pace, the lift (px) by the way,
@@ -994,7 +994,7 @@ export class HallMap {
   spotNear(room, w){ for (let k = 0; k < 6; k++){ const [x, y] = this.spot(room); if (Math.hypot(x - w.x, y - w.y) < 9 || !this.inRoom([w.x, w.y], room)) return [x, y]; } return this.spot(room); }
   roomAt(x, y){ const R = this.L.rooms; for (const id in R){ const r = R[id]; if (x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) return id; } return null; }
   /* what someone of the Quarter is doing, as the cards say it: from their job, and on the way there, where they are going */
-  doingOf(w){ if (w.leave) return leaveWords(w) + '.'; if (w.upstairs) return w.job && w.job.act === 'ownroom' ? w.job.words : 'Asleep upstairs in the lodge\'s roof space.'; if (w.loftMove) return w.loftMove.up ? 'Climbing up to bed in the lodge\'s loft.' : 'Climbing down from the lodge\'s loft.'; if (w.onLoft && w.job && w.job.act === 'sleep') return 'Asleep in the lodge\'s loft.'; const J = w.job; if (!J) return 'About the Quarter.';
+  doingOf(w){ if (w.leave) return leaveWords(w) + '.'; if (w.gaze) return gazeWords(w); if (w.upstairs) return w.job && w.job.act === 'ownroom' ? w.job.words : 'Asleep upstairs in the lodge\'s roof space.'; if (w.loftMove) return w.loftMove.up ? 'Climbing up to bed in the lodge\'s loft.' : 'Climbing down from the lodge\'s loft.'; if (w.onLoft && w.job && w.job.act === 'sleep') return 'Asleep in the lodge\'s loft.'; const J = w.job; if (!J) return 'About the Quarter.';
     const mates = J.act === 'chat' ? ((J.host && J.host.job && J.host.job.group) || J.group || []).filter(q => q !== w && q.job && q.job.act === 'chat' && !(q.path && q.path.length)).map(q => (q.name || '').split(/[ ,]/)[0]) : null;
     const words = J.act === 'chat' && !J.lingered ? (J.words && !(w.path && w.path.length) && !mates.length ? J.words : freeWords('chat', J.room, mates)) : J.words || (J.act === 'use' ? (this.g && this.g.heroes[w.name] && (J.pose === 'grind' || (J.spot && J.spot.type) === 'grindstone') ? grindWords(this.g.heroes[w.name]) : useWords(J.spot && J.spot.type, J.pose)) : ACT_WORDS[J.act]) || 'About the Quarter.';
     // (on the way only while going somewhere else: within the room they are bound for, they are there, iq-m5-196, the user's point 9)
@@ -1532,6 +1532,7 @@ export class HallMap {
           if (w.path && w.path.length && !J0.below && !J0.carry && J0.act !== 'queue' && !w.path.some(q => q[0] === 'stairs')) w.path.length = 0;      /* (caught on the way by the day turning: they turn for what comes next from where they are, never walking on to what no longer wants them and back) */
           if (w.upstairs){ const Q = this.QS || {}; w.upstairs = false; const at = w.upAt || (Q.loft && Q.loft.foot); w.upAt = null; if (at){ w.x = w.px = at[0]; w.y = w.py = at[1]; } noteUse('loftladder', w.staff ? (w.staff.hh ? 'household' : 'staff') : 'hero'); w.job = null; w.t = 0; } } }
       if (w.upstairs) continue;      // asleep in the lodge's loft, out of sight until morning
+      if (w.gaze) continue;      // stood still, looking up at the sky (view/skies.js)
       if (w.path && w.path.length){ const step = w.path[0];
         if (step[0] === 'stairs'){ const P = this.L.d.raid, [ox, oy] = step[1] ? P.stairsUp : P.landing; w.x = w.px = ox + (step[1] ? .5 : 1.5); w.y = w.py = oy + 1.5; w.path.shift();
           if (w.job && w.job.go){ const p = this.route(w, w.job.go[0], w.job.go[1]); if (p) w.path.push(...p); } continue; }

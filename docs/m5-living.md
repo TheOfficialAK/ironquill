@@ -8179,3 +8179,12 @@ The user, 28 Dec: "remove bonds entirely its a pointless stat to effect anything
 - **Talk:** the rest of that day it is what people talk about (`talklines/life12.js`, conditions `mis.*`, slots `{mis}`, `{misto}`).
 - **Hall only.** View only: no gold, stats, renown, pace or save.
 - **Check:** `tools/police/mishaps461.mjs` (one by name: `node tools/police/mishaps461.mjs prank`) and its canary.
+
+## Skies worth stopping for (28 Dec 2026, the third of moods and sights; the user's pick 21)
+- **Eclipses** (`view/skies.js`): about seven a game year, never two close together, always in the light hours: two game hours from the first bite to the last, dark for under half a minute, ripples of shade before and after, a sunset's glow all round while it lasts. On the realm map the round shadow goes over the land from the west.
+- **Falling stars:** a lone one now and then on any clear night; showers two nights running in some months, the thickest in Reaping and Frostmoot. A great one lights the ground.
+- **Northern lights:** over the northern places as well as the map now, on clear winter nights, their colours falling soft on snow and roofs.
+- **People:** whoever is out of doors, awake and not fighting, carrying a hurt friend or leaving stops where they are, looks up, shades their eyes or points, and goes back to their day after; at the hall a few come out to the court to see. The birds stop. Said while it happens and for the rest of that day (`talklines/life13.js`, conditions `sky.*`).
+- **Told by** the header's weather word and its tip. No popup, no feed line.
+- **View only:** nothing in the save, no gold, renown, pace, travel or fight changed; cloud hides the stars and dulls the eclipse.
+- **Check:** `tools/police/skies462.mjs` and its canary.

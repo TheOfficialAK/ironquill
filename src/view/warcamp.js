@@ -175,7 +175,7 @@ export class WarCamp {
     this.fresh = !this.t0 || performance.now() - this.t0 > 4000; this.t0 = performance.now(); if (this.fresh) for (const w of this.walkers.values()) if (!w.leave){ w.path = null; w.wait = 0; }
     for (const w of this.walkers.values()){ w.px = w.x; w.py = w.y; if (w.leave){ if (w.glide) seatStep(w, dt, this.seats); continue; } if (w.glide){ seatStep(w, dt, this.seats); continue; }
       if (w.anim.atk > 0) w.anim.atk = Math.max(0, w.anim.atk - dt);
-      if (w.path && w.path.length){ const [tx, ty] = w.path[0], dx = tx - w.x, dy = ty - w.y, m = Math.hypot(dx, dy), sp = 1.2*(.92 + w.own*.16)*dt; if (m <= sp){ w.x = tx; w.y = ty; w.path.shift(); if (!w.path.length) this.arrive(w); } else { w.x += dx/m*sp; w.y += dy/m*sp; } if (!w.seated) turnTo(w, dx, dy); w.anim.walk += dt; continue; }
+      if (w.gaze) continue; if (w.path && w.path.length){ const [tx, ty] = w.path[0], dx = tx - w.x, dy = ty - w.y, m = Math.hypot(dx, dy), sp = 1.2*(.92 + w.own*.16)*dt; if (m <= sp){ w.x = tx; w.y = ty; w.path.shift(); if (!w.path.length) this.arrive(w); } else { w.x += dx/m*sp; w.y += dy/m*sp; } if (!w.seated) turnTo(w, dx, dy); w.anim.walk += dt; continue; }
       const t = w.task; if (t && t.blow && !w.lying) if (t.beat ? strike : (w.cd = (w.cd || span(t.blow)) - dt) <= 0){ w.anim.atk = .3; w.cd = span(t.blow); }
       if ((w.wait -= dt) <= 0) this.start(w); }
     if (this._leave && this._leave.length) leaveTick(this, this.leaveA(), dt);

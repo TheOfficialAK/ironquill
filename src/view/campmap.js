@@ -217,6 +217,7 @@ export class CampMap {
       if ((w.sleepy || w.abed) && !w.glide && !(w.path && w.path.length)){ if (w.seated || w.seatGo){ unseat(w, this.seats); w.seatGo = false; } if (this.toBed(w)) continue; }
       if (w.glide){ seatStep(w, dt, this.seats); continue; }      // onto a seat or up from it (view/seating.js)
       if (w.seatGo && !(w.path && w.path.length)){ land(w, this.seats); continue; }
+      if (w.gaze) continue;      // looking up at the sky (view/skies.js)
       if (w.path && w.path.length){ const [tx, ty] = w.path[0], dx = tx - w.x, dy = ty - w.y, dist = Math.hypot(dx, dy), sp = (w.animal ? (w.speed || .5) : 1.2)*dt;
         if (dist <= sp){ w.x = tx; w.y = ty; w.path.shift(); if (!w.path.length && w.useAt) this.atUse(w); } else { w.x += dx/dist*sp; w.y += dy/dist*sp; } turnTo(w, dx, dy); w.anim.walk += dt; continue; }
       if (w.anim.atk > 0) w.anim.atk = Math.max(0, w.anim.atk - dt);

@@ -21,6 +21,7 @@ import { placeById as southPlace, PLACES, NORTH_PLACES } from '../sim/world.js';
 const placeById = id => southPlace(id) || NORTH_PLACES.find(q => q.id === id);
 import { seasonAt } from '../sim/calendar.js';
 import { precipFalls } from '../world/rules.js';
+import { skyOf, northK } from './skies.js';
 
 export const WX_TUNE = {
   flash: .14,      // a lightning flash at its brightest, at the top of the view (fading down it); 0: no flashes (reduce motion)
@@ -34,6 +35,7 @@ const LV = {clear: {cloud: .12, rain: 0, storm: 0, fog: 0, wind: .3, dim: 1}, cl
   fog: {cloud: .5, rain: 0, storm: 0, fog: 1, wind: .06, dim: .93}, storm: {cloud: 1, rain: 1, storm: 1, fog: 0, wind: 1, dim: .74}};
 const RAIN = {1: {cloud: .85, rain: .32, storm: 0, fog: 0, wind: .45, dim: .9}, 2: {cloud: .93, rain: .62, storm: 0, fog: 0, wind: .6, dim: .86}, 3: {cloud: 1, rain: 1, storm: 0, fog: 0, wind: .8, dim: .74}};
 export const WX_KEYS = ['cloud', 'rain', 'storm', 'fog', 'wind', 'dim'];
+const SKY_KEYS = ['ecl', 'part', 'total', 'stars', 'side'];      /* (an eclipse and the stars that fall, view/skies.js) */
 export const levelsOf = W => !W ? LV.clear : W.k === 'rain' ? RAIN[W.sev || 2] || RAIN[2] : LV[W.k] || LV.clear;
 const smooth = x => x <= 0 ? 0 : x >= 1 ? 1 : x*x*(3 - 2*x);
 const hsh = (a, b) => { let h = (a*374761393 + b*668265263) | 0; h = (h ^ (h >>> 13))*1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0)/4294967296; };
@@ -52,7 +54,7 @@ function levelsAt(g, clock){
 export function mixAt(g, clock){
   const m = levelsAt(g, clock); let wet = m.rain;
   for (let j = 1; j <= 14; j++){ const c = clock - j*HOUR; if (c < 0) break; const r = levelsAt(g, c).rain*Math.pow(.5, j/WX_TUNE.dry); if (r > wet) wet = r; }
-  m.wet = Math.min(1, wet*1.15); const W = dayWx(g, Math.floor(clock/DAY) + 1); m.k = W.k; m.sev = W.sev; m.shelter = !!W.shelter; m.name = W.name; m.mix = true; return m; }
+  m.wet = Math.min(1, wet*1.15); const W = dayWx(g, Math.floor(clock/DAY) + 1); m.k = W.k; m.sev = W.sev; m.shelter = !!W.shelter; m.name = W.name; m.mix = true; const O = skyOf(g, clock); m.ecl = O.dark; m.part = O.part; m.total = O.total; m.stars = O.stars; m.side = O.side; return m; }
 /* the weather to name at a moment (the header's word, iq-m5-403, the user: the strip read "Clear" at 00:00 with rain still
    falling): while yesterday's weather gives way to today's after midnight, name what the sky shows: yesterday's while
    its rain is still falling on a dry day (or a wet day's rain has not come in yet), today's once it has */
@@ -69,13 +71,13 @@ export function asMix(W){ if (!W) return Object.assign({k: 'clear', sev: 1, wet:
 let E = null;
 export function skyNow(g, dt){ const c = (g && g.clock) || 0, T = mixAt(g, c);
   if (!E || E.g !== g || Math.abs(c - E.clock) > HOUR*2) E = {g, m: Object.assign({}, T)};
-  else { const f = 1 - Math.exp(-Math.max(0, dt || 0)/WX_TUNE.ease); for (const q of WX_KEYS.concat('wet')) E.m[q] += (T[q] - E.m[q])*f; for (const q of ['k', 'sev', 'shelter', 'name']) E.m[q] = T[q]; }
+  else { const f = 1 - Math.exp(-Math.max(0, dt || 0)/WX_TUNE.ease); for (const q of WX_KEYS.concat('wet')) E.m[q] += (T[q] - E.m[q])*f; for (const q of ['k', 'sev', 'shelter', 'name', ...SKY_KEYS]) E.m[q] = T[q]; }
   E.clock = c; return E.m; }
 /* the same picture eased by the draw call itself (drawSky and the realm map): a weather handed in at once (a tool, a
    view opened mid-change) still eases in. st: the caller's own state object */
 export function easeMix(st, M, now){ const t = st.t == null ? now : st.t, dt = Math.max(0, Math.min(.5, now - t)); st.t = now;
   if (!st.m || now - t > 3 || now < t){ st.m = Object.assign({}, M); return st.m; }
-  const f = 1 - Math.exp(-dt/WX_TUNE.ease); for (const q of WX_KEYS.concat('wet', 'mist')) st.m[q] = (st.m[q] || 0) + ((M[q] || 0) - (st.m[q] || 0))*f; for (const q of ['k', 'sev', 'shelter', 'precip']) st.m[q] = M[q]; return st.m; }
+  const f = 1 - Math.exp(-dt/WX_TUNE.ease); for (const q of WX_KEYS.concat('wet', 'mist')) st.m[q] = (st.m[q] || 0) + ((M[q] || 0) - (st.m[q] || 0))*f; for (const q of ['k', 'sev', 'shelter', 'precip', 'aur', ...SKY_KEYS]) st.m[q] = M[q]; return st.m; }
 
 /* lightning (a storm's strikes, drawn from the clock: the same moment on every view and never two within four seconds):
    a quick rise, a soft fall and a second, weaker flicker; 0 to 1, times WX_TUNE.flash where it is drawn */
@@ -98,6 +100,8 @@ export function precipFor(g, place, at){ const day = Math.floor(((g && g.clock) 
   if (at) return precipAt(at[0], at[1], at[2], day);
   if (!place || place === 'hall') return precipAt(HALL.x, HALL.y, 'vellmarch', day);
   const P = placeById(place); if (!P) return 0; const n = NODES[P.node] || [P.x || 0, P.y || 0]; return precipAt(n[0], n[1], P.region, day); }
+/* how strongly the northern lights show over a place (view/skies.js northK) */
+export function lightsAt(g, place, at, hr, cloud){ const day = Math.floor(((g && g.clock) || 0)/DAY) + 1, P = place && place !== 'hall' ? placeById(place) : null, n = at || (P ? NODES[P.node] || [P.x || 0, P.y || 0] : [HALL.x, HALL.y]); return northK(n[1], seasonAt(day).month, hr, cloud); }
 /* a still morning's mist (as the realm map lays it, RealmMap.fogAmount): from four until it burns off by nine, most in
    Mistmoon; thicker over wet places (the fen, the coast, the rivers). place null: the realm map's own amount (its banks lie
    by the ground themselves) */
