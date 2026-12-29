@@ -12,6 +12,7 @@
    view/ground.js, so a frame draws exactly what it drew before. */
 import { h2, vn, vor, V1, V2, VX, VY, VOX, VOY, B4, P, ramp, scale, mix, L, field, F_NEAR, F_CORN, F_MOSS, F_STAIN, F_TONE } from './ground.js';
 import { T as TILE } from '../sim/dungeon.js';
+import { kerbOf } from './karngulf.js';
 import { CAVES, cavePaint, caveLip } from './cavefloor.js';      // (the natural floors, world growth 5)
 
 export const PAVE = {on: true};
@@ -88,7 +89,7 @@ export function planPaving(d, fam){ const F = FAM[fam] || CAVES[fam]; if (!PAVE.
   // where flags meet another paving the stones are toothed (paint looks up whose stone a pixel is on)
   const tooth = new Uint8Array(N); for (let i = W + 1; i < N - W - 1; i++) if (kind[i]) for (const j of [i - 1, i + 1, i - W, i + W, i - W - 1, i - W + 1, i + W - 1, i + W + 1]) if (kind[j] && kind[j] !== kind[i] && (kind[j] === FLAG || kind[i] === FLAG)){ tooth[i] = 1; break; }
   const fl = F.raw || ROUGH_WALL.has(fam) ? null : planFaults(d, floor, i => hid(i) || secret.has(d.roomOf[i]), busy);
-  return {row: (d.rooms.find(q => q.set === 'row') || null), fam, F, W, faults: fl && fl.at, rub: fl && fl.rub, tone: `rgb(${[0, 8, 16].map(b => Math.round((((F.raw ? F.r[2] : F.s[0][1]) >>> b) & 255)*.96)).join()})`, kind, run, wear, bd, moz, mozs, tooth, tread: d.tread || null, paint: F.raw ? cavePaint : paint, lip: F.raw ? caveLip : lip}; }
+  return {row: (d.rooms.find(q => q.set === 'row') || null), rowSd: (d.seed >>> 0) % 997, fam, F, W, faults: fl && fl.at, rub: fl && fl.rub, tone: `rgb(${[0, 8, 16].map(b => Math.round((((F.raw ? F.r[2] : F.s[0][1]) >>> b) & 255)*.96)).join()})`, kind, run, wear, bd, moz, mozs, tooth, tread: d.tread || null, paint: F.raw ? cavePaint : paint, lip: F.raw ? caveLip : lip}; }
 
 /* where a built floor's walls have given way (world growth 5; the atlas: a breach whose stones still stand in the way, cracked
    masonry beside it, a floor strewn under it): two blocks of a long wall broken, a cracked one either side, by a chasm where
@@ -166,7 +167,13 @@ export function paint(I, i, wc, wr, X, Y){ G = I.pave; if (G.tread && G.tread[i]
 /* the Long Row's own floor (the Crucible Under Karn): dressed slabs along the foot of the homes with a gutter running
    black beside them, and the tub line: two iron rails on their sleepers, all down the street and round its corner, the
    way between them trodden to dust */
-function street(I, R, wc, wr, X, Y){ const a = wc - R.x, b = wr - R.y, s = I.seed; if (a < 0 || b < 0 || a > R.w || b > R.h) return 0; const Q = 8, bend = a < Q && b < Q, D = bend ? Q - Math.hypot(Q - a, Q - b) : Math.min(a, b), along = bend ? Math.atan2(Q - b, Q - a)*(Q - 4.5) : b < a ? a : b + 40, F = I.pave.F;
+const DEEP_ROCK = P('#2a2430');
+function street(I, R, wc, wr, X, Y){ const a = wc - R.x, b = wr - R.y, s = I.seed; if (a < 0 || b < 0 || a > R.w || b > R.h) return 0;
+  /* its open edges: the kerb over the gulf (view/karngulf.js kerbOf), each stone its own length, one in four fallen away with the street's flags broken off behind it */
+  const ea = R.w - a, eb = R.h - b, ed = Math.min(ea, eb); if (ed < 1.6){ const [n, p, gone, back] = kerbOf(eb < ea ? 90 - ea : 90 + eb, I.pave.rowSd), chip = .16*vn(a*4 + b*4, 70), F = I.pave.F; if (gone){ const e = -back - .34*vn(a*2.6 + 9, b*2.6) - .1*vn(a*8, b*8) + .1; if (ed < e){ const q = vn(a*2.2, b*2.2 + 40); return ed > e - .09 ? F.j : ed > e*.55 + .2*q ? scale(F.s[1][2], .62 + .3*q) : scale(DEEP_ROCK, .8 + .6*q); } }
+    else if (ed < (.05 + .3*h2(n, 84, I.seed))*(.5 + Math.abs(p - .5)) + chip*.8) return scale(DEEP_ROCK, .8 + .5*vn(a*3, b*3));      // (its outer edge worn away, never on a line)
+    else if (ed < -back - chip) return p < .035 || ed > -back - chip - .07 ? F.j : scale(F.s[n % 3 < 0 ? 0 : n % 3][ed < .16 ? 0 : 1], .96 + .16*h2(n, 83, I.seed) - (vn(a*3, b*3, I.seed + 536) > .68 ? .12 : 0)); }
+  const Q = 8, bend = a < Q && b < Q, D = bend ? Q - Math.hypot(Q - a, Q - b) : Math.min(a, b), along = bend ? Math.atan2(Q - b, Q - a)*(Q - 4.5) : b < a ? a : b + 40, F = I.pave.F;
   const wob = (vn(along*.7, D*2, s + 530) - .5)*.1; if (D < 1.36){ if (D > 1.22 + wob*.5) return D > 1.3 ? F.j : F.wet; const n = Math.floor(along/1.45), g = along/1.45 - n, t = h2(n, 3, s + 531), S = F.s[Math.floor(t*3)]; if (g < .035) return F.j; const c = g > .955 || D > 1.13 ? S[0] : D < .12 ? S[2] : S[1]; return scale(c, .94 + t*.14 - (vn(wc*2.2, wr*2.2, s + 532) > .66 ? .1 : 0)); }
   const e = D - 4.5, w = Math.abs(e); if (w > .86 || along > 40 + R.h - 3 || b < a && a > R.w - 3) return 0; const r = Math.abs(w - .42); if (r < .055) return e*(w - .42) < 0 ? 0xffa8a0a4 | 0 || 1 : 0xff6e666c; if (r < .11) return 0xff231e24; const n = Math.floor(along/.78), g = along/.78 - n; if (g < .3 && w < .7 + h2(n, 5, s + 533)*.14){ const k = .8 + h2(n, 6, s + 534)*.4; return scale(g < .07 ? 0xff4a5a74 : g > .25 ? 0xff20262f : 0xff334055, k); } return w < .36 ? mix(flagAt(I, wc, wr, X, Y), F.dust, .3 + .4*vn(wc*3, wr*3, s + 535)) : 0; }
 

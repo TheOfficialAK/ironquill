@@ -16,7 +16,7 @@ import { caveFamily } from './cavefloor.js';      // (the grounds nobody laid, w
 
 /* the ambient light of each underground setting (the crypt's own: rgb(74,68,88)) */
 export const AIR = {crypt: null, sewer: 'rgb(60,74,66)', mine: 'rgb(78,66,54)', feyhall: 'rgb(66,88,84)', forge: 'rgb(98,58,46)', frost: 'rgb(74,88,112)',
-  tenement: 'rgb(62,66,92)', karrow: 'rgb(52,48,56)', rimeice: 'rgb(84,108,138)',
+  tenement: 'rgb(76,80,110)', karrow: 'rgb(52,48,56)', rimeice: 'rgb(84,108,138)',
   rootdeep: 'rgb(84,62,40)', icecity: 'rgb(78,100,134)', shiphowe: 'rgb(62,54,48)', seacave: 'rgb(56,74,84)'};      // (the north's own underground, M6.8: amber-dark roots, ice light, a howe's peat dark, the sea's green-grey)      // (the epics' own, E4: the Mattock Kings' halls deep dark, the ice caves lit blue through the ice)
 /* the epics' snow lying on the floor (E4): the ledges' hollows and the ice caves' drifts (view/ground.js reads look.snow:
    1 lying, 2 trodden, 3 a dusting), more by the walls than in the middle of a way */

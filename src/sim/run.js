@@ -784,6 +784,7 @@ function spawnMonster(run, slot, x, y, room, scale, base){
   const f = spawnFoe(run, 'mon', x, y, room, {elite: rank !== 'normal', scale, k: st});
   f.m = m; f.rank = rank; f.affixes = (m.affixes || []).slice(); f.layers = layersFor(m, f.id); f.tint = ELEMENT[m.el].tint; f.glow = ELEMENT[m.el].glow; f.role = m.role;
   f.name = rank === 'champion' ? champName(m) : (f.affixes.length ? AFFIX[f.affixes[0]] + ' ' + st.name.charAt(0).toLowerCase() + st.name.slice(1) : st.name);
+  if (m.look && m.look.startsWith('cu_')) f.bodyR = Math.min(BODY.max, bodyR(f)*1.3);      // (the Crucible's people are broad and carry long tools: they stand a step wider)
   f.small = st.body === 'swarm' || st.body === 'crawl'; f.crown = rank === 'champion'; f.baseName = st.name;
   if (m.look === 'ember') f.ember = true;      // an Emberling: struck down it flares and may rise once (iq-m5-337e)
   if (rank === 'elite' && run.lad) eliteAura(run, f, lApi(run));      // an aura in place of its affix (iq-m5-077)

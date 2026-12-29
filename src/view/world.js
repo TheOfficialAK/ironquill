@@ -156,7 +156,7 @@ function ringPic(w){ w = Math.max(10, w); let c = RINGS.get(w); if (c) return c;
   c.width = w + 4; c.height = h + 4;
   const q = c.getContext('2d'); q.strokeStyle = 'rgba(60,40,8,.55)'; q.lineWidth = 2; q.beginPath(); q.ellipse(c.width/2, c.height/2 + .5, w/2, h/2, 0, 0, 7); q.stroke();
   q.strokeStyle = 'rgba(255,214,110,.9)'; q.lineWidth = 1; q.beginPath(); q.ellipse(c.width/2, c.height/2, w/2, h/2, 0, 0, 7); q.stroke(); return c; }
-export const DUN_NAME = {fight: 1/3, ease: 6};
+export const DUN_NAME = {fight: 1/3, host: .8, ease: 6};
 export const USE_FX = {life: .9, pose: 1.1};      // a thing used: the effect's life and the pose held (seconds, iq-m5-333)
 /* the small effect of each thing used (iq-m5-333): a draught's colour rising from the lips, a bandage's white turns, a
    loaf's crumbs, a torch's sparks catching, a scroll's pale glow, the key's glint, a bomb's fuse smoke */
@@ -1064,7 +1064,7 @@ export class WorldView {
     if (!e.follower) this.unitTop(run, e, foe, dead, x, y, g, now);      /* (a camp follower never fights: no bar, view/grandcamp.js) */
   }
   /* the dungeon's name tags eased to a third while a fight is on and back after it (iq-m5-333), once a frame */
-  dunNameA(run, now){ const want = run.inFight ? DUN_NAME.fight : 1, t = now || 0;
+  dunNameA(run, now){ const want = run.inFight ? run.host ? DUN_NAME.host : DUN_NAME.fight : 1, t = now || 0;
     if (this._dnT !== t){ const dt = this._dnT == null ? 1 : Math.max(0, Math.min(.2, t - this._dnT)); this._dnT = t; this._dnA = this._dnA == null ? want : this._dnA + (want - this._dnA)*Math.min(1, dt*DUN_NAME.ease); }
     return Math.round(this._dnA*100)/100; }
   /* a hero's own name tag over their head stepped aside while their bubble shows, faded back after (15 Dec, after the
@@ -1116,6 +1116,10 @@ export class WorldView {
         if (MC) calledMark(g, Math.round(x) + (TP && ((TP.regroup && TP.regroup.by === e.id) || (TP.held && TP.held.by === e.id)) ? 7 : 0), top - 3, now);      // a master's call on this hero (iq-m5-175)
         if (TP && TP.regroup && TP.regroup.by === e.id) rallyMark(g, Math.round(x), top - 3, now); else if (TP && TP.held && TP.held.by === e.id) holdMark(g, Math.round(x), top - 3, now); } }
   }
+  /* in a dungeon's fight each hero's health once more over whoever stands in front of them: a broad foe before a hero hid
+     whether they still stood (the very bar unitTop0 drew, where it drew it) */
+  topBars(run, S, lerp, g){ for (const h of run.heroes){ if (!h.alive || h.downed || h.dead || h.hidden || h.leapZ > 0 || h.emeritus) continue; const lx = lerp(h, 'x'), ly = lerp(h, 'y'); if (!run.foes.some(f => f.alive && f.x + f.y > h.x + h.y && Math.abs(f.x - f.y - h.x + h.y) < 2 && f.x + f.y - h.x - h.y < 6)) continue;
+      const [x, y] = S(lx, ly), w = 14, B = hpBar(w, Math.round(w*Math.max(0, h.hp/h.maxHp)), false, 0); if (B) g.drawImage(B, Math.round(x - w/2) - 5, Math.round(y - 36 + headDrop()) - 1); } }
   heroOverlay(g, run, h, x, y, now){
     // what a monster's element left on them: flames, plague bubbles, frost
     if (h.burn){ for (let i = 0; i < 3; i++){ const ph = (now*1.6 + i/3) % 1; g.fillStyle = `rgba(255,${140 + i*30},50,${1 - ph})`; g.fillRect(Math.round(x - 5 + i*5), Math.round(y - 10 - ph*18), 2, 2); } }
@@ -2003,7 +2007,7 @@ export class WorldView {
       if (PC){ let pk = (FF ? 'F' : '') + (m && m.u ? 'u' + (m.u.id ?? m.u.name ?? k) : keyOfPiece(k, box, m));      /* (a person by who they are: one lying asleep or standing quite still is kept like any piece, iq-m5-420) */ const pn = PN.get(pk) || 0; PN.set(pk, pn + 1); if (pn) pk += '#' + pn; piece(REC, PC, pk, FF ? () => { g.save(); g.globalAlpha *= .38; f(); g.restore(); } : f, sideOf, PF, this.labels); }
       else if (FF){ g.save(); g.globalAlpha *= .38; f(); g.restore(); } else f();
       if (UL && (m || box && !box.many)){ if (m && m.li >= 0) notePerson(UL, q => again(q, f, FF), m); else { const ob = m ? m.ob || m.box : box; if (coversOne(UL, ob)) noteCover(UL, q => again(q, f, FF), ob); } } }
-    if (REC){ g = gReal; stillEnd(this, REC, gReal); }      // (the kept picture brought up to date and laid on the screen: the light and everything after it as before)
+    if (REC){ g = gReal; stillEnd(this, REC, gReal); } if (run.inFight && !run.home && !run.raid && !run.scene) this.topBars(run, S, lerp, g);      // (the kept picture brought up to date and laid on the screen: the light and everything after it as before)
     gmark('light');
     const tM0 = performance.now(); if (UL) finishUnitLight(UL); { const PU = globalThis.__IQ_LIGHT; if (PU) PU.ul = (PU.ul || 0) + performance.now() - tM0; } this.litApart = UL ? UL.seq.filter(q => !q.cover).map(q => q.id) : [];      // (tools: who was lit as a whole this frame)
 
