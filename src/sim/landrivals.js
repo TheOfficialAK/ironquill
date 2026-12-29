@@ -8,7 +8,9 @@ import { dayNo } from './realm.js';
 
 export const LAND_GUILDS = [
   {key: 'downs', name: 'The Long Ditch', home: 'x_downs', country: 'downs', style: 'glory', leader: 'Hetty Wether', banner: {cols: ['#3e6a3a', '#f2eedc'], charge: 'stag'},
-    text: 'The Long Ditch, a young guild of shepherds\' sons and daughters, keep a hall by Chalkminster on the White Downs.'}];
+    text: 'The Long Ditch, a young guild of shepherds\' sons and daughters, keep a hall by Chalkminster on the White Downs.'},
+  {key: 'sound', name: 'The Lantern Tide', home: 'x_port', country: 'sound', style: 'trader', leader: 'Moll Garboard', banner: {cols: ['#2a4a4e', '#e0b850'], charge: 'moon'},
+    text: 'The Lantern Tide, a young guild of pilots\' and lightermen\'s children, keep a hall by the water at Hawsermouth on the Grey Sound.'}];
 
 export function landRivals(g){
   const R = g.realm; if (!R || !R.rivals) return;

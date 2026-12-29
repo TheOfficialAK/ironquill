@@ -22,6 +22,7 @@
    The lines themselves stay private (the user, 3 Nov: "i want to keep the chatter a mystery"): reports count them. */
 import { landOpen } from './newlands.js';
 import { QUARRELS, bellsOf, fairBest, quarrelOf } from './downsigs.js';
+import { SOUND_GUILD, SOUND_PEOPLE } from './soundtalk.js';
 import { perfFor, perfDays } from './guildperf.js';
 import { lootOf, lowK, wrecksOf } from './wreck.js';
 import { UNIQUES as SOUTH_UNIQUES } from './uniquedata.js';      /* the south's uniques (iq-m5-353) */
@@ -481,14 +482,15 @@ export const TOPICS = [
     folk: L('frostwold|The hold-guild came down for salt and furs. Big folk, quiet.', 'starfall|A claim company man paid me in star-glass. I think it\'s real.'),
     keeper: L('pass|No word from the north till the passes open.', 'starfall|Claim company men drink like the world ends tomorrow.')},
   /* the new lands' own guilds (sim/landrivals.js): the Long Ditch on the White Downs */
-  {id: 'land_guilds', feat: ['downs'], where: 'town,hall,camp', w: .8,
+  {id: 'land_guilds', feat: ['downs', 'sound'], where: 'town,hall,camp', w: .8,
     live: g => { const L = ((g.realm && g.realm.rivals && g.realm.rivals.list) || []).filter(q => q.landKey && q.alive); return L.length ? {k: L[day(g) % L.length].landKey, guild: L[day(g) % L.length].name} : null; },
     say: L('downs|{guild} are new. Farm hands with good boots, mostly.', 'downs|wry|{guild} have a hall now. It still smells of sheep.', 'downs|I watched {guild} drill. They run everywhere. Uphill, too.',
-      'downs|calm|Everybody starts somewhere. {guild} started in a lambing shed.'),
-    ex: L(['downs|Do you rate {guild}?', 'Give them two winters. Then ask me again.'], ['downs|wry|They ride better than we do.', 'They ride better than anybody. It is all they had to do up there.'], ['downs|Were we ever that keen?', 'You were. You fell in a ditch being keen.']),
-    folk: L('downs|My sister\'s boy has gone to {guild}. He took his own crook.', 'downs|{guild} pulled a cart out of the lane for me and would not take a penny.'),
-    keeper: L('downs|{guild} drink cider and pay in small coins. Honest enough.')},
+      'downs|calm|Everybody starts somewhere. {guild} started in a lambing shed.', ...SOUND_GUILD.say),
+    ex: L(['downs|Do you rate {guild}?', 'Give them two winters. Then ask me again.'], ['downs|wry|They ride better than we do.', 'They ride better than anybody. It is all they had to do up there.'], ['downs|Were we ever that keen?', 'You were. You fell in a ditch being keen.'], ...SOUND_GUILD.ex),
+    folk: L('downs|My sister\'s boy has gone to {guild}. He took his own crook.', 'downs|{guild} pulled a cart out of the lane for me and would not take a penny.', ...SOUND_GUILD.folk),
+    keeper: L('downs|{guild} drink cider and pay in small coins. Honest enough.', ...SOUND_GUILD.keeper)},
   /* the Downs' own people (sim/downsigs.js): the three old quarrels, how each stands now or that it is over, and the fair */
+  SOUND_PEOPLE,
   {id: 'downs_people', feat: ['downs'], where: 'town,hall,camp', w: .9,
     live: (g, o) => { if (!landOpen(g, 'downs')) return null; const P = o && o.place && placeById(o.place), here = !!P && P.region === 'downs'; if (P && !here) return null;
       const K = [['low', bellsOf(g).done], ...QUARRELS.map(Q => [Q.id, quarrelOf(g, Q).done])].map(([k, over]) => k + (over ? 'off' : 'on')); K.push('fair'); const B = fairBest(g); return {k: K[(day(g) + (here ? P.id.length : 0)) % K.length], flock: B[0], shepherd: B[1]}; },
@@ -2218,6 +2220,7 @@ export const FEATURES = {
   'iq-m5-337e': {what: 'the phoenix: it roaming near, risen from its ash, grown into the Undying Flame, its nest warm, brought down', topics: ['phoenix']},
   'iq-m5-289': {what: 'the ranking at the end of a great beast\'s or a giant\'s fight: the most harm, the best healer and their prizes', topics: ['beast_rank']},
   'iq-m5-333': {what: 'items made to matter: every draught, bandage, loaf, torch, scroll and bomb used and seen, bread at camp, the packs scaled to the dungeon so running low is real', topics: ['packs'], run: ['items']},
+  'sound': {what: 'the Grey Sound: the Heronkin met below, its places\' quarrels, tide, luggers and dune, and the land\'s own young guild', run: ['sound_meet'], topics: ['land_guilds', 'sound_people']},
   'moving-seat': {what: 'moving the guild\'s seat to a new one in the middle of the realm', topics: ['seat_move']},
   'fewer-defenders': {what: 'The Steward\'s line at the gate, and Alastair mending in his bed', topics: ['emeritus_abed', 'line_chosen']},
   'emeritus-battle': {what: 'Alastair, the Master Emeritus, riding with the guild into its major battles', topics: ['emeritus_rides']},
@@ -2408,7 +2411,8 @@ export const SAMPLES = {
   yearpart: ['winter', 'thaw', 'harvest', 'summer'].map(k => ({k})), themed: [{k: 'on'}, {k: 'got'}], stats: ['str', 'dex', 'int', 'wil', 'vit'].map(k => ({k, mate: 'Wren'})), loyal: ['ask', 'word', 'raise', 'no'].map(k => ({k, mate: 'Halvard'})), mythic: [{k: 'nine'}, {k: 'ten'}], adapt: [{k: 'up', fam: 'undead', more: 'archers'}, {k: 'fade', fam: 'undead', more: 'archers'}], graid: ['set', 'won', 'shut', 'lost'].map(k => ({k, ward: 'the Deep Wards of Miller\'s Barrow', with: 'the Gilded Horn and the Brass Owls'})),
   rift: [{k: 'open', rift: 'the Violet Rift'}, {k: 'hard', rift: 'the Violet Rift'}, {k: 'ours', rift: 'the Violet Rift', by: ''}, {k: 'theirs', rift: 'the Violet Rift', by: 'The Gilded Horn'}],
   keepsake: ['bellrope', 'ninthlamp', 'glenleaf', 'caravanseal', 'starshard', 'wardknot'].map(k => ({k, who: 'Wren', item: 'a keepsake'})),
-  land_guilds: [{k: 'downs', guild: 'The Long Ditch'}],
+  land_guilds: [{k: 'downs', guild: 'The Long Ditch'}, {k: 'sound', guild: 'The Lantern Tide'}],
+  sound_people: ['twomayorson', 'twomayorsoff', 'elevenminuteson', 'elevenminutesoff', 'lodegateon', 'lodegateoff', 'luggers', 'haul', 'duneon', 'duneoff', 'birdon', 'birdoff', 'spring'].map(k => ({k, boat: 'the Late Supper', skipper: 'Hannah Pike', crew: 'the Flood crew', caller: 'Dorrit Mudge'})),
   downs_people: ['lowon', 'lowoff', 'topwateron', 'topwateroff', 'thirdstoneon', 'thirdstoneoff', 'fair'].map(k => ({k, flock: 'the Beacon', shepherd: 'Joan Yarrow'})),
   north_guilds: [{k: 'frostwold', guild: 'The Rime Oath'}, {k: 'starfall', guild: 'The Starfall Claim Company'}, {k: 'pass', guild: 'The Rime Oath'}],
   elder_north: ['ram', 'tusk', 'elk', 'serpent'].map(k => ({k, place: 'Frostwold'})),

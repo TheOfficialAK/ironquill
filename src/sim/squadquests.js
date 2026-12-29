@@ -36,7 +36,7 @@ export const SQQ_KINDS = {
 /* the beasts of each region the boards put a price on */
 const BEASTS = {vellmarch: ['a wolf pack', 'a rogue boar', 'a hill bear', 'a pack of wild dogs'], heartland: ['a great boar', 'a wolf pack', 'a lynx that takes the lambs', 'a rogue bull'],
   gloamfen: ['a fen lurker', 'a giant pike in the channels', 'a nest of marsh adders', 'a bog hound'], cinder: ['an ash lizard', 'a cinder hound pack', 'a rock wyrmling'],
-  frostspine: ['a snow bear', 'a frost wolf pack', 'a ridge cat'], downs: ['a ram that has killed a dog', 'a wolf pack in the warrens', 'a badger the size of a calf']};
+  frostspine: ['a snow bear', 'a frost wolf pack', 'a ridge cat'], sound: ['an eel as long as the ferry', 'a pack of marsh dogs', 'a gull that takes lambs'], downs: ['a ram that has killed a dog', 'a wolf pack in the warrens', 'a badger the size of a calf']};
 const GOODS = ['salt and lamp oil', 'a smith\'s iron', 'bolts of wool', 'a cask of the hall\'s ale', 'seed corn', 'medicines for the temple', 'a crate of books', 'nails and hinges'];
 const placeOf = id => id === 'town' ? PLACES.find(p => p.id === 'town') : placeById(id);
 const regionOf = id => (placeOf(id) || {}).region || 'vellmarch';

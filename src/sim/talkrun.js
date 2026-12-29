@@ -9,6 +9,7 @@ const X = (...a) => a;
 /* live(run): the slots when it is going on, else null. a / b: who opens and who answers ('any', 'about' the hero it is
    about, 'other' anyone else) */
 import { NORTH_RUN } from './northdeeptalk.js';
+import { SOUND_MEET, SOUND_UNDER } from './soundtalk.js';
 export const RUN_BANK = [
   /* another guild's squad that came in after the Company (sim/meet.js planMeet `late`, sim/others.js chaseStep): somebody
      behind before anyone is seen, one that only watches, and what is said of them once they are gone */
@@ -22,7 +23,7 @@ export const RUN_BANK = [
       ['beaten|wry|I nearly felt sorry for them.', 'Nearly is plenty.'], ['gone|calm|Quiet again without them.', 'I\'d got used to the extra boots.'], ['gone|Funny, having people come in after us.', 'Means we\'re worth following.'])},
   /* the ground of a place nobody built (view/cavefloor.js; world growth 5) */
   {id: 'bare_ground', feat: ['world-growth-5'], a: 'any', b: 'other',
-    live: run => { const w = run.where; if (run.inFight || !w || w.rift || run.t < 40) return null; const k = {rimeice: 'ice', rootdeep: 'roots', seacave: 'sea', shiphowe: 'howe', crater: 'glass', eyrie: 'ledge', lightsring: 'ring', chalk: 'chalk', banks: 'banks'}[w.set] || (!w.set || w.set === 'crypt') && (w.kind === 'cave' || w.kind === 'den') && w.kind; return k ? {k} : null; },
+    live: run => { const w = run.where; if (run.inFight || !w || w.rift || run.t < 40) return null; const k = {rimeice: 'ice', rootdeep: 'roots', seacave: 'sea', shiphowe: 'howe', crater: 'glass', eyrie: 'ledge', lightsring: 'ring', chalk: 'chalk', banks: 'banks', staithe: 'staithe', saltern: 'saltern'}[w.set] || (!w.set || w.set === 'crypt') && (w.kind === 'cave' || w.kind === 'den') && w.kind; return k ? {k} : null; },
     ex: X(['cave|Watch the pale rims. There\'s water inside them.', 'Found one already. With my boot.'], ['cave|calm|Nobody cut this. It just wore down.', 'Took its time, too.'],
       ['den|tense|That straw\'s been slept on.', 'Then let\'s not be here at bedtime.'], ['den|wry|Bones by the bed. Untidy sort of host.', 'I\'ll mention it if we meet.'],
       ['ice|You can see right down into it.', 'I\'d rather look ahead, thanks.'], ['ice|tense|Was that crack there before?', 'Keep walking. Lightly.'],
@@ -35,7 +36,7 @@ export const RUN_BANK = [
       ['chalk|You\'ve got white all down your back.', 'So have you. We look like bakers.'], ['chalk|calm|Somebody dug all this with antlers, they say.', 'And I complain about my shovel.'],
       ['chalk|wry|I can write my name on the wall here.', 'Don\'t. Somebody will come and read it.'], ['chalk|tense|The flints ring when you tread on them.', 'Then tread beside them.'],
       ['banks|Three ditches to cross for one gate.', 'That was the idea, I think.'], ['banks|calm|The turf\'s as short as a carpet.', 'Sheep keep a better floor than we do.'],
-      ['banks|wry|I came down that bank faster than I meant to.', 'We all saw. Very graceful.'], ['banks|tense|You can\'t see over the next bank from here.', 'No. But it can see us.'])},
+      ['banks|wry|I came down that bank faster than I meant to.', 'We all saw. Very graceful.'], ['banks|tense|You can\'t see over the next bank from here.', 'No. But it can see us.'], ...SOUND_UNDER)},
   /* what the party has done to the place shows (view/dundoors.js, view/trapart.js; world growth 3): the vault's chest emptied, a trap made safe */
   {id: 'left_behind', feat: ['world-growth-3'], a: 'any', b: 'other',
     live: run => { if (run.inFight || !run.d) return null; if ((run.d.props || []).some(p => p.chest && p.opened)) return {k: 'chest'}; return (run.d.traps || []).some(t => t.disarmed) ? {k: 'trap'} : null; },
@@ -187,6 +188,9 @@ RUN_BANK.push(
     ex: X(['stoked|tense|There\'s a fire inside that one.', 'Then don\'t stand over it when it goes.'], ['stoked|gloomy|It\'s wearing a work apron.', 'Somebody sent it down here to work. Nobody sent for it back.'],
       ['stoked|wry|I thought I hated my first job.', 'You were allowed to leave yours.'], ['petitioner|tense|They\'re standing in a line.', 'And we just walked to the front of it.'],
       ['petitioner|gloomy|That one\'s still holding a candle.', 'It must have thought somebody would come.'], ['petitioner|wry|How long do you think they\'ve waited?', 'Longer than I\'d wait for anything.'])},
+  {id: 'sound_meet', feat: ['sound'], a: 'any', b: 'other',
+    live: run => (run.foes || []).some(q => q.alive && q.aware && q.m && q.m.fam === 'heronkin') ? {k: 'heron'} : null,
+    ex: X(...SOUND_MEET)},
   {id: 'downs_meet', feat: ['downs'], a: 'any', b: 'other',
     live: run => (run.foes || []).some(q => q.alive && q.aware && q.m && q.m.fam === 'chalkborn') ? {k: 'chalk'} : null,
     ex: X(['chalk|tense|The wall just stood up.', 'Keep hitting it. The loose stuff comes off first.'], ['chalk|awed|It has grass growing on it.', 'It has been lying down a long time.'],

@@ -17,7 +17,7 @@ import { placeById, PLACES } from './world.js';
 import { NORTH_LEGENDS } from './northlegends.js';      // the north's thirty-six (CG3, M6.11e)
 
 /* the region's own creature for a legend that turns out a beast (sim/run.js SCENE_FOE) */
-export const REGION_BEAST = {vellmarch: 'blackdog', heartland: 'greyboar', gloamfen: 'bogwyrm', cinder: 'emberking', frostspine: 'snowwolf', downs: 'greyboar'};
+export const REGION_BEAST = {vellmarch: 'blackdog', heartland: 'greyboar', gloamfen: 'bogwyrm', cinder: 'emberking', frostspine: 'snowwolf', downs: 'greyboar', sound: 'bogwyrm'};
 /* how a legend is looked into: a night out (at the tavern or on the quay till the small hours), a search of the town by
    day, or a short scene out in the country (a map: woods, ruin, fen, shrine, pass, crossroads) */
 export const HOW_WORD = {night: 'a night out', search: 'a search of the town', road: 'a walk out into the country'};
@@ -151,7 +151,14 @@ const L0 = [
     'Past midnight {hero} feels it come through the ground first. Something passes the post at Chalkminster with nobody on it and does not slow down, and there is a white hair caught in the wood.', 'It is the old farrier\'s mare, who lets herself out by the latch, does one round of the turf for the pleasure of it, and lets herself in again. The farrier has oiled the latch.', 'Nothing runs. But at first light the turf is beaten flat all the way round, and every horse in the stables is standing at its door, looking out.'],
   ['sx-lentstone', 'sarsencross', 'The stone that was lent', 'one of the ring at Sarsen Cross does not belong to it, but was lent for a wedding by another ring, a very long way off, and has never been asked for', 'night', null, 'curio',
     ['A chip of blue stone', 'stone', ['#6a86a8', '#3a4a62'], 'A flake of blue stone. There is one blue stone in the ring at Sarsen Cross, and no other for two hundred miles.'],
-    '{hero} walks the ring at Sarsen Cross at sundown with a wet rag, and one of the stones comes up blue. There is a mark at its foot like a knot, and a chip of it lies ready in the grass.', 'The blue is paint. A pedlar did it two summers ago so as to have a story to sell, and Sarsen Cross liked the story and has touched it up every spring.', 'They are all grey. But the grass is worn on the outside of the ring, in a line, as if something heavy had been walked part of the way home.']
+    '{hero} walks the ring at Sarsen Cross at sundown with a wet rag, and one of the stones comes up blue. There is a mark at its foot like a knot, and a chip of it lies ready in the grass.', 'The blue is paint. A pedlar did it two summers ago so as to have a story to sell, and Sarsen Cross liked the story and has touched it up every spring.', 'They are all grey. But the grass is worn on the outside of the ring, in a line, as if something heavy had been walked part of the way home.'],
+  // the Grey Sound (sim/sound.js)
+  ['hm-thirdlamp', 'hawsermouth', 'The third lamp', 'the pilots\' mast at Hawsermouth shows two lamps to a ship that is lost, and once in a long while it shows three, and nobody on watch has ever hung the third', 'night', null, 'curio',
+    ['A lamp wick, never lit', 'cord', ['#e8dcc0', '#5a6a6a'], 'A wick from the pilots\' hut at Hawsermouth, for a lamp that is on nobody\'s list. It is a little damp.'],
+    'It is past two when {hero} looks up and there are three. Far out, something large and quite dark turns, and goes round the bank it had been making for, and does not say thank you. There is a clean wick on the step.', 'The third is the moon, on certain nights, through a knot-hole. The pilots worked that out in their first week, and have told every new hand the other story since.', 'There are only ever two. But a skipper in the inn next day is asking who to thank, and holds up three fingers.'],
+  ['ce-lastboot', 'curlewsend', 'The boot that walks home', 'one of the odd boots by the guides\' door at Curlew\'s End is wet every morning, whatever the weather, and has a little more sand in it than it had', 'night', null, 'curio',
+    ['A brass eyelet', 'badge', ['#c89a4a', '#4a4438'], 'An eyelet from a boot at Curlew\'s End that has been going somewhere.'],
+    '{hero} sits up with the boots. A little before low water there is one fewer. A little after, there is a knock, low down on the door, and it is back, with a shell in it, like something brought for a child.', 'A dog brings it in. A dog also takes it out. He has been trying to give it to somebody for four years, and has very high standards.', 'Nothing moves all night. But at breakfast a man comes to the door on one bare foot, who has walked over from the far side, and looks along the row, and sits down, and cries.']
 ];
 /* a new place's legend, drawn from these by the realm's seed ({place} its name) */
 const T0 = [

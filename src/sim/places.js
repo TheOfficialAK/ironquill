@@ -426,7 +426,9 @@ export const FEASTS = {
     for: 'House Morrandt drinks to everyone who has held the north, by name, under its banners: spirits and the house\'s regard, and a toast to the guild when its deeds are worth it'},
   // the White Downs' (sim/downsigs.js): never steered to either, so the road stays the player's
   flockfair: {sig: 'bw-flock-fair', name: 'the Flock Fair at Bellwether', at: P => P.id === 'bellwether', from: 7, len: 12, cycle: () => 28, steer: false,
-    for: 'all seven flocks of the Downs come in to be looked over and one is best in show: high spirits, and the regard of Bellwether and of the winner\'s village'}};
+    for: 'all seven flocks of the Downs come in to be looked over and one is best in show: high spirits, and the regard of Bellwether and of the winner\'s village'},
+  luggerday: {sig: 'hm-lugger-day', name: 'the Lugger Day at Hawsermouth', at: P => P.id === 'hawsermouth', from: 7, len: 12, cycle: () => 28, steer: false,
+    for: 'the six luggers of the Sound race home up the harbour on the flood: high spirits, fried fish, and the regard of Hawsermouth and of the first boat\'s own home'}};
 /* the feast calendar (M6.4, t4 A): every feast on fixed days each year. A monthly feast already falls on the same day of
    every month (a month is 28 days); the rest are fixed: Harvest Home once a year in Reaping, each village's wake once a
    year on its saint's day, a ship's launch on its day each month, the stilt races twice a month. ON_YEAR: the month (or
