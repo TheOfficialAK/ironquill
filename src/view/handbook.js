@@ -642,7 +642,7 @@ export const HANDBOOK = [
   P('tryouts', 'Trying out a recruit',
     "Before you pay a recruit's fee, see them fight. They meet one of your own heroes in your training yard, with their own kit and skills.",
     [['tryout', "WATCH A BOUT stands by every recruit in the hall. SKIP TO THE END goes straight to what it showed."],
-     ['recruits', "The close says what you saw: how long they stood, what they struck, took and mended, and the skills they fight with. HIRE from there, or try them against another of yours."],
+     ['recruits', "The close says how long they stood, what they struck, took and mended, and the skills they used. HIRE there, or try them against another of yours."],
      ['wanted', "It also says which squad's seat they would fill."]],
     "HEROES, then TAVERN, and the Tavern in the hall.",
     'recruits'),

@@ -74,7 +74,7 @@ export function whatWasSeen(run){ const f = recruitIn(run), M = run.foes.find(q 
   const sk = (f.skills || []).map(s => s.name).filter(Boolean); if (sk.length) out.push(`Fights with ${and(sk)}.`);
   return {stood, secs, harm, took, heal, lines: out}; }
 export const TRY_TIPS = {
-  tryout: {title: 'A bout in the yard', what: 'The recruit fights one of your heroes in your own training yard, in the kit they own and with the skills they know, with practice blades that hit both alike at half weight. A healer or a bard stands beside one of yours against two. Nobody is hurt, and what you see is what joins you.', how: 'WATCH A BOUT stands by each recruit in the hall. The Steward sends out the hero at home nearest their level, and MEET at the close tries another. SKIP TO THE END goes straight to what it showed.'},
+  tryout: {title: 'A bout in the yard', what: 'The recruit fights one of your heroes in your own training yard, in the kit they own and with the skills they know, with practice blades that hit both alike at half weight. A healer or a bard stands beside one of yours against two. Nobody is hurt.', forWhat: 'To see how somebody really fights before you pay their fee: what you see is what joins you.', how: 'WATCH A BOUT stands by each recruit in the hall. The Steward sends out the hero at home nearest their level, and MEET at the close tries another. SKIP TO THE END goes straight to what it showed.'},
 };
 
 /* the last bout, for the talk about the hall (sim/talkbank.js 'tryout'): who tried out, who they met, and how it stood */
