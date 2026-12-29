@@ -89,5 +89,13 @@ export const PLACES_MORE = {
   px_ashstandard: {g: 'set', foot: [2, 2], turns: 0, cm: [330, 470], front: [0, 'free'], zones: Z, exempt: 'the broken standard on Ashlow field, looked up at'},
   px_chalkdrop: {g: 'set', foot: [3, 2], turns: 0, cm: [15, 80], front: [0, 'free'], zones: Z, exempt: 'the turf fallen in at the White Horse\'s hoof, looked into'},
   px_beaconhearth: {g: 'set', foot: [4, 4], turns: 0, cm: [90, 230], front: [0, 'free'], zones: Z, exempt: 'the march\'s old beacon hearth, a signal fire stood back from'},
-  px_beacontrap: {g: 'set', foot: [2, 2], turns: 0, cm: [15, 80], front: [0, 'free'], zones: Z, exempt: 'the beacon\'s cellar steps, looked into'}
+  px_beacontrap: {g: 'set', foot: [2, 2], turns: 0, cm: [15, 80], front: [0, 'free'], zones: Z, exempt: 'the beacon\'s cellar steps, looked into'},
+  px_drownedtower: {g: 'set', foot: [3, 3], turns: 0, cm: [1500, 1900], front: [0, 'free'], zones: Z, exempt: 'a church tower standing in the fen, looked up at'},
+  px_lighttower: {g: 'set', foot: [4, 4], turns: 0, cm: [1900, 2500], front: [0, 'free'], zones: Z, exempt: 'Gullhaven Lighthouse, looked up at; its winch is wound inside the door in its own scene'},
+  px_tradeship: {g: 'set', foot: [8, 3], turns: 0, cm: [700, 1000], front: [0, 'free'], zones: Z, exempt: 'a trading ship seen passing out at sea past Gullhaven Lighthouse'},
+  px_keepercot: {g: 'set', foot: [4, 3], turns: 0, cm: [380, 560], front: [0, 'wall'], zones: Z, exempt: 'the lighthouse keeper\'s cottage, shut'},
+  px_oilstore: {g: 'set', foot: [2, 2], turns: 0, cm: [180, 270], front: [0, 'wall'], zones: Z, exempt: 'the lighthouse\'s oil store, shut'},
+  px_bredegable: {g: 'set', foot: [7, 2], turns: 0, cm: [640, 860], front: [0, 'wall'], zones: Z, exempt: 'the standing gable of St Brede\'s, looked at'},
+  px_bredepier: {g: 'set', foot: [1, 1], turns: 0, cm: [90, 360], front: [0, 'free'], zones: Z, exempt: 'a broken pier of the chapel\'s nave, walked round'},
+  px_bredealtar: {g: 'set', foot: [2, 1], turns: 0, cm: [70, 130], front: [0, 'free'], zones: Z, exempt: 'the chapel\'s altar, knelt at and left alone'}
 };

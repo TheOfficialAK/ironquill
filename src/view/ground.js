@@ -244,6 +244,7 @@ export const paveOf = d => (LOOKS.get(d) || {}).pave || null;      // (a built d
 function info(d0, deep){
   const store = deep ? DEEPI : INFO; let I = store.get(d0); if (I) return I;
   const LK = LOOKS.get(d0) || null;
+  const key = d0; if (d0.over) d0 = Object.assign(Object.create(d0), {tiles: d0.over.tiles});      /* (a boardwalk or a causeway standing in water: the water runs on under it, view/overwater.js) */
   let seed = 7; { const N0 = d0.W*d0.H; for (let i = 0; i < N0; i += 7) seed = (Math.imul(seed, 31) + d0.tiles[i] + (d0.fk ? d0.fk[i] : 0)) | 0; } seed = (seed ^ Math.imul(d0.W, 977) ^ Math.imul(d0.H, 1013)) | 0;
   const d = !deep && padOf(d0) ? padded(d0, seed) : d0, P = d.P || 0;
   const W = d.W, H = d.H, N = W*H, tiles = d.tiles;
@@ -304,7 +305,7 @@ function info(d0, deep){
   if (P && mid) for (let i = 0; i < N; i++) mid[i] -= P;
   const SO = d0.snow || (LK && LK.snow) || null;
   I = {pave: LK && LK.pave || null, land: LAND && d0.kind === 'scene' && !deep ? LAND.planLand(d0, d, isTree) : null, ws, softN, wdist, dryOf, d: d0, V: d, P, cut: P ? landW(d0) : 1e9, W, H, tiles, sky: d.sky || null, cobF: cobField(d, flo), fk: d.fk || (LK && LK.fk) || null, cinder: !!d.cinder, chalk: !!d.chalk, north: d.north || null, ashF, snowOwn: SO, axis, mid, half, tint: LK && LK.tint ? LK.tint[3] : 0, tintC: LK && LK.tint ? pack(LK.tint[0], LK.tint[1], LK.tint[2]) : 0, stream: d.stream || null, wd, wn, sh, ford, road: d.road || null, line: deep ? null : d.line || null, plaza: d0.plaza || null, ground: d.line ? d.line.ground : M_GRASS, seed, dungeon: !d0.fk, scene: d0.kind === 'scene', ragged: !!(d0.raid && d0.fk), walks: walksOf(d)};
-  store.set(d0, I); return I;
+  store.set(key, I); return I;
 }
 /* the material of cell i (-1: no floor) */
 function matOf(I, i){ const t = I.tiles[i]; if (t === TILE.WATER) return M_WATER; if (t !== TILE.FLOOR && t !== TILE.STAIRS && t !== TILE.GATE && t !== TILE.SEAL) return -1;

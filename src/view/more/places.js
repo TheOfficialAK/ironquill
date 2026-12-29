@@ -5,6 +5,8 @@
    mending: each breathes, looks about, twitches an ear (P.easeNext), none alike. */
 /* the bridge's stages, down (0) to stood on end (LIFT_N), and its angle at each (degrees) */
 export const LIFT_N = 8, LIFT_TOP = 74, liftAngle = v => LIFT_TOP*(1 - Math.cos(Math.PI*Math.min(1, v/LIFT_N)))/2;
+/* the lighthouse's measures, read by its painter for the lamp, the windows and whoever is up on the ring (view/sightview.js) */
+export const TOWER = {deck: 262, ring: 1.16, lamp: 289, panes: [66, 118, 170, 222]}, towerR = z => .86 + .62*Math.pow(1 - z/TOWER.deck, 1.7);
 export function placesModels(MODELS, MAT, P){
   const {box, cyl, cone, ell, rod, sph, gable, obox, hh, K, easeNext: E, easeLive} = P, NN = {noShadow: true, noLine: true}, NL = {noLine: true};
   const LEN = 5*K, PIVOT = 62;      /* (the leaf's length, and how high the beams rock) */
@@ -562,6 +564,80 @@ export function placesModels(MODELS, MAT, P){
   // its cellar (3x2): the doors thrown back, brick sides, steps into the dark
   MODELS.px_wykecellar = (lk, sd) => { const s = [box(.1, .16, 0, 2.9, 1.9, 1.6, 'rstone', NL), box(.36, .34, 1.6, 2.64, 1.66, 1.9, 'px_dark', NN)]; s.push(box(.2, .16, 0, 2.8, .36, 5, 'brick'), box(.2, .36, 0, .38, 1.7, 4.4, 'brick'), box(2.62, .36, 0, 2.8, 1.7, 4.4, 'brick')); for (let k = 0; k < 4; k++) s.push(box(.4, 1.46 - k*.2, 1.9, 2.6, 1.66 - k*.2, 2.6 - k*.12, ['rstone2', 'rstone', 'basalt', 'soot'][k], NN));
     s.push(obox([.02, 1, 9], [.34, 0, .94], [0, 1, 0], [-.94, 0, .34], 9, .62*K, 1.1, 'oak'), obox([2.98, 1, 8], [-.5, 0, .866], [0, 1, 0], [.866, 0, .5], 9, .6*K, 1.1, 'oak')); for (const y of [.6, 1.4]) s.push(obox([.0, y, 9.4], [.34, 0, .94], [0, 1, 0], [-.94, 0, .34], 8.4, 1, 1.6, 'iron', NL)); for (let i = 0; i < 6; i++) s.push(ell(.3 + H1(sd, i, 1)*2.4, 1.86, .8, .15, .1, 1.7, i % 2 ? 'moss' : 'leaf', NL)); return {w: 3, h: 2, solids: s}; };
+  /* all that stands of the drowned church: a bell tower gone a little over towards the south, the fen's tide mark round its foot, the belfry open and the parapet broken */
+  MODELS.px_drownedtower = (lk, sd) => { const s = [], off = z => .2*z/220, a = .47, b = 2.53, SP = 170, TOP = 250, C = (x0, y0, x1, y1, z0, z1, m, o) => { const d = off(z0); s.push(box(x0 + d, y0 + d*.5, z0, x1 + d, y1 + d*.5, z1, m, o)); };
+    C(.2, .2, 2.8, 2.8, 0, 4, 'dark'); s.push(ell(2.5, 2.5, 1, .5, .5, 3, 'moss', NN), ell(.6, 2.7, 1, .4, .3, 3, 'kelp', NN), ell(2.75, .8, 1, .3, .4, 3, 'moss', NN));
+    /* the shaft: courses of stone, dark and weeded as high as the water has ever stood, with a doorway where the boards come to it */
+    s.push(box(a, a, 4, b, b, 30, 'stone', Object.assign({cut: [ell(1.5, 2.7, 19, .36, .5, 9), box(1.14, 2.2, 3, 1.86, 3, 19, 'dark')]}, NL)), box(1.1, 2.1, 3, 1.9, 2.3, 29, 'px_dark', NN));
+    for (let k = 0; k < 16; k++){ const z = 30 + k*6; C(a, a, b, b, z, z + 6, k % 5 === 1 ? 'grey' : k % 7 === 4 ? 'pale' : 'stone', NL); }
+    for (const z of [58, 92, 124]) C(a - .07, a - .07, b + .07, b + .07, z, z + 2.4, 'pale', NL);
+    for (const z of [6, 34, 60, 94]) for (const [x, y] of [[a - .05, b - .22], [b - .22, b - .22], [b - .22, a - .05]]) for (let q = 0; q < 24; q += 8) C(x, y, x + .27, y + .27, z + q, z + q + 4, q % 16 ? 'pale' : 'grey', NL);
+    { const w = (z, h) => { const d = off(z); s.push(box(1.4 + d, b - .04, z, 1.6 + d, b + .03 + d*.5, z + h, 'px_dark', NN), box(b - .04, 1.4 + d*.5, z, b + .03 + d, 1.6 + d*.5, z + h, 'px_dark', NN)); }; w(42, 11); w(72, 13); }
+    /* the belfry: one wide round-headed opening on each side, so the bell is seen from the boards, a corbelled cornice over */
+    { const d = off(140), x0 = a + d, x1 = b + d, y0 = a + d*.5, y1 = b + d*.5, w = .3, z0 = 126, z1 = 164;
+      for (const [x, y] of [[x0, y0], [x1 - w, y0], [x0, y1 - w], [x1 - w, y1 - w]]) s.push(box(x, y, z0, x + w, y + w, z1, 'stone', NL));
+      s.push(box(x0, y1 - w, 152, x1, y1, z1, 'stone', Object.assign({cut: [ell((x0 + x1)/2, y1, 152, .73, .7, 8)]}, NL)), box(x1 - w, y0, 152, x1, y1, z1, 'stone', Object.assign({cut: [ell(x1, (y0 + y1)/2, 152, .7, .73, 8)]}, NL)), box(x0, y0, 152, x1, y0 + w, z1, 'grey', NL), box(x0, y0, 152, x0 + w, y1, z1, 'grey', NL));
+      for (let k = 0; k < 7; k++) s.push(box(x0 + .04 + k*.31, y1 - .05, z1 - 1, x0 + .18 + k*.31, y1 + .1, z1 + 3, 'grey', NL), box(x1 - .05, y0 + .04 + k*.31, z1 - 1, x1 + .1, y0 + .18 + k*.31, z1 + 3, 'grey', NL));
+      s.push(box(x0 - .12, y0 - .12, z1 + 3, x1 + .12, y1 + .12, SP, 'pale', NL)); }
+    /* the spire, course over course of slate: a few gone near the eaves with the battens showing, and an iron cross that has started to lean */
+    for (let k = 0, n = 26; k < n; k++){ const u = k/n, z = SP + (TOP - SP)*u, d = off(z), h = 1.12*(1 - u)*(1 + .12*Math.pow(1 - u, 6)) + .03, gone = k > 3 && k < 9; C(1.5 - h, 1.5 - h, 1.5 + h, 1.5 + h, z, z + (TOP - SP)/n + .4, k % 6 === 5 ? 'grey' : 'slate', NL); if (gone) s.push(box(1.5 + d - h*.1 - .12*(k % 3), 1.5 + d*.5 + h - .05, z + .4, 1.5 + d + h*.45 + .1*(k % 2), 1.5 + d*.5 + h + .012, z + 2.6, k % 2 ? 'px_dark' : 'oak', NN)); }
+    { const d = off(TOP), x = 1.5 + d, y = 1.5 + d*.5; s.push(sph(x, y, TOP, 2.2, 'verdigris', NL), rod([x, y, TOP], [x + .1, y, TOP + 15], .8, 'iron'), rod([x - .14, y + .2, TOP + 9], [x + .3, y - .2, TOP + 10.5], .8, 'iron')); }
+    for (let k = 0; k < 24; k++){ const z = k < 13 ? 5 + H1(sd, k, 2)*22 : 26 + H1(sd, k, 2)*74, q = .55 + H1(sd, k, 3)*1.9, d = off(z); if (k % 3 && z < 36 && q > .85 && q < 2.15) continue; /* (never over the doorway) */ s.push(k % 3 ? ell(q + d, b + .01 + d*.5, z, .1 + H1(sd, k, 4)*.18, .05, 2 + H1(sd, k, 6)*4, k < 13 ? 'moss' : 'leaf', NN) : ell(b + .01 + d, q + d*.5, z, .05, .1 + H1(sd, k, 4)*.18, 2 + H1(sd, k, 6)*4, k < 13 ? 'kelp' : 'moss', NN)); }
+    return {w: 3, h: 3, solids: s}; };
+  /* the lighthouse on its rock, whole, after the real ones: about five times as high as it is broad, wide at the foot and drawing in as it rises, the lookout ring just broader than the
+     tower under it, and the lamp's glass house, narrower again, under a small dome with its ball and vane. The door is a person's height: the rest is measured from it (TOWER, the painter's too) */
+  MODELS.px_lighttower = (lk, sd) => { const s = [], c = 2, T6 = Math.PI*2, at = (a, r) => [c + Math.cos(a)*r, c + Math.sin(a)*r], R = towerR, H = TOWER.deck, N = 24;
+    s.push(cyl(c, c, 1.86, 0, 4, 'grey'), cyl(c, c, 1.72, 4, 7, 'stone', NL));
+    for (let k = 0; k < N; k++){ const z0 = 7 + (H - 7)*k/N, z1 = 7 + (H - 7)*(k + 1)/N, red = k >= 5 && k < 10 || k >= 15 && k < 20; s.push(cone(c, c, R(z0), R(z1), z0, z1, red ? 'crimson' : 'plaster', NL)); }
+    for (let k = 0; k < 16; k++){ const a = (k + .5)/16*T6, [x, y] = at(a, R(H) + .08); s.push(box(x - .07, y - .07, H - 8, x + .07, y + .07, H, 'grey', NL)); }
+    s.push(cone(c, c, R(H) + .04, R(H) + .2, H - 6, H, 'pale', NL), cyl(c, c, TOWER.ring, H, H + 3, 'pale'));
+    for (let k = 0; k < 14; k++){ const a = k/14*T6, b = (k + 1)/14*T6, r = TOWER.ring - .06, [x, y] = at(a, r), [u, v] = at(b, r); s.push(rod([x, y, H + 3], [x, y, H + 15], .5, 'iron', NN)); for (const z of [9, 15]) s.push(rod([x, y, H + z], [u, v, H + z], .5, 'iron', NN)); }
+    const L = TOWER.lamp, g0 = L - 12, g1 = L + 13; s.push(cyl(c, c, .64, H + 3, g0, 'plaster', NL), cyl(c, c, .7, g0 - 1.5, g0 + 1, 'crimson', NL));
+    for (let k = 0; k < 5; k++){ const r = .24 + .2*Math.sin((k + .5)/5*Math.PI); s.push(cyl(c, c, r, g0 + 2 + k*4.2, g0 + 5.6 + k*4.2, k === 2 ? 'pale' : 'lampglass', NN)); }
+    for (let k = 0; k < 10; k++){ const a = (k + .5)/10*T6, [x, y] = at(a, .58); s.push(rod([x, y, g0], [x, y, g1], .5, 'iron', NN)); }
+    s.push(cyl(c, c, .72, g1, g1 + 2, 'crimson'), ell(c, c, g1 + 2, .68, .68, 13, 'crimson'), cyl(c, c, .16, g1 + 13, g1 + 17, 'iron', NL), sph(c, c, g1 + 19, 2.4, 'bronze'), rod([c, c, g1 + 21], [c, c, g1 + 33], .5, 'iron', NN), rod([c - .22, c + .22, g1 + 28], [c + .22, c - .22, g1 + 28], .6, 'gold', NN));
+    /* the door at the foot, up two steps, a hood of stone over it; and the stair's windows, one over another, up the other side */
+    { const y = c + 1.3; s.push(box(c - .62, y, 0, c + .62, c + 2, 3, 'stone'), box(c - .5, y, 3, c + .5, c + 1.76, 5, 'stone', NL), box(c - .5, y - .2, 5, c + .5, c + 1.62, 39, 'grey', NL), box(c - .33, y, 5, c + .33, c + 1.66, 34, 'oak', NL), box(c - .6, y - .2, 37, c + .6, c + 1.72, 40.5, 'pale', NL), sph(c + .22, c + 1.68, 18, .8, 'bronze', NN)); for (const q of [-.16, .02, .18]) s.push(rod([c + q, c + 1.67, 6], [c + q, c + 1.67, 33], .3, 'wood', NN)); }
+    for (const z of TOWER.panes) s.push(box(c + R(z) - .25, c - .17, z - 7, c + R(z) + .05, c + .17, z + 7, 'grey', NL), box(c + R(z) - .2, c - .1, z - 5, c + R(z) + .08, c + .1, z + 5, 'px_dark', NN));
+    for (let k = 0; k < 9; k++){ const a = H1(sd, k, 1)*T6; s.push(ell(...at(a, 1.74), 1 + H1(sd, k, 2)*3, .16, .16, 2, k % 2 ? 'kelp' : 'moss', NN)); }
+    return {w: 4, h: 4, solids: s}; };
+  /* a trader seen going by: a round-bellied two-master deep with goods, square sails set, a deckhouse aft */
+  MODELS.px_tradeship = () => { const s = [], T = 22, top = box(-1, -1, T, 9, 4, 140, 'wood'), under = box(-1, -1, -60, 9, 4, 0, 'wood'), hull = (r, m, o) => ell(3.5, 1.25, T, 3.4 + r, 1.2 + r, 26, m, o);
+    s.push(hull(0, 'wood', {cut: [top, under, ell(3.5, 1.25, T + 1, 3.2, 1, 9, 'wood')]}), ell(3.5, 1.25, T - 3, 3.45, 1.25, 1.8, 'ochre', NL), ell(3.5, 1.25, T - 1.5, 3.3, 1.08, 1.8, 'oak', NL), box(1.2, .62, T - 3, 5.9, 1.88, T + .4, 'oak', NL), box(2.9, .85, T, 3.7, 1.65, T + 2.4, 'tarcloth'));
+    s.push(box(.35, .55, T - 2, 1.45, 1.95, T + 12, 'oak'), box(.28, .48, T + 12, 1.5, 2.02, T + 14, 'wood'), box(1.4, .8, T + 3, 1.48, 1.1, T + 9, 'px_dark', NN), box(1.4, 1.4, T + 3, 1.48, 1.7, T + 9, 'px_dark', NN), rod([6.6, 1.25, T], [7.9, 1.25, T + 17], 1.3, 'oak'));
+    for (const [x, h, w] of [[2.4, 92, .92], [4.7, 106, 1.02]]){ s.push(rod([x, 1.25, 10], [x, 1.25, h], 1.4, 'oak')); for (const [z0, z1, q] of [[38, h - 34, 1], [h - 30, h - 8, .74]]){ s.push(rod([x + .1, 1.25 - w*q, z1], [x + .1, 1.25 + w*q, z1], 1, 'oak')); for (let i = 0; i < 5; i++){ const u = i/5, bl = .16 + .26*Math.sin((u + .1)*Math.PI); s.push(box(x + bl, 1.25 - w*q*(1.06 - .06*u), z0 + (z1 - z0)*u, x + bl + .08, 1.25 + w*q*(1.06 - .06*u), z0 + (z1 - z0)*(u + .2) + .3, i === 2 && q === 1 ? 'russet' : 'sail', NL)); } } s.push(box(x - .5, 1.22, h - 5, x, 1.28, h - 1, 'crimson', NN)); }
+    for (const [a, b] of [[[7.8, 1.25, T + 16], [4.7, 1.25, 102]], [[4.7, 1.25, 100], [2.4, 1.25, 86]], [[2.4, 1.25, 88], [.4, 1.25, T + 14]]]) s.push(rod(a, b, .3, 'rope', NN));
+    return {w: 8, h: 3, solids: s}; };
+  /* the keeper's cottage: low, thick, whitewashed, its back to the weather, slates and two squat chimneys; a bench by the door, the coal under a lid */
+  MODELS.px_keepercot = (lk, sd) => { const s = [], Y = 2.5;
+    s.push(box(.1, .15, 0, 3.9, Y + .05, 3, 'grey'), box(.18, .24, 3, 3.82, Y, 33, 'plaster', NL), gable(0, .06, 4, Y + .2, 32, 57, 0, 'slate'), box(.02, 1.18, 55.4, 3.98, 1.5, 58, 'grey', NL));
+    for (const x of [.16, 3.24]) s.push(box(x, 1, 32, x + .6, 1.66, 67, 'plaster', NL), box(x - .05, .95, 65, x + .65, 1.71, 67.6, 'grey', NL), cyl(x + .3, 1.33, .13, 67, 73, 'brick', NL));
+    s.push(box(1.62, Y - .1, 0, 2.38, Y + .3, 2.4, 'stone'), box(1.62, Y - .1, 2, 2.38, Y + .06, 32, 'grey', NL), box(1.72, Y, 2, 2.28, Y + .1, 30, 'navy', NL), sph(2.18, Y + .12, 15, .7, 'bronze', NN));
+    for (const x of [.62, 2.74]) s.push(box(x, Y - .1, 11, x + .62, Y + .05, 25, 'grey', NL), box(x + .07, Y, 13, x + .55, Y + .08, 23.4, 'px_dark', NN), rod([x + .31, Y + .1, 13], [x + .31, Y + .1, 23], .4, 'pale', NN), rod([x + .08, Y + .1, 18], [x + .54, Y + .1, 18], .4, 'pale', NN), box(x - .04, Y, 9.8, x + .66, Y + .14, 11.4, 'pale', NL));
+    s.push(box(3.8, 1, 12, 3.88, 1.5, 23, 'px_dark', NN), box(.5, Y + .16, 6, 1.5, Y + .4, 7.6, 'wood'), box(.56, Y + .2, 0, .68, Y + .36, 6, 'wood', NL), box(1.32, Y + .2, 0, 1.44, Y + .36, 6, 'wood', NL));
+    for (let k = 0; k < 12; k++) s.push(ell(.2 + H1(sd, k, 1)*3.6, 1.36 + H1(sd, k, 2)*1.1, 57 - H1(sd, k, 2)*21, .13, .1, 1.1, k % 2 ? 'moss' : 'ochre', NN));
+    return {w: 4, h: 3, solids: s}; };
+  /* the oil store: a small stone vault with an iron-bound door, well away from every chimney, two casks of lamp oil outside */
+  MODELS.px_oilstore = (lk, sd) => { const s = [box(.14, .14, 0, 1.86, 1.66, 21, 'stone')];
+    for (let k = 0; k < 7; k++){ const w = Math.sqrt(1 - Math.pow(k/7, 2)); s.push(box(1 - .92*w, .08, 21 + k*1.9, 1 + .92*w, 1.72, 23 + k*1.9, k % 2 ? 'grey' : 'stone', NL)); }
+    s.push(box(.62, 1.6, 0, 1.24, 1.72, 27, 'grey', NL), box(.7, 1.66, 0, 1.16, 1.78, 25, 'oak', NL), rod([.7, 1.8, 7], [1.16, 1.8, 7], .6, 'iron', NN), rod([.7, 1.8, 19], [1.16, 1.8, 19], .6, 'iron', NN), cyl(1.62, 1.86, .17, 0, 11, 'oak'), cyl(1.62, 1.86, .18, 7, 8.4, 'iron', NL));
+    return {w: 2, h: 2, solids: s}; };
+  /* the east gable of St Brede's with nothing behind it: stepped courses torn away on one side, and the window open to the sky, a scrap of red glass left in it */
+  MODELS.px_bredegable = (lk, sd) => { const s = [], y0 = .5, y1 = 1.18, C = 3.5, hold = Object.assign({cut: [ell(C, 1, 50, 1.06, 2, 24), box(C - 1.06, 0, 26, C + 1.06, 2, 50, 'dark')]}, NL);
+    for (let k = 0; k < 22; k++){ const z = k*4.6, half = z < 44 ? 3.42 : Math.max(.5, 3.42*(101 - z)/57), torn = z > 30 ? Math.min(half*.7, (z - 30)*.026 + H1(sd, k, 1)*.4) : H1(sd, k, 1)*.12, l = C - half + H1(sd, k, 2)*.06, r = C + half - torn, b = z < 10 ? .12 : 0; if (r - l > .3) s.push(box(l, y0 - b, z, r, y1 + b, z + 4.6, k % 5 === 2 ? 'grey' : k % 7 === 3 ? 'pale' : 'stone', hold)); }
+    for (let k = 0; k < 12; k++){ const z = 44 + k*4.6, half = 3.42*(101 - z)/57; s.push(box(C - half - .1, y0 - .08, z + 3.4, C - half + .42, y1 + .08, z + 5.4, 'pale', NL)); }
+    for (let k = 0; k < 17; k++){ const a = Math.PI*(k/16); s.push(ell(C + Math.cos(a)*1.14, y1 + .02, 50 + Math.sin(a)*25.5, .13, .1, 2, 'pale', NL)); } for (const q of [-1, 1]) for (let k = 0; k < 6; k++) s.push(box(C + q*1.14 - .1, y1 - .1, 26 + k*4, C + q*1.14 + .1, y1 + .08, 29.6 + k*4, k % 2 ? 'pale' : 'grey', NL));
+    s.push(box(C - 1.3, y0 - .1, 23.6, C + 1.3, y1 + .22, 26.4, 'pale'), rod([C - .36, .85, 26], [C - .36, .85, 57], .07, 'pale'), rod([C + .36, .85, 26], [C + .36, .85, 43], .07, 'pale'), rod([C - .36, .85, 57], [C - .02, .85, 66], .06, 'pale'), rod([C - .36, .85, 57], [C - .72, .85, 65], .06, 'pale'));
+    s.push(lean(C - .7, .85, 27, .28, .03, 12, 0, 0, 1, 'crimson'), lean(C - .16, .85, 58, .14, .03, 5, 0, 0, 1, 'blue'));
+    for (const x of [.22, 6.3]) for (let k = 0; k < 4; k++) s.push(box(x - .12, y1 - .1, k*8, x + .5, y1 + .62 - k*.13, k*8 + 8, k % 2 ? 'grey' : 'stone', NL));
+    for (let k = 0; k < 24; k++){ const h = H1(sd, k, 6); s.push(ell(.3 + h*1.5, y1 + .04, 4 + H1(sd, k, 7)*52*(1 - h*.4), .14 + H1(sd, k, 8)*.14, .06, 2 + H1(sd, k, 9)*2.6, k % 3 ? 'leaf' : 'hedge', NN)); }
+    for (let k = 0; k < 7; k++) s.push(ell(2 + H1(sd, k, 11)*4.6, y1 + .3 + H1(sd, k, 12)*.3, 1.4, .16 + H1(sd, k, 13)*.14, .16, 2.4, k % 2 ? 'stone' : 'grey')); return {w: 7, h: 2, solids: s}; };
+  /* the altar: a worn slab on two blocks, a cloth gone to threads, two stubs of candle */
+  MODELS.px_bredealtar = (lk, sd) => { const s = [box(.3, .22, 0, .66, .8, 11, 'grey', NL), box(1.34, .22, 0, 1.7, .8, 11, 'grey', NL), box(.62, .34, 0, 1.38, .7, 10, 'dark', NL), box(.12, .1, 11, 1.88, .92, 14.4, 'pale'), box(.8, .3, 14.4, 1.2, .96, 14.9, 'russet', NL), box(.8, .93, 8, 1.2, .97, 14.4, 'russet', NN)];
+    for (const x of [.36, 1.6]) s.push(cyl(x, .48, .06, 14.4, 18.4, 'pale'), ell(x, .48, 14.6, .12, .12, .6, 'pale', NN)); s.push(ell(1.8, .8, 12, .14, .12, 1.4, 'moss', NN)); return {w: 2, h: 1, solids: s}; };
+  /* one pier of the nave arcade, broken off at its own height, the ivy up it and a drum of it gone over */
+  MODELS.px_bredepier = (lk, sd) => { const n = 1 + Math.floor(H1(sd, 1, 1)*4), s = [box(.12, .12, 0, .88, .88, 4, 'stone'), box(.18, .18, 4, .82, .82, 6, 'pale', NL)]; let z = 6; for (let k = 0; k < n; k++){ const h = 8 + Math.round(H1(sd, k, 2)*2); s.push(cyl(.5 + (k ? (H1(sd, k, 3) - .5)*.04 : 0), .5, .3, z, z + h - .6, H1(sd, k, 4) > .6 ? 'stone' : 'pale'), cyl(.5, .5, .27, z + h - .6, z + h, 'grey', NL)); z += h; }
+    s.push(ell(.42, .52, z, .2, .17, 2.6, 'pale', NL), ell(.62, .44, z - .4, .12, .14, 1.6, 'stone', NL), ell(.76, .66, 6, .14, .16, 2.4, 'moss', NN)); for (let k = 0; k < 3 + n; k++) s.push(ell(.5 + .27*Math.cos(k*1.1 + sd), .5 + .27*Math.abs(Math.sin(k*1.1 + sd)), 7 + k*4.2, .1, .1, 3, k % 2 ? 'leaf' : 'moss', NN)); return {w: 1, h: 1, solids: s}; };
   for (const id of ['px_fawnpen', 'px_foxhutch', 'px_owlpost', 'px_lonepier']) easeLive(id);
   for (const id of ['px_turfhouse', 'px_turfbank', 'px_goatfold', 'px_villa', 'px_longpool', 'px_feasttable', 'px_orrinrest', 'px_bannerline']) easeLive(id, true);
 }

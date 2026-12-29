@@ -69,6 +69,8 @@ function gullhole(seed){
     sight: {k: 'seacave', where: {set: 'seacave', kind: 'seacave', terrain: 'coast'}, cam: uv(25.4, .4), hole: uv(POOL[0], POOL[1]), mouth: uv(MOUTH + 2, 0), gulls: 7, box: box && [box.x, box.y], boat: boat && [boat.x, boat.y], stair: stair && [stair.x, stair.y], kegs: !!kegs}}); }
 
 /* a place under the open sky: the same hands, turf underfoot, its middle at (u, v) = (34, 0) so the country runs past the screen */
+/* the ways of a map that stand in water (view/overwater.js): the map's tiles as the water sees them, under every cell `on` says */
+const overWaterOf = (G, on, wet) => { const W = G.W || 72, tiles = Uint8Array.from(G.tiles), M = new Uint8Array(tiles.length); for (let i = 0; i < tiles.length; i++) if (on(i)){ M[i] = 1; if (!wet || wet(i)) tiles[i] = T.WATER; } return {tiles, at: (x, y) => x >= 0 && y >= 0 && x < W && M[Math.floor(y)*W + Math.floor(x)] === 1}; };
 const open = (seed, id, floor) => { const G = ground(seed, id, 72, 72, T.FLOOR); G.fk.fill(floor); G.wk.fill(2); G.sky.fill(1); return G; };
 const wave = (r, a, b, c) => { const p = [r.range(0, 6.3), r.range(0, 6.3)]; return t => a*Math.sin(t*b + p[0]) + a*.55*Math.sin(t*c + p[1]); };
 const each = (G, f) => { for (let y = 0; y < G.H; y++) for (let x = 0; x < G.W; x++) f(x, y, (x + y + 1)/2, (x - y)/2, y*G.W + x); };
@@ -162,5 +164,65 @@ function beaconhill(seed){
   s.cover = trap ? [[trap.x + 1, trap.y + 2.4], [trap.x + 2.5, trap.y + 1.5], [trap.x - .5, trap.y + 1.5], [trap.x + 2.4, trap.y + 2.6]] : [s.trap.slice()];
   return G.done({spots: s, terrain: 'hills', crossing: null, bg: null, sight: {k: 'beaconcrown', cam: uv(34.6, 0), at: C.slice(), crown: 8, trap: trap && [trap.x + 1, trap.y + 1]}}); }
 
-export const SIGHT_MAPS = {st_gullhole: gullhole, st_ninemaids: ninemaids, st_blacksands: blacksands, st_wykehall: wykehall, st_ashlow: ashlow, st_whitehorse: whitehorse, st_beaconhill: beaconhill, ...downsMaps({ground, uv, SFK})};
+/* THE DROWNED CHURCH TOWER: all that stands of a church the fen took, out in its black pool. The eel men's boards go out to
+   its door from the south bank and the east, and an old walk runs in behind it from the north; under the water lies the rest. */
+function drownedtower(seed){
+  const G = open(seed, 'drownedtower', SFK.grass), {r, fk, tiles, used, decals, at, set, PL, keepAt} = G, C = [34, 34], w = wave(r, .7, 2, 5), s = {}, spot = (k, x, y, R) => { s[k] = [x, y]; keepAt(s[k], R === undefined ? 1 : R); }, wet = i => { tiles[i] = T.WATER; used[i] = 1; }, dry = (x, y) => { const i = at(x, y); if (tiles[i] === T.WATER){ tiles[i] = T.FLOOR; used[i] = 0; } fk[i] = SFK.plank; };
+  each(G, (x, y, u, v, i) => { const dx = x + .5 - C[0], dy = y + .5 - C[1], R = Math.hypot(dx, dy) - w(Math.atan2(dy, dx)); if (R < 11.5) wet(i); else if (R < 13) fk[i] = SFK.sand; });
+  for (let y = 30; y < 33; y++) for (let x = 31; x < 34; x++){ const i = at(x, y); tiles[i] = T.FLOOR; used[i] = 0; fk[i] = SFK.stone; }
+  const pool = Uint8Array.from(tiles, t => t === T.WATER ? 1 : 0), deck = (x0, y0, x1, y1, till) => { const up = y1 - y0 > x1 - x0, ok = k => { for (let q = 0; q < 2; q++) for (const e of [0, -1, 1]) if (pool[up ? at(x0 + q, y0 + k + e) : at(x0 + k + e, y0 + q)]) return true; return false; };
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (!till || ok(up ? y - y0 : x - x0)) dry(x, y); };      /* (a walk ends square, a board's length up the bank at either end) */
+  deck(29, 33, 37, 37); deck(29, 38, 30, 47, true); deck(38, 35, 47, 36, true); deck(36, 21, 37, 32, true);
+  spot('start', 29.9, 49.5); spot('end', 29.9, 49.5); s.south = s.start.slice(); spot('east', 49.5, 35.9); spot('back', 36.9, 20); spot('mid', 33.6, 35.6); spot('set', 31.8, 34.6); spot('door', 32.5, 33.7); spot('edgeE', 36.9, 35.4); spot('edgeS', 30, 37.2); spot('moor', 30, 43.4, 0); spot('lampS', 30, 41.6, 0); spot('lampE', 41.6, 35.9, 0); spot('lampN', 36.9, 29.4, 0); s.north = s.lampN.slice();
+  const over = overWaterOf(G, i => fk[i] === SFK.plank, i => pool[i]);      /* (the boards on their piles, view/overwater.js) */
+  const tower = PL.put('px_drownedtower', 31, 30, 0), boat = PL.put('skiff', 31, 43, faced(1, 0), {water: true});
+  PL.put('fx_sunkpunt', 42, 31, 0, {water: true});
+  for (const [x, y] of [[29, 33], [37, 37], [37, 33]]) PL.put('lanternpost', x, y, 0);
+  for (const [t, u, v] of [['fx_bogstumps', 47, 3.4], ['fx_bogoak', 22, -4.4], ['ox_reedstooks', 47, -.4], ['fx_bogstumps', 24, -7.4], ['tx_reedlean', 48.4, 6]]) set(t, u, v, r.int(0, 3), {}, 24);
+  each(G, (x, y, u, v, i) => { const dx = x + .5 - C[0], dy = y + .5 - C[1], R = Math.hypot(dx, dy) - w(Math.atan2(dy, dx)), q = r(); if (tiles[i] === T.WATER && R > 9.2 && q < .34) PL.put('reeds', x, y, r.int(0, 3), {water: true}); else if (G.clear(i) && fk[i] !== SFK.plank && R < 16 && q < .2) PL.put('reeds', x, y, r.int(0, 3)); else if (G.clear(i) && fk[i] === SFK.grass && q < .22) decals.push({c: x, r: y, type: r() < .4 ? 'd_puddle' : 'd_moss'}); });
+  s.cover = [[29.8, 35.8], [37.3, 34.2], [34.6, 37.2], [36.7, 37.2], [29.6, 34.2]];
+  return G.done({spots: s, over: {...over, kind: 'boards', dir: (x, y) => x >= 38 && y < 37 || x >= 29 && x < 38 && y >= 33 && y < 38, bank: (x, y) => (11.6 - Math.hypot(x - C[0], y - C[1]) + w(Math.atan2(y - C[1], x - C[0])))/1.4, rail: [[29.1, 38.2, 29.1, 47.4], [38.3, 35.1, 47.3, 35.1], [36.1, 21.8, 36.1, 32.6], [29.1, 33.2, 29.1, 38.2]]}, terrain: 'fen', crossing: null, bg: null, sight: {k: 'drownedpool', cam: [33.6, 33.4], tower: tower && [tower.x + 1.5, tower.y + 1.5], at: C.slice(), door: s.door.slice(), boat: boat && [boat.x + 1, boat.y + .5], lamps: [[29.5, 33.5], [37.5, 37.5], [37.5, 33.5]], hung: [s.lampS, s.lampE, s.lampN].map(p => p.slice())}}); }
+
+/* GULLHAVEN LIGHTHOUSE: a rock just off the coast road with the tower standing on it, the keeper's cottage and the oil store in
+   its lee, a wall against the sea behind them and a slip on the sheltered side. At low water a causeway of old slabs runs out
+   to it, and that is how anybody comes. LIGHTROCK is how far the rock runs from its middle on a bearing on the screen (1 is du
+   rows down, dv across), the same every visit, and the causeway's two ends: the painter reads them too. */
+export const LIGHTROCK = {u: 41.6, v: .1, du: 9.6, dv: 4.75, way: [49.2, 2.2, 60, 6.6], at: a => 1 + .05*Math.sin(3*a + 1) + .035*Math.sin(5*a + 2.4) + .025*Math.sin(9*a + .6)};
+/* where a point of the map lies on the causeway: [pixels along it from the rock, pixels off its middle] */
+export function causeAt(x, y){ const [a, b, c, d] = LIGHTROCK.way, X = (x - y - 2*b)*16, Y = (x + y + 1 - 2*a)*8, bx = (d - b)*32, by = (c - a)*16, L = Math.hypot(bx, by); return [(X*bx + Y*by)/L, (X*by - Y*bx)/L]; }
+function gulllighthouse(seed){
+  const G = open(seed, 'gulllighthouse', SFK.grass), {r, tiles, fk, decals, set, PL, keepAt} = G, K = LIGHTROCK, s = {}, spot = (k, u, v, R = 1) => { s[k] = uv(u, v); keepAt(s[k], R); };
+  const w = wave(r, .3, .18, 1.1), near = (u, v, [a, b, c, d]) => { const t = Math.max(0, Math.min(1, ((u - a)*(c - a) + 4*(v - b)*(d - b))/((c - a)**2 + 4*(d - b)**2))); return Math.hypot(u - a - (c - a)*t, 2*(v - b - (d - b)*t)); };
+  const paths = [[49.4, 2.2, 43.6, .9], [43.6, .9, 40.2, -1.6], [43.6, .9, 41.6, 2.4], [40.2, -1.6, 41.4, -3.4], [43.6, .9, 47.6, -1.8]];
+  each(G, (x, y, u, v, i) => { const p = (u - K.u)/K.du, q = (v - K.v)/K.dv, D = Math.hypot(p, q)/K.at(Math.atan2(p, q)); if (D > .97 && near(u, v, K.way) > 1.05) tiles[i] = T.WATER; else if (D > .97) fk[i] = SFK.flag; else if (D < .9 && paths.some(P => near(u, v, P) < 1 + w(u + v))) fk[i] = SFK.sand; else if (D < .85 && r() < .1) decals.push({c: x, r: y, type: 'd_moss'}); });
+  const cz = (x, y) => { const u = (x + y + 1)/2, v = (x - y)/2, p = (u - K.u)/K.du, q = (v - K.v)/K.dv; return Math.hypot(p, q)/K.at(Math.atan2(p, q)); }, cw = m => { const k = Math.floor(m/19), b = m/19 - k, h = n => ((Math.imul(n + 7, 374761393) >>> 9) % 997)/997; return 25 + 5*h(k) - (h(k*3) > .7 ? 5 : 0) - (b < .08 ? 3 : 0) - (m > 130 && h(k*5) > .35 ? 9*h(k*7) : 0); };
+  const over = {...overWaterOf(G, i => fk[i] === SFK.flag), kind: 'stone', at: (x, y) => { const [m, n] = causeAt(x, y); return m > -30 && Math.abs(n) < cw(m) && cz(x, y) > .925; }, edge: (x, y) => { const [m, n] = causeAt(x, y); return (cw(m) - Math.abs(n))/11; }};
+  const tower = PL.put('px_lighttower', 35, 36, 0); PL.put('px_keepercot', 40, 34, 0); PL.put('px_oilstore', 34, 41, 0);
+  spot('start', 57.4, 5.5); spot('land', 48.6, 2); spot('mid', 44.4, 1.1); spot('crank', 40.1, -1.7); spot('keeper', 41.2, -.7, 0); spot('hearth', 41.9, 2.1); spot('west', 46.2, -2.9); spot('look', 49.2, -.9); spot('east', 45.6, 3.6);
+  s.end = s.start.slice(); s.set = s.crank.slice(); s.north = s.crank.slice(); s.south = s.look.slice();
+  set('ox_upboat', 47.4, -2.7, faced(1, 0)); set('creels', 43.8, 3.6); set('ropecoil', 48.2, -3.2); set('tx_quaybarrels', 42.9, -3.3, 0); set('fx_rockpool', 47.6, .5);
+  s.cover = [[54.6, 4.4], [55.8, 4.9], [57, 5.4], [58.2, 5.9]].map(q => uv(...q));
+  return G.done({spots: s, over, terrain: 'coast', crossing: null, bg: null, sight: {k: 'searock', sea: true, cam: uv(36.6, .1), tower: tower && [37, 38]}}); }
+
+/* ST BREDE'S CHAPEL: a small nave open to the sky, its east gable standing with the empty window, the altar under it, a
+   side wall down to a sill and the other gone; the yard of leaning stones before it, with a lych gate on the road. */
+function stbrede(seed){
+  const G = open(seed, 'stbrede', SFK.grass), {r, fk, tiles, decals, set, PL, keepAt} = G, X0 = 29, X1 = 36, Y0 = 25, Y1 = 37, w = wave(r, .8, .9, 2.3), s = {}, spot = (k, x, y, R) => { s[k] = [x, y]; keepAt(s[k], R === undefined ? 1 : R); };
+  each(G, (x, y, u, v, i) => { if (x >= X0 && x < X1 + (r() < .4 ? 1 : 0) && y >= Y0 && y < Y1 + w(x)) fk[i] = r() < .07 || Math.hypot(x - 34.6, y - 34.4) < 1.4 + w(y) ? SFK.grass : SFK.flag; else if (Math.abs(y - 34.6 - w(x*.5)) < 1 && x >= X1 && x < 56) fk[i] = SFK.sand; });
+  spot('start', 50, 34.8); spot('end', 50, 34.8); s.south = s.start.slice(); spot('west', 32.4, 48); spot('north', 24.4, 27.4); spot('gate', 45.4, 34.6); spot('dug', 41.6, 36.6); spot('digE', 43.4, 38.4); spot('mid', 32.5, 33.4); spot('set', 32.5, 30.4); spot('altar', 32.4, 28.8); spot('altW', 30.4, 28.6); spot('altE', 34.6, 28.8); spot('naveS', 32.4, 36); spot('wallE', 35.4, 32.4); spot('stones', 40.4, 32.6); spot('door', 32.4, 39.4);
+  for (let x = 36; x < 50; x++) keepAt([x + .5, 34.6], 0); for (let y = 37; y < 48; y++) keepAt([32.4, y + .5], 0);
+  const gable = PL.put('px_bredegable', X0, Y0 - 1, 0), altar = PL.put('px_bredealtar', 31, 27, 0);
+  for (const [t, x, y, f] of [['ox_ruinwall', X0 - 1, Y0 + 1, 4], ['ox_ruinwall', X0 - 1, Y0 + 8, 4], ['ox_ruincorner', X1, Y1 - 1, 0], ['ox_tumbled', X1, Y0 + 2, 0], ['ox_tumbled', X0 - 2, Y0 + 5, 0], ['fx_fallenstone', 38, 29, 0], ['ox_opengrave', 42, 35, 0]]) for (const k of [f, f ^ 4]) if (PL.put(t, x, y, k)) break;
+  for (const [x, y] of [[X1 - 1, Y0 + 1], [X1 - 1, Y0 + 4], [X1 - 1, Y1 - 2], [X0, Y1 - 1], [X0 + 5, Y1]]) PL.put('px_bredepier', x, y, 0);
+  // the yard's own wall, down here and there, with a yew at each corner that still has one, and the gate over the lane
+  const down = (a, b) => Math.sin(a*1.9 + b) + Math.sin(a*.83 + b*2) > 1.25 || r() < .04; for (let x = 25; x < 51; x++) for (const y of [22, 44]) if (!down(x, y) && Math.abs(x - 32.4) > 2) PL.put('drystone', x, y, 0); for (let y = 23; y < 44; y++) for (const x of [25, 50]) if (!down(y, x) && (x < 40 || Math.abs(y - 34.4) > 2)) PL.put('drystone', x, y, 4);
+  PL.put('ox_lychgate', 48, 31, 4); for (const [x, y] of [[47, 24], [47, 41], [27, 41], [38, 23], [40, 42]]) PL.put('yew', x, y, 0);
+  const yard = []; for (const [x, y] of [[38, 31], [40, 30], [42, 31], [44, 30], [39, 37], [40, 39], [43, 40], [46, 38], [37, 40], [46, 32], [44, 42], [39, 27], [42, 27], [38, 43], [45, 28], [41, 25], [44, 25], [47, 30], [41, 41], [46, 40], [36, 41], [35, 40], [29, 40], [28, 42], [44, 37], [47, 37]]){ const t = r.pick(['ox_headstones', 'ox_gravecross', 'dx_mossstone', 'fx_lonegraves', 'ox_headstones']), q = PL.put(t, x, y, 0); if (q) yard.push([q.x + q.w/2, q.y + q.h/2]); }
+  for (const [t, u, v] of [['fx_blackthorn', 23.4, -5], ['ox_nettlebed', 39, -5.6], ['fx_bramblebank', 27, 9], ['fx_hollowoak', 22, 3], ['ox_nettlebed', 44, 6.6], ['ox_tombchest', 41, 7.4]]) set(t, u, v, 0, {}, 24);
+  const cand = [[33.6, 27.5], [30.5, 27.5], [30.2, 31.4], [35.2, 30.4], [30.2, 34.2], [35.4, 34], [31.5, 37.2], [33.5, 37.3], [29.6, 29.5], [34.4, 36.4]];
+  each(G, (x, y, u, v, i) => { if (tiles[i] !== T.FLOOR) return; const q = r(), ind = x >= X0 && x < X1 && y >= Y0 && y < Y1; if (G.clear(i) && q < (ind ? .012 : .005)) PL.put(r() < .5 ? 'f_rocks' : 'f_rock_moss', x, y, 0); else if (q < .12) decals.push({c: x, r: y, type: r.pick(ind ? ['d_crack', 'd_moss', 'd_moss'] : ['d_moss'])}); else if (!ind && x > 25 && x < 50 && y > 22 && y < 44 && q < .24 && G.clear(i)) PL.put(r.pick(['f_flowers', 'f_weeds', 'f_fern', 'f_weeds2']), x, y, 0); });
+  s.cover = [[31, 29.6], [33.8, 29.6], [32.4, 30.2], [30.2, 30.4], [34.6, 30.4]];
+  return G.done({spots: s, terrain: 'farm', crossing: null, bg: null, sight: {k: 'opennave', cam: uv(33.4, 1.6), gable: gable && [gable.x + 3.5, gable.y + 1.2], altar: altar && [altar.x + 1, altar.y + .5], candles: cand, yard}}); }
+
+export const SIGHT_MAPS = {st_gullhole: gullhole, st_ninemaids: ninemaids, st_blacksands: blacksands, st_wykehall: wykehall, st_ashlow: ashlow, st_whitehorse: whitehorse, st_beaconhill: beaconhill, st_drownedtower: drownedtower, st_gulllighthouse: gulllighthouse, st_stbrede: stbrede, ...downsMaps({ground, uv, SFK})};
 export const sightMap = (seed, map) => SIGHT_MAPS[map](seed);
