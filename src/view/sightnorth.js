@@ -7,7 +7,7 @@ import { withSceneLap } from './waterlap.js';
 const uv = (u, v) => [u + v, u - v];
 const sm = (a, i) => { const f = Math.floor(a), t = a - f, s = t*t*(3 - 2*t); return hh(f, i)*(1 - s) + hh(f + 1, i)*s; };      // (a soft wander along a line)
 const sm2 = (x, y, i) => { const f = Math.floor(y), t = y - f, s = t*t*(3 - 2*t); return sm(x, i + f*7)*(1 - s) + sm(x, i + (f + 1)*7)*s; };
-const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }; /* (drawlint: only painted() and the kept pieces call it, each made once and kept in its own let) */
 /* paint(px): every pixel's colour once, [r, g, b, a] or null */
 function painted(w, h, px){ const c = canvas(w, h), g = c.getContext('2d'), im = g.createImageData(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ const q = px(x, y); if (!q) continue; const i = (y*w + x)*4; im.data[i] = q[0]; im.data[i + 1] = q[1]; im.data[i + 2] = q[2]; im.data[i + 3] = q[3] == null ? 255 : q[3]; } g.putImageData(im, 0, 0); return c; }
 const ramp = (R, k) => R[Math.max(0, Math.min(R.length - 1, Math.round(k*(R.length - 1))))];

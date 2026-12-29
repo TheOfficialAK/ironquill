@@ -1280,8 +1280,8 @@ const SIGHT_ART = {
       const P = [[34, 42, 52], [66, 78, 88], [104, 118, 124], [150, 162, 162]], G = [[44, 60, 36], [70, 92, 50], [96, 118, 64], [126, 146, 90]];
       const rock = relief(`sgw${v}`, 13, 13, 20, (x, y) => { const m = (x + y)/2, s = (x - y)/2; return m < -1.4 + .1*s*s - .25*Math.sin(s*2.3) ? Math.max(0, 19 - .1*s*s - 1.2*Math.abs(Math.sin(s*1.7 + v))) : 0; }, (x, y, z, lt) => { const s = Math.abs(x - y)/2; return z > 16 - .1*s*s ? toneOf(G, lt, x, y, .3) : toneOf(P, lt*(s < 2.6 ? .8 : 1), x, Math.round(z/2)*2 + y*.1, .34); });
       put(rock, -3, -3, {d: -8});
-      const fall = cv(7, 24), fg = fall.getContext('2d'); for (let y = 0; y < 24; y++) for (let x = 0; x < 7; x++){ const e = Math.abs(x - 3) - 1.4 - y*.07; if (e > .9) continue; fg.fillStyle = hh(x + v, Math.floor(y/3)) > .62 ? '#b4d2dc' : '#f0f7f8'; fg.fillRect(x, y, 1, 1); } put(fall, 1.2, 1.2, {d: 3, sh: false});
-      put(tree(9, 0, v + 3), -8, 9, {d: 1}); put(tree(8, 0, v + 5), 10, -7, {d: 3}); light(2, 2, 4, 5, '200,226,236', 'glow'); meta.flag = [-4, -4, 20]; }); },
+      const fall = cv(7, 24), fg = fall.getContext('2d'); for (let y = 0; y < 24; y++) for (let x = 0; x < 7; x++){ const e = Math.abs(x - 3) - 1.4 - y*.07; if (e > .9) continue; fg.fillStyle = hh(x + v, Math.floor(y/3)) > .62 ? '#b4d2dc' : '#f0f7f8'; fg.fillRect(x, y, 1, 1); } put(S(fall, 3, 23), 1.2, 1.2, {d: 3, sh: false}); /* (drawlint: a sprite of 7 by 24 painted once and kept with the picture) */
+      put(tree(1, 0, v + 3), -8, 9, {d: 1}); put(tree(1, 0, v + 5), 10, -7, {d: 3}); light(2, 2, 4, 5, '200,226,236', 'glow'); meta.flag = [-4, -4, 20]; }); },
   /* the Whitecrown Pools: a white hill in steps with the blue standing in every one, and the pools at its foot */
   terraces({v}){ const E = 20;
     return siteScene(E, ({put, ground, light, meta}) => {
@@ -1289,15 +1289,15 @@ const SIGHT_ART = {
         for (const [x, y, R] of [[7, 5, 4.4], [1, 12, 3], [12, -1, 2.8]]){ ellipseQ(g, Q, x, y, R, '#c98a48', 1); ellipseQ(g, Q, x, y, R*.8, '#8fc09a', 1); ellipseQ(g, Q, x, y, R*.62, '#3f9cb4', 1); ellipseQ(g, Q, x, y, R*.34, '#23608e', 1); } });
       const W = [[128, 134, 146], [178, 182, 188], [220, 222, 218], [250, 249, 242]], O = [[134, 92, 56], [178, 130, 78], [214, 176, 118], [238, 214, 168]];
       const mound = relief(`sgp${v}`, 11, 11, 16, (x, y) => { const R = Math.hypot(x, y)*(1 + .07*Math.sin(Math.atan2(y, x)*7 + v)), t = 15 - R*1.55; return t <= 0 ? 0 : Math.floor(t/2.7)*2.7 + 1.4; }, (x, y, z, lt) => { const R = Math.hypot(x, y)*(1 + .07*Math.sin(Math.atan2(y, x)*7 + v)), f = (15 - R*1.55)/2.7, k = f - Math.floor(f); return k > .3 && k < .82 && lt > .5 ? [88, 178, 190] : toneOf(hh(Math.round(Math.atan2(y, x)*5), v) > .66 ? O : W, lt, x, y, .24); });
-      put(mound, -5, -5, {d: -5}); put(tree(8, 0, v + 3), -12, 10, {d: 1}); light(5, 4, 5, 7, '190,232,236', 'glow'); meta.flag = [-5, -5, 18]; }); },
+      put(mound, -5, -5, {d: -5}); put(tree(1, 0, v + 3), -12, 10, {d: 1}); light(5, 4, 5, 7, '190,232,236', 'glow'); meta.flag = [-5, -5, 18]; }); },
   /* the Whale Strand: a scoop of pale beach with the sea in it, the old ribs standing, and a tail going down offshore */
   strandwhale({v}){ const E = 20;
     return siteScene(E, ({put, ground, light, meta}) => {
       ground((g, Q) => { ellipseQ(g, Q, 0, 0, E - 1, '#7e8a62', .9); sprinkle(g, Q, 4, E - 1, 70, ['#a4a878', '#5f6f4c', '#8f9a68'], v); ellipseQ(g, Q, 3, 0, 15, '#d8c496', 1); sprinkle(g, Q, 2, 15, 60, ['#ecdcb4', '#b89f70', '#c9b384'], v + 2); ellipseQ(g, Q, 9, 1, 11.4, '#8a7c5c', .7); ellipseQ(g, Q, 9.4, 1, 10.8, '#e6f0ee', .95); ellipseQ(g, Q, 9.9, 1, 10.3, '#4f8ea2', 1); ellipseQ(g, Q, 11, 1, 8.4, '#2f6c88', 1); sprinkle(g, Q, 2, 6, 14, ['#9cc8d2', '#d2e8ea'], v + 4); });
-      const art = (w, h, f) => { const c = cv(w, h); f(c.getContext('2d')); return {c, w, h, ax: w >> 1, ay: h - 1}; };
+      const art = (w, h, f) => { const c = cv(w, h); f(c.getContext('2d')); return S(c, w >> 1, h - 1); };
       const ribs = art(26, 18, g => { for (let i = 0; i < 5; i++){ const x = 3 + i*4.4, h = 12 - Math.abs(i - 1.6)*2; g.strokeStyle = '#8d8672'; g.lineWidth = 2; g.beginPath(); g.moveTo(x + 1, 17); g.quadraticCurveTo(x - 2, 17 - h*.6, x + 3, 17 - h); g.stroke(); g.strokeStyle = '#ece4cc'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, 17); g.quadraticCurveTo(x - 3, 17 - h*.6, x + 2, 17 - h); g.stroke(); } });
       const tail = art(22, 16, g => { g.fillStyle = '#222c38'; g.beginPath(); g.moveTo(9, 15); g.quadraticCurveTo(10, 9, 1, 3); g.quadraticCurveTo(7, 2, 11, 6); g.quadraticCurveTo(15, 2, 21, 3); g.quadraticCurveTo(12, 9, 13, 15); g.fill(); g.fillStyle = '#6f8494'; g.fillRect(3, 3, 5, 1); g.fillRect(14, 3, 4, 1); g.fillStyle = '#e6f1f2'; g.fillRect(6, 14, 10, 1); g.fillRect(4, 15, 13, 1); });
-      put(ribs, -3, 7, {d: 1}); put(tail, 11, 0, {d: 3}); put(tree(6, 0, v + 3), -13, -4, {d: -4}); meta.flag = [-3, 7, 14]; }); },
+      put(ribs, -3, 7, {d: 1}); put(tail, 11, 0, {d: 3}); put(tree(1, 0, v + 3), -13, -4, {d: -4}); meta.flag = [-3, 7, 14]; }); },
   slaggiant({v}){ const R = 15, E = R + 6, H = 7, GH = 20;
     return siteScene(E, ({put, ground, light, meta}) => {
       ground((g, Q) => { ellipseQ(g, Q, 0, 0, E - 1, '#4a4642', .85); sprinkle(g, Q, R - 2, E - 1, 60, ['#2e2a28', '#5e5750', '#3a4a5a'], v); pathTo(g, Q, R*.4, R*.5, E - 2, E - 2, 1.6, '#5a5048'); });

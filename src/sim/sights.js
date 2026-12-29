@@ -297,7 +297,7 @@ export const SIGHTS = [
     say: ['The Company sits round the big pool at Whitecrown with its boots off; it is some time before {hero} can be got to put them on again.',
       'On the way to {dest} the Company stops at the Whitecrown Pools, and {hero} washes a shirt, which freezes on the way back to the road.',
       'Reindeer are lying all over the warm ground at the Whitecrown Pools when the Company comes by; {hero} walks round every one of them.']},
-  {id: 'whalestrand', name: 'The Whale Strand', kind: 'strandwhale', x: 4140, y: -1328, region: 'skerry', road: ['p_whalesend', 'n_kindlylight'], on: 'the coast road east of Whalesend', near: 'whalesend', act: 'look', keep: 'sg_baleencomb', legend: 'we-whale', scene: 'sight_whalestrand',
+  {id: 'whalestrand', name: 'The Whale Strand', kind: 'strandwhale', x: 4224, y: -1194, region: 'skerry', road: ['p_whalesend', 'n_whalestrand'], on: 'the shore track south of Whalesend', near: 'whalesend', act: 'look', keep: 'sg_baleencomb', legend: 'we-whale', scene: 'sight_whalestrand',
     asks: [
       {k: 'tide', by: ['Sidsel Corrin', 'net-mender'], who: 'A net-mender', short: 'a whale has come ashore alive on the Whale Strand, and the tide is hours off',
         text: 'A whale has come ashore on the strand east of Whalesend, and it is alive. The tide left it there at first light and will not be back until evening. Sidsel Corrin and a handful of others are keeping it wet with buckets, and want backs, hands and anything that will hold water.',
@@ -309,7 +309,7 @@ export const SIGHTS = [
         say: 'I know that drum. I beat it myself for eleven years. You put it under the water and it frightens them the one way you have left open. I would like to hear it stop.',
         went: 'The Company comes along the edge of the surf in the dark, towards a row of lanterns and a sound that {hero} can feel through both boots.',
         done: 'The drum is at the bottom of the sound and the whales are back in deep water. The drummers left their chart behind, with every inlet and back way on this coast pricked out on it, and Tam Rusk says the Company may as well have the good of it.', gift: {boon: 'chart'}}],
-    what: 'A long pale beach east of Whalesend where the whales have always come in, some to feed and some by mistake. Old ribs stand in the sand at one end.',
+    what: 'A long pale beach south of Whalesend where the whales have always come in, some to feed and some by mistake. Old ribs stand in the sand at one end.',
     say: ['The Company walks the length of the Whale Strand and back; {hero} stands inside a rib and is not as tall as it is.',
       'On the way to {dest} the Company sits a while above the Whale Strand, and {hero} is the only one looking the right way when something breathes out there.',
       'The tide is a long way out at the Whale Strand; {hero} writes a name in the sand, very large, and will not say whose.']}

@@ -464,6 +464,7 @@ Brynja: My arm's tired. / a: Use the other. / Brynja: That's the axe arm. / a: T
 hurt: I can hold a lantern. / n: Two hands. If you go over, throw it up the beach first. / hurt: The lantern? / n: Lanterns are dear.
 # whalestrand.drum
 a: You with the drum! Put it down! / ... / b: They've put it down. / a: They've picked something else up.
+a: Hear that? It's a kettle they're beating. / b: The whales think it's the end of the world. / a: They keep turning in from the deep side. / b: Then we go in from the left and give them somewhere to go. / a: Mind the oil. The lanterns are standing in it.
 Brann: There's a town standing in that water. You'll have seen the lights. / ... / Brann: Then you know what you're doing, and I've no more to say to you.
 rogue: How much do you get for a barrel? / ... / rogue: I only ask because it's five whales and there's hardly any of you. / a: They hadn't thought of that.
 ranger: Bows on the rocks to the left. / a: I see them. / ranger: Then stop standing in front of the lantern.

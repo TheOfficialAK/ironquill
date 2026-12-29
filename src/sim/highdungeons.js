@@ -32,12 +32,13 @@ export const HIGH_NODES = {n_cistern: [446, 3214], n_oldforge: [516, 3292], n_ei
   n_barrowfirst: [408, 3310], n_winterdoor: [310, 2954], n_lowtower: [248, 3228], n_graincut: [452, 3096],
   n_candle: [346, 2796], n_widow: [892, 2806], n_larder: [650, 2678], n_ninebells: [1034, 3078],
   n_assize: [2148, 2744], n_refectory: [2556, 2834], n_tallyman: [2888, 1266], n_unlit: [2620, 762], n_menagerie: [3512, 2526], n_mastwood: [3294, 1526],
-  n_lowtide: [3490, 2105], n_playhouse: [2016, 2048], n_saltchurch: [3712, 1706], n_hourmill: [1345, 2571], n_goodwell: [2680, 2556], n_stayedfair: [3048, 2964], n_levygate: [2700, 640], n_longpetition: [574, 850], n_lastcount: [1150, -600], n_cradlewood: [3290, -580], n_donorglass: [2270, -720], n_fortyropes: [1484, -1264], n_kindlylight: [4150, -1290]};
+  n_lowtide: [3490, 2105], n_playhouse: [2016, 2048], n_saltchurch: [3712, 1706], n_hourmill: [1345, 2571], n_goodwell: [2680, 2556], n_stayedfair: [3048, 2964], n_levygate: [2700, 640], n_longpetition: [574, 850], n_lastcount: [1150, -600], n_cradlewood: [3290, -580], n_donorglass: [2270, -720], n_fortyropes: [1484, -1264], n_kindlylight: [4150, -1290],
+  n_whalestrand: [4204, -1204]};      /* (no dungeon: the track down the shore from Whalesend to the Whale Strand, sim/sights.js) */
 export const HIGH_ROADS = [['hall', 'n_cistern'], ['hall', 'n_oldforge'], ['n_brack', 'n_eighth'], ['n_brack', 'n_hedgeking'], ['hall', 'n_undercroft'],
   ['n_cistern', 'n_barrowfirst'], ['n_hob', 'n_winterdoor'], ['n_eighth', 'n_lowtower'], ['n_brack', 'n_graincut'],
   ['n_hob', 'n_candle'], ['n_wendel', 'n_widow'], ['s9', 'n_larder'], ['w1', 'n_ninebells'],
   ['n_locks', 'n_assize'], ['v_fenwick', 'n_refectory'], ['n_ashpit', 'n_tallyman'], ['n_clinker', 'n_unlit'], ['n_tidewall', 'n_menagerie'], ['w7', 'n_mastwood'],
-  ['c_saltmere', 'n_lowtide'], ['n_drains', 'n_playhouse'], ['v_saltcote', 'n_saltchurch'], ['v_millbrook', 'n_hourmill'], ['w8', 'n_goodwell'], ['v_hythe', 'n_stayedfair'], ['n_ember', 'n_levygate'], ['f1', 'n_longpetition'], ['v_bellherm', 'n_lastcount'], ['c_larkspire', 'n_cradlewood'], ['c_starfall', 'n_donorglass'], ['v_houndsgarth', 'n_fortyropes'], ['p_whalesend', 'n_kindlylight']];
+  ['c_saltmere', 'n_lowtide'], ['n_drains', 'n_playhouse'], ['v_saltcote', 'n_saltchurch'], ['v_millbrook', 'n_hourmill'], ['w8', 'n_goodwell'], ['v_hythe', 'n_stayedfair'], ['n_ember', 'n_levygate'], ['f1', 'n_longpetition'], ['v_bellherm', 'n_lastcount'], ['c_larkspire', 'n_cradlewood'], ['c_starfall', 'n_donorglass'], ['v_houndsgarth', 'n_fortyropes'], ['p_whalesend', 'n_kindlylight'], ['p_whalesend', 'n_whalestrand']];
 export const HIGH_ROWS = [
   // round the hall, under the cloud: what the seat's old masters locked
   ['cistern', 'The Siege Cistern', 4, 34, 'n_cistern', 'farm', 'The old seat dug it to outlast a siege, and it did. When the lid was lifted after, something had been drinking with them the whole time, so they put the lid back and struck the place off the map.'],
