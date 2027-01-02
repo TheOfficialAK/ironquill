@@ -4,8 +4,8 @@
    What a film holds is kept from the player, so a fault here names it by its number alone. */
 import { readFileSync } from 'node:fs';
 const root = new URL('../../', import.meta.url), text = p => readFileSync(new URL(p, root), 'utf8'), where = 'src/view/film.js';
-let DOC = null;      /* (each check has its globals put back after it, and an import comes only once) */
-async function load(){ await import('./canvaslite.mjs'); DOC = globalThis.document = globalThis.document || DOC; globalThis.requestAnimationFrame = globalThis.requestAnimationFrame || (() => 0); globalThis.addEventListener = globalThis.addEventListener || (() => {}); globalThis.localStorage = globalThis.localStorage || {getItem: () => null, setItem(){}, removeItem(){}};
+let DOC = null, IMG = null;      /* (each check has its globals put back after it, and an import comes only once) */
+async function load(){ await import('./canvaslite.mjs'); DOC = globalThis.document = globalThis.document || DOC; IMG = globalThis.ImageData = globalThis.ImageData || IMG; globalThis.requestAnimationFrame = globalThis.requestAnimationFrame || (() => 0); globalThis.addEventListener = globalThis.addEventListener || (() => {}); globalThis.localStorage = globalThis.localStorage || {getItem: () => null, setItem(){}, removeItem(){}};
   const run = await import('../../src/sim/run.js'), film = await import('../../src/view/film.js'); await import('../../src/view/filmset.js'); await import('../../src/view/filmset2.js'); const again = await import('../../src/view/filmagain.js'); return {run, film, again}; }
 const view = () => ({cam: [0, 0], iso: (x, y) => [(x - y)*16, (x + y)*8], forget(){}});
 export async function data(){
@@ -51,7 +51,7 @@ function playOn(F, def, run){ const g = {clock: 0}, before = snap(run), f = F.fi
   return {secs, same: before === snap(run), seen: F.seenOf(g).includes(def.id)}; }
 /* the contracts they are played on: each film where its own moment comes, the last one also left alone and compared */
 const CASES = [{site: 'sexton', kind: 'relic', s: 1, ids: ['f4'], lair: 'f1'}, {site: 'hollowoak', kind: 'rescue', s: 2, ids: ['f2']}, {site: 'gallows', kind: 'none', s: 2, ids: ['f5', 'f3'], twin: true},
-  {site: 'brackley', kind: 'escort', s: 3, ids: ['f9', 'f6']}, {site: 'millrace', kind: 'none', s: 7, ids: ['f10', 'f7']}, {site: 'sexton', kind: 'none', s: 1, ids: ['f8'], o: {gen: 7}}];
+  {site: 'brackley', kind: 'escort', s: 3, ids: ['f6']}, {site: 'bell', kind: 'escort', s: 3, ids: ['f9']}, {site: 'millrace', kind: 'none', s: 7, ids: ['f10', 'f7']}, {site: 'sexton', kind: 'none', s: 1, ids: ['f8'], o: {gen: 7}}];
 export async function live(broken){
   const out = [], bad = (w, m) => out.push({area: 'film moments', sev: 'error', text: `film moments, ${w}: ${m}`, where}), {run: Q, film: F, again: A} = await load(), argv = process.argv; process.argv = [argv[0], 'x']; const {questRun} = await import('../questtest.mjs'); process.argv = argv;
   const {SITES} = await import('../../src/sim/realm.js'), L = new Map(F.filmsOf().map(f => [f.id, f])), GU = await import('../../src/sim/guild.js'), G = GU.newGuild(); GU.startOf(G, SITES[0], Object.keys(G.heroes));      /* (as any guild that has set out once) */ let played = 0, len = [], big = 0;
