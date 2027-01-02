@@ -790,7 +790,10 @@ export class World {
         put(i4, RGB.road[od > RD - .6 ? 0 : (od > 1 && od < 1.7) ? 1 : k3 > 2 ? 3 : 2]); continue; }
       // the trails (iq-m5-187): a footpath worn a pixel or two wide, no ruts; trodden snow where snow lies
       if (trailsHere.length){ let tdm = 99; for (const [x1, y1, x2, y2] of trailsHere){ if (x < Math.min(x1, x2) - 2 || x > Math.max(x1, x2) + 2 || y < Math.min(y1, y2) - 2 || y > Math.max(y1, y2) + 2) continue; const dd = segDist(x, y, x1, y1, x2, y2); if (dd < tdm) tdm = dd; }
-        if (tdm < 1.05){ put(i4, kind === 'rime' || (kind === 'peaks' && y < NORTH_EDGE) ? [176, 184, 198] : tdm < .5 && k3 > 1 ? RGB.road[3] : RGB.road[2]); continue; }
+        /* (a worn way, its width and its edge wandering, never a wire: over snow a trodden furrow, blue in its shadowed side, the earth showing only here and there) */
+        const ww = 1.05 + (n2(x/9 + 3, y/9 + 8, 2) - .4)*1.3;
+        if (tdm < ww){ const white = kind === 'rime' || (kind === 'peaks' && y < NORTH_EDGE) || this.snowCover(x, y) > 0;
+          put(i4, white ? n2(x/6 + 21, y/6 + 2, 2) > .68 && tdm < .6 ? RGB.road[2] : tdm > ww - .55 ? [150, 160, 184] : hsh(px, py, 29) < .3 ? [158, 166, 186] : [180, 188, 206] : tdm > ww - .4 && hsh(px, py, 29) < .5 ? RGB.road[1] : tdm < .5 && k3 > 1 ? RGB.road[3] : RGB.road[2]); continue; }
         if (tdm < 2.4 && tdm > 1.6 && trailsHere.some(t => t.sled && segDist(x, y, t[0], t[1], t[2], t[3]) < 2.5)){ put(i4, kind === 'rime' || kind === 'tundra' ? [150, 164, 186] : RGB.road[3]); continue; } }      /* (a sled way's runner tracks either side of the path, iq-m5-352) */
       // the ground itself
       let col, tint = false, snowy = false;

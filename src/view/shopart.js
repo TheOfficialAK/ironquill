@@ -134,10 +134,11 @@ export function shopProps(MODELS, MAT, P){ const {polyOf, box, cyl, cone, rod, e
 
   /* a quay's bollard, knee high: even looks iron, a waisted post under a broad worn cap, odd ones a stone stump grooved by
      ropes; the mooring rope turned on it three times, its tail led off over the edge or coiled down at its foot (v >> 1) */
-  MODELS.bollard = (v) => { const q = (v >> 1) % 3, s = [], st = v & 1, T = st ? 9.6 : 9; s.push(st ? prismN(.5, .5, .24, 0, 1.3, 'rstone2', 8) : cyl(.5, .5, .22, 0, 1.2, 'iron'));
-    if (st) s.push(cone(.5, .5, .185, .15, 1.2, 6.8, 'stone'), ell(.5, .5, 7, .185, .18, 2.7, 'stone', NL)); else s.push(cone(.5, .5, .15, .12, 1.2, 6.4, 'iron'), cyl(.5, .5, .2, 6.2, 7.6, 'iron'), ell(.5, .5, 7.6, .2, .2, 1.7, 'iron', NL));
-    for (let i = 0; i < 3; i++) s.push(cyl(.5 + (i & 1)*.014, .5, .185, 2 + i*1.35, 3.25 + i*1.35, i & 1 ? 'gcord' : 'rope', NL));
-    if (q === 0) s.push(rod([.4, .65, 2.4], [.34, .74, .6], .7, 'rope', NL), rod([.34, .74, .5], [.2, .78, .5], .7, 'rope', NL), rod([.2, .78, .5], [.14, .9, .5], .7, 'rope', LT), rod([.14, .9, .5], [0, .97, .5], .7, 'rope', LT)); else if (q === 1){ s.push(rod([.64, .62, 2.6], [.76, .74, .8], .7, 'rope', NL)); for (let i = 0; i < 2; i++) s.push(cyl(.78, .78, .17 - i*.02, i*1.2, i*1.2 + 1.2, i ? 'gcord' : 'rope', {cut: [cyl(.78, .78, .09, .3, 9, 'soot')]})); } else s.push(rod([.66, .6, 2.6], [.74, .66, .6], .7, 'rope', NL), rod([.74, .66, .5], [.8, .8, .5], .7, 'rope', NL), rod([.8, .8, .5], [.66, .88, .5], .7, 'rope', LT), rod([.66, .88, .5], [.8, .96, .5], .7, 'rope', LT));
+  MODELS.bollard = (v) => { const q = (v >> 1) % 3, s = [], st = v & 1; s.push(st ? prismN(.5, .5, .25, 0, 1.5, 'rstone2', 8) : cyl(.5, .5, .24, 0, 1.3, 'iron'));
+    /* (the post shows above and below the rope, and the rope is tarred dark: wound bright from foot to cap it read as a mug of ale) */
+    if (st) s.push(cone(.5, .5, .2, .15, 1.5, 9.6, 'rstone2'), ell(.5, .5, 9.8, .165, .165, 1.8, 'stone', NL)); else s.push(cone(.5, .5, .16, .115, 1.3, 8.4, 'iron'), cyl(.5, .5, .2, 8.2, 9.2, 'iron', NL), ell(.5, .5, 9.2, .2, .2, 1.5, 'iron', NL), rod([.24, .5, 7.2], [.76, .5, 7.2], 1.1, 'iron', NL));
+    if (q < 2) for (let i = 0; i < 2; i++) s.push(cyl(.5, .5, st ? .2 : .165, 3 + i*1.3, 4.1 + i*1.3, 'gcordk', NL));
+    if (q === 0) s.push(rod([.42, .66, 3.6], [.3, .99, .5], .8, 'gcordk', NL)); else if (q === 1) for (let i = 0; i < 2; i++) s.push(cyl(.8, .8, .18 - i*.02, i*1.1, i*1.1 + 1.1, 'gcordk', {cut: [cyl(.8, .8, .09, .3, 9, 'soot')]}));
     return one(s); };
 
   /* the watch's water cart against fire: a great cask lying on a red-painted two-wheeled bed, leather buckets hung along it,

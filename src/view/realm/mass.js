@@ -101,7 +101,7 @@ export function* massSteps(E){
     const foot = bil(Pg), n = E.n, n2 = E.n2;
     Hm = (x, y) => { const f = foot(x, y); if (f <= .001) return 0; const r1 = 1 - Math.abs(2*n(x/96 + 30, y/96, 2) - 1), r2 = 1 - Math.abs(2*n2(x/36 + 7, y/36 + 3, 2) - 1), pk = n2(x/70 + 51, y/70 + 19, 2), e = n(x/120, y/120, 3) + (1800 - y)/4000;
       const ridge = r1*r1*.74 + r2*r2*(.1 + .16*r1), big = 34 + Math.max(0, Math.min(1.2, e))*34 + sstep(.45, .75, pk)*44;      /* (a few great peaks along each crest and lower shoulders between, so the eye has somewhere to rest) */
-      return f*(big*Math.pow(ridge, 1.9) + 2 + 2.4*n2(x/9, y/9, 2)*f); }; }
+      const v = f*(big*Math.pow(ridge, 1.9) + 2 + 2.4*n2(x/9, y/9, 2)*f); return v > 16 ? v : v - (1 - v/16)*13*n2(x/13 + 61, y/13 + 17, 2); }; }      /* (its foot runs out in spurs and hollows: a low slope's edge lay in one straight line down the screen) */
   yield;
   // ---- the crowns, on a jittered grid (6 map px), each with its height, radius, shape and colours
   const CS = 6, cr = new Map();
