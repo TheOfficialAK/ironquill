@@ -13,4 +13,4 @@ export const KARN = {
   kx_range: D('furniture', 2, [390, 440], HEARTH), kx_bunks: D('furniture', 2, [340, 385]), kx_laid: D('furniture', 2, [130, 170]), kx_letters: D('furniture', 2, [300, 340]),
   kx_landshrine: D('decor', 1, [280, 320], LAMP(18)), kx_pigeons: D('furniture', 2, [300, 345]), kx_cobbler: D('furniture', 2, [185, 225]), kx_barber: D('furniture', 1, [205, 240]),
   kx_pawn: D('furniture', 2, [325, 370]), kx_wake: D('furniture', 2, [165, 205], LAMP(24)), kx_school: D('furniture', 2, [275, 310]), kx_coal: D('decor', 2, [130, 185]),
-  kx_garden: D('decor', 2, [260, 300], LAMP(33)), kx_toys: D('furniture', 1, [130, 165]), kx_rent: D('furniture', 2, [225, 255]), kx_sick: D('furniture', 2, [125, 150])};
+  kx_garden: D('decor', 2, [260, 300], LAMP(33)), kx_clogs: D('furniture', 2, [120, 150]), kx_toys: D('furniture', 1, [130, 165]), kx_rent: D('furniture', 2, [225, 255]), kx_sick: D('furniture', 2, [125, 150])};

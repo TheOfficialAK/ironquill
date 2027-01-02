@@ -54,7 +54,7 @@ export function legendLacks(g, id, P){ const lv = legendLevel(g, id); if (P.n < 
 /* ---------------------------------------------------------------- the journey, for the epic engine */
 function spec(g, id){ const D = LEGENDS[id], stages = D.stages.map((S, i) => { const P = D.parts[(S.part || D.stages.slice(0, i).reverse().find(q => q.part).part) - 1];
     return Object.assign({floors: 1, country: D.country, set: P.set, fams: P.fams, grade: 10, n: D.stages.slice(0, i + 1).filter(q => q.part).length, where: {kind: P.set, terrain: D.terrain, region: D.region}, map: 'gallery', land: {terrain: 'under', region: D.region, open: false}}, S,
-      S.k === 'master' ? {boss: null, lair: {fled: 'Both parties fall back the way they came. Nobody is left down there.'}} : S.k === 'haven' ? {stay: 10} : {}); });
+      S.k === 'master' ? {boss: null, lair: {fled: 'Both parties fall back the way they came. Nobody is left down there.'}} : S.k === 'haven' ? {stay: 10, map: 'karncamp', land: {terrain: 'under', region: D.region, open: false, camp: S.id}} : {}); });
   return {id: legendId(id), site: id, kind: 'legend', built: true, name: D.name, from: D.from, to: D.from, level: legendLevel(g, id), grade: 10, set: D.parts[0].set, fams: D.parts[0].fams.slice(), where: {kind: D.parts[0].set, terrain: D.terrain, region: D.region},
     giver: {name: 'Osric', look: 'tf_man_d'}, say: '', rescuers: 'the other party', kit: [], rewards: {}, stages}; }
 /* registered for a save; a camp kept too long is given back to the dark */
