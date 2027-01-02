@@ -86,7 +86,7 @@ def renttaker():
     P = legs('slate', 'dark', 30, 4.8, ((-6.6, 0), (8, 5)), 3.5)
     P += [('moss', cut(cone(15, 46, 15.5, 8.6, 0, -.6, .84, 1.8, 7, .9), box((1.4, 22, 16), (3.4, 16, 12))), {'tex': FOLD(7, .2), 'k': .45, 'rough': .1}), ('moss', cap((0, 44, 0), (0, 57, .6), 8.8, 11), {'rough': .1}), ('moss', ell((0, 61, 0), (14.6, 5.4, 7.6)), {'rough': .1}), ('plum', cap((0, 44, 5.4), (0, 58, 6.2), 4.6, 5), {}), ('tick', cap((0, 58, 7), (0, 64, 5), 2.6, 2.2), {})]
     P += [ball('brass', (s*3.6, 40 + k*5.4, 9.8 - k*.2), .9) for s in (-1, 1) for k in range(4)] + [('hideb', cut(cone(60, 68, 11, 6.4, 0, -1.8, .8, .6, 6), box((0, 66, 8), (6, 8, 8))), {}), seg('hideb', (-9, 62, 5), (9, 42, 8.6), 1.3), seg('brass', (-2, 48, 11), (5, 45, 10.6), .5)]
-    hc = (0, 72, 5); P += head(hc, 'pallor', 5.6, jaw=.4) + [ball('hairg', (s*5.4, 70, 3), (1.7, 4.6, 2.6), {'rough': .3}) for s in (-1, 1)] + [seg('hairg', (-3.4, 69.4, 10.6), (3.4, 69.4, 10.6), 1)] + [('brass', ring((2.2, 72.6, 10.4), 1.7, .5, (1.57, 0, 0)), {})]
+    hc = (0, 72, 5); P += head(hc, 'pallor', 5.6, jaw=.4) + [ball('hairg', (s*5.4, 70, 3), (1.7, 4.6, 2.6), {'rough': .3}) for s in (-1, 1)] + [seg('hairg', (-3.4, 69.4, 10.6), (3.4, 69.4, 10.6), 1)] + [('moss', cone(54, 69, 17.5, 7, 0, -.8, .84, 1.8, 9, .5), {'tex': FOLD(8, .2), 'k': .5, 'rough': .12}), ('hideb', ring((0, 68, 1), 7.4, 1.4), {})] + [seg('wood', (x, 41, 9.4), (x + .5, 30 - k % 2*3, 11.4), 1) for k, x in enumerate((1, 3.6, 6.2, 8.6))]
     P += [('plum', ell((.6, 79.6, 3), (7.6, 4.4, 7.6)), {'rough': .14, 'tex': FOLD(7, .14)}), ('plum', ell((5.4, 80.4, 1.4), (5, 3.2, 5)), {'rough': .14}), ('hideb', ring((0, 77.4, 4), 6.6, 1.3), {}), seg('hairg', (-4.6, 78.6, 7.6), (-10, 87, 3), 1, .6), ball('brass', (-4.4, 78.4, 8.4), 1.3)]
     # the ledger open against his front, the pen hand over it; the keys high in the other
     P += arm('moss', (12.6, 60, 0), (18, 48, 2), (9, 46, 14), 4, 'pallor', 2.7) + [('hidea', box((3, 45, 15.4), (7.4, 1, 5.6), .4, (.5, 0, 0)), {}), ('tick', box((3, 46.2, 15.2), (6.8, .8, 5), .3, (.5, 0, 0)), {}), seg('hairg', (7, 48, 17), (11, 57, 16), .6, 1.1)]
@@ -95,14 +95,14 @@ def renttaker():
     P += [('hideb', box((-10.4, 24, 11), (5.2, 6, 3), 1.6), {'rough': .14}), ('brass', box((-10.4, 28, 14), (2, .8, .5), .2), {}), seg('hideb', (-10, 30, 10), (-4, 45, 8), .9)]
     return P, (0, -99, 0), 1
 def gaffer():
-    """whoever had the say of a gang: short, wide, an iron hat, a whistle on a chain, and a pinch bar laid along one shoulder"""
+    """whoever had the say of a gang: short, wide, a leather hood with a candle stuck on it, a whistle on a chain, and the long hook he moved them along with"""
     P = legs('hideb', 'dark', 24, 6.4, ((-9, 2), (9.6, 0)), 5)
     P += [('hidea', cap((0, 25, 0), (0, 40, 1.6), 12, 14.4), {'rough': .1}), ('hidea', ell((0, 48, 0), (18.6, 7.4, 10)), {'rough': .1}), ('tick', cut(cap((0, 27, 5), (0, 46, 7), 8.4, 7.6), box((0, 38, -6), (20, 30, 12))), {'tex': FOLD(4, .1)}), ('hideb', ring((0, 26, .6), 12.4, 1.7), {}), ('brass', box((0, 26, 13), (2.6, 2, .6), .4), {}), ('brick', ring((0, 53, 3), 6.6, 2.4), {'rough': .2})]
     P += [seg('hideb', (s*6, 26, 12), (s*9, 51, 7.6), 1.2) for s in (-1, 1)] + path('brass', [(-6, 44, 12.4), (-1, 38, 14), (5, 43, 13)], .6, .6) + [seg('brass', (5, 43, 13.4), (5.6, 38.6, 14.4), 1.2), ('hideb', cone(13, 26, 12.6, 11.6, 0, 1.4, .86, .7, 5), FOLD_O(5, .12))]
-    hc = (0, 59, 6); P += head(hc, 'ash', 6.8, jaw=1.4) + beard(hc, 'hairr', 6.8, 5) + [seg('hairr', (s*6, 60, 3), (s*5.4, 53, 7), 2.4, 2) for s in (-1, 1)] + [('iron', ell((0, 65.8, 4.6), (7.3, 5.8, 7.5)), {'rough': .1}), ('iron', cone(62.6, 65, 11.4, 7.6, 0, 4.6, 1, .4), {'rough': .1}), ('rust', ring((0, 65.2, 4.6), 7.5, .7), {}), seg('iron', (0, 71, 9), (0, 72, 0), .8)]
+    hc = (0, 59, 6); P += head(hc, 'ash', 6.8, jaw=1.4) + beard(hc, 'hairr', 6.8, 5) + [seg('hairr', (s*6, 60, 3), (s*5.4, 53, 7), 2.4, 2) for s in (-1, 1)] + [('hidea', ell((0, 64.6, 3.4), (8, 7.4, 8)), {'rough': .16}), ('hidea', cone(48, 62, 13.4, 7.6, 0, .4, .86, 1.2, 8, .5), {'tex': FOLD(8, .18), 'k': .5}), ('hideb', ring((0, 62.4, 4.4), 8, 1), {}), ball('melt', (0, 66.6, 11), (1.9, 1.5, 1.4), {}), seg('tick', (0, 67, 11), (0, 71.6, 11), 1.2), ('wick', cap((0, 72.4, 11), (0, 75.4, 11), 1.3, .3), {})]
     # one arm up and pointing where somebody is to go, the other up to the bar on the shoulder
     P += arm('tick', (-16.4, 49, 0), (-27, 50, 6), (-34, 58, 15), 5.6, 'ash', 3.6, .1) + [seg('ash', (-35, 59.6, 16), (-39, 63.4, 20), 1.3, 1)]
-    P += arm('tick', (16.4, 49, 0), (22, 37, 6), (20.6, 51, 14), 5.6, 'ash', 3.6, .1) + [seg('iron', (20, 48, 16), (15, 86, -10), 1.9), seg('iron', (15, 86, -10), (19, 90, -8), 1.9, 1), seg('rust', (20, 46, 17), (21, 40, 20), 1.9, 1.2)]
+    P += arm('tick', (16.4, 49, 0), (22, 37, 6), (20.6, 51, 14), 5.6, 'ash', 3.6, .1) + [seg('wood', (21.6, 30, 18), (17, 82, 2), 1.7)] + path('iron', [(17, 80, 2), (16.6, 90, 0), (21, 95, 0), (26.6, 92, 1), (27.4, 85.6, 2)], 2, 1) + [seg('iron', (16.6, 88, 0), (9.6, 91.4, 0), 1.7, .6)] + [('tick', ring((21.2 - k*.42, 34 + k*4.7, 16.8 - k*1.45), 2.1, .6), {}) for k in (0, 1, 8, 9)]
     return P, (0, -99, 0), 1
 def patternmaker():
     """carved the shape each thing was cast from: thin as lath, a wooden face worn over the one it has, half a person under its arm"""
@@ -114,7 +114,7 @@ def patternmaker():
     # a carved half-figure held like a parcel: head, shoulder, an arm pegged on
     P += [('wood', cap((-16, 40, 8), (-15, 56, 9), 5.6, 7), {'rough': .05}), ('wood', ell((-15, 67, 9.6), (4.4, 5.6, 4.6)), {'rough': .03}), seg('wood', (-15, 58, 9), (-15, 63, 9.4), 2.2), seg('wood', (-21, 55, 10), (-25, 44, 13), 2.6, 2), ball('brass', (-21, 55.4, 12.6), .9), seg('dark', (-16.6, 67.6, 14), (-13.4, 67.6, 14), .5)] + [('dark', ring((-15.6, 45 + k*7, 8.4), 6.5 + k*.4, .5), {}) for k in range(2)]
     P += arm('tick', (-9.4, 55, 1), (-15, 46, -2), (-12, 42, 15), 2.9, 'pallor', 2.4, .5) + arm('tick', (9.4, 55, 1), (21, 50, 2), (25, 60, 4), 2.9, 'pallor', 2.4, .5)
-    P += [seg('wood', (25, 56, 4), (26, 62, 3.6), 1.4), seg('pew', (26, 62, 3.6), (30, 72, -2), 1.7, 1.1), ('pew', box((30, 72, -2), (2.6, 1.6, .7), .3, (0, 0, .5)), {})] + [('wood', ell((9 + k*4, 5 + k % 2*3, 9 + k*2), (1.8, .7, 1)), {}) for k in range(4)]
+    P += [seg('wood', (25, 56, 4), (26, 62, 3.6), 1.4), seg('pew', (26, 62, 3.6), (30, 72, -2), 1.7, 1.1), ('wood', box((30, 72, -2), (7.4, 4.4, 4.4), 1.2, (0, 0, -.3)), {'rough': .1}), ('hidea', box((30, 72, -2), (1.6, 4.9, 4.9), .5, (0, 0, -.3)), {})] + [('wood', ell((9 + k*4, 5 + k % 2*3, 9 + k*2), (1.8, .7, 1)), {}) for k in range(4)]
     return P, (0, -99, 0), 1
 def twincast(only=0):
     """two poured into one mould by somebody in a hurry, joined from the hip to the shoulder, each leaning to be rid of the other"""
@@ -124,6 +124,8 @@ def twincast(only=0):
         o = {'rough': .08, 'k': .5}; X = s*11
         P += [seg(m, (s*6, 30, 0), (s*9, 17, 2), 5.6, 4.8, o), seg(m, (s*9, 17, 2), (s*(11 if s > 0 else 9), 4, 1 - s*3), 4.8, 4.4, o), (m, ell((s*(11.6 if s > 0 else 9.6), 2.8, 3.4 - s*3), (4.4, 3, 6.6)), o), seg(m, (s*1.6, 30, 1), (s*2.6, 5, 3 + s), 4.4, 3.8, o)]
         P += [(m, cap((s*5, 31, 0), (s*9.6, 50, 1), 9, 10.4), o), (m, ell((s*14, 55, 0), (11.4, 6.8, 8.6)), o), (m, ell((s*12, 50, 7.6), (5.4, 4.6, 3.6)), o)]
+        P += [('hidea' if s < 0 else 'hideb', cut(cone(11, 38, 14.6, 11, s*7.4, 1.4, .84, 1.4, 5, .5), box((s*8, 24, -13), (26, 30, 11))), {**FOLD_O(5, .2), 'rough': .18}), ('iron', ring((s*9, 36.4, 1), 10.4, 1.5), {}), ('brass', box((s*9, 36.4, 11.4), (2, 1.9, .6), .4), {})]
+        P += [(m, ell((s*(13 + 2*(k % 2)), 41 + k*4.2, 8.4), (4.4, .7, 1.4)), o) for k in range(3)] + [seg('rust', (s*(16 + k*3.6), 61 - k*1.6, 1), (s*(17 + k*4.6), 67 - k*2.4, 0), 2, 2.3) for k in range(3)] + [seg('dark', (s*6.6, 54, 9), (s*12, 46, 9.4), .5), seg('dark', (s*12, 46, 9.4), (s*9.4, 40, 10), .5)]
         hc = np.array((s*17.4, 70., 4 + s)); P += [seg(m, (s*13, 57, 1), tuple(hc), 4, 3.8, o), (m, ell(hc, (6, 7.6, 6.2)), {**o, 'tex': P0, 'lit': .1}), (m, ell(hc + (0, -5, 2), (4.4, 3.4, 4)), {**o, 'tex': P0}), seg(m, hc + (0, 1, 5.6), hc + (0, -2, 7), .9, 1.2), ('dark', box(tuple(hc + (0, -5, 5.8)), (2.2, .6, .6), .2), {})] + [('dark', ell(hc + (q*2.5, 1.4, 5.2), (1.6, 1, 1)), {}) for q in (-1, 1)] + [('melt', ell(hc + (q*2.5, 1.3, 5.9), (.8, .5, .5)), {}) for q in (-1, 1)]
         P += [(m, ell(hc + (-s*.6, 7.4, -1), (2.6, 2, 2.6)), o), ('dark', ring(tuple(hc + (0, 4, 0)), 6.1, .4), {})]
         if s < 0: P += arm(m, (-22, 56, 0), (-31, 45, 5), (-29, 32, 16), 5.2, m, 4.2, .1) + [seg('iron', (-29, 14, 20), (-29, 60, 14), 1.7), ('iron', box((-29, 62, 14), (8, 5, 5), 1), {'rough': .12}), ('rust', box((-29, 62, 14), (3, 5.8, 5.8), .6), GRIT)]
