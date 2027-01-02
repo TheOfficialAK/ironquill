@@ -986,7 +986,12 @@ export const MODELS = {
   // columns taller than a man, an octagonal entablature, a slate roof rising to a stone cross; the old cross inside
   buttercross: () => { const s = [], c = 2, R = 1.62; s.push(prismN(c, c, 1.96, 0, 2.4, 'stone'), prismN(c, c, 1.78, 2.4, 4.8, 'stone'), prismN(c, c, 1.62, 4.8, 6, 'pale'));
     for (let k = 0; k < 8; k++){ const a = (k + .5)/8*Math.PI*2, x = c + Math.cos(a)*R, y = c + Math.sin(a)*R; s.push(prismN(x, y, .14, 6, 8, 'stone', 4), cyl(x, y, .1, 8, 40, 'stone'), prismN(x, y, .15, 40, 42, 'stone', 4)); }
-    s.push(prismN(c, c, 1.86, 42, 47, 'stone'), prismN(c, c, 1.94, 47, 48.6, 'pale'), cone(c, c, 2.04, .14, 48, 74, 'slate'), prismN(c, c, .2, 73, 78, 'stone'), box(c - .06, c - .06, 78, c + .06, c + .06, 90, 'stone'), box(c - .06, c - .24, 84, c + .06, c + .24, 86.5, 'stone'));
+    /* an arch from column to column, the octagon's hips rolled in lead up a roof that steepens to its cross, and a market day's baskets on the steps */
+    const arch = Array.from({length: 8}, (_, k) => { const a = k/8*Math.PI*2, q = R*Math.cos(Math.PI/8); return ell(c + Math.cos(a)*q, c + Math.sin(a)*q, 31, .46, .46, 9.5, 'stone'); });
+    s.push(prismN(c, c, R + .12, 32, 42, 'stone', 8, {cut: [cyl(c, c, R - .2, 30, 43, 'stone'), ...arch]}), prismN(c, c, 1.86, 42, 46, 'stone'), prismN(c, c, 1.96, 46, 47.6, 'pale'), cone(c, c, 2.04, 1.22, 47.4, 57, 'slate'), cone(c, c, 1.22, .15, 57, 78, 'slate'));
+    for (let k = 0; k < 8; k++){ const a = (k + .5)/8*Math.PI*2, P = (r, z) => [c + Math.cos(a)*r, c + Math.sin(a)*r, z]; s.push(rod(P(2.05, 47.8), P(1.24, 57.2), .8, 'iron', {noShadow: true}), rod(P(1.24, 57.2), P(.17, 77.6), .7, 'iron', {noShadow: true})); }
+    s.push(prismN(c, c, .24, 77, 80, 'stone'), box(c - .06, c - .06, 80, c + .06, c + .06, 91, 'stone'), box(c - .06, c - .24, 85, c + .06, c + .24, 87.4, 'stone'));
+    basket(3.1, 2.55, 6, .2, 'pale', 3, s); basket(2.5, 3.2, 6, .22, 'green', 8, s); s.push(cyl(2.95, 2.95, .13, 6, 11, 'tile'), cyl(2.95, 2.95, .1, 11, 11.6, 'cream', {noLine: true}));
     s.push(prismN(c, c, .5, 6, 9, 'stone'), prismN(c, c, .3, 9, 12, 'stone'), box(c - .08, c - .08, 12, c + .08, c + .08, 34, 'stone'), box(c - .08, c - .26, 28, c + .08, c + .26, 31, 'stone'));
     return {w: 4, h: 4, solids: s, dims: {clear: 40}}; },
   well: (v) => { const s = [], c = .5; s.push(cyl(c, c, .42, 0, 10, 'stone', {cut: [cyl(c, c, .3, 4, 20, 'stone')]}), cyl(c, c, .32, 0, 5, 'dwater', {noShadow: true}));
@@ -1170,7 +1175,7 @@ export const MODELS = {
     for (let k = -2; k <= 2; k++){ s.push(rod([c - .62, c + k*.25, 8.2], [c + .62, c + k*.25, 8.2], .5, 'iron', {noLine: true}), rod([c + k*.25, c - .62, 8.4], [c + k*.25, c + .62, 8.4], .5, 'iron', {noLine: true})); }
     for (let k = 0; k < 4; k++){ const a = k/4*6.283 + .785; s.push(sph(c + Math.cos(a)*.9, c + Math.sin(a)*.9, 7, 1, 'iron', {noLine: true})); }
     return {w: 2, h: 2, solids: s}; },
-  trough: (v) => { const s = [box(.08, .2, 0, 1.92, .8, 7, v % 2 ? 'stone' : 'oak', {cut: [box(.18, .3, 2.5, 1.82, .7, 20, 'stone')]}), box(.18, .3, 0, 1.82, .7, 5.5, 'water', {noShadow: true, noLine: true})];
+  trough: (v) => { const s = [box(.08, .2, 0, 1.92, .8, 7, v % 2 ? 'stone' : 'oak', {cut: [box(.18, .3, 2.5, 1.82, .7, 20, 'stone')]}), box(.18, .3, 0, 1.82, .7, 5.5, v & 2 ? 'ice' : 'water', {noShadow: true, noLine: true})];
     return {w: 2, h: 1, solids: turn(s, v >= 4)}; },
   pillory: () => { const s = [box(.05, .05, 0, .95, .95, 4, 'oak'), box(.42, .42, 4, .58, .58, 30, 'oak'), box(.2, .44, 22, .8, .56, 27, 'oak'), box(.46, .4, 30, .54, .6, 32, 'oak')];
     return {w: 1, h: 1, solids: s}; },
