@@ -595,6 +595,52 @@ bard: That's the lowest note I've ever stood in. / a: Can you sing it? / bard: I
 Odrin: Something the size of a cottage. / a: Fell? / Odrin: Fell. And this is the splash. / a: ... / a: When does the rest come down?
 Wren: There's a wren nesting in the rim. / a: You're making that up. / Wren: I'm not. She's very loud.
 hurt: I'll sit this one out. It gets in the stitches.
+# iceface.adrift
+n: That's him. In the middle. Waving. / a: He looks happy. / n: He's been happy since nine o'clock.
+n: Dad! Stop waving! Sit down! / a: He is sitting down. / n: Sit down MORE!
+knight: How thick is it at the edge? / n: Thick enough for a dog. / knight: And for me? / n: Take all that off and ask me again.
+b: Can't he paddle? / n: With what? / b: His hat. / n: He won't get his hat wet. I've asked.
+cleric: He's stopped shaking. When? / n: An hour? / cleric: Then we'll be quick, and nobody tell him why.
+home: That's Ulrik! He taught me to skate. / a: Is he always like this? / home: He taught me to skate by pushing me.
+rogue: Who's lightest? / a: You are. / rogue: I meant apart from me.
+# iceface.ladder
+n: Lie flat. Don't kneel till you're past the third rung. / a: What happens at the third rung? / n: You'll hear it.
+a: We've got your end. / b: All of you? / a: All of us. / b: Say it again when I'm out there.
+Odrin: A ladder spreads the weight across- / a: Odrin. / Odrin: Yes? / a: Hold the ladder.
+Brynja: I am sitting on the end of it. It is not going anywhere. / a: That's the best idea anybody's had.
+n: If it cracks long, that's fine. That's just talking. / a: And if it cracks short? / n: Come back.
+warlock: How deep is it? / n: We dropped a line once. / warlock: And? / n: We ran out of line.
+# iceface.ashore
+n: Four hours! Four hours on a lump of ice! / a: He's trying to hug you. / n: I know he is! I'm not finished!
+cleric: Blanket. Hat off, it's wet. Now my gloves. / a: He says he's fine. / cleric: He's blue. / a: He says it suits him.
+b: He's still got his breakfast. / a: What is it? / b: Herring. He saved you half.
+Brann: You kept very still, sir. That was well done. / n: Don't tell him that. He'll do it again.
+a: He wants to go back for the cake. / n: What? / a: He says it's a good one. He says it's clear right through.
+ranger: There's an otter been sat on the other end of that block. Look, the wet. / a: He had company? / ranger: He had company.
+home: Will you still teach the little ones? / a: He says tomorrow. / n: He says nothing of the kind.
+# iceface.dark
+a: No lamp. / b: No lamp. / a: Whose hand is this? / b: Whose hand is what?
+Wren: Hear that? / a: It's the ice. / Wren: Ice doesn't stop to listen.
+ranger: Four. No. Five, and one of them's heavy. / a: What are they? / ranger: Hungry.
+c: That thing in the wall's looking at us. / a: It's been dead a thousand years. / c: I didn't say it was doing it on purpose.
+knight: If I go through, take the shield. / a: Before or after you? / knight: With me, ideally.
+b: My eyelashes have stuck. / a: Blink. / b: That's what's stuck.
+mage: It glows a little, old ice. / a: Is that a good thing? / mage: It's how I know where the edge is.
+# iceface.harness
+a: It's got a strap on. / b: It hasn't. / a: It's got a strap on, and a bell.
+n: ... / a: Are you all right? / n: She had a name, then. Somebody'll have given her a name.
+rogue: There's a plate. Brass. It's got a picture of a gate. / a: Leave it on her. / rogue: I am. I'm only reading it.
+home: My gran used to say good night to her. I thought that was just Gran. / n: No. We all do.
+bard: Somebody put red wool on her so they could see her in the snow. / a: ... / bard: And then it snowed.
+Brynja: She is bigger than the hall door. / a: She'd have had to duck. / Brynja: They must have loved her very much, to feed that.
+warlock: She isn't frightened. Look at her feet. She was just standing there. / a: Waiting for somebody, maybe.
+# iceface.hands
+a: Don't put your tongue on it. / b: I wasn't going to. / a: You were looking at it.
+b: How long did it take to get here? / mage: From up there? A hundred years. / b: And how far is it going? / mage: It isn't. This is it arriving.
+a: There's a bubble. Look. Right by my thumb. / b: So? / a: So that's somebody's weather.
+ranger: Good day to you. / a: Who are you talking to? / ranger: Her. It's manners.
+n: You want the blue. White's all air. / a: What's it for? / n: Fish. And the Countess has it in her wine.
+hurt: I'm going to stand by the fire and look at it from there. / a: You'll miss the cold. / hurt: I'll manage.
 `;
 /* {sight: {moment: [[[who, words]...]...]}} */
 export const VISIT_TALK = {}; { let L = null;

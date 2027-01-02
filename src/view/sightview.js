@@ -6,6 +6,7 @@ import { force, whalestrand } from './sightnorth.js';
 import { whitepools } from './whitehill.js';
 import { stairoak } from './stairoak.js';
 import { ringingbowl } from './glassbowl.js';
+import { iceface } from './iceface.js';
 import { withSceneLap } from './waterlap.js';
 import { overGround, proudPile } from './overwater.js';
 import { gull } from './citymap.js';
@@ -446,7 +447,7 @@ function slagman(F, sr, d, h, sky, now){ const C = KEPT.get(d) || (KEPT.set(d, {
   F.overlay = (g, S) => { const [X, Y] = S(ax, ay); for (let i = 0; i < 34; i++){ const a = hh(i, 1), p = (now*(.05 + .05*a) + hh(i, 5)) % 1, x = X - 190 + 380*p + Math.sin(now*.8 + i)*5, y = Y - 270 + 520*hh(i, 9) + 50*p; g.fillStyle = i % 7 === 0 && (lit > .3 || nest) ? `rgba(255,150,70,${(.8*Math.sin(p*Math.PI)).toFixed(3)})` : `rgba(${k > .4 ? '92,86,92' : '142,136,146'},${(.6*Math.sin(p*Math.PI)).toFixed(3)})`; g.fillRect(Math.round(x), Math.round(y), i % 4 ? 1 : 2, 1); } };
   return F; }
 
-const PLACE = {ringingbowl, stairoak, force, whitepools, whalestrand, seacave, stonering, strand: blackstrand, roofless, gravefield, chalkhorse, beaconcrown, drownedpool, searock, opennave, hermitwood, slagman};
+const PLACE = {iceface, ringingbowl, stairoak, force, whitepools, whalestrand, seacave, stonering, strand: blackstrand, roofless, gravefield, chalkhorse, beaconcrown, drownedpool, searock, opennave, hermitwood, slagman};
 export { hh, TAU, mix, speck, since, did, puff, KEPT, WETTING, gull, sheep, art, faced, dayK, groundSnowKey };
 /* day: the light of the hour, for a place with no roof on it (d.sight.where is only a roofed place's) */
 export function sightFrame(sr, d, foes, cam, buildings, h, sky, now, day){

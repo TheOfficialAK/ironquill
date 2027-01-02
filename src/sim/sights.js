@@ -343,8 +343,24 @@ export const SIGHTS = [
         done: 'It was not a heap. It is now four heaps, with four names on them, and everybody is pleased. The claims book had a drawing of the shafts in the back of it, and the Company was let copy it.', gift: {boon: 'chart'}}],
     what: 'A bowl of black glass beside the Starfall Road, as wide as a market square. Something fell here long ago, and the splash it made set hard before it could come down. Tap it anywhere and the whole of it rings.',
     say: ['{hero} drops a spoon in the Ringing Bowl, and the Company hears about it all the way to {dest}.',
-      'The Company stops at the Ringing Bowl at sundown, when the light comes through the thin glass along the top. Nobody says much.',
-      'The Company eats its dinner in the Ringing Bowl, out of the wind. {hero} asks for the salt, and the bowl asks for it too.']}
+      'The Company stops at the Ringing Bowl at sundown, when the light comes through the thin glass along the top. {hero} has to be called twice.',
+      'The Company eats its dinner in the Ringing Bowl, out of the wind. {hero} asks for the salt, and the bowl asks for it too.']},
+  {id: 'iceface', name: 'The Ice Face', kind: 'icefront', x: 1470, y: -1441, region: 'hoarfast', road: ['v_houndsgarth', 'c_frostwold'], on: 'the Hoarfast Way', near: 'houndsgarth', act: 'look', keep: 'sg_harnessbell', scene: 'sight_iceface',
+    asks: [
+      {k: 'floe', by: ['Kari Ness', 'ice-cutter'], who: 'An ice-cutter', short: 'an old cutter has gone off on a loose cake at the Ice Face',
+        text: 'The cutters of Houndsgarth saw their ice out of the lake under the Ice Face. This morning a cake came away with Kari Ness\'s father sitting on it, eating his breakfast. He is in the middle of the black water, he cannot swim, and the edge will not hold anybody who stands up on it.',
+        say: 'He says he is quite comfortable. He says that is the best seat on the lake. He has been saying it for four hours and he has stopped shaking, and I do not like that he has stopped shaking.',
+        went: 'The Company lays a ladder out over the black water at the Ice Face, and {hero} goes along it on hands and knees while everybody else holds the end.',
+        done: 'Ulrik Ness is home by the stove and has been told never to do it again. He says the same of the stove. The cutters filled the Company\'s packs before they would let it go.', gift: {boon: 'stores'}},
+      {k: 'tusk', again: true, by: ['Kari Ness', 'ice-cutter'], who: 'An ice-cutter', short: 'something digs at the Ice Face by night, where the mammoth is',
+        text: 'There is a mammoth in the Ice Face. It has always been there, and the cutters take their hats off to it. Every morning this week there has been a fresh hole dug in the ice under its feet, a little nearer to it each time, and the dogs in the village will not go down to the lake.',
+        say: 'It is ours. I know it is dead. I know it is in the ice. My grandmother told it good night, and so do I, and I want to know what is digging at it.',
+        went: 'The Company crosses the lake to the Ice Face after dark without a lantern, and {hero} can hear the digging before anybody can see it.',
+        done: 'They were hounds, big ones, gone wild, and digging for meat. When they ran, the last of the ice came down, and the mammoth was wearing a harness. There is a maker\'s plate on it, from the old Houndmaster\'s Kennels, and a drawing of the gate the beasts were led out by.', gift: {way: 'houndkennel', name: 'The Mammoth Gate'}}],
+    what: 'The front of the great ice, standing over its own lake beside the Hoarfast Way. The cutters saw their blocks out of the lake at its foot. There is a mammoth in the wall, whole, looking out.',
+    say: ['{hero} puts both hands on the Ice Face to see how cold it is, and has to be helped off it.',
+      'The Company stops to warm itself at the cutters\' fire under the Ice Face. Everybody says good day to the mammoth. {hero} says it twice.',
+      'The ice talks all the while the Company is at the Ice Face. {hero} asks what it is saying, and the cutters say it is saying mind your feet.']}
 ];
 export const sightById = id => SIGHTS.find(s => s.id === id) || null;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
