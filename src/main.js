@@ -808,7 +808,8 @@ function beginDown(){ const g = guild, party = trialParty(g, partyEntry), names 
   for (const n of names.concat(B && B.own ? B.heroes.map(h => h.name) : [])){ const h = g.heroes[n]; h.lv = TRIAL.level; h.xp = 0; h.injuredUntil = h.graveUntil = 0; }
   LEGEND.trial = true; const E = fixEpics(g); E.on = null; E.ask = null; E.left = {}; fixLegend(g).sites = {}; g.company.members = names; g.realm.trip = {phase: 'home', place: 'cinderhold'}; run = null;
   TRIAL.begun = true; TRIAL.over = null; if (!B || startLegend(g, 'crucible', {allies: [B]})){ TRIAL.over = 'downBeaten'; return; } epicBegin(g); E.on.seed = (E.on.seed + 7919*TRIAL.n++) >>> 0; E.on.queue.length || epicStep(g); E.on.fresh = false; hud.banner = {text: 'A TRIAL', sub: 'Nothing here counts or is kept', t: 0}; setSetting(g, 'meter', 1); hud.modal = null; hud.showResult = null; speed = 1; acc = 0; }
-function downTick(){ if (TRIAL.over) return; const O = epicOn(guild), C = O && O.cur; TRIAL.camp = !!O && (EPICS[O.id].stages[O.si] || {}).k === 'haven'; if (!O){ TRIAL.over = 'downBeaten'; return; } if (C && C.k === 'card' && C.haven){ TRIAL.over = 'downThrough'; return; }
+function downTick(){ if (TRIAL.over) return; const O = epicOn(guild), C = O && O.cur; TRIAL.camp = !!O && (EPICS[O.id].stages[O.si] || {}).k === 'haven'; if (!O){ TRIAL.over = run && run.result && run.result.won ? 'downLeft' : 'downBeaten'; return; } if (C && C.k === 'card' && C.card === 'stop' && !C.haven) answerCard(guild, 'on');      /* (between two floors nobody is asked: LEAVE is always there) */
+  if (C && C.k === 'card' && C.haven){ TRIAL.over = 'downThrough'; return; }
   if (run && run.result && guild.applied !== run.seed){ guild.applied = run.seed; epicAfterDeep(guild, run); hud.watchScene = true; }
   if (epicStep(guild) === 'delve'){ startEpicDeep(); hud.modal = null; } }
 /* on to the next floor at once, this one counted as walked; from the camp, the end of the trial */

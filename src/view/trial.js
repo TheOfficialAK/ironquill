@@ -33,9 +33,10 @@ export const TRIAL_WORDS = {
   through: 'They are through the hall and down the stairs at its far end. That is all there is to try for now.',
   beaten: 'They were beaten in the hall. Nobody is hurt: your heroes at home never left.',
   downThrough: 'They have reached the first camp. That is the end of what there is to try for now.',
+  downLeft: 'They turned back before the last of it, and both parties came home.',
   downBeaten: 'They were beaten, and both parties came home. Nobody is really hurt: this was only a trial.',
   kept: 'Nothing from here is kept: no gold, gear, wounds or levels. Your guild is as you left it.'};
 export const TRIAL_TIPS = {greatHall: {title: 'THE GREAT HALL', what: 'One hall far larger than any in the game today, to walk through and watch: a long stair, a great hall of columns and a bridge over a gorge.', forWhat: 'To see how it looks and how smoothly this phone draws it, before more places this size are built.',
-  how: 'On SETTINGS tap TRY THE GREAT HALL. The game saves, then starts again in the hall with your Company raised to the level of the place. LEAVE THE HALL at the foot of the screen brings you back to your guild. Nothing from the hall is kept.'},
+  how: 'On SETTINGS, under TRIALS, tap THE GREAT HALL. The game saves, then starts again in the hall with your Company raised to the level of the place. LEAVE THE HALL at the foot of the screen brings you back to your guild. Nothing from the hall is kept.'},
   wayDown: {title: 'THE CRUCIBLE UNDER KARN, A TRIAL', what: 'The first part of the first legendary dungeon: four floors and the camp under them, walked by your Company and a second party.', forWhat: 'To play it before the rest is made, and say what you would change.',
-    how: 'On SETTINGS tap TRY THE FIRST PART. The game saves, then starts again there with both parties raised to level 100. NEXT FLOOR goes on to the next one without finishing this one; LEAVE brings you back to your guild. It is only a trial: nothing counts and nothing is kept.'}};
+    how: 'On SETTINGS, under TRIALS, tap THE CRUCIBLE UNDER KARN. The game saves, then starts again there with both parties raised to level 100. NEXT FLOOR goes on to the next one without finishing this one; LEAVE brings you back to your guild. It is only a trial: nothing counts and nothing is kept.'}};

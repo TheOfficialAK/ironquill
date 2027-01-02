@@ -3435,16 +3435,10 @@ export class Hud {
     para(S.meter ? 'Shown at the top left: frames drawn in the last second, the time the game spent on each and where it went, and drawing calls per frame. Turn it OFF for play.' : 'Off. Turn it ON to see what each frame asks of the phone, place by place.', DIM);
     });
     sec(g => {
-    // one vast hall to try on this phone, nothing kept (view/trial.js)
-    ly += 6; this.tipT(g, 'THE GREAT HALL (TO TRY)', x + 10, ly, GOLD, 'left', 'greatHall'); ly += 12;
-    { const TB = this.thumb(0), lbl = 'TRY THE GREAT HALL'; const at = ly + Math.floor((TB - 20)/2); chip(this, g, x + 10, at, lbl, () => this.onTrial && this.onTrial('go'), GOLD, 20); this.hits[this.hits.length - 1].tip = 'greatHall'; this.tallLast(); ly = at + 20 + Math.ceil((TB - 20)/2); }
-    para('A hall far larger than any yet, walked by your Company at level 100. The game starts again in it, and nothing there is kept.', DIM);
-    });
-    sec(g => {
-    // the first legendary dungeon's first part to try, nothing kept (view/trial.js)
-    ly += 6; this.tipT(g, 'A LEGENDARY DUNGEON (TO TRY)', x + 10, ly, GOLD, 'left', 'wayDown'); ly += 12;
-    { const TB = this.thumb(0), at = ly + Math.floor((TB - 20)/2); chip(this, g, x + 10, at, 'TRY THE FIRST PART', () => this.onTrial && this.onTrial('down'), GOLD, 20); this.hits[this.hits.length - 1].tip = 'wayDown'; this.tallLast(); ly = at + 20 + Math.ceil((TB - 20)/2); }
-    para('The Crucible Under Karn: four floors and a camp, with your Company and a second party at level 100. It is only a trial: nothing counts, and nothing there is kept.', DIM);
+    // one vast hall, and the first legendary dungeon's first part, to try on this phone, nothing kept (view/trial.js)
+    ly += 6; this.tipT(g, 'TRIALS', x + 10, ly, GOLD, 'left', 'greatHall'); ly += 12;
+    { const TB = this.thumb(0), at = ly + Math.floor((TB - 20)/2); let cx = x + 10; for (const [lbl, k, tip] of [['THE GREAT HALL', 'go', 'greatHall'], ['THE CRUCIBLE UNDER KARN', 'down', 'wayDown']]){ cx += chip(this, g, cx, at, lbl, () => this.onTrial && this.onTrial(k), GOLD, 20) + 8; this.hits[this.hits.length - 1].tip = tip; this.tallLast(); } ly = at + 20 + Math.ceil((TB - 20)/2); }
+    para('One vast hall, or the first part of a legendary dungeon: four floors and a camp, with a second party. Your Company goes in at level 100. Only a trial: nothing counts and nothing is kept.', DIM);
     });
     sec(g => {
     // how the world is drawn (WebGL stage 1, gfx/glbatch.js): CLASSIC (Canvas 2D) or the graphics chip, on this device, from the game's next start

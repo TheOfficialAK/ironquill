@@ -35,7 +35,7 @@ import { drawWeather, drawGroundWeather, drawSky, drawWetGround, skyIndoor, ashA
 import { drawRelic } from './relicart.js';
 import { drawLoad, drawDrop, drawTrophyDoor, drawHeadStand, drawGapPlate, drawSpoils } from './raidload.js';      // what raiders carry out of the hall, and the trophy hall's door (iq-m5-403)
 import { drawVastDark, drawFarFires } from './vastdark.js';
-import { streetSkip, farWindows } from './karnstreet.js';
+import { streetSkip, farWindows, homesLit } from './karnstreet.js';
 import { drawStair, stairLift, stairOf } from './vaststair.js';
 import { drawUnseen } from './unseen.js';      // the floor out of the party's sight, softly dimmer (iq-m5-424)
 import { lightShape, lightShapes, tracePath, LIGHTCAST, evenOut, softPool, softShaped, movingLight, blurLight, falloff, shadowBlob, sees } from './lightcast.js';
@@ -2046,7 +2046,7 @@ export class WorldView {
     gmark('glows');
     if (!misty) unseen();
     drawVastDark(g, d, exp, ox, oy);
-    drawFarFires(g, d, exp, ox, oy, now, W, H, KSK ? farWindows : null);
+    drawFarFires(g, d, exp, ox, oy, now, W, H, KSK ? farWindows : null); if (KSK && !d.vast) homesLit(g, d, ox, oy, now, W, H);
     drawRedRift(g, run, d, vis, isFloor, S, now, W, H);      // a Red Rift: the red air, the floor's fissures and the swollen foes' haze, after the light (view/redrift.js)
 
     // ---------------- emissive on top
