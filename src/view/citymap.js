@@ -1013,6 +1013,11 @@ function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
   /* the yards' boundaries by country and the walled cities' own walls (view/bounds.js, world growth 6): looks only */
   ownLooks(objs);
   if (((PLACE_STYLE[styleKeyOf(P)] || {}).roofs || []).includes('snow')) for (const o of objs) if (o.type === 'trough') o.v |= 2;      /* (where the snow never leaves, the trough's water is frozen over) */
+  { const near = [], ST = new Set(['stall', 'trestle', 'tradebooth', 'marketcart']);      /* (no two awnings in view of one cloth while another is to be had: every market cart was hung in the same red) */
+    for (const o of objs){ if (!ST.has(o.type) || o.v == null) continue; const cart = o.type === 'marketcart', n = cart ? 4 : 5; if (cart ? (o.v & 1023) > 7 : (o.v & 1023) < 10) continue;
+      const c0 = cart ? o.v % 4 : Math.floor(((o.v & 1023) - 10)/20) % 5, tell = c => c < 3 ? c : cart ? 4 : c, seen = c => near.reduce((a, q) => a + (q.c === tell(c) ? 1/(1 + Math.hypot(q.x - o.x, q.y - o.y)) : 0), 0);
+      let best = c0, bs = seen(c0); for (let k = 1; k < n; k++){ const c = (c0 + k) % n, q = seen(c); if (q < bs - 1e-9){ bs = q; best = c; } }
+      o.v += (best - c0)*(cart ? 1 : 20); near.push({x: o.x, y: o.y, c: tell(best)}); } }
   { const sk = styleKeyOf(P); if (!NT || /^(fells|wealdedge)$/.test(sk)) dressBounds(objs, boundLand(sk, P)); if (ramp.length && !NT) d.rampart = planRampart(sk, [...new Set(ramp.map(([x, y]) => at(x, y)))].filter(i => i >= 0 && tiles[i] === T.VOID), W); }
   for (const o of objs) if (o.type === 'signpost'){ const i = at(o.x, o.y); if (street[i] || [FK.stone, FK.flag, FK.cobble, FK.ring, FK.plank].includes(fk[i])) o.v += 12; }      /* (set in the paving: no grass at its foot) */
   { const S = props.filter(p => p.type === 'f_stump'); for (let i = decals.length; i--;) if (decals[i].type === 'd_straw' && S.some(p => Math.abs(p.x - .5 - decals[i].c) < 2 && Math.abs(p.y - .5 - decals[i].r) < 2)) decals.splice(i, 1); }      /* (its own chips lie round a chopping block, no wisps of straw) */

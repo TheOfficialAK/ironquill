@@ -984,8 +984,8 @@ export const MODELS = {
     return {w: 2, h: 2, solids: s}; },
   // a market cross under a roof (a buttercross, 4x4, 30 Oct: a head of room under its eaves): a stepped octagon, eight
   // columns taller than a man, an octagonal entablature, a slate roof rising to a stone cross; the old cross inside
-  buttercross: () => { const s = [], c = 2, R = 1.62; s.push(prismN(c, c, 1.96, 0, 2.4, 'stone'), prismN(c, c, 1.78, 2.4, 4.8, 'stone'), prismN(c, c, 1.62, 4.8, 6, 'pale'));
-    for (let k = 0; k < 8; k++){ const a = (k + .5)/8*Math.PI*2, x = c + Math.cos(a)*R, y = c + Math.sin(a)*R; s.push(prismN(x, y, .14, 6, 8, 'stone', 4), cyl(x, y, .1, 8, 40, 'stone'), prismN(x, y, .15, 40, 42, 'stone', 4)); }
+  buttercross: () => { const s = [], c = 2, R = 1.62; s.push(prismN(c, c, 1.96, 0, 2.4, 'stone'), prismN(c, c, 1.78, 2.4, 4.8, 'stone'), prismN(c, c, 1.72, 4.8, 6, 'stone'), prismN(c, c, 1.44, 5, 6.3, 'basalt'));      /* (a dark floor in its own shade, stout pale columns before it: pale on pale could not be told apart) */
+    for (let k = 0; k < 8; k++){ const a = (k + .5)/8*Math.PI*2, x = c + Math.cos(a)*R, y = c + Math.sin(a)*R; s.push(prismN(x, y, .24, 6, 9, 'pale', 4), cyl(x, y, .17, 9, 38, 'pale'), prismN(x, y, .24, 38, 42, 'pale', 4)); }
     /* an arch from column to column, the octagon's hips rolled in lead up a roof that steepens to its cross, and a market day's baskets on the steps */
     const arch = Array.from({length: 8}, (_, k) => { const a = k/8*Math.PI*2, q = R*Math.cos(Math.PI/8); return ell(c + Math.cos(a)*q, c + Math.sin(a)*q, 31, .46, .46, 9.5, 'stone'); });
     s.push(prismN(c, c, R + .12, 32, 42, 'stone', 8, {cut: [cyl(c, c, R - .2, 30, 43, 'stone'), ...arch]}), prismN(c, c, 1.86, 42, 46, 'stone'), prismN(c, c, 1.96, 46, 47.6, 'pale'), cone(c, c, 2.04, 1.22, 47.4, 57, 'slate'), cone(c, c, 1.22, .15, 57, 78, 'slate'));
