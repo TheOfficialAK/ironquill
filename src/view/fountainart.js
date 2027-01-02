@@ -52,7 +52,7 @@ export const jetHalf = j => { const o = Object.assign({}, DEF[j[2]], j[4]); retu
 export function drawJet(g, x, y, j, now, ph){ const P = bake(j[2], j[3], Object.assign({}, DEF[j[2]], j[4])), f = Math.floor(now*FPS + ph*3.7 + j[3]*5) % N; g.drawImage(P.cv, (f < 0 ? f + N : f)*P.w, 0, P.w, P.h, Math.round(x) - P.ox, Math.round(y) - P.oy, P.w, P.h); }
 
 export function fountainProps(MODELS, MAT, {box, cyl, cone, ell, sph, rod, prismN, figure, R5}){ const WA = {noShadow: true, noLine: true}, NL = {noLine: true};
-  Object.assign(MAT, {basin: {r: MAT.basin.r, tex: 'pool'}, bronzed: {r: R5('#c9b27e', '#8fae8c', '#5f8f7c', '#44695f', '#2b463f'), tex: 'rough'}, fice: {r: R5('#f6fcff', '#d6ecf6', '#aed3e8', '#82b2d0', '#5b8bb0'), tex: 'pool'}, fsheet: {r: R5('#e2eef4', '#c2d8e4', '#a3c1d3', '#83a5bb', '#5f8098'), tex: 'pool'}});
+  Object.assign(MAT, {basin: {r: MAT.basin.r, tex: 'pool'}, bronzedark: {r: R5('#7fae94', '#5c8a72', '#426a57', '#2f4e41', '#1e352c')}, bronzed: {r: R5('#c9b27e', '#8fae8c', '#5f8f7c', '#44695f', '#2b463f'), tex: 'rough'}, fice: {r: R5('#f6fcff', '#d6ecf6', '#aed3e8', '#82b2d0', '#5b8bb0'), tex: 'pool'}, fsheet: {r: R5('#e2eef4', '#c2d8e4', '#a3c1d3', '#83a5bb', '#5f8098'), tex: 'pool'}});
   /* an open dish: its stem's collar, the underside swelling out in lobes, a rolled lip, the water lying inside it */
   const dish = (s, c, r, z, d, m, lobes) => { const zb = z - d; s.push(cone(c, c, r*.24, r*.62, zb, zb + d*.34, m), cone(c, c, r*.6, r*.97, zb + d*.3, z - 1.2, m), cyl(c, c, r, z - 1.6, z, m, {cut: [cyl(c, c, r*.89, z - 1, z + 20, m)]}), cyl(c, c, r*.9, z - 1.5, z - .7, 'basin', WA));
     for (let i = 0; i < lobes; i++){ const a = (i + .5)/lobes*TAU; s.push(ell(c + Math.cos(a)*r*.62, c + Math.sin(a)*r*.62, zb + d*.42, r*.2, r*.2, d*.24, m, NL)); } };
@@ -60,14 +60,14 @@ export function fountainProps(MODELS, MAT, {box, cyl, cone, ell, sph, rod, prism
   const stem = (s, c, r, z0, z1, m) => { const h = z1 - z0; s.push(cyl(c, c, r*1.3, z0, z0 + 1.6, m), cone(c, c, r*.8, r*1.15, z0 + 1.6, z0 + h*.36, m, NL), cone(c, c, r*1.15, r*.6, z0 + h*.36, z0 + h*.7, m, NL), cyl(c, c, r*.6, z0 + h*.7, z1, m), cyl(c, c, r*.95, z0 + h*.66, z0 + h*.66 + 1.5, m)); };
   /* a lion's mask with a pipe in its mouth, looking out along a */
   const mask = (s, c, q, a, z) => { const x = d => c + Math.cos(a)*d, y = d => c + Math.sin(a)*d; s.push(ell(x(q), y(q), z, .15, .15, 3.4, 'bronzed'), ell(x(q + .1), y(q + .1), z - .8, .08, .08, 2, 'bronzed', NL), rod([x(q + .1), y(q + .1), z - 1.2], [x(q + .2), y(q + .2), z - 1.4], .8, 'bronze', NL)); };
-  /* the founder king over the capital's water, a head over life: white marble, a broad bronze cloak blown to one side, his sword
+  /* the founder king over the capital's water, a head over life: cast whole in weathered bronze (white marble read as a man lost in the crowd), a broad darker cloak blown to one side, his sword
      held up hilt high and gilt, a round shield at his other side, a gilt crown: broad enough to tell from across the square */
-  const king = (s, c, z) => { const B = 'marble', G = 'gold', F = (x, y, h) => [c + (x + y)*.0313, c + (y - x)*.0313, z + h];      /* (x across the screen, y towards the eye) */
+  const king = (s, c, z) => { const B = 'bronze', G = 'gold', F = (x, y, h) => [c + (x + y)*.0313, c + (y - x)*.0313, z + h];      /* (x across the screen, y towards the eye) */
     for (const d of [-1, 1]) s.push(rod(F(d*2.1, d*.9, 1), F(d*1.5, 0, 12), 2, B)); s.push(cone(c, c, .2, .15, z + 9, z + 16, B), ell(c, c, z + 20.5, .19, .15, 6, B), ell(...F(0, 1.2, 15.6).slice(0, 2), z + 15.6, .15, .13, .9, G, NL));
-    for (const [x, h, r] of [[-1.5, 22, 3], [-2.6, 17, 3.3], [-3.9, 12, 3.3], [-5.2, 7.4, 2.9], [-6.2, 3.6, 2.1]]) s.push(ell(...F(x, -3, h).slice(0, 2), z + h, .12, .12, r + .9, 'bronze', x < -2 ? NL : null));
+    for (const [x, h, r] of [[-1.5, 22, 3], [-2.6, 17, 3.3], [-3.9, 12, 3.3], [-5.2, 7.4, 2.9], [-6.2, 3.6, 2.1]]) s.push(ell(...F(x, -3, h).slice(0, 2), z + h, .12, .12, r + .9, 'bronzedark', x < -2 ? NL : null));
     s.push(ell(c, c, z + 25.4, .21, .17, 2, B), sph(...F(0, .4, 30.6), 3.1, B), cyl(...F(0, .4, 0).slice(0, 2), .13, z + 32, z + 33.6, G)); for (let i = 0; i < 6; i++){ const a = i/6*TAU; s.push(cone(...F(Math.cos(a)*3, .4 + Math.sin(a)*3, 0).slice(0, 2), .03, .004, z + 33.4, z + 36, G, NL)); }
-    s.push(rod(F(3.6, .6, 25), F(7, 1.4, 28.6), 1.5, B), rod(F(7, 1.4, 28.6), F(7.6, 1.6, 34), 1.35, B, NL), rod(F(5.3, 1.6, 35.6), F(9.9, 1.6, 34.8), .8, G), rod(F(7.7, 1.6, 34), F(8.9, 1.6, 50), 1.05, 'marble'));
-    s.push(rod(F(-3.6, .8, 25), F(-4.6, 3, 19), 1.5, B), rod(F(-4.2, 3.4, 16.6), F(-4.5, 5, 16.6), 5, B), rod(F(-4.5, 4.9, 16.6), F(-4.6, 5.6, 16.6), 3.5, 'bronze', NL), rod(F(-4.6, 5.4, 16.6), F(-4.7, 6.3, 16.6), 1.3, G, NL)); };
+    s.push(rod(F(3.6, .6, 25), F(7, 1.4, 28.6), 1.5, B), rod(F(7, 1.4, 28.6), F(7.6, 1.6, 34), 1.35, B, NL), rod(F(5.3, 1.6, 35.6), F(9.9, 1.6, 34.8), .8, G), rod(F(7.7, 1.6, 34), F(8.9, 1.6, 50), 1.05, 'bronzed'));
+    s.push(rod(F(-3.6, .8, 25), F(-4.6, 3, 19), 1.5, B), rod(F(-4.2, 3.4, 16.6), F(-4.5, 5, 16.6), 5, 'bronzedark'), rod(F(-4.5, 4.9, 16.6), F(-4.6, 5.6, 16.6), 3.9, B, NL), rod(F(-4.6, 5.4, 16.6), F(-4.7, 6.3, 16.6), 1.3, G, NL)); };
   const four = [0, 1, 2, 3].map(k => k*Math.PI/2 + Math.PI/4);
   // the grand fountain of a capital's square (6x6): a wide octagonal basin on a step, a raised inner basin with four lions'
   // masks, a pedestal and three dishes well over a man's height, a bronze figure among leaping jets (v even) or a gilt
