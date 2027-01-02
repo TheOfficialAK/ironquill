@@ -8305,7 +8305,7 @@ The user, 28 Dec, of ideas to make this a game to watch: "i like 1, 8, 4, 3". Th
 - The nine newer towns: 175 conversations on 28 topics, `src/sim/talklines/places2.js`: the people there among themselves, with a hero (a stranger, or one who has come often), and ours about it, some back at the hall by what they did there.
 - The White Downs (only with the Downs' own scenes, or the check says its scenes are not there): 200 conversations on 63 topics inside its eight sights, `place3.js`, and 107 on 24 topics in its five towns and back at the hall, `places3.js`. A scene's fourth local speaks as G.
 
-## Release 461 (29 Dec)
+## Release 461 (29 Dec, mended 2 Jan)
 - 460 with the White Downs and the wider map's groundwork, one still shadow under everything that stands, and talk that belongs to the new places (all four batches).
 - **Requests at the Downs' sights** count days, never name a weekday: this world has none.
 - **The hall's talk, measured truly** (`tools/police/talktruth.mjs`): a hall is full by those who can hold a talk, never by Alastair's family and the yard's hands, who have words of their own; how much is said is the average of eight minutes, with a full supper added to the noons. The limits are as they were.
@@ -8345,6 +8345,8 @@ He said that scenes begin with people walking "from left to right to start the e
 - Left as they were: junipers and dwarf pines, the storm, bone and giant trees, the map's forest masses, ferns and reeds.
 - Where trees stand, what they block and who is hidden by them: as before. The needle litter under evergreens no longer reads as brick (`src/view/openland.js`).
 - Check `tools/police/trees462.mjs` (world) and its canary, a flat triangle on a post.
+- **460 and 461 go live together**: 460's own full run found HIDE and DIRECTOR standing over cards, a set's moment and map names; its mend is joined here and the two builds take one run. The screen audit also reads a guild at a rank's gate (`tools/uiaudit.cjs` `rank-gate*`: the Guild screen, the guild's own page, the feed, the Company's card and NEXT STOP).
+- **Three faults the full run found, mended (2 Jan)**: the Steward's work near a forward camp asks the Charter's RIFTS before it counts a Hollow Rift (`src/sim/camps.js campWork`, `campLeft`; with RIFTS at NEVER the Company had gone into one near its camp); your pick goes before a great beast's hunt in hand, which waits its turn and is taken up again after, and your own yes to a hunt (its card, or another guild's in the waiting room) is your newest pick (`src/sim/trip.js`, `src/sim/beasts.js`, `src/sim/waitroom.js joinWithCompany`; the Steward's own yes never replaces a pick); and the talk lines too long for a bubble are shorter.
 
 ## The last scenes on foot: the archery and the day at Gull Rock (29 Dec 2026, build 463)
 
