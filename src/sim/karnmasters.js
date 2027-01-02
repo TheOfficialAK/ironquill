@@ -5,6 +5,11 @@
      The Tilter       hoists a ladle over everybody. Two chains cut in time and it comes down on the Tilter instead.
      The Forewoman    calls castings up at two thirds; at a third she goes back into the metal to be poured again in the
                       likeness of whoever hurt her most. Two sluices turned before she sets and she comes out cracked.
+   The four who stand over its other floors do a smaller thing of the same kind:
+     The Rent-Taker     chalks one door: held, it stays shut; not held, its lodger comes out and the rent mends him.
+     The Gaffer         points, and his gang works at the double till he is struck hard enough to lose count.
+     The Pattern-Maker  carves the shape of whoever did him most harm, and it gets up and fights from where they would.
+     The Twin-Cast      two in one skin: past half it comes apart, and each is harder while the other is far off.
    Who goes: the nearest who is neither holding the front nor mending the hurt, one to a post; if they fall, the next.
    No die decides one: being there in time does. The places are drawn from the monsters' own stream. */
 import { passable } from './path.js';
@@ -12,6 +17,10 @@ export const KM = {
   knocker: {first: 9, every: 23, time: 8, hold: 2.2, out: 2},
   tilter: {first: 12, every: 27, time: 8, hold: 2.6, pour: .3, back: .05, stagger: 3},
   forewoman: {time: 9, hold: 3, crack: 1.18, whole: .12, calls: 3, first: 5, every: 9},
+  renttaker: {first: 8, every: 21, time: 7.5, hold: 1.8, mend: .05},
+  gaffer: {first: 7, every: 20, time: 8, k: 1.25, lose: .06},
+  patternmaker: {first: 10, every: 24, most: 2},
+  twincast: {at: .55, share: .5, near: 4.2, k: 1.25, hp: .7},
   near: .9, reach: [3.2, 9]
 };
 const up = h => h.alive && !h.downed && !h.caged;
@@ -24,7 +33,7 @@ function places(run, f, n, wall){ const rm = run.d.rooms[f.room]; if (!rm) retur
   if (wall){ const w = C.filter(c => c[2] >= 0); C.splice(0, C.length, ...(w.length > 3 ? w : C.filter(c => c[3] <= KM.reach[1]))); }
   if (C.length < 4) return []; const out = [C[run.mr.int(0, C.length - 1)]];
   while (out.length < n){ let b = null, v = 0; for (const c of C){ const m = Math.min(...out.map(o => Math.hypot(o[0] - c[0], o[1] - c[1]))); if (m > v && m < 11){ v = m; b = c; } } if (!b || v < 2.5) break; out.push(b); } return out; }
-function set(run, f, kind, time, hold){ const P = places(run, f, 2, kind === 'door'); if (P.length < 2) return null; return f.km = {kind, t: time, time, hold, posts: P.map(([x, y, side]) => ({x, y, side, kind, hold, until: run.t + time, by: null, held: 0, done: false}))}; }
+function set(run, f, kind, time, hold, n = 2){ const P = places(run, f, n, kind === 'door'); if (P.length < n) return null; return f.km = {kind, t: time, time, hold, posts: P.map(([x, y, side]) => ({x, y, side, kind, hold, until: run.t + time, by: null, held: 0, done: false}))}; }
 /* one to a post: the nearest free hero, never the one in front nor the one mending while there is anybody else */
 function send(run, f, heroes, A){ const K = f.km; run.posts = K.posts; for (const p of K.posts){ if (p.done) continue; let h = p.by != null && heroes.find(q => q.id === p.by && up(q)); if (h) continue; p.by = null;
     const free = heroes.filter(q => up(q) && !q.leap && !q.rush && !K.posts.some(o => o.by === q.id) && !A.isTank(q) && !A.isHealer(q)); if (!free.length) continue;
@@ -39,7 +48,7 @@ const first = h => String(h.name).split(' ')[0];
 /* the master's turn, every tick: true when it has nothing else to do */
 export function karnMaster(run, f, heroes, tgt, e, A){
   const own = f.bspec && f.bspec.karn; if (!own || !tgt) return false; const S = KM[own], frac = f.hp/f.maxHp;
-  if (f.ph && f.ph.turning) return false;
+  if (f.ph && f.ph.turning) return false; if (own === 'gaffer') run.kmGaffer = f;
   if (f.km){ const K = f.km; K.t -= A.DT; send(run, f, heroes, A); for (const p of K.posts) if (!p.done && p.held >= K.hold){ p.done = true; run.events.push({type: 'postdone', x: p.x, y: p.y, kind: p.kind}); }
     const all = K.posts.every(p => p.done); if (all || K.t <= 0){ finish(run, f, heroes, e, A, all); return own === 'forewoman'; }
     if (own === 'forewoman'){ f.cd = Math.max(f.cd || 0, .3); f.still = 'setting in the metal'; f.stillT = run.t; return true; }
@@ -51,12 +60,17 @@ export function karnMaster(run, f, heroes, tgt, e, A){
       for (const p of f.km.posts) run.events.push({type: 'post', x: p.x, y: p.y, kind: p.kind, p}); f.immune = true; f.shellT = 99; run.events.push({type: 'shell', id: f.id}); A.log(run, `${f.name} steps back into the metal to be poured again. Turn the two sluices before she sets!`, 'warn'); return true; }
     if (f.kmAs){ f.tm.kmAs = f.tm.kmAs == null ? S.first : f.tm.kmAs; if (f.tm.kmAs <= 0){ f.tm.kmAs = S.every; return likeness(run, f, heroes, tgt, e, A); } }
     return false; }
+  if (own === 'twincast'){ if (!f.kmSplit && frac < S.at){ f.kmSplit = true; const t = A.split(f, S.share); if (t){ f.kmTwin = t.id; t.kmTwin = f.id; t.kmK = f.kmK = S.k; A.log(run, `${f.name} comes apart down the seam. Keep the two of them close together!`, 'warn'); } return true; } return false; }
   f.tm.km = f.tm.km == null ? S.first : f.tm.km; if (f.tm.km > 0) return false; f.tm.km = S.every;
-  if (!set(run, f, own === 'knocker' ? 'door' : 'chain', S.time, S.hold)) return false; f.anim.cast = .7;
+  if (own === 'gaffer'){ const gang = run.foes.filter(o => o !== f && o.alive && !o.cast && A.dist(o, f) < 9); if (!gang.length) A.adds(f, 2); f.anim.cast = .6; f.kmGang = {until: run.t + S.time, hp: f.hp}; A.log(run, `${f.name} points, and the gang goes at it double. Hit him hard and they lose the count!`, 'warn'); return true; }
+  if (own === 'patternmaker'){ if (run.foes.filter(o => o.alive && o.kmShape === f.id).length >= S.most) return false; const T = run.tal && run.tal.d || {}, L = heroes.slice().sort((a, b) => (T[b.id] || 0) - (T[a.id] || 0) || a.id - b.id)[0]; if (!L || !A.shape(f, L)) return false; f.anim.cast = .6; A.log(run, `${f.name} has the likeness of ${first(L)} already cut, and it gets up.`, 'warn'); return true; }
+  if (!set(run, f, own === 'tilter' ? 'chain' : 'door', S.time, S.hold, own === 'renttaker' ? 1 : 2)) return false; f.anim.cast = .7;
   for (const p of f.km.posts) run.events.push({type: 'post', x: p.x, y: p.y, kind: p.kind, p});
+  if (own === 'renttaker'){ A.log(run, `${f.name} chalks a door and writes down what it owes. Somebody hold it shut!`, 'warn'); return false; }
   A.log(run, own === 'knocker' ? `${f.name} reaches up and raps at two doors. Somebody hold them shut!` : `${f.name} runs a full ladle up over all of them. Cut both chains!`, 'warn'); return false; }
 
 function finish(run, f, heroes, e, A, all){ const own = f.bspec.karn, S = KM[own], left = f.km.posts.filter(p => !p.done), who = heroes.filter(h => f.km.posts.some(p => p.by === h.id)); clear(run, f);
+  if (own === 'renttaker'){ if (all){ A.log(run, 'The door stays shut, and nobody pays.', 'gold'); return; } A.adds(f, 1); const n = Math.round(f.maxHp*S.mend); f.hp = Math.min(f.maxHp, f.hp + n); run.events.push({type: 'heal', x: f.x, y: f.y, n, id: f.id}); A.log(run, `The door opens, the lodger comes out, and ${f.name} ticks it off.`, 'bad'); return; }
   if (own === 'knocker'){ if (!left.length){ A.log(run, 'Both doors stay shut.', 'gold'); if (who[0]) A.call(who[0], 'kmGood'); return; } A.adds(f, S.out*left.length); A.log(run, left.length > 1 ? 'Both doors open, and the shift comes out.' : 'One of the doors opens, and two more come out.', 'bad'); return; }
   if (own === 'tilter'){ if (all){ f.stagger = Math.max(f.stagger || 0, S.stagger); run.events.push({type: 'post', x: f.x, y: f.y, kind: 'spill'}); A.own(f, f.maxHp*S.back); A.log(run, `The chains part, and the ladle comes down on ${f.name}.`, 'gold'); if (who[0]) A.call(who[0], 'kmGood'); return; }
     run.events.push({type: 'post', x: f.x, y: f.y, kind: 'pour'}); for (const h of heroes) if (up(h)) A.hurt(run, f, h, h.maxHp*S.pour*(left.length/2)*e, 'mech'); A.log(run, 'The ladle goes over, and there is nowhere to stand that it does not reach.', 'bad'); return; }
@@ -72,6 +86,9 @@ function likeness(run, f, heroes, tgt, e, A){ const as = f.kmAs, H = heroes.filt
   else { let dx = tgt.x - f.x, dy = tgt.y - f.y; const l = Math.hypot(dx, dy) || 1; z({shape: 'line', x: f.x, y: f.y, dx: dx/l, dy: dy/l, len: 4, w: 1.4, t: 1.2, pct: .14*e}); }
   return true; }
 export const karnCrack = f => f.kmCrack ? KM.forewoman.crack : 1;
+/* a blow struck by one of them: at the Gaffer's double, or by a Twin whose other half is out of reach */
+export function karnBlow(run, src){ if (!src || src.team === 0) return 1; if (src.kmK){ const o = run.foes.find(q => q.id === src.kmTwin); if (o && o.alive && Math.hypot(o.x - src.x, o.y - src.y) > KM.twincast.near) return src.kmK; return 1; }
+  const G = run.kmGaffer; if (!G || !G.alive || !G.kmGang || src === G) return 1; if (run.t > G.kmGang.until) { G.kmGang = null; return 1; } if (G.hp < G.kmGang.hp - G.maxHp*KM.gaffer.lose){ G.kmGang = null; run.events.push({type: 'postdone', x: G.x, y: G.y, kind: 'count'}); return 1; } return KM.gaffer.k; }
 /* nobody stands at a post for a master that has fallen */
 export function karnMasterFall(run, f){ if (f.km) clear(run, f); }
 /* said as they go to one, and when it holds, by voice; the lines are private */

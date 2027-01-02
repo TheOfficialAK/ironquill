@@ -76,7 +76,7 @@ import { fits as wordsFit } from './wordfit.js';      // words that fit the spea
 import { RED } from './redrift.js';      // Red Rifts (15 Dec)
 import { NORTH_TRAITS, northTrait, northHurt } from './northfoes.js';
 import { BASE_TRAITS, baseTrait, baseHurt, sporeZone } from './basefoes.js';
-import { KARN_TRAITS, karnTrait, karnHurt, karnFall } from './karn.js'; import { karnMaster, karnMasterFall, karnCrack, postStep, KM_TALK } from './karnmasters.js';      // the first legendary dungeon's people
+import { KARN_TRAITS, karnTrait, karnHurt, karnFall } from './karn.js'; import { karnMaster, karnMasterFall, karnCrack, karnBlow, postStep, KM_TALK } from './karnmasters.js';      // the first legendary dungeon's people
 import { subRide } from './subriders.js';      // the paths' marks on the calling's own skills (15 Dec)      // the first eight families' own tricks (skills rework, 15 Dec)
 import { tidePace, auroraDawn } from './northspecial.js';
 import { uniqueInit, uniquePace, uniqueHurt, uniqueHear, uniqueSpawn, uniqueTick } from './northunique.js';      // the north's specials (M6.11b)      // the north's seven families' tricks (M6.8)
@@ -1082,6 +1082,9 @@ const EPA = new WeakMap();
 const KMA = new WeakMap();
 function kmApi(run){ let A = KMA.get(run); if (A) return A;
   A = {DT, dist, addZone, log: logLine, hurt, isTank, isHealer, isCaster, isRanged, adds: (f, n) => spawnAdds(run, f, n, ['skel', 'skel_archer']), own: (f, n) => hurt(run, null, f, n, 'mech'), move: (h, x, y) => moveToward(run, h, x, y, CLASSES[h.cls].speed, {near: .5}),
+    split: (f, share) => { const at = [[1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6], [1.2, 1.2], [-1.2, -1.2]].map(([a, b]) => [f.x + a, f.y + b]).find(([x, y]) => passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) && !solidAt(run, x, y)) || [f.x, f.y], n = run.foes.length; spawnAdds(run, f, 1, ['skel']); const t = run.foes[n]; if (!t) return null; t.x = t.px = at[0]; t.y = t.py = at[1];
+      t.hp = t.maxHp = Math.round(f.hp*share); f.maxHp = Math.max(f.hp, Math.round(f.maxHp*share*1.4)); t.scale = (t.scale || 1)*1.5; t.layers = ['mg_karn_twinred']; f.layers = ['mg_karn_twinpale']; t.big = f.big; t.tint = null; t.name = 'The other half'; t.role = 'brute'; return t; },
+    shape: (f, L) => { const n = run.foes.length; spawnAdds(run, f, 1, ['skel']); const t = run.foes[n]; if (!t) return null; t.kmShape = f.id; t.role = isHealer(L) && !isTank(L) ? 'healer' : isCaster(L) ? 'caster' : isRanged(L) ? 'archer' : 'brute'; t.name = `${String(L.name).split(' ')[0]}'s pattern`; t.hp = t.maxHp = Math.round(t.maxHp*1.6); t.tint = '#c89868'; return t; },
     call: (h, kind) => { if (run.bubbles.some(b => b.id === h.id)) return; const t = freshBark(run, inPlace(run, h, KM_TALK[kind][voiceOf(h)] || KM_TALK[kind].stoic, kind)); if (t) bubble(run, h, voiceLine(run, h, t)); }}; KMA.set(run, A); return A; }
 function epicApi(run){ let A = EPA.get(run); if (A) return A;
   A = {DT, dist, solidAt, auraOn, addZone, startCast, log: logLine, hurt}; EPA.set(run, A); return A; }
@@ -2083,7 +2086,7 @@ function hurt(run, src, tgt, amount, kind){
   if (run.epic || run.efoes){ const ek = epicHurt(run, src, tgt, kind, epicApi(run)); if (!ek){ run.events.push({type: 'dmg', x: tgt.x, y: tgt.y, n: 0, immune: true, team: tgt.team, kind}); return; } amount *= ek; }      // the epics' foes: light, blessings, rime; a great beast under the rock (E4)
   if (NORTH_TRAITS.has((tgt.k || {}).trait) || NORTH_TRAITS.has(((src || {}).k || {}).trait)) amount *= northHurt(run, src, tgt, kind);
   if (KARN_TRAITS.has(((src || {}).k || {}).trait) || KARN_TRAITS.has((tgt.k || {}).trait)) amount *= karnHurt(run, src, tgt, kind);
-  if (tgt.kmCrack) amount *= karnCrack(tgt);
+  if (tgt.kmCrack) amount *= karnCrack(tgt); if (src && (src.kmK || run.kmGaffer)) amount *= karnBlow(run, src);
   if (BASE_TRAITS.has(((src || {}).k || {}).trait)) amount *= baseHurt(run, src, tgt, kind);      // a cultist's zeal, a demon's fel brand (sim/basefoes.js)      // glass, plates, the tide, the Gaunt's cold (sim/northfoes.js, M6.8)
   if (run.where && run.where.unique) amount *= uniqueHurt(run, src, tgt);      // the Cathedral's choir, Moonhollow's dark moon (M6.11c)
   if (run.lad) amount *= hitK(run, src, tgt);      // a shrine's blessing or chill, false-hallowed light (iq-m5-077)
@@ -2224,7 +2227,7 @@ function hurt(run, src, tgt, amount, kind){
       if (tgt.k && tgt.k.fam) monsterDown(run, tgt);
       if (tgt.kit) bossDown(run, tgt);
       if (run.lad){ ladderDown(run, tgt, lApi(run)); if (tgt.lt && !tgt.misfit) ladderLtDown(run, tgt, lApi(run)); }
-      if (tgt.boss){ logLine(run, `${tgt.name} falls. ${The(run.name)} goes quiet.`, 'gold'); run.state = 'won'; run.endT = 3; }
+      if (tgt.boss){ logLine(run, `${tgt.name} falls. ${The(run.name)} ${/(Lofts|Beds|Rooms|Sluices|Landings)$/.test(run.name) ? 'go' : 'goes'} quiet.`, 'gold'); run.state = 'won'; run.endT = 3; }
     } else if (tgt.team === 0 ? saveFall(run, tgt, dmg, src) : onSide(run, () => saveFall(run, tgt, dmg, src))){
     } else if (tgt.phx && !tgt.phxRose && !tgt.ally){ phoenixRise(run, tgt);      // the Rising: Brann's Phoenix Ember, once a contract (iq-m5-353)
     } else if (has(tgt, 'emberheart') && !tgt.emberRose){      // the Ember Heart (iq-m5-337e): once a contract its wearer rises at a fifth
