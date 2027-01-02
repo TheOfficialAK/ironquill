@@ -48,13 +48,13 @@ export async function data(){ const { mk, sum } = await runs(), L = [];
     o.cut = d.rooms.filter(q => { for (let y = q.y; y < q.y + q.h; y++) for (let x = q.x; x < q.x + q.w; x++) if (seen[y*d.W + x]) return false; return true; }).length;
     o.lost = r.foes.filter(f => { const k = Math.floor(f.y)*d.W + Math.floor(f.x); return d.chasm[k] || (d.solid && d.solid[k]) || !seen[k]; }).length;
     o.hall = H.w*H.h; if (i < 3) Object.assign(o, await flight(d)); if (i === 1){ o.same = sum(mk(1)) === sum(r); o.old = !!mk(1, 7).d.vast; } L.push(o); }
-  return L.flatMap(o => judge(o)).map(t => F('error', A, t)).concat(await trial('1'), await trial('down')); }
+  return L.flatMap(o => judge(o)).map(t => F('error', A, t)).concat(await trial('1'), await trial('down'), await trial('lake')); }
 /* the trial's own gate, met by a stand-in for the browser's storage */
 async function trial(mark = '1'){ class Storage { constructor(){ Object.defineProperty(this, 'm', {value: new Map()}); } getItem(k){ return this.m.has(k) ? this.m.get(k) : null; } setItem(k, v){ this.m.set(k, String(v)); } removeItem(k){ this.m.delete(k); } clear(){ this.m.clear(); } }
   const was = ['Storage', 'localStorage', 'sessionStorage'].map(k => [k, Object.getOwnPropertyDescriptor(globalThis, k)]), put = (k, v) => Object.defineProperty(globalThis, k, {value: v, configurable: true, writable: true});
   const o = {id: 'the trial', wrote: []};
   try { put('Storage', Storage); put('localStorage', new Storage()); put('sessionStorage', new Storage()); localStorage.setItem('ironquill.m1.run', 'home'); sessionStorage.setItem('ironquill.try', mark);
-    const T = await import(`${ROOT}/src/view/trial.js?try=${mark}${Date.now()}`); if (!T.TRIAL.on || (T.TRIAL.kind === 'down') !== (mark === 'down')) o.wrote.push('nothing at all, for it never begins');
+    const T = await import(`${ROOT}/src/view/trial.js?try=${mark}${Date.now()}`); if (!T.TRIAL.on || T.TRIAL.kind !== (mark === '1' ? 'hall' : mark)) o.wrote.push('nothing at all, for it never begins');
     localStorage.setItem('ironquill.m1.run', 'trial'); localStorage.removeItem('ironquill.m1.run'); localStorage.setItem('ironquill.new', 'x'); localStorage.clear(); if (localStorage.getItem('ironquill.m1.run') !== 'home') o.wrote.push('the guild on the phone'); if (localStorage.getItem('ironquill.new')) o.wrote.push('a key of its own');
     if (sessionStorage.getItem('ironquill.try')) o.wrote.push('its mark again, so the real game would not come back');
     const g = {company: {members: ['A', 'B']}, heroes: {A: {lv: 40, gear: {w: 1}}, B: {lv: 41, scars: [1]}, C: {lv: 12}, D: {lv: 30}, E: {lv: 5}}}, home = JSON.stringify(g), P = T.trialParty(g, (q, n) => Object.assign({name: n}, q.heroes[n]));

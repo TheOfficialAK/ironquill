@@ -16,7 +16,7 @@ import { DOWNS_REGION, DOWNS_PLACES } from './downs.js';      // the waypoints o
 export const CONTINENT = {w: 4400, h: 3400, top: -1200};      // (top: the northern band, iq-m5-187 E3: the map runs from y = top to h; nothing south of y 0 moved)
 export const VELLMARCH_AT = [300, 2100];             // Vellmarch's old map (640 x 1120) sits here on the continent
 /* the lakes (x, y, half-width, half-height), Vellmarch's three shifted with it; the map paints them, new places keep off them */
-export const LAKES = [...[[120, 470, 46, 28], [84, 440, 26, 16], [150, 930, 22, 12]].map(([x, y, a, b]) => [x + VELLMARCH_AT[0], y + VELLMARCH_AT[1], a, b]), [1720, 3110, 80, 44], [2320, 3060, 66, 36], [2250, 2450, 56, 32], [1100, 600, 46, 26], [2900, 2900, 40, 22]];
+export const LAKES = [...[[120, 470, 46, 28], [84, 440, 26, 16], [150, 930, 22, 12]].map(([x, y, a, b]) => [x + VELLMARCH_AT[0], y + VELLMARCH_AT[1], a, b]), [1720, 3110, 80, 44], [2320, 3060, 66, 36], [2250, 2450, 56, 32], [1100, 600, 46, 26], [2900, 2900, 40, 22], [750, 1490, 72, 72, 'mere']];      // (the mere the Grey leaves by, where the guild's new seat is to stand: a real shore of its own, view/realmmap.js)
 
 /* the five regions: a centre and a rough reach (for the map's terrain and labels), the ground they are, and the
    grades their own sites run to */
@@ -215,9 +215,10 @@ Object.assign(WORLD_NODES, SEA_NODES);
    past the landing, then turns south between the town and the hall's meadows, as in the town. The Sallow rises at the
    foot of the cliff under Cinderhold's mine heads and runs down through the town east of its square, as in the town) */
 export const RIVERS = [
-  {name: 'the Grey', landings: ['v_coldwater', 's18', 'town'], head: 1, calm: [[780, 1650, 70], [840, 2310, 60], [618, 3100, 95], [680, 3030, 55], [800, 2835, 55], [860, 2660, 55]],
+  {name: 'the Grey', landings: ['v_coldwater', 's18', 'town'], head: 4, was: 3, calm: [[780, 1650, 70], [840, 2310, 60], [618, 3100, 95], [680, 3030, 55], [800, 2835, 55], [860, 2660, 55]],
     keep: [[714, 3022, 36], [840, 2815, 36], [894, 2686, 36], [818, 2474, 36], [872, 2334, 36], [790, 2212, 36], [794, 2160, 36], [820, 2100, 36]],
-    pts: [[686, 1656], [780, 1650], [836, 1662], [860, 1950], [840, 2310], [880, 2600], [800, 2850], [700, 3000], [668, 3088], [618, 3100], [598, 3135], [604, 3200], [640, 3262], [760, 3400]]},
+    pts: [[738, 1548], [722, 1584], [706, 1614], [726, 1642], [780, 1650], [836, 1662], [860, 1950], [840, 2310], [880, 2600], [800, 2850], [700, 3000], [668, 3088], [618, 3100], [598, 3135], [604, 3200], [640, 3262], [760, 3400]]},
+  {name: 'the Stair beck', landings: [], pts: [[700, 1322], [716, 1342], [720, 1364], [710, 1384], [711, 1404], [722, 1420], [730, 1440]]}, {name: 'the Fell beck', landings: [], pts: [[604, 1436], [622, 1448], [640, 1451], [656, 1445], [674, 1449], [686, 1462], [702, 1472]]},
   {name: 'the Sallow', landings: ['c_cinderhold', 'w5', 'c_highmoor', 'w2', 'c_reedmarsh', 'p_sallowmouth'], head: 2,
     calm: [[2300, 700, 200], [2350, 1450, 60], [2100, 1850, 240], [1650, 2450, 60], [1800, 2950, 115], [2010, 3100, 75], [3450, 3250, 170]],
     pts: [[2300, 548], [2304, 620], [2300, 700], [2380, 1050], [2350, 1450], [2250, 1650], [2100, 1850], [1900, 2150], [1650, 2450], [1700, 2750], [1800, 2950], [2200, 3150], [2900, 3200], [3450, 3250]]}

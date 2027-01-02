@@ -32,7 +32,7 @@
 //   | places | towns:south | towns:north; SLOW=4 SECS=3 MAX_WORK LIGHT=1)
 const { chromium } = require('./police/fixedguild.cjs'); const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const PORT = process.argv[2] || process.env.PORT || '8765', ROOT = path.join(__dirname, '..');
-const PLACES = 'fwdcamp,hall,hall@night,hall@rain,estate,realm,realm@rain,realm@night,realm@snow,town:town,town:highmoor,town:saltmere,town:cinderhold,town:hrimgard,town:reedmarsh,town:town@rain,town:highmoor@night,town:hrimgard@snow,scene,walk,walk@rain,camp@rain,camp@snow,raid@night,guard';
+const PLACES = 'fwdcamp,hall,hall@night,hall@rain,estate,realm,realm@rain,realm@night,realm@snow,town:town,town:highmoor,town:saltmere,town:cinderhold,town:hrimgard,town:reedmarsh,town:town@rain,town:highmoor@night,town:hrimgard@snow,scene,walk,walk@rain,camp@rain,camp@snow,raid@night,lake:11,lake:21,guard';
 const SCENES0 = process.env.SCENES === 'places' ? PLACES : (process.env.SCENES || 'dungeon:cinderfield,dungeon:ravenscar,tower,hall,camp,arena,war,raid');
 const SLOW = +(process.env.SLOW || 4), SECS = +(process.env.SECS || 3), PROFILE = !!process.env.PROFILE, INFO = !!process.env.INFO;
 const RAID_READ = 6;      // (seconds a raid's page test reads on after the page closes, iq-m5-425)
@@ -96,6 +96,7 @@ const SETUP = {
   estate: () => `q.run = null; q.hud.watchScene = false; q.hud.modal = null; q.guild.realm.trip = null; q.setSpeed(1); q.hud.open({k: 'hallmap'}); await wait(6000); q.zoom(.45, 'hall'); await wait(5000);
     return q.hud.mode === 'hall' ? 'the estate seen whole' : null;`,
   // the map of the realm, the Company's map, at its usual zoom
+  lake: h => `q.testLake(${+h || 11}); q.setSpeed(1); await wait(8000); return 'on the bridge';`,
   realm: () => `q.run = null; q.hud.watchScene = false; q.hud.modal = null; q.hud.open({k: 'realm'}); q.setSpeed(1); await wait(6000);
     return q.hud.mode === 'realm' ? 'the map of the realm' : null;`,
   // a scene on the road (the pedlar's, as tools/roofsnow352.cjs)

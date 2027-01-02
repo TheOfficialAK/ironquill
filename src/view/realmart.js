@@ -2533,3 +2533,10 @@ Object.assign(SITE_ART, {
       over((g, Q) => { const [a, b] = Q(R*.2, R*.3, 2), [c2, d2] = Q(-R*.2, -R*.2, H); g.strokeStyle = '#4a4a52'; g.beginPath(); g.moveTo(a, b); g.lineTo(c2, d2); g.stroke(); for (let k = 0; k < 6; k++){ const t = k/5; g.fillStyle = '#8a8a96'; g.fillRect(Math.round(a + (c2 - a)*t), Math.round(b + (d2 - b)*t), 1, 1); }
         const [x, y] = Q(-R*.5, R*.1, 4); g.fillStyle = '#9a9a94'; g.fillRect(Math.round(x) - 2, Math.round(y) - 5, 4, 5); g.fillStyle = '#c8c8c2'; g.fillRect(Math.round(x) - 1, Math.round(y) - 7, 2, 2); g.fillStyle = '#c84a3a'; g.fillRect(Math.round(x) + 1, Math.round(y) - 6, 3, 1); });      // a chain pinned up the rock; a cairn with its ribbon
       meta.flag = [-R*.4, -2, H]; }); }});
+
+/* the wild islands of the mere (MERE_ISLES in view/realmmap.js, which paints their ground): their trees and rocks, one drawing */
+export function wildIsles(isles, snow = 0){ return memo(`wis${snow}`, () => { const ox = 84, oy = 62, c = cv(168, 112), g = c.getContext('2d'), items = [];
+  const put = (sp, x, y) => items.push({d: y, f: () => { const X = Math.round(ox + x), Y = Math.round(oy + y); g.globalAlpha = .3; g.fillStyle = '#081008'; g.fillRect(X - 1, Y, Math.round(sp.w*.6), 2); g.globalAlpha = 1; g.drawImage(sp.c, X - sp.ax, Y - sp.ay); }});
+  isles.forEach(([x, y, rx, ry, rocks, trees], i) => { for (let k = 0; k < rocks; k++) put(crag(k ? 0 : rx > 20 ? 1 : 0, i*3 + k, 'grey'), x + (hh(k, i + 60) - .5)*rx*.9, y + (hh(k, i + 70) - .7)*ry*.8);
+    for (let k = 0; k < trees; k++){ const a = hh(k, i + 80)*6.283, r = .3 + Math.sqrt(hh(k, i + 90))*.45, v = i*5 + k; put(hh(v, 95) < .6 ? pine(k % 3 ? 0 : 1, 0, v, !!snow) : birch(0, snow ? 4 : 0, v), x + Math.cos(a)*rx*r, y + Math.sin(a)*ry*r); } });
+  items.sort((a, b) => a.d - b.d).forEach(q => q.f()); return S(c, ox, oy); }); }

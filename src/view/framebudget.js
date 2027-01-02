@@ -28,6 +28,7 @@ export const BUDGET = {
   hall:     {calls: 500,  cv: 30,  what: 'the Guild Quarter'},
   estate:   {calls: 900,  cv: 40,  work: 42, what: 'the estate seen whole'},
   town:     {calls: 1300, cv: 60,  what: 'a town'},
+  lake:     {calls: 1300, cv: 30,  what: 'the Great Bridge'},
   realm:    {calls: 600,  cv: 40,  what: 'the map of the realm'},
   scene:    {calls: 1500, cv: 60,  what: 'a scene on the road'},
   sheet:    {calls: 400,  cv: 30,  what: 'a full-screen page'}};

@@ -75,6 +75,9 @@ export function fixDyn(g){
 /* a closed dungeon's name, kept after it leaves the lists (the newest 300), so what was found there still names it */
 function keepGoneName(D, s){ if (!s.name) return; const N = D.goneNames || (D.goneNames = {}); N[s.id] = s.name; GONE.set(s.id, s.name);
   const k = Object.keys(N); if (k.length > 300) for (const id of k.slice(0, k.length - 300)){ delete N[id]; GONE.delete(id); } }
+/* a dungeon or a village an older save found where the mere lies now stands on its shore instead (view/realmmap.js draws it there) */
+const MERE = LAKES.find(l => l[4] === 'mere');
+export function ashore(p){ if (!p || !(p.x > 0)) return p; const [X, Y, a, b] = MERE, e = Math.hypot((p.x - X)/a, (p.y - Y)/b), k = 1.22/Math.max(.05, e); if (e < 1.18){ p.x = Math.round(X + (p.x - X)*k); p.y = Math.round(Y + (p.y - Y)*k); } return p; }
 export function syncDyn(g){ applySeat(g);      /* the hall on the roads where the guild's seat stands (sim/newseat.js) */
   for (let i = SITES.length - 1; i >= 0; i--) if (SITES[i].dyn) SITES.splice(i, 1);
   for (let i = PLACES.length - 1; i >= 0; i--) if (PLACES[i].dyn || PLACES[i].hid) PLACES.splice(i, 1);
@@ -82,6 +85,7 @@ export function syncDyn(g){ applySeat(g);      /* the hall on the roads where th
   // reached it, and for no other, so nothing offers it, sends anyone there or names it before then
   if (larkspireReached(g)) for (const P of HIDDEN_PLACES) if (!P.north && !P.land && !PLACES.includes(P)) PLACES.push(P);
   const D = g && g.realm ? fixDyn(g) : null; if (!D) return;
+  for (const p of [...D.sites, ...D.places]) ashore(p);
   for (const s of D.sites) SITES.push(s);
   GONE.clear(); for (const [id, nm] of Object.entries(D.goneNames || {})) GONE.set(id, nm);
   for (const p of D.places) PLACES.push(p);

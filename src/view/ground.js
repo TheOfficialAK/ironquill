@@ -670,7 +670,7 @@ function water(I, wc, wr, X, Y, shallow){
   const t = .5 + (L(F_WAT) - .5)*.6 + (vn(wc*1.5, wr*1.5, s + 96) - .5)*.3 + B*.25;
   // glints: short level streaks (the light on ripples), broken up
   if (Math.sin((wc + wr)*6.5 + L(F_WAT)*9) > .9 && vn(wc*1.8, wr*1.8, s + 97) > .58 && h2(X, Y, s + 98) < .75) return WATER[5];
-  if (h2(X, Y, s + 99) < .004) return WATER[6];
+  if (h2(X, Y, s + 99) < .004 && !I.d.mere) return WATER[6];      /* (the mere's own light moves: view/lakeseat.js) */
   return WATER[Math.max(0, Math.min(4, Math.floor(t*5)))];
 }
 
@@ -895,6 +895,7 @@ function bankAt(I, col, where, side, e, wc, wr, X, Y){
     if (side < 0 && d < BANK.face + BANK.shadow) return scale(col, .72 + Math.min(1, (d - BANK.face)/BANK.shadow)*.28 + B*.04);      // the bank's shadow on the water
     if (side > 0 && d < BANK.wet && vn(wc*4, wr*4, s + 154) > .3) return SHALLOW[4];      // the lit side's wet line, lapping
     if (side > 0 && d < .28 && !I.pave){ vor(wc*4.6, wr*4.6, s + 155); if (V1 < .14 && V2 - V1 > .12) return PEB[V1 < .07 ? 1 : 0]; }      // stones in the shallows
+    if (I.d.mere){ const k = Math.max(0, 1 - d/3.3); return mix(col, SHALLOW[k > .6 + B*.2 ? 2 : 1], Math.round((k*.75 + B*.1)*6)/6); }      // (a lake pales over its shallows)
     const k = Math.min(1, Math.max(0, (d - .2)/BANK.deep)); return k > .02 ? scale(col, 1 - k*.2 + B*.03) : col; }      // deeper in the middle
   // the edge on land: the lit lip of the east bank, the turf's dark edge over the west one's face, gravel at the water's edge
   if (side > 0 && e < BANK.lip) return scale(col, 1.2);
@@ -966,10 +967,10 @@ function paintCell(I, c, r, buf, w, h, bx, by, X0, Y0){
     if (edge){ m = softMat(I, own, wc, wr, wet); if (m === M_GRASS) wear = Math.min(1, WEAR*1.3);
       if (stones){ const q = stoneKept(I, wc, wr); if (q === 2 || q && m === M_COBBLE) m = M_COBBLE; else { if (m === M_COBBLE) m = under(I, c, r); if (m === M_GRASS) wear = Math.max(wear, Math.min(.75, NEARC*1.6)); } } }
     let bank = 0, bankE = 0, bankS = 0;      // (iq-m5-146: the cut bank, the lip, the bank's shadow on the water)
-    if (I.wdist && !built && (m === M_WATER || m === M_GRASS || m === M_SAND)){ const e0 = field(I, I.wdist, wc, wr); if (e0 < 1.6 && e0 > -1.6){      // a pool's or a shore's edge, by its own distance field
+    if (I.wdist && !built && (m === M_WATER || m === M_GRASS || m === M_SAND)){ const e0 = field(I, I.wdist, wc, wr); if (e0 < 1.6 && e0 > (I.d.mere ? -3.4 : -1.6)){      // a pool's or a shore's edge, by its own distance field
       const e = e0 + (vn(wc*1.3, wr*1.3, I.seed + 161) - .5)*(I.ws || I.dryOf ? .5 : .85) + (vn(wc*3.1, wr*3.1, I.seed + 162) - .5)*.16 + (I.dryOf ? (vn(wc*6.2, wr*6.2, I.seed + 163) - .5)*.3 : 0);      // (a dungeon's pools a finer, more broken edge)
       if (e < 0){ m = M_WATER; bank = 1; } else { if (m === M_WATER) m = I.softN && I.softN[i] ? I.softN[i] - 1 : I.dryOf && I.dryOf[i] >= 0 ? I.dryOf[i] : I.pave ? M_STONE : I.ground; bank = e < .2 ? 2 : 0; }
-      bankE = e; bankS = field(I, I.wdist, wc + .3, wr) - field(I, I.wdist, wc - .3, wr) + field(I, I.wdist, wc, wr + .3) - field(I, I.wdist, wc, wr - .3) < 0 ? -1 : 1; } }
+      bankE = e; bankS = I.d.mere ? 1 : field(I, I.wdist, wc + .3, wr) - field(I, I.wdist, wc - .3, wr) + field(I, I.wdist, wc, wr + .3) - field(I, I.wdist, wc, wr - .3) < 0 ? -1 : 1; } }
     if (nearStream){ streamAt(St, wc, wr, I.seed); const a = Math.abs(STRS), fc = I.ford ? I.ford[at(I, Math.floor(wc), Math.floor(wr))] || 0 : 0;
       let onRoad = false; if (Ln){ roadAt(Ln, wc, wr, I.seed); onRoad = Math.abs(ROADS) < ROADHW; }
       bankS = STRS < 0 ? -1 : 1; bankE = a - STRHW;

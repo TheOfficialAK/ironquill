@@ -775,7 +775,7 @@ export class Hud {
       return sheetOver(this.bivouacTitle());
     }
     if (this.mode === 'camp'){
-      if (this.modal.k === 'camp') return this.campWar ? this.warCampHud(g, W, H, top, cloud) : this.campHud(g, W, H, top, cloud);
+      if (this.modal.k === 'camp') return TRIAL.on && TRIAL.kind === 'lake' ? this.lakeHud(g, W, H, top, cloud) : this.campWar ? this.warCampHud(g, W, H, top, cloud) : this.campHud(g, W, H, top, cloud);
       return sheetOver(this.campTitle());
     }
     if (this.mode === 'realm'){
@@ -941,7 +941,7 @@ export class Hud {
   drawNav(g, W, H, navY){
     nine(g, 'slate', 0, navY, W, H - navY + 6, 5, 'nav'); this.navY = navY; this._navOn = true;
     if (TRIAL.on){ this.navLit = 'company'; this.navDots = [];      /* the great hall being tried: one way out in place of the tabs (view/trial.js) */
-      if (TRIAL.kind === 'down'){ const bw = (W - 30)/2; this.navHits = [['LEAVE', 'leave'], [TRIAL.camp ? 'END THE TRIAL' : 'NEXT FLOOR', 'next']].map(([t, k], i) => { const bx = Math.round(10 + i*(bw + 10)); nine(g, 'plate', bx, navY + 4, Math.round(bw), 30, 4, 'tabOn'); T(g, t, bx + bw/2, navY + 14, i ? CREAM : GOLD, 'center'); return {x: i ? bx - 5 : 0, y: navY, w: W/2, h: H - navY, fn: () => this.onTrial && this.onTrial(k), tip: 'wayDown'}; }); return; }
+      if (TRIAL.kind !== 'hall'){ const bw = (W - 30)/2, hr = ((this.guild.clock || 0) % 1800)/75; this.navHits = [['LEAVE', 'leave'], TRIAL.kind === 'lake' ? [hr >= 6 && hr < 19 ? 'SEE IT BY NIGHT' : 'SEE IT BY DAY', 'hour'] : [TRIAL.camp ? 'END THE TRIAL' : 'NEXT FLOOR', 'next']].map(([t, k], i) => { const bx = Math.round(10 + i*(bw + 10)); nine(g, 'plate', bx, navY + 4, Math.round(bw), 30, 4, 'tabOn'); T(g, t, bx + bw/2, navY + 14, i ? CREAM : GOLD, 'center'); return {x: i ? bx - 5 : 0, y: navY, w: W/2, h: H - navY, fn: () => this.onTrial && this.onTrial(k), tip: TRIAL.kind === 'lake' ? 'greatBridge' : 'wayDown'}; }); return; }
       nine(g, 'plate', 10, navY + 4, W - 20, 30, 4, 'tabOn'); T(g, 'LEAVE THE HALL', W/2, navY + 14, GOLD, 'center'); this.navHits = [{x: 0, y: navY, w: W, h: H - navY, fn: () => this.onTrial && this.onTrial('leave'), tip: 'greatHall'}]; return; }
     // the tab that owns what is on screen, from the table of sheets (view/sheets.js, iq-m5-162): the sheet's own, else
     // what opened it, else the screen behind
@@ -2690,6 +2690,8 @@ export class Hud {
   }
   /* the forward camp's name for the strip */
   campTitle(){ if (this.campWar) return 'Outside Highmoor'; const C = theCamp(this.guild); return C ? `Camp at ${placeName(C.place)}` : 'The forward camp'; }
+  /* the Great Bridge looked at (view/lakeseat.js) */
+  lakeHud(g, W, H, top, cloud){ const navY = H - 40 - (this.bottom || 0), y0 = statusStrip(this, g, W, top, {place: 'The Great Bridge', cloud}) + 3; speedBox(this, g, W - 88, y0, 84); this.headerB = y0 + 18; this.barUnder(g, W); this.footerT = navY; this.drawNav(g, W, H, navY); this.hits.push(...this.navHits); }
   warCampHud(g, W, H, top, cloud){
     const G = this.guild, S = warSite(G), navY = H - 40 - (this.bottom || 0), w = W - 96, y0 = statusStrip(this, g, W, top, {place: this.campTitle(), cloud, tip: 'warGround'}) + 3, rows = [];
     if (S) warCardLines(G, S).forEach((t, i) => { for (const l of wrap(t, w - 16)) rows.push([l, i ? FAINT : CREAM]); }); const ask = S && S.k === 'muster', ph = 8 + rows.length*10 + (ask ? 20 : 0) + 2;
@@ -3471,8 +3473,8 @@ export class Hud {
     sec(g => {
     // one vast hall, and the first legendary dungeon's first part, to try on this phone, nothing kept (view/trial.js)
     ly += 6; this.tipT(g, 'TRIALS', x + 10, ly, GOLD, 'left', 'greatHall'); ly += 12;
-    { const TB = this.thumb(0), at = ly + Math.floor((TB - 20)/2); let cx = x + 10; for (const [lbl, k, tip] of [['THE GREAT HALL', 'go', 'greatHall'], ['THE CRUCIBLE UNDER KARN', 'down', 'wayDown']]){ cx += chip(this, g, cx, at, lbl, () => this.onTrial && this.onTrial(k), GOLD, 20) + 8; this.hits[this.hits.length - 1].tip = tip; this.tallLast(); } ly = at + 20 + Math.ceil((TB - 20)/2); }
-    para('One vast hall, or the first part of a legendary dungeon: four floors and a camp, with a second party. Your Company goes in at level 100. Only a trial: nothing counts and nothing is kept.', DIM);
+    { const TB = this.thumb(0); let at = ly + Math.floor((TB - 20)/2); let cx = x + 10; for (const [lbl, k, tip] of [['THE GREAT HALL', 'go', 'greatHall'], ['THE GREAT BRIDGE', 'lake', 'greatBridge'], ['THE CRUCIBLE UNDER KARN', 'down', 'wayDown']]){ if (k === 'down'){ cx = x + 10; at += TB; } cx += chip(this, g, cx, at, lbl, () => this.onTrial && this.onTrial(k), GOLD, 20) + 8; this.hits[this.hits.length - 1].tip = tip; this.tallLast(); } ly = at + 20 + Math.ceil((TB - 20)/2); }
+    para('One vast hall, the market bridge to a new seat on a lake, or the first part of a legendary dungeon with a second party. Only trials: nothing counts and nothing is kept.', DIM);
     });
     sec(g => {
     // how the world is drawn (WebGL stage 1, gfx/glbatch.js): CLASSIC (Canvas 2D) or the graphics chip, on this device, from the game's next start

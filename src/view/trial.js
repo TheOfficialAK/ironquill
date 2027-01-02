@@ -7,13 +7,14 @@
 const TRY = 'ironquill.try', NOTES = /^ironquill\.(glfail|glonce|lasterr|alive|hang|crashes|boot)/;
 export const TRIAL = {on: false, kind: 'hall', begun: false, over: null, site: 'longpetition', from: 4, n: 0, level: 100};
 /* kind 'down': the first legendary dungeon's first part, its floors one after another with the epic engine itself, and its camp */
-try { const k = sessionStorage.getItem(TRY); TRIAL.on = k === '1' || k === 'down'; if (k === 'down') TRIAL.kind = 'down'; sessionStorage.removeItem(TRY); } catch (e) {}
+/* kind 'lake': the Great Bridge over the mere, where the guild's new seat will stand, to walk along by day and by night */
+try { const k = sessionStorage.getItem(TRY); TRIAL.on = k === '1' || k === 'down' || k === 'lake'; if (TRIAL.on && k !== '1') TRIAL.kind = k; sessionStorage.removeItem(TRY); } catch (e) {}
 if (TRIAL.on){ const P = Object.getPrototypeOf(localStorage), set = P.setItem, del = P.removeItem, clr = P.clear;
   P.setItem = function(k, v){ if (this !== localStorage || NOTES.test(k)) return set.call(this, k, v); };
   P.removeItem = function(k){ if (this !== localStorage || NOTES.test(k)) return del.call(this, k); };
   P.clear = function(){ if (this !== localStorage) return clr.call(this); }; }
 /* asks for a trial at the next start; the caller saves and starts the game again */
-export function askTrial(kind){ try { sessionStorage.setItem(TRY, kind === 'down' ? 'down' : '1'); return true; } catch (e) { return false; } }
+export function askTrial(kind){ try { sessionStorage.setItem(TRY, kind === 'down' || kind === 'lake' ? kind : '1'); return true; } catch (e) { return false; } }
 /* who walks in: the Company, made up to four from the guild's best, each at the dungeon's level and with nothing of their
    own on, so the run hands them the gear of that level (`entry` is sim/guild.js partyEntry) */
 export function trialParty(g, entry){
@@ -39,4 +40,6 @@ export const TRIAL_WORDS = {
 export const TRIAL_TIPS = {greatHall: {title: 'THE GREAT HALL', what: 'One hall far larger than any in the game today, to walk through and watch: a long stair, a great hall of columns and a bridge over a gorge.', forWhat: 'To see how it looks and how smoothly this phone draws it, before more places this size are built.',
   how: 'On SETTINGS, under TRIALS, tap THE GREAT HALL. The game saves, then starts again in the hall with your Company raised to the level of the place. LEAVE THE HALL at the foot of the screen brings you back to your guild. Nothing from the hall is kept.'},
   wayDown: {title: 'THE CRUCIBLE UNDER KARN, A TRIAL', what: 'The first part of the first legendary dungeon: four floors and the camp under them, walked by your Company and a second party.', forWhat: 'To play it before the rest is made, and say what you would change.',
-    how: 'On SETTINGS, under TRIALS, tap THE CRUCIBLE UNDER KARN. The game saves, then starts again there with both parties raised to level 100. NEXT FLOOR goes on to the next one without finishing this one; LEAVE brings you back to your guild. It is only a trial: nothing counts and nothing is kept.'}};
+    how: 'On SETTINGS, under TRIALS, tap THE CRUCIBLE UNDER KARN. The game saves, then starts again there with both parties raised to level 100. NEXT FLOOR goes on to the next one without finishing this one; LEAVE brings you back to your guild. It is only a trial: nothing counts and nothing is kept.'},
+  greatBridge: {title: 'THE GREAT BRIDGE', what: 'The market bridge to the lake fortress, where the guild may move its seat one day: shops and stalls over the water, a gate at each end, and the lake under it.', forWhat: 'To see how it looks and how smoothly this phone draws it, before the fortress itself is built.',
+    how: 'On SETTINGS, under TRIALS, tap THE GREAT BRIDGE. The game saves, then starts again there. Drag to walk along it, pinch to look closer, and change day for night at the foot of the screen. LEAVE brings you back to your guild. Nothing from there is kept.'}};

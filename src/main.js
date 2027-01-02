@@ -147,6 +147,7 @@ import { watchHappen, attendWord, attendLine } from './sim/attend.js';      // g
 import { hasBuilding } from './sim/places.js';
 import { basesHour, theCamp, answerCamp, campLook } from './sim/camps.js';
 import { restFrame, restHeld } from './view/epicrest.js';      // the rests on an epic journey, lived in (iq-m5-452)
+import { LakeSeat, lakeWarm } from './view/lakeseat.js';
 import { WarCamp, warSite } from './view/warcamp.js';      // the ground outside Highmoor before and after the Ashfall War (iq-m5-450)
 import { CampMap } from './view/campmap.js';
 import { leaveWords, settingOut } from './view/leave.js';      // (settingOut: the hall's count of those setting out, iq-m5-410)
@@ -843,7 +844,7 @@ function epicFrame(){
 const raidBehind = () => monBehind(guild) && !monPrep(guild, RAID_CATCH.ms, true) && monBehind(guild);
 const PREP_MS = (dt, fast) => Math.min(WARPREP.max, Math.max(WARPREP.ms, dt*1000*(fast ? WARPREP.fast : WARPREP.share)));      /* (what such work may take of a frame) */
 /* THE GREAT HALL tried (view/trial.js): this page's own copy of the guild sends the Company into it, and the end is seen */
-function beginTrial(){ if (TRIAL.kind === 'down') return beginDown(); const site = siteById(TRIAL.site), party = trialParty(guild, partyEntry), opts = Object.assign(contractOpts(guild, site), {from: TRIAL.from, party, quest: null, allies: null, clock0: DAY*6.5/24}); delete opts.guild;
+function beginTrial(){ if (TRIAL.kind === 'down') return beginDown(); if (TRIAL.kind === 'lake') return beginLake(); const site = siteById(TRIAL.site), party = trialParty(guild, partyEntry), opts = Object.assign(contractOpts(guild, site), {from: TRIAL.from, party, quest: null, allies: null, clock0: DAY*6.5/24}); delete opts.guild;
   run = keepChron(newRun(Object.assign({seed: 7927 + 7919*(TRIAL.n++ % 5), heard: [], know: {}, growth: {}, kits: 7919}, opts))); run.ropts = opts; run.site = site.id; TRIAL.over = null; TRIAL.begun = true; setSetting(guild, 'meter', 1);
   guild.realm.trip = {phase: 'delve', seed: run.seed, site: site.id, party: party.map(p => p.name)}; hud.modal = null; hud.showResult = null; speed = 1; acc = 0; }
 /* the first legendary dungeon's first part tried: the epic engine itself on this page's own copy of the guild, floor by floor to its first camp */
@@ -859,9 +860,14 @@ function downTick(){ if (TRIAL.over) return; const O = epicOn(guild), C = O && O
 function downSkip(){ const O = epicOn(guild); if (!O || TRIAL.over) return; if ((EPICS[O.id].stages[O.si] || {}).k === 'haven'){ TRIAL.over = 'downThrough'; return; }
   if (O.cur && O.cur.k === 'deep'){ if (!run || run.result) return; run.result = {won: true, time: run.t, fallen: [], injured: [], skipped: true}; guild.applied = run.seed; epicAfterDeep(guild, run); O.queue = []; return; }
   O.cur = null; while (O.queue.length && O.queue[0].k !== 'deep') O.queue.shift(); }
-function trialTick(){ if (catchUp) catchUp = null; if (START.on || restoring) return; if (!TRIAL.begun) beginTrial(); else if (TRIAL.kind === 'down') downTick(); else if (!TRIAL.over) TRIAL.over = trialOver(run); }
+/* THE GREAT BRIDGE looked at (view/trial.js, view/lakeseat.js): no run, no questions, only the place and its hours */
+function lakeHour(h){ const at = h*DAY/24, c = guild.clock || 0; guild.clock = Math.floor(c/DAY)*DAY + at + (at <= c % DAY ? DAY : 0); }
+function beginLake(){ const R = guild.realm; TRIAL.begun = true; run = null; hud.showResult = null; hud.banner = null; R.welcomed = true; R.request = R.campAsk = null; if (R.ladder){ R.ladder.queue = []; if (R.ladder.notes) R.ladder.notes = []; } for (const k of ['epics', 'beasts', 'bring']) if (R[k]) R[k].ask = null;
+  lakeHour(11); zoomT.camp = zoomC.camp = 1; setSetting(guild, 'meter', 1); speed = 1; hud.modal = {k: 'camp'}; }
+function trialTick(){ if (catchUp) catchUp = null; if (START.on || restoring) return; if (!TRIAL.begun) beginTrial(); else if (TRIAL.kind === 'down') downTick(); else if (TRIAL.kind === 'lake'){ if (!hud.modal || hud.modal.k !== 'camp') hud.modal = {k: 'camp'}; } else if (!TRIAL.over) TRIAL.over = trialOver(run); }
 function hallTime(){
   if (TRIAL.on){ const d = Math.min(1, Math.max(0, (Date.now() - (guild.at || Date.now()))/1000)); guild.at = Date.now();      /* (the realm waits while the great hall is tried; on the way down only the clock its scenes and its camp go by runs) */
+    if (TRIAL.kind === 'lake' && !paused) guild.clock = (guild.clock || 0) + d*(speed || 0)*PACE;
     if (TRIAL.kind === 'down' && TRIAL.begun && !TRIAL.over){ epicFrame(); if (!paused && !hud.deciding && epicOn(guild)){ epicWatched = true; hud.epicHeld = false; epicShift(guild, true, 0); guild.clock = (guild.clock || 0) + d*(speed || 0)*PACE*campPace(); } } return; }
   const now = Date.now(); let d = Math.min(60, Math.max(0, (now - (guild.at || now)) / 1000)); guild.at = now;
   epicFrame();
@@ -1314,6 +1320,9 @@ function frameBody(now){
     const tv = town.view(guild); tv.sky = skyAt(town.place || 'town'); tv.ambient = daylight(placeHour(town.place), tv.sky); const tq1 = TP ? performance.now() : 0; if (!hid) townView.draw(wg, tv, 1, vt); town.viewCam = townView.cam ? [townView.cam[0]/16, townView.cam[1]/8] : null;      // (the screen as drawn, for the town's window: view/citymap.js setWin)
     if (TP){ const tq2 = performance.now(); TP.view.push(tq1 - tq0); TP.draw.push(tq2 - tq1); }      /* tools: the town's time a frame (tools/townperf.cjs sets globalThis.__IQ_TOWN = {view: [], draw: []}) */
     townView.minLabelY = (hud.headerB || safeTop + 60) + 4; townView.maxLabelY = hud.footAhead(ui.width, ui.height); townView.avoid = hud.reserve || null; if (!hid) townView.drawLabels(ug, k, ui.width); hud.tagHits = townView.tagHits;
+  } else if (mode === 'camp' && lakeOn()){        // the Great Bridge over the mere (view/lakeseat.js), looked at only
+    if (!lakeSeat){ if (lakeWarm(24)) lakeSeat = new LakeSeat(hourF()); wg.fillStyle = '#07060a'; wg.fillRect(0, 0, world.width, world.height); }
+    else { lakeSeat.tick(guild, vdt, hourF()); campView.tick(vdt); const cv = lakeSeat.view(); cv.sky = skyAt('v_coldwater'); cv.ambient = daylight(hourF(), cv.sky); if (!hid) campView.draw(wg, cv, 1, vt); } hud.tagHits = [];
   } else if (mode === 'camp' && hud.campWar){                 // the ground outside Highmoor before and after the Ashfall War (view/warcamp.js, iq-m5-450)
     const S = warSite(guild); if (S && (!warMap || warMap.id !== S.id)) warMap = new WarCamp(guild, S);
     if (S){ warMap.seenT = performance.now(); warMap.sync(guild); warMap.tick(guild, vdt); campView.tick(vdt); const cv = warMap.view(), F = warMap.cc.step(warMap.id, warMap.d, warMap.buildings, cv.heroes, visibleOf(dev, hud.headerB, hud.footerT), dev.ws, zoomC.camp, performance.now()); cv.cam = F.cam; if (F.z != null && Math.abs(F.z - zoomC.camp) > 1e-3 && !pinch) zoomT.camp = zoomC.camp = F.z;
@@ -1488,6 +1497,7 @@ onTrim('lights', age => [view, sceneWV, hallView, townView, campView, bivView, r
 onRest('views', age => [view, sceneWV, hallView, townView, campView, bivView, roadView].reduce((a, v) => a + v.restArt(age), 0));      /* (419: a scene's screen-sized pictures a few seconds after it leaves the screen) */
 onRest('weather', age => restWeather(age));
 onRest('realmpic', () => memMode !== 'realm' ? realm.restPic() : 0);
+let lakeSeat = null; const lakeOn = () => TRIAL.on && TRIAL.kind === 'lake';
 onTrim('warcamp', () => { if (warMap && !(hud.mode === 'camp' && hud.campWar)) warMap = null; return 0; });
 onTrim('camp', () => { if (campMap && hud.mode !== 'camp' && !theCamp(guild)) campMap = null; return 0; });      // (a forward camp packed up: its scene goes with it)
 /* the graphics chip's ceiling (gfx/glbatch.js GPU_MEM, 412; the user's iPhone 19 Dec: the game closed with 256 and 263 MB on the
@@ -1587,7 +1597,7 @@ const pts = new Map(); let pinch = null;
 const draggable = () => hud.modal && (hud.modal.k === 'hallmap' || hud.modal.k === 'realm' || hud.modal.k === 'town' || hud.modal.k === 'camp' || hud.modal.k === 'bivouac' || hud.modal.k === 'road');
 const zoomable = () => draggable() || (!hud.modal && (hud.mode === 'run' || hud.mode === 'scene'));        // the maps, and the dungeon when no sheet is open
 /* pan the map of this mode by world pixels (the dungeon's camera follows the party, so it has none) */
-const campOn = () => hud.campWar ? warMap : campMap;      // (the ground outside Highmoor is a camp like the guild's own, iq-m5-450)
+const campOn = () => lakeOn() ? lakeSeat : hud.campWar ? warMap : campMap;      // (the ground outside Highmoor is a camp like the guild's own, iq-m5-450)
 function panMode(mode, wx, wy){ if (mode === 'hall') (raidRun ? panRaid : hall.pan.bind(hall))(wx, wy); else if (mode === 'realm') realm.pan(wx, wy); else if (mode === 'town') curTown().pan(wx, wy); else if (mode === 'camp' && campOn()) campOn().pan(wx, wy); else if (mode === 'bivouac') bivouac.pan(wx, wy); else if (mode === 'road') roadWalk.pan(wx, wy); }
 /* change a map's zoom and keep the world point under the focus (device pixels) where it is on screen */
 function zoomAbout(mode, z, fx, fy){
@@ -1753,7 +1763,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
   hud.onWatchRaid = (at, back) => watchRaid(at, back);
   // the version as a button (iq-m5-241, view/update.js): a newer build saved into, then reloaded; never while time away
   // is settling or the two saves are being swapped
-  hud.onTrial = async what => { if (what === 'again') return beginTrial(); if (what === 'next') return downSkip(); if (what === 'leave'){ location.reload(); return; }      /* the great hall (view/trial.js): in, round again, and home; the game is saved first and the cloud's copy sent */
+  hud.onTrial = async what => { if (what === 'again') return beginTrial(); if (what === 'next') return downSkip(); if (what === 'hour') return lakeHour(hourF() >= 6 && hourF() < 19 ? 21 : 11); if (what === 'leave'){ location.reload(); return; }      /* the great hall (view/trial.js): in, round again, and home; the game is saved first and the cloud's copy sent */
     if (swapping || restoring || catchUp || !storeLocal(true)) return; guild.leftAt = null; saveHeard(); try { cloud.push(true); await Promise.race([cloud.flush(), new Promise(q => setTimeout(q, 2000))]); } catch (e) {} if (askTrial(what)) location.reload(); };
   hud.onVersion = START.onVersion = () => checkUpdate({busy: () => catchUp ? 'time away is still being settled' : swapping ? 'the saves are being swapped' : null,
     save: () => { if (!swapping) storeLocal(true); saveHeard(); cloud.push(); }, flush: () => cloud.flush()});
@@ -1814,7 +1824,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
     get catching(){ return catchUp; }, get moment(){ return MOMENT; }, get clock(){ return CLOCK; }, get sceneRun(){ return sceneRun; }, get campPace(){ return campPace(); },      /* (the clock's pace now: 1 while a scene is watched, iq-m5-289) */ get sceneShown(){ return sceneView(); }, get sceneCam(){ return sceneCam; }, get raidRun(){ return raidRun; },      // (time away being settled, a road scene and a raid under way: tools/awaycheck.cjs, savecompat, firstrun132, startperf; iq-m5-132 had put them inside the comment above, so they were gone)
     // the light (view/lightcast.js): on = stopped by walls, soft = the soft light (off: the old banded pools)
     lightcast: async (on, soft, mild) => { const {LIGHTCAST} = await import('./view/lightcast.js'); if (on != null) LIGHTCAST.on = !!on; if (soft != null) LIGHTCAST.soft = !!soft; if (mild != null) LIGHTCAST.mild = !!mild; return Object.assign({}, LIGHTCAST); },
-    zoom: (z, mode, free) => { const m = mode || hud.mode; if (z != null){ zoomFree[m] = !!free; zoomT[m] = free ? z : clampZ(m, z); } return zoomC[m]; },      /* (free: past the scene's limits, for the tools' shots) */
+    lake: () => lakeSeat, zoom: (z, mode, free) => { const m = mode || hud.mode; if (z != null){ zoomFree[m] = !!free; zoomT[m] = free ? z : clampZ(m, z); } return zoomC[m]; },      /* (free: past the scene's limits, for the tools' shots) */
     // test harness: scouts from the strongest raider in the band now, the raid an hour later (uiaudit, screenshots)
     get siege(){ return !!hall.sg; },      /* a raid being fought in the living hall */
     raidSoon: hours => { const R = fixVault(guild), pick = () => guild.realm.rivals.list.filter(z => z.alive && !z.trip && z.heroes.length >= 3).sort((a, b) => (a.style === 'raider' ? -1 : 1) - (b.style === 'raider' ? -1 : 1))[0];
@@ -1849,6 +1859,8 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
       if (more) Object.assign(o, more);      // (a seed or a staging of its own, sim/staging.js)
       const {trodden} = await import('./sim/staging.js'), tr = trodden(), Q = sceneSteps(o, tr.each); Q.step(Infinity); if (o.stage && !o.stage.trod) o.stage.trod = tr.list();
       forcedScene = {e: {scene: {o, time: Q.run.result.time}, card: card || null}, start: guild.clock}; sceneSeen = null; hud.open({k: 'realm'}); return forcedScene.e.scene.time; },
+    /* test harness: the Great Bridge (view/lakeseat.js) at an hour: __iq.testLake(21), and testLake(0) puts it away */
+    testLake: h => { TRIAL.on = !!h; if (!h) return; TRIAL.kind = 'lake'; beginLake(); lakeHour(h); },
     /* test harness: a great beast's hunt on a battlefield (iq-m5-277): __iq.testBeast('dragon', 'bf_cliff', 'cinder', 6) */
     testBeast: async (kind, map, region, n, wx, seed, shift) => { const {KINDS, TIERS} = await import('./sim/beastdata.js'), K = KINDS[kind]; if (!K) return null; const names = Object.keys(guild.heroes), lv = Math.max(1, TIERS[K.tier].lv + (shift || 0));      /* (shift: a stronger or weaker party, for the endings' shots, iq-m5-330c) */
       const party = Array.from({length: Math.max(1, n || 4)}, (_, i) => { const nm = names[i % names.length], h = guild.heroes[nm]; return {name: i < names.length ? nm : nm + ' ' + (i + 1), cls: h.cls, lv, gear: {}}; });

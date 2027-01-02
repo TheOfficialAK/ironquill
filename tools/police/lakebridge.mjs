@@ -1,0 +1,11 @@
+// the Great Bridge over the mere (src/view/lakeseat.js) and the mere itself on the realm map (src/sim/world.js LAKES)
+import { F, ROOT } from './lib.mjs';
+const A = 'src/view/lakeseat.js';
+export async function data(){ const { stubCanvas } = await import('./lush191stub.mjs'), undo = stubCanvas(); try { return await look(); } finally { undo(); } }
+async function look(){ await import(`${ROOT}/src/sim/guild.js`); const { LakeSeat, LAKESEAT } = await import(`${ROOT}/src/view/lakeseat.js`), W = await import(`${ROOT}/src/sim/world.js`), R = await import(`${ROOT}/src/sim/realm.js`);
+  const o = {id: 'the bridge', most: 0, cap: LAKESEAT.folk, wet: 0, moved: 0, in: []};
+  for (const hr of [11, 21]){ const S = new LakeSeat(hr), at = new Map(); for (let i = 0; i < 2400; i++){ S.tick({}, .1, hr); const folk = [...S.walkers.values()]; o.most = Math.max(o.most, folk.length); for (const w of folk){ if (!w.still && ![[0, 0], [.4, 0], [-.4, 0], [0, .4], [0, -.4]].some(([a, b]) => S.g.tiles[Math.floor(w.y + b)*S.d.W + Math.floor(w.x + a)])){ o.wet++; o.at = [w.id, w.x.toFixed(1), w.y.toFixed(1)]; } const p = at.get(w.id); if (p && Math.hypot(w.x - p[0], w.y - p[1]) > 1) o.jump = true; if (p && (w.x !== p[0] || w.y !== p[1])) o.moved++; at.set(w.id, [w.x, w.y]); } } }
+  const M = W.LAKES.find(l => l[4] === 'mere'); if (!M) o.in.push('no mere'); else { const { ashore } = await import(`${ROOT}/src/sim/changes.js`), old = ashore({x: M[0] + 9, y: M[1] - 4, name: 'an older save\'s village'}); for (const s of R.SITES.concat(W.PLACES, old)) if (Math.hypot((s.x - M[0])/M[2], (s.y - M[1])/M[3]) < 1) o.in.push(s.name || s.id); }
+  return judge(o).map(t => F('error', A, t)); }
+export function judge(o){ const b = []; if (!o.most || !o.moved) b.push('nobody walks the bridge.'); if (o.most > o.cap) b.push(`${o.most} people on the bridge, past the ${o.cap} a phone is asked for.`); if (o.wet) b.push(`somebody walks on the water (${o.at || ''}).`); if (o.jump) b.push('somebody jumps from one place to another.'); if (o.in.length) b.push(`stands in the mere: ${o.in.join(', ')}.`); return b; }
+export const canary = () => judge({most: 61, cap: 40, moved: 0, wet: 3, jump: true, in: ['Coldwater']}).length === 5;

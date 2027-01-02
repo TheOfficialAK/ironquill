@@ -170,6 +170,14 @@ const RIVERS = realmRivers(WORLD_RIVERS, coastAt, MAP_H);
 /* how far a river's bank wanders in and out of its line, in map pixels (the user's rule, 11 Dec: no environmental asset
    is ever straight cut); the course itself bends between its waypoints (src/world/rules.js meanderCourse) */
 export const RIVER_BANK = {wobble: 1.8};
+/* the mere's islands, in the map's own pixels from its middle (x, y, half-width, half-height, rocks, trees), lying as in the lake's plan */
+export const MERE_ISLES = [[0, -8, 27, 12, 2, 5], [-43, -11, 13, 5.5, 0, 4], [43, -10, 13, 6, 1, 3], [-32, 13, 13, 5.5, 1, 2], [33, 11, 12, 6, 0, 4], [-3, 27, 16, 6, 1, 3], [22, -30, 7, 3, 0, 2], [-66, 4, 4, 2, 1, 0], [63, 9, 3.5, 2, 1, 0]];
+/* the mere's shore as the lake's plan has it: how far it reaches each way round (degrees on the map, 0 the right hand, 90 towards
+   you), a part of the lake's own half-width; bays and points, the long reedy arm the Grey leaves by at 147 */
+const MERE_RIM = [[0, 1.02], [14, 1.1], [26, .95], [37, .74], [48, .78], [61, .8], [73, .9], [86, .84], [97, .82], [108, .92], [119, 1.05], [131, .84], [139, .98], [147, 1.18], [156, .98], [165, .84], [174, 1.02], [182, 1.1], [193, .98], [205, .8], [218, .78], [232, .98], [246, 1.08], [258, .96], [268, .8], [279, .84], [292, 1.06], [304, 1.02], [315, .8], [326, .76], [340, .96], [360, 1.02]];
+export function mereRim(dx, dy){ const a = (Math.atan2(dx + dy, dx - dy)*180/Math.PI + 360) % 360; let i = 1; while (MERE_RIM[i][0] < a) i++; const [a0, r0] = MERE_RIM[i - 1], [a1, r1] = MERE_RIM[i], t = (a - a0)/(a1 - a0), k = t*t*(3 - 2*t); return r0 + (r1 - r0)*k; }
+/* how reedy its shore is there: the still arm by the outlet, and a little in the bays */
+const mereReeds = (dx, dy) => { const a = (Math.atan2(dx + dy, dx - dy)*180/Math.PI + 360) % 360; return Math.max(0, 1 - Math.abs(a - 147)/20, .55 - Math.abs(a - 40)/26, .5 - Math.abs(a - 208)/24); };
 /* a point pushed out to sea, for ships whose lane runs inland of the coast drawn here */
 const seaward = (x, y) => [Math.max(x, coastAt(y) + 60), y];
 const riverW = (rv, i) => riverHalfAt(rv, i);
@@ -519,7 +527,7 @@ export const LUSH_TUNE = {on: true, mill: .3, ruin: .22, upland: .5, gate: .65, 
 export class World {
   constructor(seed, month){
     this.seed = seed; this.n = valueNoise(seed); this.n2 = valueNoise(seed + 77); const n = this.n, n2 = this.n2, NL = this.NL = newShape(n), base = makeBiome(n, NL);
-    const lakeAt = (x, y) => { for (const [lx, ly, rx, ry] of LAKES){ if (Math.abs(x - lx) > rx*1.25 || Math.abs(y - ly) > ry*1.25) continue; const e = Math.hypot((x - lx)/rx, (y - ly)/ry) + (n2(x/9, y/9, 2) - .5)*.35; if (e < 1) return e; } return 9; };
+    const lakeAt = (x, y) => { for (const [lx, ly, rx, ry, mere] of LAKES){ if (Math.abs(x - lx) > rx*1.25 || Math.abs(y - ly) > ry*1.25) continue; const e = Math.hypot((x - lx)/rx, (y - ly)/ry)/(mere ? mereRim(x - lx, y - ly) : 1) + (mere ? (n2(x/16, y/16, 2) - .5)*.1 + (n2(x/6, y/6, 2) - .5)*.05 : (n2(x/9, y/9, 2) - .5)*.35); if (e < 1) return e; } return 9; };
     this.lakeAt = lakeAt;
     // the ground kind, cached on a 4-pixel grid over the whole map as it is asked for (a chunk asks for its own cells)
     this.bcache = new Map();
@@ -734,7 +742,7 @@ export class World {
     const riseAt = (x, y) => { let m = 0; for (let a = 0; a < 8; a++) m += hG(x + RISE_DIRS[a][0], y + RISE_DIRS[a][1]); return hG(x, y) - m/8; };
     const shadeAt = (x, y) => { const hx = hG(x + 3, y) - hG(x - 3, y), hy = hG(x, y + 3) - hG(x, y - 3); return Math.max(-.35, Math.min(.35, -(hx*-1.5 + hy*.5)*.9)); };
     const lakes = LAKES.filter(([lx, ly, rx, ry]) => lx + rx*1.3 > X0 && lx - rx*1.3 < X0 + CH && ly + ry*1.3 > Y0 && ly - ry*1.3 < Y0 + CH), lakeN = lakes.length ? grid((x, y) => n2(x/9, y/9, 2)) : null;
-    let lakeL = null, lakeE = 9; const lakeHere = (x, y) => { lakeE = 9; for (const L of lakes){ const [lx, ly, rx, ry] = L; if (Math.abs(x - lx) > rx*1.25 || Math.abs(y - ly) > ry*1.25) continue; const e = Math.hypot((x - lx)/rx, (y - ly)/ry) + (lakeN(x, y) - .5)*.35; if (e < 1){ lakeL = L; return e; } if (e < lakeE) lakeE = e; } return 9; };
+    let lakeL = null, lakeE = 9; const lakeHere = (x, y) => { lakeE = 9; for (const L of lakes){ const [lx, ly, rx, ry] = L; if (Math.abs(x - lx) > rx*1.25 || Math.abs(y - ly) > ry*1.25) continue; const e = Math.hypot((x - lx)/rx, (y - ly)/ry)/(L[4] ? mereRim(x - lx, y - ly) : 1) + (L[4] ? (n2(x/16, y/16, 2) - .5)*.1 + (n2(x/6, y/6, 2) - .5)*.05 : (lakeN(x, y) - .5)*.35); if (e < 1){ lakeL = L; return e; } if (e < lakeE) lakeE = e; } return 9; };
     // segments with their reach boxes, so a pixel far from one skips it at once
     const box = (x1, y1, x2, y2, m) => [Math.min(x1, x2) - m, Math.min(y1, y2) - m, Math.max(x1, x2) + m, Math.max(y1, y2) + m];
     const rv2 = rivers.map(([x1, y1, x2, y2, w]) => [x1, y1, x2, y2, w, box(x1, y1, x2, y2, w + 5)]), rd2 = roads.map(([x1, y1, x2, y2]) => [x1, y1, x2, y2, box(x1, y1, x2, y2, 5)]);
@@ -752,7 +760,7 @@ export class World {
        screen's left (map -x, a little +y: the relief's own, shadeAt), so a bank on the water's lit side stands between the
        light and the water and lays a band of shadow on it, and a bank across the water turns its cut face to the light: a
        lit lip of bare earth; a dark wet line along every waterline. edgeF is the outward normal against the light */
-    const LMX = -.95, LMY = .32, LIP = [118, 96, 62], BANKD = [40, 30, 20], WETL = RGB.river[0], WATER_EDGE = LUSH_TUNE.on;
+    const LMX = -.95, LMY = .32, LIP = [118, 96, 62], BANKD = [40, 30, 20], WETL = RGB.river[0], WATER_EDGE = LUSH_TUNE.on, BEACH = [[138, 118, 82], [168, 146, 102], [186, 166, 122]], ROCKS = [[86, 82, 80], [116, 112, 108], [144, 140, 132]], SHOAL = [[84, 134, 148], [66, 116, 138]], DEEPW = mixC(RGB.river[0], RGB.river[1], .5);
     // the nearest road and river on a 6-pixel grid: a pixel well clear of both skips the exact measure
     const DG = 6, DN = Math.ceil(CH/DG) + 2, dgrid = (segs, wOf) => { const g = new Float32Array(DN*DN).fill(99); if (!segs.length) return g;
       for (let j = 0; j < DN; j++) for (let i = 0; i < DN; i++){ const x = X0 + i*DG, y = Y0 + j*DG; let m = 99; for (const q of segs){ const d = segDist(x, y, q[0], q[1], q[2], q[3]) - wOf(q); if (d < m) m = d; } g[j*DN + i] = m; } return g; };
@@ -769,7 +777,12 @@ export class World {
       // the sea, its depth and its surf
       if (kind === 'sea'){ put(i4, seaCol(x, y, jx, jy, px, py, t)); continue; }
       // lakes and fen pools
-      lakeE = 9; if (lakes.length){ const le = lakeHere(x, y); if (le < 1){ if (y < NORTH_EDGE && (lakeL[1] < -1100 || (lakeL[0] === 690 && lakeL[1] === -830) || SN.grass === 'winter')){ put(i4, le > .9 ? RGB.snow[1] : hsh(px, py, 41) < .05 ? [150, 186, 214] : le < .6 ? [182, 210, 230] : [200, 222, 238]); continue; }      // (the Rimefields' mere frozen over, iq-m5-187; the Hoarfast's lake too, and every northern lake in winter: M6.7)
+      lakeE = 9; if (lakes.length){ const le = lakeHere(x, y); if (le < 1 && lakeL[4]){      /* the mere: grass, a narrow beach or rocks at its rim, paling over its shallows */
+          let din = (.88 - le)*lakeL[2]; { const qx = IX(x - lakeL[0], y - lakeL[1]), qy = IY(x - lakeL[0], y - lakeL[1]), wb = (n2(x/8 + 90, y/8, 2) - .5)*.7; for (const [ix, iy, rx, ry] of MERE_ISLES){ const hx = (qx - ix)/rx, hy = (qy - iy)/ry; if (hx*hx + hy*hy < 9) din = Math.min(din, (Math.hypot(hx, hy) + wb - .95)*Math.min(rx, ry*2)*.75); } }      // (its islands are land again)
+          const up = IY(x - lakeL[0], y - lakeL[1]) < -14 && le > .7 ? Math.min(.34, (-14 - IY(x - lakeL[0], y - lakeL[1]))*.02) : 0, rd = le > .55 ? mereReeds(x - lakeL[0], y - lakeL[1]) : 0, q = n2(x/24 + 7, y/24 + 3, 2) + up - rd*.3, b = Math.max(0, (q - .32)*11 + (n2(x/5, y/5, 2) - .5)*3);
+          if (din < 0){ if (-din < .7 && b < 1){ put(i4, mixC(BANKD, GR[1], .35)); continue; } if (-din < b){ const h = hsh(px, py, 43), K = q > .6 ? ROCKS : BEACH; put(i4, K[h < .2 ? 0 : h < .75 ? 1 : 2]); continue; } lakeE = 1 + (-din - b)/lakeL[2]; }
+          else { const w = n2(x/13 + 50, y/13, 2)*9 - 4.5, e = din + w*Math.min(1, din/5); if (rd > 0 && din < 1 + rd*13*n2(x/6 + 30, y/6, 2)){ const h = hsh(px >> 1, py >> 2, 47); if (h < .62){ put(i4, h < .2 ? [58, 78, 42] : h < .44 ? [92, 112, 54] : [134, 138, 72]); continue; } } put(i4, din < 1 ? WETL : e < 4 ? SHOAL[0] : e < 8 ? SHOAL[1] : e < 15 ? RGB.river[2] : e < 26 ? RGB.river[1] : t > .7 ? RGB.river[1] : DEEPW); continue; } }
+        else if (le < 1){ if (y < NORTH_EDGE && (lakeL[1] < -1100 || (lakeL[0] === 690 && lakeL[1] === -830) || SN.grass === 'winter')){ put(i4, le > .9 ? RGB.snow[1] : hsh(px, py, 41) < .05 ? [150, 186, 214] : le < .6 ? [182, 210, 230] : [200, 222, 238]); continue; }      // (the Rimefields' mere frozen over, iq-m5-187; the Hoarfast's lake too, and every northern lake in winter: M6.7)
           if (!WATER_EDGE){ put(i4, le > .88 ? BANK : RGB.river[le < .5 ? 1 : 2]); continue; }
           const [lx, ly, rx, ry] = lakeL, nx = (x - lx)/(rx*rx), ny = (y - ly)/(ry*ry), nl = Math.hypot(nx, ny) || 1, f = (nx*LMX + ny*LMY)/nl;
           const din = (.88 - le)*Math.min(rx, ry);      // (how far inside the waterline, in map pixels: the wet line and the bank's shadow keep their width on a lake of any size)
@@ -829,7 +842,7 @@ export class World {
         col = cr ? (hsh(px, py, 7) < .08 ? [220, 90, 40] : [24, 20, 19]) : scrub ? RGB.hills[Math.max(0, k3 - 1)] : hs < .05 ? RGB.ashfall[hs < .02 ? 1 : 0] : RGB.cinder[k3]; }
       else { // peaks: rock, with snow where it is high and cold (lower in winter, higher in summer)
         snowy = y < NORTH_EDGE ? snowN(x, y)*.5 + elevN(x, y) > 1.02 - SN.snow*1.6 : snowN(x, y) + (1700 - y)/1800 > .82 - SN.snow; col = snowy ? RGB.snow[k3] : RGB.rock[k3]; }      // (the High Fells: a snow line by height and month, iq-m5-187)
-      if (rd < rw + 4 && kind !== 'peaks' && kind !== 'ash' && kind !== 'glass' && kind !== 'red'){ col = GR[3]; tint = true; }      // lush along the water
+      if (rd < rw + (Math.abs(x - 740) < 190 && Math.abs(y - 1480) < 190 ? 1.4 + n2(x/6, y/6 + 9, 2)*3.4 - (kind === 'farm' ? 0 : 1.2) : 4) && kind !== 'peaks' && kind !== 'ash' && kind !== 'glass' && kind !== 'red'){ col = GR[3]; tint = true; }      // lush along the water
       if (!snowy && kind !== 'sand' && (rd < rw + 5.8 || lakeE < 1.13 || od < RD + 3.2 || townZ.length)){ wornRoad = false; col = wear(col, x, y, px, py, kind, rd, rw, od); if (wornRoad) tint = false; }
       // snow lying on the land: the Frostspine's snowfields above its snow line, the lowland's in the depth of winter
       if (tint && north && y < NORTH_EDGE){ const rg = rAt(x, y), sv = snowN(x, y); if (rg >= 9 ? this.snowCover(x, y) && sv > .12 : rg === 7 ? lowSnow && sv > 1 - lowSnow*.9 : sv*.5 + elevN(x, y) > 1.05 - SN.snow*1.6 - (SN.grass === 'winter' ? .45 : 0)){ col = RGB.snow[k3 > 2 ? 3 : k3 > 0 ? 2 : 1]; snowy = true; tint = false; } }
@@ -1759,6 +1772,7 @@ export class RealmMap {
       c.fillStyle = '#e2b84a'; for (let k = 0; k < 3; k++) c.fillRect(x + (k % 2), y - 6 + k*2, 1, 1); }); }
     // the guild's seat (iq-m5-036): the old seat in ruins, the hall restored, the grounds, the seat of the guild (hallStage),
     // its banners flying from the hall restored on
+    { const [x, y] = S(750, 1490), ks = A.wildIsles(MERE_ISLES, Wd.roofSnow(750, 1490) ? 1 : 0); c.drawImage(litOf(ks).c, x - ks.ax, y - ks.ay); }      // the mere's islands, wild until the masons come
     { const [x, y] = S(HALL.x, HALL.y), ri = Math.max(0, rankIndex(R.rank || 'F')), kp = A.hallSeat(hallStage(g), ri, Math.floor(t*9) % 3, spireMark(g)); c.drawImage(litOf(kp).c, x - kp.ax, y - kp.ay);
       for (const [fx, fy, big] of kp.flags){ const X = x + fx, Y = y + fy, L = big ? 11 : 7, fw = big ? 6 : 4, fh = big ? 4 : 3, wv = Math.floor(t*3 + fx) & 1;
         c.fillStyle = P.out; c.fillRect(X, Y - L, 1, L); c.fillStyle = '#e8c860'; c.fillRect(X, Y - L - 1, 1, 1);

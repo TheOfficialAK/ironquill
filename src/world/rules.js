@@ -569,7 +569,7 @@ export function scaleFaults(id, md){ const Z = !sizeExempt(id) && sizeOf(id), R 
    the table and to the rivers, landings, boat routes and ferries as laid out. Cosmetic only. */
 export const REALM_SCALE = {
   road: {half: 3},                                                     // a road's half width (6 wide: two carts can pass)
-  river: {'the Grey': [4, 7], 'the Sallow': [4.5, 10], other: [4, 6.5]},   // half widths at the source and at the mouth
+  river: {'the Grey': [4, 7], 'the Sallow': [4.5, 10], 'the Stair beck': [1.8, 2.6], 'the Fell beck': [1.8, 2.6], other: [4, 6.5]},   // half widths at the source and at the mouth
   ferryAt: 7,                                                          // where a river is broader (half width) a road crosses by ferry
   city: {capital: 215, port: 160, mining: 148},                        // a great city's radius on the map (view/citymap.js METRO): drawn bigger, as it is bigger to walk into
   bridge: {deck: 6},                                                   // a bridge's deck, kerb to kerb
@@ -652,14 +652,15 @@ export const townOnMap = (P, TS, node) => { if (!TS || !TS.riverAt || P.kind ===
    longer the reach the more bends and the wider the swing, each river and reach by its own phase. A bend fades to
    nothing at each waypoint (sin squared) so the course meets it straight on; near a landing's place (the river's calm,
    sim/world.js) the swing is held small, none within calm of its reach, so the river keeps the line the town itself
-   was laid along. step: the length of the
+   was laid along. was: how many points were put before the river's old
+   source, so every bend below it stays as it was. step: the length of the
    short straight pieces the curve is drawn with. Pure geometry: the same on every machine and every save, and travel
    still reckons a boat's hours along the world's waypoints (sim/travel.js), so no journey's hours move */
 export const MEANDER = {step: 16, amp: 32, share: .1, wave: 125, calm: .45};
 const mhash = (s, i) => { let h = 2166136261 ^ i*374761393; for (let k = 0; k < s.length; k++) h = Math.imul(h ^ s.charCodeAt(k), 16777619); h ^= h >>> 13; h = Math.imul(h, 1274126177); return ((h ^ (h >>> 16)) >>> 0)/4294967296; };
-export const meanderCourse = (name, P, calmAt, keep) => { const out = [P[0].slice()], src = [], n = P.length, M = MEANDER, base = [], offs = [], nrm = [];
+export const meanderCourse = (name, P, calmAt, keep, was = 0) => { const out = [P[0].slice()], src = [], n = P.length, M = MEANDER, base = [], offs = [], nrm = [];
   for (let i = 0; i + 1 < n; i++){ const p0 = P[Math.max(0, i - 1)], p1 = P[i], p2 = P[i + 1], p3 = P[Math.min(n - 1, i + 2)], dx = p2[0] - p1[0], dy = p2[1] - p1[1], L = Math.hypot(dx, dy) || 1;
-    const k = Math.max(2, Math.ceil(L/M.step)), b = Math.max(1, Math.round(L/M.wave)), A = Math.min(M.amp, L*M.share)*(mhash(name, i*7 + 1) < .5 ? -1 : 1), A2 = A*(.25 + mhash(name, i*7 + 2)*.25), nx = -dy/L, ny = dx/L;
+    const k = Math.max(2, Math.ceil(L/M.step)), b = Math.max(1, Math.round(L/M.wave)), A = Math.min(M.amp, L*M.share)*(mhash(name, (i - was)*7 + 1) < .5 ? -1 : 1), A2 = A*(.25 + mhash(name, (i - was)*7 + 2)*.25), nx = -dy/L, ny = dx/L;
     for (let j = 1; j <= k; j++){ const t = j/k, t2 = t*t, t3 = t2*t;
       const cr = q => .5*(2*p1[q] + (p2[q] - p0[q])*t + (2*p0[q] - 5*p1[q] + 4*p2[q] - p3[q])*t2 + (3*p1[q] - p0[q] - 3*p2[q] + p3[q])*t3);
       const lx = p1[0] + dx*t, ly = p1[1] + dy*t, c = calmAt ? calmAt(lx, ly) : 1;      // (where the river is calm it keeps its old ruled line exactly: a bridge or a landing there stands as it stood)
@@ -678,5 +679,5 @@ export const meanderCourse = (name, P, calmAt, keep) => { const out = [P[0].slic
 export const riverHalfAt = (rv, i) => riverHalf(rv.name, rv.src ? rv.src[Math.max(0, Math.min(rv.src.length - 1, i))] : i, rv.n0 || rv.pts.length, rv.head);
 export const realmRivers = (rivers, coastAt, mapH, calmAt) => rivers.map(rv => { const [w0, w1] = REALM_SCALE.river[rv.name] || REALM_SCALE.river.other, pts = rv.pts.map(p => p.slice()), [lx, ly] = pts[pts.length - 1];
   if (ly < mapH - 4 && lx > coastAt(ly) - 400 && lx < coastAt(ly) + 40) pts.push([coastAt(ly + 10) + 70, ly + 10]);
-  const C = meanderCourse(rv.name, pts, calmAt || ((x, y) => { let c = 1; for (const [qx, qy, r] of rv.calm || []){ const d = Math.hypot(x - qx, y - qy); if (d < r) c = Math.min(c, Math.max(0, (d - r*MEANDER.calm)/(r*(1 - MEANDER.calm)))**2); } return c; }), rv.keep);
+  const C = meanderCourse(rv.name, pts, calmAt || ((x, y) => { let c = 1; for (const [qx, qy, r] of rv.calm || []){ const d = Math.hypot(x - qx, y - qy); if (d < r) c = Math.min(c, Math.max(0, (d - r*MEANDER.calm)/(r*(1 - MEANDER.calm)))**2); } return c; }), rv.keep, rv.was);
   return {name: rv.name, landings: rv.landings, head: rv.head || 0, pts: C.pts, src: C.src, n0: pts.length, way: pts, w0, w1, w: w1}; });
