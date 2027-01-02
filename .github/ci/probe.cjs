@@ -1,0 +1,14 @@
+// temporary (463: why a set's moment did not show, the speech over the buttons). Taken out before the freeze
+const cp = require('child_process'), fs = require('fs'), PORT = String(process.argv[2] || 8765);
+let s = fs.readFileSync('tools/uiaudit.cjs', 'utf8');
+const names = [...s.slice(0, s.indexOf("['set-moment-whole'")).matchAll(/^\s+\['([\w-]+)', [`'"]/gm)].map(m => m[1]).concat('set-moment-whole');
+const D = `const __f0 = globalThis.__IQ_FRAMEN || 0, __t0 = performance.now(); `, W = "for (let i = 0; i < 100 && (SM.momentNow() || {}).t0 == null; i++)";
+const SAY = "{ const h = q.hud, R = q.guild.realm; console.log('MOMENT ' + JSON.stringify({ms: Math.round(performance.now() - __t0), frames: (globalThis.__IQ_FRAMEN || 0) - __f0, on: SM.momentOn(), t0: !!(SM.momentNow() || {}).t0, ask: !!h.ask, dec: h.deciding, clean: !!h.clean, w4: h.waits4, cu: !!h.catchUp, mode: h.mode, modal: h.modal && h.modal.k, arr: !!h.arriving, asks: Object.keys(R).filter(k => /Ask$/.test(k) && R[k] || R[k] && typeof R[k] === 'object' && (R[k].ask || R[k].asks)), rank: R.rank, day: Math.floor(q.guild.clock/1800), quest: ((q.guild.life || {}).quests || []).filter(x => x.ask || (x.fork && x.fork.by == null)).map(x => x.kind || x.id), texts: ((globalThis.__IQ_AUDIT || {}).texts || []).slice(0, 14).map(t => t.str)})); } if (!SM.momentOn()";
+s = s.split(W).join(D + W).split('if (!SM.momentOn()').join(SAY).replace("const errs = []; p.on('pageerror'", "p.on('console', m => { if (m.text().startsWith('MOMENT')) console.log(phone, m.text()); }); const errs = []; p.on('pageerror'");
+fs.writeFileSync('tools/uiaudit-diag.cjs', s);
+const run = (phone, salt) => new Promise(z => { const t = Date.now(), c = cp.spawn('node', ['tools/uiaudit-diag.cjs', '/tmp/ua-' + salt + phone.replace(/\W/g, '')], {env: Object.assign({}, process.env, {PORT, PHONE: phone, ALL: '1', PRESS: '0', TIPS: '0', IQ_SEED_SALT: salt, ONLY: names.join(',')})}); let o = ''; c.stdout.on('data', d => o += d); c.stderr.on('data', d => o += d); const k = setTimeout(() => c.kill(), 12*60000); c.on('exit', () => { clearTimeout(k); console.log('RUN', phone, salt || '-', Math.round((Date.now() - t)/1000) + ' s', o.split('\n').filter(l => /MOMENT|moment|rror/.test(l)).join('\n').slice(0, 5000)); z(); }); });
+(async () => { console.log('states', names.length);
+  for (let i = 0; i < 2; i++){ const r = cp.spawnSync('node', ['tools/uifix203.cjs', PORT, '/tmp/uf' + i], {encoding: 'utf8', timeout: 6*60000, env: Object.assign({}, process.env, {PORT, V: '1'})}); console.log('UIFIX', i, r.status, String(r.stdout).slice(-900), String(r.stderr).slice(-300)); }
+  const J = [['iPhone 17 Pro installed', ''], ['iPhone 16 Pro', ''], ['iPhone 17 Pro installed', 'a'], ['iPhone 17 Pro installed', 'b'], ['iPhone 16 Pro', 'c'], ['iPhone 16 Pro', 'd']];
+  await Promise.all([0, 1, 2].map(async w => { for (let i = w; i < J.length; i += 3) await run(...J[i]); }));
+  console.log('end'); })();
