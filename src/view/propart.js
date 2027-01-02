@@ -40,6 +40,7 @@ const hh = (a, b, c) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0,
 
 /* ------------------------------------------------------------------ materials: five tones, light to dark, and a texture */
 const R5 = (...h) => h.map(hexRGB);
+export const rampOf = m => (MAT[m] || MAT.stone).r;      /* (a material's five tones, light to dark: view/sails.js) */
 export const matRGB = (m, i) => { const c = (MAT[m] || MAT.stone).r[i]; return `rgb(${c[0]},${c[1]},${c[2]})`; };      /* (a material's tone for flat drawing: R10b's stand-ins, view/buildart.js blockArt) */
 const MAT = {
   stone: {r: R5('#e2d8c2', '#cdc0a6', '#b2a68c', '#938770', '#6e6452'), tex: 'block'}, pale: {r: R5('#f2ecde', '#e0d8c6', '#c8bea8', '#a89e88', '#80786a'), tex: 'block'},
@@ -339,7 +340,7 @@ export function* modelPix(md){
     for (let py = Math.max(0, Math.floor(s.sb[1] - OY)); py <= Math.min(CH - 1, Math.ceil(s.sb[3] - OY)); py++)
       for (let px = Math.max(0, Math.floor(s.sb[0] - OX)); px <= Math.min(CW - 1, Math.ceil(s.sb[2] - OX)); px++){
         const i = py*CW + px; if (T[i] >= tmax) continue; if ((++vis & 1023) === 0) yield;      /* (a big part's rays in slices too: no frame waits on a whole roof, R10b) */
-        const sx = px + .5 + OX; O[0] = K*sx/32; O[1] = -O[0]; O[2] = -(py + .5 + OY); const r = seen(s, O, D); if (!r) continue;
+        const sx = px + .5 + OX; O[0] = K*sx/32; O[1] = -O[0]; O[2] = -(py + .5 + OY); const r = s.at ? s.at(px + OX, py + OY) : seen(s, O, D); if (!r) continue;      /* (s.at: canvas, view/sails.js, says itself what stands at a pixel) */
         if (r[0] <= T[i]) continue; T[i] = r[0]; id[i] = si; NX[i] = r[1][0]; NY[i] = r[1][1]; NZ[i] = r[1][2]; }
     yield; }
   // colour: light, the sun's shadow from the model's own parts, the material's tones and texture
@@ -350,6 +351,7 @@ export function* modelPix(md){
   for (let i = 0; i < N; i++){ if ((i & 255) === 255) yield; if (id[i] < 0) continue; const s = S[id[i]], m = MAT[s.m] || MAT.stone, px = i % CW, py = (i / CW) | 0, t = T[i];
     const sx = px + .5 + OX, sy = py + .5 + OY, P = [K*sx/32 + t*D[0], -K*sx/32 + t*D[1], -sy + t*D[2]], n = [NX[i], NY[i], NZ[i]];
     if (m.glow){ const k = hh(px, py, 3); buf[i] = pack(...m.r[k < .3 ? 0 : k < .7 ? 1 : 2]); lvl[i] = 0; continue; }
+    if (s.tone){ const q = s.tone(px + OX, py + OY); buf[i] = pack(...q[0]); lvl[i] = q[1]; if (over && s.rig && md.rigNear) over[i] = 1; continue; }
     let f = shade(n); if (!s.noSelf && (n[0]*LS[0] + n[1]*LS[1] + n[2]*LS[2] < .05 || sun([P[0] + n[0]*.6, P[1] + n[1]*.6, P[2] + n[2]*.6]))) f *= .8;
     if (SHADE.on && P[2] < 7 && n[2] < .6 && !s.noShadow) f *= .8 + .2*Math.max(0, P[2])/7;      // a darker foot, where it meets the ground
     let li = f > 1.03 ? 0 : f > .93 ? 1 : f > .8 ? 2 : f > .66 ? 3 : 4;

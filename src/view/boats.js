@@ -10,6 +10,7 @@
    coaster a small trading ship (12.5 m), punt a flat fen boat (5 m). State 0 lying still (oars shipped inside, sail
    lowered and stowed along her), 1 under sail (or her oars out, drawn by view/fleet.js), 2 the sail half way up. */
 import { box, cyl, rod, obox, polyOf, norm3, paintModelSteps, PAINTED, PROP_K as K } from './propart.js';
+import { clothOf, draft, SET } from './sails.js';
 import { PixelLru } from '../gfx/lru.js';
 
 export const BOATS = {
@@ -83,7 +84,8 @@ export function boatSolids(kind, look, state, cx, cy, th){
     if (state){ const hk = state === 2 ? .55 : 1, z0 = Q.floor + 13, z1 = z0 + (H*.72 - z0)*hk, z2 = z0 + (H*.95 - z0)*hk, off = .32, cu = Math.cos(off), su = Math.sin(off), at = (a, k) => [u + .3 - a*cu, a*su + k];      // a: along the sail from its fore edge
       for (const [a0, a1, k0, k1] of [[0, W*.5, 0, .16], [W*.5, W, .16, .05]]){ const p = at(a0, k0), q = at(a1, k1), l = Math.hypot(q[0] - p[0], q[1] - p[1]), d = [(q[0] - p[0])/l, (q[1] - p[1])/l], n = [-d[1], d[0]], zt = a => z1 + (z2 - z1)*a/W, zb = a => z0 + 4*Math.abs(a/W - .5);
         S.push(polyOf([plane(-d[0], -d[1], 0, ...p, 0), plane(d[0], d[1], 0, ...q, 0), plane(n[0], n[1], 0, p[0] + n[0]*.02, p[1] + n[1]*.02, 0), plane(-n[0], -n[1], 0, p[0] - n[0]*.02, p[1] - n[1]*.02, 0),
-          plane(-d[0]*(zt(a1) - zt(a0))/(l*K), -d[1]*(zt(a1) - zt(a0))/(l*K), 1, ...p, zt(a0)), plane(d[0]*(zb(a1) - zb(a0))/(l*K), d[1]*(zb(a1) - zb(a0))/(l*K), -1, ...p, zb(a0))], bbOf(Math.min(p[0], q[0]) - .1, Math.max(p[0], q[0]) + .1, Math.max(Math.abs(p[1]), Math.abs(q[1])) + .1, z0 - 1, z2 + 1), sm, {rig: 1})); }
+          plane(-d[0]*(zt(a1) - zt(a0))/(l*K), -d[1]*(zt(a1) - zt(a0))/(l*K), 1, ...p, zt(a0)), plane(d[0]*(zb(a1) - zb(a0))/(l*K), d[1]*(zb(a1) - zb(a0))/(l*K), -1, ...p, zb(a0))], bbOf(Math.min(p[0], q[0]) - .1, Math.max(p[0], q[0]) + .1, Math.max(Math.abs(p[1]), Math.abs(q[1])) + .1, z0 - 1, z2 + 1), sm, {rig: 1, ghost: true})); }      /* (kept for the shade it casts; the canvas itself bends) */
+      const set = state === 2 ? SET.half : SET.full; S.push({...clothOf((s, t) => { const a = W*s*(1 + set.roach*Math.sin(t*Math.PI)), z = z0 + 5 - (state === 2 ? 1 : 4)*Math.sin(s*Math.PI); return [...X(...at(a, W*draft(set, s, t, 0, .8))), z + (z1 + (z2 - z1)*s - z)*t]; }, sm, {set, edge: true, reef: state === 2 ? [] : [.22, .42], seam: Math.max(3, Math.round(W*1.6)), ns: 14, nt: 14}), rig: 1});
       const p = at(-.15, 0), q = at(W + .1, .05); pole([...p, z1 - 1], [...q, z2 + 1], 1.1, 'oak', r); pole([...at(W, .05), z0 + 2], [-Q.L*.42, .2, Q.T + 2], .3, 'rope', {rig: 1, noShadow: true}); }
     else { const z = Q.floor + (Q.hold ? 13 : 9), a = Math.min(W*.85, u + Q.L*.42); pole([u + .35, .12, z + 1.5], [u - a, .12, z + 3], 1, 'oak'); pole([u + .15, .14, z + .3], [u - a + .2, .14, z + 1.8], 2.4, sm); for (let k = 1; k < 5; k++) pole([u - a*k/5 + .05, .14, z + .8 + 1.4*k/5], [u - a*k/5 - .02, .14, z + .8 + 1.4*k/5], 2.75, 'rope', {noLine: true}); } }
   return S; }
@@ -131,24 +133,33 @@ export function deckHull(kind, near, quay){ const Q = DECKS[kind], S = [], {L, B
     S.push(rod([.12, mid, F + Q.side + 2], [1.5, mid + .12, F + Q.side + 1], .9, 'wood'));      // the tiller
     if (Q.rail) for (const v of [-1.2, 1.2]) S.push(cyl(.2, mid + v, .12, Z[0] + 6, Z[0] + 11, 'lampglass', {noLine: true}), cyl(.2, mid + v, .15, Z[0] + 11, Z[0] + 12, 'iron')); }
   return {w: W, h: B, solids: S, water: !!near}; }
-/* her rigging (0) and her sails (1 drawing, 2 reefed for a storm, 3 lowered and stowed at the quay), each a picture over
+/* her rigging (0) and her sails (1 drawing, 2 reefed for a storm, 3 lowered and stowed at the quay, 4 slack in no wind; f which of a flutter's few pictures), each a picture over
    the whole hull, heights from the deck: gaff sails boomed out to the far side, a jib to the bowsprit; every foot of
    canvas well over a head's height, so nobody on the deck is ever behind it */
-export function deckRig(kind, state){ const Q = DECKS[kind], S = [], mid = Q.B/2, W = 1 + Q.L + Q.bow, B = Q.B, off = .27, o = {noShadow: true};
-  const plane = (nx, ny, nz, x, y, z) => { const N = norm3([nx, ny, nz]); return [...N, (N[0]*x + N[1]*y)*K + N[2]*z]; };
+export function deckRig(kind, state, f = 0){ const Q = DECKS[kind], S = [], mid = Q.B/2, W = 1 + Q.L + Q.bow, B = Q.B, off = .27, o = {noShadow: true}, sin = Math.sin, PI = Math.PI;
   const line = (a, b, r = .3, m = 'rope') => S.push(rod(a, b, r, m, {noLine: r < .8, noShadow: true}));
-  const pane = (p, q, b0, b1, t0, t1, m) => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]), d = [(q[0] - p[0])/l, (q[1] - p[1])/l], n = [-d[1], d[0]]; S.push(polyOf([plane(-d[0], -d[1], 0, ...p, 0), plane(d[0], d[1], 0, ...q, 0), plane(n[0], n[1], 0, p[0] + n[0]*.025, p[1] + n[1]*.025, 0), plane(-n[0], -n[1], 0, p[0] - n[0]*.025, p[1] - n[1]*.025, 0), plane(-d[0]*(t1 - t0)/(l*K), -d[1]*(t1 - t0)/(l*K), 1, ...p, t0), plane(d[0]*(b1 - b0)/(l*K), d[1]*(b1 - b0)/(l*K), -1, ...p, b0)],
-    [Math.min(p[0], q[0]) - .05, Math.min(p[1], q[1]) - .05, Math.min(b0, b1) - 1, Math.max(p[0], q[0]) + .05, Math.max(p[1], q[1]) + .05, Math.max(t0, t1) + 1], m, {noLine: true, noShadow: true})); };
-  const FT = 44, belly = [0, .16, .24, .2, .06], reef = state === 2 ? .52 : 1;
-  Q.masts.forEach(([m, H, len, cloth, my = mid]) => { const p = (a, k = 0) => [m - .12 - a*Math.cos(off), my - a*Math.sin(off) - k], th = (H*.7 - FT)*reef, pk = (H*.93 - FT)*reef, stow = state === 3, z0 = stow ? 40 : FT;
+  const slack = state === 4, set = slack ? SET.slack : state === 2 ? SET.reef : SET.full, FT = 44, reef = state === 2 ? .56 : 1;
+  /* a rope that hangs by its own weight when nothing pulls it, drawn tight when the sail does */
+  const rope = (a, b, r = .3) => { const sag = slack ? 9 : 0, at = t => [0, 1, 2].map(k => a[k] + (b[k] - a[k])*t - (k === 2 ? sag*4*t*(1 - t) : 0)), n = sag ? 6 : 1; for (let k = 0; k < n; k++) line(at(k/n), at((k + 1)/n), r); };
+  Q.masts.forEach(([m, H, len, cloth, my = mid]) => { const tw = slack ? .06 : .2, p = (a, k = 0, t = 0) => { const w = off + tw*t; return [m - .12 - a*Math.cos(w) + k*sin(w), my - a*sin(w) - k*Math.cos(w)]; }, th = (H*.7 - FT)*reef, pk = (H*.93 - FT)*reef, stow = state === 3, z0 = stow ? 40 : FT;
     if (!state){ for (const y of [-.05, B + .05]) for (const dx of [-.34, 0, .34]) line([m + dx, y, Q.side], [m, my, H*.82]); for (const y of [-.05, B + .05]) for (let k = 1; k < 7; k++){ const f = k/9, Y = y + (my - y)*f, z = Q.side + (H*.82 - Q.side)*f; line([m - .34*(1 - f), Y, z], [m + .34*(1 - f), Y, z]); } return; }
-    S.push(rod([...p(-.2), z0 - 1.5], [...p(len + .3), z0 - .5], 1.3, 'oak', o)); line([...p(len*.9), z0 - 1], [m - len*.96, mid, Q.side], .3);      // the boom and its sheet
+    S.push(rod([...p(-.2), z0 - 1.5], [...p(len + .3), z0 - .5], 1.3, 'oak', o)); rope([...p(len*.9), z0 - 1], [m - len*.96, mid, Q.side]);      // the boom and its sheet
     if (stow){ for (let k = 0; k < 6; k++) S.push(rod([...p(len*k/6), z0 + 2.6], [...p(len*(k + .92)/6), z0 + 2.8 - (k > 3 ? .8 : 0)], 3.2 - (k > 3 ? .8 : 0), cloth, o)); S.push(rod([...p(.1), z0 + 6], [...p(len*.8), z0 + 6], 1, 'oak', o)); return; }
-    for (let k = 0; k < 4; k++){ const a = len*k/4, b = len*(k + 1)/4, top = f => FT + th + (pk - th)*f, bot = f => FT + 1.5 - Math.sin(f*Math.PI)*2; pane(p(a, belly[k]), p(b, belly[k + 1]), bot(k/4), bot((k + 1)/4), top(k/4), top((k + 1)/4), cloth); }
-    if (reef < 1) S.push(rod([...p(.1, .05), FT + 1], [...p(len*.95, .05), FT + 1], 2, cloth, o));
-    S.push(rod([...p(-.15), FT + th - 1], [...p(len + .15, .05), FT + pk + 2], 1.2, 'oak', o)); line([...p(len*.6, .05), FT + th + (pk - th)*.6], [m, my, H*.95]); });
+    /* the mainsail: laced to the mast and to its gaff, its foot along the boom, its trailing edge a curve */
+    const fz = s => FT + 1 + (slack ? sin(s*27)*1.2 - sin(s*PI)*3 : reef < 1 ? 0 : sin(s*PI)*1.5), low = reef < 1 ? 0 : .2;
+    S.push(clothOf((s, t) => { const a = .1 + (len - .1)*s*(1 + set.roach*sin(t*PI)) + (.09*Math.abs(sin(t*PI*6)) + .04)*(1 - s), z = fz(s); return [...p(a, len*draft(set, s, t, f, low), t), z + (FT + th + (pk - th)*s - z)*t]; }, cloth, {set, reef: reef < 1 ? [] : [.2, .38], seam: 6}));
+    for (let k = 0; k <= 6; k++){ const t = k/6; line([...p(.12, len*draft(set, .01, t, f, low), t), FT + 3 + (th - 3)*t], [m, my, FT + 4 + (th - 3)*t], .4); }      // the hoops that hold it to the mast
+    if (reef < 1) for (let k = 0; k < 9; k++){ const a = .2 + (len - .5)*k/9, b = .2 + (len - .5)*(k + 1)/9, r = 2.8 + .4*(k % 2); S.push(rod([...p(a, .05), FT + 1.6], [...p(b, .05), FT + 1.6], r, cloth, o)); line([...p(b, -.03), FT + 3.8], [...p(b, -.03), FT - 1.8], .5); }      // the reefed foot, rolled and tied
+    S.push(rod([...p(-.15, 0, 1), FT + th - 1], [...p(len + .15, 0, 1), FT + pk + 2], 1.2, 'oak', o)); line([...p(len*.6, .02, 1), FT + th + (pk - th)*.6], [m, my, H*.95]); });
   const [fm, fH,,, fy = mid] = Q.masts[Q.masts.length - 1], tip = [W + (Q.rail ? 1.4 : .8), mid, Q.side + Q.sheer + 8], T0 = [fm, fy, fH*.9];
   if (!state){ line(T0, tip, .35); line(T0, [W, mid, Q.side + Q.sheer + 3], .35); if (Q.masts[1]) line([Q.masts[0][0], mid, Q.masts[0][1]*.94], T0, .35); line([Q.masts[0][0], Q.masts[0][4] || mid, Q.masts[0][1]*.9], [.3, mid - 1, Q.side + 6], .35); line([Q.masts[0][0], Q.masts[0][4] || mid, Q.masts[0][1]*.9], [.3, mid + 1, Q.side + 6], .35); }
-  else if (state < 3){ const f = state === 2 ? .55 : .86, fo = [tip[0] + (T0[0] - tip[0])*.8, mid - 1.1], z = k => tip[2] + 3 + (T0[2]*f + tip[2]*(1 - f) - tip[2])*k; for (let k = 0; k < 4; k++){ const a = k/4, b = (k + 1)/4, at = (t, w) => [tip[0] + (fo[0] - tip[0])*t, mid + (fo[1] - mid)*t - w]; const zt = t => z(t), zb = t => tip[2] + 3 + Math.max(0, FT - tip[2] - 4)*Math.min(1, t*2.2); if (zt(b) > zb(b) + 1) pane(at(a, belly[k]*.7), at(b, belly[k + 1]*.7), Math.min(zb(a), zt(a)), zb(b), zt(a), zt(b), Q.jib); } }
+  else if (state !== 3){ /* the jib: up the stay from its tack to its head, the clew drawn aft by its sheet */
+    const stay = k => [0, 1, 2].map(i => tip[i] + (T0[i] - tip[i])*k), k0 = Math.min(.4, (FT - 8 - tip[2])/(T0[2] - tip[2])), k1 = state === 2 ? k0 + .46 : .88, a = stay(k0), h = stay(k1), c = [a[0] + (fm - a[0])*.95, mid - .35, FT - 5], dx = c[0] - a[0], dy = c[1] - a[1], l = Math.hypot(dx, dy), nx = -dy/l, ny = dx/l;
+    S.push(clothOf((s, t) => { const w = 1 - t, e = s*(1 + set.roach*sin(t*PI)), g = l*w*draft(set, s, t, f, .5) + (slack ? .12*sin(t*PI)*(1 - s) : 0), at = k => a[k]*w*(1 - e) + h[k]*t + c[k]*w*e; return [at(0) + nx*g, at(1) + ny*g, at(2) - sin(s*PI)*4*w*w]; }, Q.jib, {set, seam: 4}));
+    rope(c, [fm - 1.2, mid - B*.42, Q.side]); }
   return {w: W, h: B, solids: S, seed: 7, noShadow: true}; }
-export function* rigSteps(kind, state){ const k = 'rig:' + kind + ':' + state; let A = KEPT.get(k); if (A) return A; PAINTED.k = k; A = yield* paintModelSteps(deckRig(kind, state)); KEPT.set(k, A); return A; }
+/* (one painting of each, however many decks wait for it) */
+const RIGGING = new Map();
+export function* rigSteps(kind, state, f = 0){ const k = 'rig:' + kind + ':' + state + ':' + f;
+  for (;;){ const A = KEPT.get(k); if (A) return A; let j = RIGGING.get(k); if (!j){ PAINTED.k = k; RIGGING.set(k, j = paintModelSteps(deckRig(kind, state, f))); }
+    const q = j.next(); if (q.done){ KEPT.set(k, q.value); RIGGING.delete(k); return q.value; } yield; } }

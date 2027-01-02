@@ -14,6 +14,7 @@ import { art } from './propart.js';
 import { faced } from '../world/catalogue.js';
 import { stillWater } from './waterlap.js';
 import { DECKS, deckPlan, rigSteps, boatSteps } from './boats.js';
+import { SAIL_FRAMES } from './sails.js';
 
 /* how the deck rides the water, in screen pixels: the heave (the whole hull up and down) and the tilt (how far the ends rise
    and fall against the middle, pitch and roll seen together), a slow swell of two waves; a riverboat barely, a ship more,
@@ -37,8 +38,14 @@ const WET = .14, sideOf = (V, sg) => deckPlan(V.kind).map(([u, w]) => [V.x + u, 
 const outline = V => [...sideOf(V, -1), ...sideOf(V, 1).reverse()], nearLine = V => sideOf(V, 1);
 /* pictures painted a slice at a time while the scene opens (her rigging and sails, the boat by the quay) */
 const RIG = new WeakMap();
-function rigOf(V, sky){ let R = RIG.get(V); if (!R){ const st = V.quay != null ? 3 : (sky && (sky.storm > .35 || sky.k === 'storm')) ? 2 : 1; RIG.set(V, R = {st, jobs: [['ropes', rigSteps(V.kind, 0)], ['sails', rigSteps(V.kind, st)]].concat(V.quay != null ? [['boat', boatSteps('row', 1, 0, 8)]] : [])}); }
-  const end = performance.now() + 3; while (R.jobs.length && performance.now() < end){ const [k, j] = R.jobs[0], q = j.next(); if (q.done){ R[k] = q.value; R.jobs.shift(); } }
+/* how her canvas hangs: stowed at the quay, reefed in a storm, slack in a still fog, else drawing; the weather turning, it
+   is changed once the new pictures are painted */
+const setOf = (V, sky = {}) => V.quay != null ? 3 : (sky.storm > .35 || sky.k === 'storm') ? 2 : sky.fog > .3 && (sky.wind || 0) < .25 ? 4 : 1;
+function rigOf(V, sky){ let R = RIG.get(V); const st = setOf(V, sky);
+  if (!R) RIG.set(V, R = {sails: [], jobs: [['ropes', rigSteps(V.kind, 0)]].concat(V.quay != null ? [['boat', boatSteps('row', 1, 0, 8)]] : [])});
+  if (st !== R.want){ R.want = st; R.jobs = R.jobs.filter(j => typeof j[0] === 'string'); for (let f = 0; f < (st === 3 ? 1 : SAIL_FRAMES); f++) R.jobs.push([f, rigSteps(V.kind, st, f)]); }
+  const end = performance.now() + 3; while (R.jobs.length && performance.now() < end){ const [k, j] = R.jobs[0], q = j.next(); if (!q.done) continue;
+    if (typeof k === 'string') R[k] = q.value; else { if (!k){ R.sails = []; R.st = R.want; } R.sails.push(q.value); } R.jobs.shift(); }
   return R; }
 const line = (g, a, b, sag, col) => { const n = Math.max(1, Math.round(Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])))); g.fillStyle = col; for (let i = 0; i <= n; i++){ const t = i/n; g.fillRect(Math.round(a[0] + (b[0] - a[0])*t), Math.round(a[1] + (b[1] - a[1])*t + sag*4*t*(1 - t)), 1, 1); } };
 
@@ -62,11 +69,8 @@ export function deckStage(sr, sky, vt){
       g.fillStyle = WATER + '.55)'; g.beginPath(); P.forEach(([x, y], i) => i ? g.lineTo(Math.round(x), Math.round(y) - top(i)) : g.moveTo(Math.round(x), Math.round(y) - top(i)));
       for (let i = P.length - 1; i >= 0; i--){ const [x, y] = P[i]; g.lineTo(Math.round(x), Math.round(y) + 2); } g.closePath(); g.fill();
       foamSide(g, P, t, V.quay != null ? .3 : .75, top); if (V.quay == null && !still) spray(g, H, V, t, rough); }},
-    /* the ropes and the canvas last: every foot of it is over people's heads; the canvas works in the wind, a column at a time */
-    {x: cx, y: cy, dk: nearK + .1 - (cx + cy), draw: (g, x, y, now, H) => { if (R.ropes) at(R.ropes, g, H, MD); if (!R.sails) return;
-      if (R.st === 3 || still) return at(R.sails, g, H, MD);
-      const A = R.sails, [x0, y0] = H.S(V.x, V.y), [Sc, Sh] = geo(H), X = Math.round(x0 + A.ox), Y = Math.round(y0 + A.oy), t = T(now), W = A.cv.width, k = .8 + rough*.6, off = i => liftOf(MD, (X + i - Sc)/Sh) + MD.f + Math.round(k*Math.sin(t*3.1 - i*.075) + .4*Math.sin(t*5.3 + i*.19));
-      for (let a = 0, i = 1, l = off(0); i <= W; i++){ const n = i < W ? off(i) : null; if (n === l) continue; g.drawImage(A.cv, a, 0, i - a, A.cv.height, X + a, Y - l, i - a, A.cv.height); a = i; l = n; } }}];
+    /* the ropes and the canvas last: every foot of it is over people's heads; the canvas works in the wind, a few pictures over and over (view/sails.js) */
+    {x: cx, y: cy, dk: nearK + .1 - (cx + cy), draw: (g, x, y, now, H) => { if (R.ropes) at(R.ropes, g, H, MD); const n = R.sails.length; if (n) at(R.sails[still ? 0 : Math.floor(T(now)*(R.st === 2 ? 11 : R.st === 4 ? 1.6 : 5)) % n], g, H, MD); }}];
   if (V.quay != null){ const gx = V.quay, ex = V.deck[0] + .25;
     // the gangway, from the stone up to the deck: two planks with their cleats, and its rail ropes on their posts
     stage.push({x: gx + .5, y: gy, dk: -1.4, draw: (g, x, y, now, H) => { const a = [H.S(gx - .3, gy - .85), H.S(gx - .3, gy + .85)], z = liftAt(ex, gy), b = [H.S(ex, gy - .85), H.S(ex, gy + .85)].map(p => [p[0], p[1] - z]), mix = (p, r, t) => [p[0] + (r[0] - p[0])*t, p[1] + (r[1] - p[1])*t];
