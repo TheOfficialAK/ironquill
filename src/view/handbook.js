@@ -24,7 +24,7 @@ const page = o => { for (const k of ['you', 'guild', 'finish']) Object.definePro
 const P = (id, title, what, keys, where, go) => page({id, title, what, keys, where, go: go || null});
 const Q = (id, title, what, qa) => page({id, title, what, keys: [], qa, where: 'Tap a question for its page; CONTENTS for every page.', go: null});
 /* what GO THERE may open with nothing more said (a sheet that needs a room, a hero, a town or a site is never a target) */
-export const GO_SHEETS = ['guild', 'hunts', 'unending', 'charter', 'ledger', 'treasury', 'household', 'couriers', 'notices', 'collections', 'bestiary', 'deeds', 'fame', 'annals', 'tomes',
+export const GO_SHEETS = ['guild', 'hunts', 'unending', 'charter', 'ledger', 'treasury', 'household', 'couriers', 'notices', 'collections', 'bestiary', 'deeds', 'fame', 'annals', 'tomes', 'films',
   'houses', 'raids', 'allies', 'settings', 'changelog', 'banner', 'build', 'buildq', 'night', 'lodgings', 'vault', 'forge', 'curios', 'roster', 'muster', 'calendar', 'recruits',
   'stash', 'relics', 'finder', 'quests', 'company', 'feed', 'room', 'recent', 'tourney'];
 export const GO_TABS = ['company', 'heroes', 'map', 'hall', 'guild'];
@@ -93,7 +93,7 @@ export const HANDBOOK = [
     "The strip at the top: place, gold, the date, time, weather and the save light; SETTINGS under LOOK, SETTINGS AND HELP on the Guild screen.",
     'settings'),
   P('watching', 'Watching',
-    "Two buttons in the lower left corner of every view of the world: HIDE for a screen with nothing on it, DIRECTOR for a view that goes where the action is.",
+    "Lower left of every view: HIDE clears the screen, DIRECTOR goes where the action is. Some dungeons hold a film moment: a tap skips it, and COLLECTIONS keeps those seen.",
     [['cleanScreen', "HIDE puts every button and card away; drag and pinch as ever, and a tap brings them back."],
      ['director', "DIRECTOR moves the view by itself between raids, fights, scenes, the town, the Company and people about the hall. A touch stops it where it is."],
      ['whileGone', "SINCE YOU LEFT begins with WATCH THE BEST OF IT: about a minute of the best fights while the game was away, ending as they ended."],

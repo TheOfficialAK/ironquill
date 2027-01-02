@@ -10,6 +10,7 @@
    Paged with the arrows (pagedBlocks), never scrolled. Draws only; nothing here changes the guild. */
 import { sheetHead } from './ironhead.js';
 import { onDay } from '../sim/calendar.js';
+import { DAY } from '../sim/hall.js';
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { titled } from './sheets.js';
@@ -164,6 +165,16 @@ export function tomesSheet(h, g, x, y, w, ht, closeBtn){
     else { const col = b.k === 'hint' ? DIM : CREAM, mark = b.k === 'line' ? (b.good ? GOLD : FAINT) : null, LL = wrap(b.text, w - 34);
       B.push({h: LL.length*10 + 3, draw: by => { if (mark){ g.fillStyle = mark; g.fillRect(x + 14, by + 3, 3, 3); } LL.forEach((l, i) => T(g, l, x + 22, by + i*10, col)); h.tipHit(x + 10, by - 2, w - 20, LL.length*10 + 2, b.tip); }}); } }
   h.pagedBlocks(g, 'tomes', B, x, y + 12, w, y + ht - 8);
+  h.hits.push({x, y, w, h: ht, fn: () => {}});
+}
+/* FILM MOMENTS: the ones seen, newest first, each a plate that plays it again. Nothing here says there are others */
+export function filmsSheet(h, g, x, y, w, ht, closeBtn){
+  const G = h.guild, m = h.modal, B = [], AG = 'WATCH AGAIN', aw = textWidth(AG); panel(g, x, y, w, ht, 'FILM MOMENTS'); closeBtn();
+  B.push(h.tb(g, 'The film moments the guild has seen. Tap one to watch it again.', x + 10, w - 20, FAINT, 6, 'filmsAgain'));
+  for (const K of (((G.films || {}).kept) || []).slice().reverse()){ const LL = wrap(K.name || 'A dungeon', w - 44 - aw), bh = Math.max(h.thumb(), 18 + LL.length*10);
+    B.push({h: bh + 4, draw: by => { nine(g, 'plate', x + 10, by, w - 20, bh, 4); const ty = by + ((bh - LL.length*10 - 10) >> 1); LL.forEach((l, i) => T(g, l, x + 16, ty + i*10, CREAM)); T(g, onDay(Math.floor(K.clock/DAY) + 1, G), x + 16, ty + LL.length*10, FAINT); T(g, AG, x + w - 16, by + ((bh - 8) >> 1), GOLD, 'right');
+      h.hits.push({x: x + 10, y: by, w: w - 20, h: bh, fn: () => { const why = h.onFilmAgain ? h.onFilmAgain(K, m) : 'That one cannot be shown here.'; if (why) h.note = {text: why, t: 0}; }, tip: 'filmsAgain'}); }}); }
+  h.pagedBlocks(g, 'films', B, x, y + 12, w, y + ht - 8);
   h.hits.push({x, y, w, h: ht, fn: () => {}});
 }
 export function annalsSheet(h, g, x, y, w, ht, closeBtn){

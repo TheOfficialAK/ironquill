@@ -1059,7 +1059,7 @@ export class WorldView {
     if (e.carryDraw && !e.downed) e.carryDraw(g, Math.round(bx), Math.round(by), e, now, fc, sc, RG);      // what a Quarter's guard carries: a halberd, a lantern after dark (iq-m5-336a)
     if (e.famLook === 'jasmine') drawJasmine(g, bx, by, fc, sc); else if (e.famLook === 'jovane') drawJovane(g, bx, by, fc, sc, now, Math.hypot(e.x - e.px, e.y - e.py) > .002);
     if (RG.hold && !foe){ const H = {hold: RG.hold, fc, sc}; this.held.set(e.id, H);      // the party's light in the bearer's far hand: a torch while one burns, else a lantern
-      if (e.id === this.bearerId || (e.stranger && e.torch && !e.downed && !run.home)){ H.kind = e.stranger ? 'torch' : lightKind(run.where, this.bearerLit); /* (iq-m5-137: a torch, or a lantern where the kind of dungeon calls for one) */ H.src = heldPoint(H.kind, RG.hold.far, fc, sc); (H.kind === 'torch' ? drawTorch : drawLantern)(g, RG.hold.far, fc, sc, now, e.id); } }      // (another party in the dungeon carries its own torch, iq-m5-110)
+      if (e.id === this.bearerId && run.partyLight !== 0 || (e.stranger && e.torch && !e.downed && !run.home)){ H.kind = e.stranger ? 'torch' : lightKind(run.where, this.bearerLit); /* (iq-m5-137: a torch, or a lantern where the kind of dungeon calls for one) */ H.src = heldPoint(H.kind, RG.hold.far, fc, sc); (H.kind === 'torch' ? drawTorch : drawLantern)(g, RG.hold.far, fc, sc, now, e.id); } }      // (another party in the dungeon carries its own torch, iq-m5-110)
     if (e.gear) drawGearFx(g, e, layers, RG.x, RG.y, fc < 0, sc, now, RG.gear);      // each glow where the rig drew its piece (view/rig.js gearAt, iq-m5-408)
     if (!foe && e.team === 0 && e.gear && !dead) drawSetFx(g, e, bx, by, sc, now);      // a set's motes, ring and idle air (view/setfx.js, iq-m5-305)
     { const hf = hitFlash(e, now), ha = hf != null ? hf : e.anim.hit > 0 ? Math.min(1, e.anim.hit * 5) : 0;      /* (the flash in step with the blow's drawn landing, view/weight.js, iq-m5-342) */
@@ -1790,6 +1790,7 @@ export class WorldView {
           const kit = TRV && !foe && wearsKit(e, TRV, run); if (sitsOnPack(e)){ flushB(); packSeat(g, e, bx, by, fc, sc); } if (kit){ flushB(); packUnder(g, e, bx, by, fc, sc); }      // (from the front, the pack behind the body)
           const UZ = !foe && !moving && this.usesBy && this.usesBy.get(e.id), UP = UZ && run.t - UZ.t >= 0 && run.t - UZ.t < USE_FX.pose ? USE_POSE[UZ.k] : null;      /* (the pose of a thing just used, iq-m5-333) */
           if (e.mirror) flushB(); if (e.mirror && !dead) g.globalAlpha *= .88 + Math.sin(now*3 + e.id)*.08;      /* (the Other Company, R10: shimmering) */
+          if (e.drawn) e.drawn = [bx, by, fc, sp];      /* (where a film's actor stands in the picture, its lift and all: view/filmset.js) */
           const RG = rigDraw(g, e, layers, bx, by, fc, e.mirror ? 1.1 : sp, moving ? now : poseNow(e, now), {blob: BLOB, moving: moving && !stoop, work: stoop ? 'rummage' : UP || (WP && WP.work) || (QP && QP.work) || (IFE && !moving && IFE.work) || (CP && !moving && CP.work) || (OM && !CP && !WN && !moving && ownWork(OM, e, now)) || (WN && !moving && WN.work) || undefined, dx: e.x - e.px + (OM ? OM.v[0]*.05 : 0), dy: e.y - e.py + (OM ? OM.v[1]*.05 : 0), wx: x0, wy: y0, fight: !!run.inFight, carrying: (run.qd && run.qd.carrier === e.id && run.qnpc && run.qnpc.downed) || (!foe && bearsNow(run, e))});
           if (!RG) flushB();      // (not rigged after all: its contact shadow before the figure drawn the old way)
           if (kit && RG) packOver(g, e, bx, by, fc, sc, RG);
@@ -1839,7 +1840,7 @@ export class WorldView {
     else if (run.d && run.squireOf && !run.raid && !run.home){ this.sqTrail = true; this.sqD = run.d; this.sqHold = !!run.inFight;
       const gq = {heroes: {}}; for (const h of run.heroes) gq.heroes[h.name] = {squire: run.squireOf(h.name)};
       for (const s of squiresFor(this, run.heroes.filter(h => h.alive && !h.downed && !h.asleep && !h.carried), gq, now, true)) unit(s, false); }
-    if (run.qnpc){ const e = run.qnpc; unit(e, false); if (!e.downed){ const x0 = lerp(e, 'x'), y0 = lerp(e, 'y'), [x, y] = S(x0, y0); add(x0 + y0 + .02, () => drawNpcBar(g, x, Math.round(y - 36 + headDrop()), Math.max(0, e.hp/e.maxHp))); } }      // a captive or escort (sim/questrun.js), with their health
+    if (run.qnpc){ const e = run.qnpc; unit(e, false); if (!e.downed && !run.film){ const x0 = lerp(e, 'x'), y0 = lerp(e, 'y'), [x, y] = S(x0, y0); add(x0 + y0 + .02, () => drawNpcBar(g, x, Math.round(y - 36 + headDrop()), Math.max(0, e.hp/e.maxHp))); } }      // a captive or escort (sim/questrun.js), with their health
     for (const e of run.strangers || []){ if (!e.alive) continue; const ci = Math.floor(e.y)*d.W + Math.floor(e.x); if (vis[ci] || exp[ci]) unit(e, false); }      // others at work on the floor: in the party's light, or in the dark of halls it has seen (the fog of war kept; sim/others.js, iq-m5-110)      // others met on the floor (sim/meet.js, iq-m5-067)
     for (const f of run.foes) if (foeOn(f)) unit(f, true);
     { const ev = run.lad && run.lad.ev; if (ev && run.explored && run.explored[Math.floor(ev.y)*d.W + Math.floor(ev.x)] && !(ev.kind === 'scout' && ev.leaving && run.t - ev.leaving > 2) && ev.kind !== 'ambush'){ const [ex, ey] = S(ev.x, ev.y);      // the ladder's happening on the floor (iq-m5-077)
@@ -1853,11 +1854,11 @@ export class WorldView {
     // a light shaped by what stops it: where it stands (tiles), where its pool centres on the screen, its reach (px, and
     // rBase before the flame's breath), colour, strength, the key it is baked under when it stays put, the size of its
     // flame (tiles) and who carries it; pools: plain light with no shadows (loot, embers, a weapon's glow)
-    const LS = [], pools = [], light = (tx, ty, x, y, r, rBase, c, a, key, rad, by) => LS.push({tx, ty, x, y, r, rBase, c, a, key, rad, by}), plainLight = (x, y, r, c, a) => pools.push([x, y, r, c, a]);
+    const WL = run.wallLight ?? 1, LS = [], pools = [], light = (tx, ty, x, y, r, rBase, c, a, key, rad, by) => LS.push({tx, ty, x, y, r, rBase, c, a: key ? a*WL : a, key, rad, by}), plainLight = (x, y, r, c, a) => pools.push([x, y, r, c, a]);
     const torchLit = (run.torchT || 0) > run.t;
     if (!open){ // the party's light (dungeons and raids): carried by whoever lit the torch (sim/run.js torchStep), else by the first of them standing
       const bearer = soft ? st.find(h => h.id === this.bearerId) || null : null, lx = bearer ? lerp(bearer, 'x') : cx, ly = bearer ? lerp(bearer, 'y') : cy, H = bearer && this.heldPrev.get(bearer.id);
-      const [x0, y0] = S(lx, ly), [x, y] = H && H.src ? H.src : [x0, y0 - 8], f = fire(7.7, .35)*(torchLit ? 1.15 : 1); light(lx, ly, x, y, 240*f, 240, '255,214,160', Math.min(1, .94*f), null, .3, bearer ? bearer.id : null);      // from the torch's flame or the lantern's pane in the bearer's hand (iq-m5-082); a lit torch reaches a little further
+      const [x0, y0] = S(lx, ly), [x, y] = H && H.src ? H.src : [x0, y0 - 8], f = fire(7.7, .35)*(torchLit ? 1.15 : 1)*(run.partyLight ?? 1); light(lx, ly, x, y, 240*f, 240, '255,214,160', Math.min(1, .94*f), null, .3, bearer ? bearer.id : null);      // from the torch's flame or the lantern's pane in the bearer's hand (iq-m5-082); a lit torch reaches a little further
       if (bearer) this.heldLights.push({id: bearer.id, kind: H && H.kind || 'none', light: [x, y], src: H && H.src || null}); }
     // every light where the catalogue puts its flame (src/world/catalogue.js): a candelabra's candles, a cluster on the floor,
     // a lamp, a hearth, a fire; the 3D lamps, lamp posts, shrine candles and ovens too (d.olights, iq-m5-034)
@@ -2057,7 +2058,7 @@ export class WorldView {
     drawRedRift(g, run, d, vis, isFloor, S, now, W, H);      // a Red Rift: the red air, the floor's fissures and the swollen foes' haze, after the light (view/redrift.js)
 
     // ---------------- emissive on top
-    if (run.overlay) run.overlay(g, S, now, W, H);      // a scene's own sky and small lights over everything (the Company's camp, view/campwatch.js)
+    if (run.overlay && !run.film) run.overlay(g, S, now, W, H);      // a scene's own sky and small lights over everything (the Company's camp, view/campwatch.js)
     for (const e of run.strangers || []){ if (!e.alive || !e.torch || e.downed || run.home) continue; const ci = Math.floor(e.y)*d.W + Math.floor(e.x), H = this.held.get(e.id); if (exp[ci] && !vis[ci] && H && H.src) glow(g, H.src[0], H.src[1], 7, '255,190,110', .55); }      // another party's torch seen in the dark of a hall the party has left (iq-m5-110)
     for (const q of d.olights || []){ const ci = Math.floor(q.y)*d.W + Math.floor(q.x); if (q.off || q.light === 'day' || !exp[ci] || hid && hid[ci]) continue; const [x, y] = S(q.x, q.y); if (this.offScr(x, y - q.z, 24)) continue;
       glow(g, x, y - q.z - 3, q.light === 'hearth' ? 12 : 7, q.light === 'hearth' ? '255,150,60' : '255,210,130', q.light === 'candle' ? .4 : .6); }
@@ -2075,7 +2076,7 @@ export class WorldView {
       if (c < OCC_C0 || c > OCC_C1) return D.some(([k, , bx, m]) => k > T && (bx ? (bx.many ? bx.many.some(b => b[4] > T && covers(b, x, y)) : covers(bx, x, y)) : bodyOver(m, x, y)));      /* (off the indexed screen: the whole order, as before) */
       if (!OCC) occBuild(); const L = OCC.get(c); if (!L) return false; for (const [k, b, s4] of L) if (k > T && (s4 == null || s4 > T) && covers(b, x, y)) return true; return false; };
     let PPL = null; const personAfter = (T, x, y) => { if (!PPL){ PPL = []; for (const it of D){ const m = it[3]; if (m && m.u && !m.u.art) PPL.push(it); } } return PPL.some(([k, , , m]) => k > T && bodyOver(m, x, y)); };      /* (a wall torch hidden only by a person, iq-m5-419: the people alone asked) */
-    for (const p of d.props) if (p.light && !p.off && exp[Math.floor(p.y)*d.W + Math.floor(p.x)] && !(hid && hid[Math.floor(p.y)*d.W + Math.floor(p.x)])){ const [x, y] = S(p.x, p.y), z = zOf(p.type);
+    if (WL > 0) for (const p of d.props) if (p.light && !p.off && exp[Math.floor(p.y)*d.W + Math.floor(p.x)] && !(hid && hid[Math.floor(p.y)*d.W + Math.floor(p.x)])){ const [x, y] = S(p.x, p.y), z = zOf(p.type);      /* (WL 0: every flame on the floor out, for a film moment) */
       if (p.light === 'lamp'){ glow(g, x, y - z - 4, 7, '255,210,130', .6); continue; }
       if (p.light === 'hearth'){ glow(g, x, y - z, 12, '255,150,60', .45); continue; }
       if (p.light === 'candle') continue;      // (candles: below, each flame on its wick and only where nothing stands in front)
@@ -2087,19 +2088,19 @@ export class WorldView {
         spr(g, 'bflame' + (fr % 3), x + (f > 1.06 ? 1 : 0), y - lift - (f > 1.03 ? 1 : 0)); glow(g, x, y - lift - 7, 14*f, '255,160,70', .5*f); this.ember(x, y - lift - 12, 1.2); } }      // a brazier's flame rises from its bowl, a campfire's from the coals on the ground      // the flame rises out of the coals in the bowl
     // a candle's flame bright again over the dark, with its halo, where nothing drawn after it (a pillar, a wall, a hero)
     // covers its wick; one hidden stays as the sorted pass drew it, dimmed by the dark like what hides it
-    for (const F of flames) for (const [sx, sy, ww] of F.wk){ const tx = sx + ww/2, ty = sy - 2;
+    if (WL > 0) for (const F of flames) for (const [sx, sy, ww] of F.wk){ const tx = sx + ww/2, ty = sy - 2;
       if (coveredAfter(F.k + .001, tx, ty)) continue;
       candleFlame(g, sx, sy, ww, now, sx + F.seed); glow(g, tx, sy - 2, 5, '255,190,90', .55); }
     if (camp){ const [x, y] = S(camp.x, camp.y), f = fire(camp.x + camp.y, 1.3); glow(g, x, y - 6, 18*f, '255,150,60', .4*f); this.ember(x, y - 8, 2); }
     drawCampGlow(run, S, g, now, (x, y, n) => this.ember(x, y, n));
-    for (const dc of d.deco) if (dc.type === 'itorch' && dc.shown){ const [x, y] = S(dc.c, dc.r), [fx, fy] = torchCup(dc, x, y);
+    if (WL > 0) for (const dc of d.deco) if (dc.type === 'itorch' && dc.shown){ const [x, y] = S(dc.c, dc.r), [fx, fy] = torchCup(dc, x, y);
       if (personAfter(dc.c + dc.r + 1.02, fx, fy - 4)) continue;      /* (a wall torch's flame behind someone standing in front of it stays hidden, 13 Nov) */
       const f = fire(dc.c*2.3 + dc.r*5.1), lean = run.weather && /^(draft|wind)$/.test(run.weather.k) ? -1 - (Math.sin(now*2.6 + dc.c) > .3 ? 1 : 0) : 0;      // a draft bends the flame
-      spr(g, 'flame' + (Math.floor(now*(6 + (dc.c % 4)) + dc.c) & 1), fx + lean + (f > 1.08 ? 1 : f < .93 ? -1 : 0), fy - (f > 1.04 ? 1 : 0)); glow(g, fx, fy - 3, 9*f, '255,170,80', .5*f); this.ember(fx, fy - 5, .5); }
+      spr(g, 'flame' + (Math.floor(now*(6 + (dc.c % 4)) + dc.c) & 1), fx + lean + (f > 1.08 ? 1 : f < .93 ? -1 : 0), fy - (f > 1.04 ? 1 : 0)); if (run.wind > .4) for (let k = 0; k < run.wind*2.2; k++){ const e = k/(run.wind*2.2); g.fillStyle = e < .45 ? '#ffd878' : e < .75 ? '#f8a040' : '#d8602a'; g.fillRect(Math.round(fx + 1 + k), Math.round(fy - 4 + Math.sin(k*.9 - now*14)*e*1.6), 1, e < .5 ? 2 : 1); }      /* (a film moment's own gust, view/film.js) */ glow(g, fx, fy - 3, 9*f, '255,170,80', .5*f); this.ember(fx, fy - 5, .5); }
     for (const dr of run.drops) if (!dr.taken && FLOOR_RAR[dr.rar]){ const [x, y] = S(dr.x, dr.y); drawBeam(g, dr, x, y, now); }      // a beam by rarity from rare up (view/floorloot.js, iq-m5-158)
     for (const f of this.fx) if (f.k === 'pickup' && CALL[f.it.rar] && f.lie > 0 && !f.called){ f.called = true; (this.calls = this.calls || []).push({it: f.it, x: f.x, y: f.y, t0: now}); }      // a fine piece found in a chest or a search: its call too
     if (this.calls){ this.calls = this.calls.filter(c => now - c.t0 < CALL_T && now >= c.t0); for (const c of this.calls){ const [x, y] = S(c.x, c.y); this.labels.push({kind: 'call', x, y, it: c.it, age: now - c.t0}); } }
-    this.drawEmbers(g, now);
+    this.drawEmbers(g, now); if (run.film && run.overlay) run.overlay(g, S, now, W, H);      /* a film moment's own pieces, over the flames too */
     for (const s of run.shots){ const x0 = s.px == null ? s.x : s.px + (s.x - s.px)*alpha, y0 = s.py == null ? s.y : s.py + (s.y - s.py)*alpha; const [x, y] = S(x0, y0);
       if (s.kind !== 'bomb'){ const [tx2, ty2] = S(s.tx, s.ty); if (s.gold == null){ const lw = run.heroes.find(h => h.id === s.src); s.gold = !!(lw && lw.lastLight && lw.name === 'Wren' && run.heroes.filter(q => q.alive && !q.downed && !q.ally).length === 1); } drawShot(g, s, x, y, tx2, ty2, now); }      // arrows with fletching, fireballs with a tail (view/gearfx.js)
       else if (s.kind === 'bomb'){ const left = Math.hypot(s.tx - x0, s.ty - y0), arc = Math.sin(Math.PI*Math.max(0, Math.min(1, 1 - left/(s.d0 || 1))))*18, by = y - 12 - arc;      // a lobbed powder bomb: a dark ball on an arc, its fuse spitting
@@ -2170,7 +2171,7 @@ export class WorldView {
     }
     if (CRW) crowdClose();
     drawGrandGlow(g, S, now, !!run.inFight);      // embers, glowing cracks and glints on the great casts' marks
-    if (run.heroes && run.foes){ drawLasting(g, run.fight || run, S, now); drawReworkLasting(g, run.fight || run, S, now); }      // zones, forms, spirit beasts, ice tombs and the like (view/skillfx.js, view/reworkfx.js)
+    if (run.heroes && run.foes && !run.film){ drawLasting(g, run.fight || run, S, now); drawReworkLasting(g, run.fight || run, S, now); }      // zones, forms, spirit beasts, ice tombs and the like (view/skillfx.js, view/reworkfx.js)
     for (const z of run.zones || []) dangerRim(g, z, S, now, run);      // the warnings' rims again over every cast: a warning never under a skill (view/foefx.js, GR1)
     if (!run.home || run.siege) fxGovern(g, !!run.inFight);      // the budget damped if a fight's frame still runs bright (view/fxbudget.js, iq-m5-122)
     // floating numbers and speech bubbles

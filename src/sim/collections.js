@@ -26,6 +26,7 @@ export const BOOKS = [
   ['fame', 'THE HALL OF FAME', 'The guild\'s records and its heroes\' honours.', 'fame', () => true],
   ['annals', 'THE ANNALS', 'The guild\'s story, a page for every month.', 'annals', () => true],      // (iq-m5-266, sim/annals.js)
   ['tomes', 'TOMES AND DEEDS', 'Mastery tomes found and read, and each calling\'s deeds of legend.', 'tomeBook', () => true],      // the rare skills as the guild has come by them (iq-m5-312, sim/tomebook.js; no boon of its own)
+  ['films', 'FILM MOMENTS', 'The ones the guild has seen, to watch again.', 'filmsAgain', g => ((g.films || {}).kept || []).length > 0],      // (view/filmagain.js; not there until one has been seen, and no boon of its own)
 ];      // (the War Record was the eighth book until the menu merges of 15 Dec: one record of raids now, on RAIDS, RECORD)
 export const openBooks = g => BOOKS.filter(b => b[4](g));
 

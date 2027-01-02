@@ -384,7 +384,7 @@ export function newRun(opts){
   if (opts.quest) questInit(run, opts);
   if (opts.meet) meetInit(run, opts);
   ladderInit(run, opts);      // the ladder's plan for this contract: auras, mythics, conditions, a happening, a twist (sim/delve.js, iq-m5-077)      // another party on these floors (sim/meet.js, iq-m5-067)      // a quest's own dungeon (iq-m5-058, sim/questrun.js): its escort comes in with the party
-  enterFloor(run, 0);
+  enterFloor(run, opts.from || 0);
   run.stance = run.charter.temperament; run.counsel = !!opts.counsel;      /* Alastair's Battle Counsel: the Company set out from the hall with his word (iq-m5-336e) */
   logLine(run, `${opts.squad ? 'The squad goes' : 'The Company goes'} into ${the(run.name)}${opts.entName ? ' by the ' + opts.entName.replace(/^The /, '').toLowerCase() : ''}. Stance: ${run.stance}.`);
   if (opts.learner && opts.learner.by){ const n = opts.learner.name, h = trueHealer(opts.learner.cls); logLine(run, `${n} is along to learn: ${opts.learner.by === 'steward' ? 'the Steward' : 'you'} sent them. ${h ? 'They tend the wounds' : 'The Company lets them take the easier fights'}, and they learn half as much again.`, 'gold'); }

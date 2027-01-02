@@ -54,7 +54,7 @@ function standOf(run, R, H, lead){ const N = run.busy && run.busy.kind === 'nigh
 
 /* once a frame: every hero's own ground a little further on. t: the run's time as drawn (so it stands still on a pause) */
 export function ownGround(run, t, lead, alpha = 1){
-  if (!OWN.on || run.home || run.scene || run.raid || run.war || !run.d) return null;
+  if (!OWN.on || run.home || run.scene || run.raid || run.war || run.film || !run.d) return null;      /* (a film sets its own people: view/film.js) */
   let R = RUNS.get(run); if (!R) RUNS.set(run, R = {t, by: new WeakMap(), d: run.d, stand: null}); if (R.d !== run.d){ R.d = run.d; R.by = new WeakMap(); R.stand = null; }
   const dt = Math.max(0, Math.min(.25, t - R.t)); R.t = t; if (!dt) return R;
   const H = run.heroes || [], put = h => { const q = R.by.get(h); return q ? [h.x + q.to[0], h.y + q.to[1]] : [h.x, h.y]; };
