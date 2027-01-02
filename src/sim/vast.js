@@ -115,8 +115,9 @@ export const alongFlight = (F, x, y) => { const s = F.base - (F.sw ? x : y), l =
 
 /* the plan turned: four ways round, each as it is or mirrored, the stair always climbing up the screen */
 export function vastPlan(turn, kind, seed){
-  const [ROOMS, WAYS] = PLAN[kind || 'hall']();
-  const M = VAST.margin, sw = !!(turn & 4), fu = !!(turn & 1), fv = false;
+  const M = VAST.margin, sw = !!(turn & 4), fu = !!(turn & 1), fv = false; let [ROOMS, WAYS] = PLAN[kind || 'hall']();
+  /* (the gallery across the gulf from us has its homes cut in the rock behind it, where its own tiers would hide them: one stands open, the rest of its people are out on the gallery) */
+  if (kind === 'split'){ const far = fu ? 'b' : 'a', shut = fu ? ['hd', 'hf'] : ['ha', 'hc']; ROOMS = ROOMS.filter(q => !shut.includes(q[0])).map(q => q[0][0] === far && /\d/.test(q[0]) ? [...q.slice(0, 6), 2.7] : q); WAYS = WAYS.filter(q => !shut.includes(q[1])); }
   /* (the flight drifts one way on the screen whichever way round the plan lies, so what stands at its foot stands clear of it) */
   const TW = kind === 'split' ? TWO : null, low = q => !TW && !fu && ['foot', 'in', 'f'].includes(q) ? 8 : 0;
   const rect = ([u, v, w, h]) => { const a = fu ? U - u - w : u, b = fv ? V - v - h : v; return sw ? {x: b + M, y: a + M, w: h, h: w} : {x: a + M, y: b + M, w, h}; };
@@ -130,7 +131,7 @@ export function vastPlan(turn, kind, seed){
   if (kind !== 'row' && !TW) for (const off of C.aisle) for (let k = 0; k < 7; k++) cols.push(rect([H[1] + 7 + k*C.step, H[2] + off, C.col, C.col]));
   const deck = HOMES.map((h, i) => [Math.imul((seed | 0) ^ (i + 1)*2654435761, 1597334677) >>> 0, h]).sort((a, b) => a[0] - b[0]).map(q => q[1]); let dealt = 0;
   if (kind === 'row' || TW) for (const q of rooms) if (q.use === 'home') q.home = ['foot', 'near', 'far', 'a1', 'a2', 'a3', 'b1', 'b2', 'b3', 'meet'].includes(q.vid) ? 'landing' : deck[dealt++ % deck.length];
-  return {kind: kind || 'hall', W: (sw ? V : U) + 2*M, H: (sw ? U : V) + 2*M, rooms, ways, cols, gorge: rect(TW ? TW.gorge : GORGE), span: TW ? null : rect(SPAN), two: TW && {rooms: [null, TW.a.map(at), TW.b.map(at)], doors: TW.doors.map(rect), bars: TW.bars.map(rect), part: rect(TW.part), meet: rect(TW.meet)}, entrance: at('in'), exit: at('out'), hall: at('hall'), from: at('foot'), near: at('near'), far: at('far'), ahead: dir(1, 0), up: dir(0, -1)};
+  return {kind: kind || 'hall', W: (sw ? V : U) + 2*M, H: (sw ? U : V) + 2*M, rooms, ways, cols, gorge: rect(TW ? TW.gorge : GORGE), span: TW ? null : rect(SPAN), two: TW && {rooms: [null, TW.a.map(at).filter(i => i >= 0), TW.b.map(at).filter(i => i >= 0)], doors: TW.doors.map(rect), bars: TW.bars.map(rect), part: rect(TW.part), meet: rect(TW.meet)}, entrance: at('in'), exit: at('out'), hall: at('hall'), from: at('foot'), near: at('near'), far: at('far'), ahead: dir(1, 0), up: dir(0, -1)};
 }
 /* the plan carved onto the floor's cells; the rooms pushed as every other floor's are */
 export function layVast(P, W, T, tiles, roomOf, rooms){
@@ -148,9 +149,12 @@ function twoMarks(d, P){ const X = P.two, W = d.W, n = W*d.H, chasm = new Uint8A
   for (let y = G.y; y < G.y + G.h; y++) for (let x = G.x; x < G.x + G.w; x++)chasm[y*W + x] = 1;
   for (const s of [1, 2]) for (const r of X.rooms[s]){ const R = d.rooms[r]; for (let y = R.y - 7; y < R.y + R.h + 7; y++) for (let x = R.x - 7; x < R.x + R.w + 7; x++){ const i = y*W + x; if (x < 0 || y < 0 || x >= W || y >= d.H || of[i] && d.roomOf[i] !== r) continue; if (d.roomOf[i] === r || d.roomOf[i] < 0 && d.tiles[i]) of[i] = s; }
     let best = null, bd = 1e9; for (let y = R.y; y < R.y + R.h; y++) for (let x = R.x; x < R.x + R.w; x++) if (free(y*W + x)){ const q = Math.hypot(x + .5 - R.cx, y + .5 - R.cy); if (q < bd){ bd = q; best = [x + .5, y + .5]; } } [R.gx, R.gy] = best || [R.cx, R.cy]; }
-  const doors = []; for (const D of X.doors) for (let y = D.y; y < D.y + D.h; y++) for (let x = D.x; x < D.x + D.w; x++)doors.push(y*W + x);
-  const mid = q => [q.x + .5, q.y + .5], ga = [P.rooms[X.rooms[1][0]], P.rooms[X.rooms[1][4]]], gb = [P.rooms[X.rooms[2][0]], P.rooms[X.rooms[2][4]]], box = L => { const x = Math.min(...L.map(q => q.x)), y = Math.min(...L.map(q => q.y)); return {x, y, w: Math.max(...L.map(q => q.x + q.w)) - x, h: Math.max(...L.map(q => q.y + q.h)) - y}; }, gal = [box(ga), box(gb)].sort((p, q) => p.x + p.y - q.x - q.y);
-  return Object.assign(d, {vast: {kind: 'split', hall: -9, from: -9, up: P.up, ahead: P.ahead, cols: [], galleries: gal}, tread: new Uint8Array(n), chasm, bridge: new Uint8Array(n), chasms: [], split: {rooms: X.rooms, of, doors, bars: [null, mid(X.bars[0]), mid(X.bars[1])], part: mid(X.part), meet: mid(X.meet), up: [0, 0, 0]}}); }
+  const doors = []; for (const D of X.doors) for (let y = D.y; y < D.y + D.h; y++) for (let x = D.x; x < D.x + D.w; x++)doors.push(y*W + x); const gates = X.doors.map((D, i) => ({look: 'iron', gate: i, cells: Array.from({length: Math.max(D.w, D.h)}, (_, k) => (D.y + (D.h > 1 ? k : 0))*W + D.x + (D.w > 1 ? k : 0)), at: [P.rooms[P.entrance].cx, P.rooms[P.entrance].cy]}));
+  const mid = q => [q.x + .5, q.y + .5], ga = P.rooms.filter(q => /^a\d/.test(q.vid)), gb = P.rooms.filter(q => /^b\d/.test(q.vid)), box = L => { const x = Math.min(...L.map(q => q.x)), y = Math.min(...L.map(q => q.y)); return {x, y, w: Math.max(...L.map(q => q.x + q.w)) - x, h: Math.max(...L.map(q => q.y + q.h)) - y}; }, gal = [box(ga), box(gb)].sort((p, q) => p.x + p.y - q.x - q.y);
+  /* each winch in its cell, and the free cell it is worked from, towards its gallery's middle */
+  const stand = [null], face = [0]; X.bars.forEach((q, s) => { const i = q.y*W + q.x, R = d.rooms[d.roomOf[i]] || {cx: q.x, cy: q.y}; d.props = d.props.filter(p => (p.y | 0)*W + (p.x | 0) !== i); if (d.solid) d.solid[i] = 1; if (d.block) d.block[i] = 1;
+    const D = [[1, 0], [0, -1], [-1, 0], [0, 1]].map(([a, b], k) => [Math.hypot(q.x + a - R.cx, q.y + b - R.cy), a, b, k]).filter(z => free(i + z[1] + z[2]*W)).sort((a, b) => a[0] - b[0])[0] || [0, 0, 1, 3]; stand.push([q.x + D[1] + .5, q.y + D[2] + .5]); face.push(D[3]); });
+  return Object.assign(d, {vast: {kind: 'split', hall: -9, from: -9, up: P.up, ahead: P.ahead, cols: [], galleries: gal}, tread: new Uint8Array(n), chasm, bridge: new Uint8Array(n), chasms: [], split: {rooms: X.rooms, of, doors, gates, stand, face, bars: [null, mid(X.bars[0]), mid(X.bars[1])], part: mid(X.part), meet: mid(X.meet), up: [0, 0, 0]}}); }
 function hallMarks(d, P){
   const n = d.W*d.H, chasm = new Uint8Array(n), bridge = new Uint8Array(n), thin = new Uint8Array(n), tread = new Uint8Array(n), band = [], br = [], G = P.gorge, S = P.span;
   const inS = (x, y) => x >= S.x && x < S.x + S.w && y >= S.y && y < S.y + S.h;

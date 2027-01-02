@@ -8,6 +8,7 @@ export const KARN = {
   kx_lamp: Object.assign(D('light', 1, [230, 320], LAMP(34)), {front: [0, 'free']}),      // a fire basket, a stone cresset or a miner's lamp on its post
   kx_washline: Object.assign(D('decor', 3, [230, 270]), {front: [0, 'free']}),      // two lines of washing between posts
   kx_bell: Object.assign(D('decor', 2, [320, 350]), {front: [0, 'free']}), kx_shift: D('decor', 2, [310, 350]), kx_cart: Object.assign(D('decor', 2, [150, 250]), {front: [0, 'free']}),      // the shift bell, and the board of who goes down next
+  kx_bar: Object.assign(D('decor', 1, [190, 250]), {front: [0, 'free']}),      // the winch of a double door, one each side of the gulf
   kx_pram: D('decor', 1, [95, 125]), kx_tub: D('decor', 1, [90, 130]), kx_mangle: D('decor', 1, [180, 210]), kx_pump: D('decor', 1, [200, 245]),
   kx_range: D('furniture', 2, [390, 440], HEARTH), kx_bunks: D('furniture', 2, [340, 385]), kx_laid: D('furniture', 2, [130, 170]), kx_letters: D('furniture', 2, [300, 340]),
   kx_landshrine: D('decor', 1, [280, 320], LAMP(18)), kx_pigeons: D('furniture', 2, [300, 345]), kx_cobbler: D('furniture', 2, [185, 225]), kx_barber: D('furniture', 1, [205, 240]),

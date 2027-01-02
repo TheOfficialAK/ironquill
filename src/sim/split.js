@@ -32,7 +32,7 @@ export function splitGoal(run, L){ const X = run.d.split, P = run.sp; if (!X || 
   if (P.help) return {x: P.help.x, y: P.help.y, why: 'help', near: 3};
   if (P.wait) return 'wait';
   if (P.meet) return {x: X.meet[0], y: X.meet[1], why: 'meet', near: 1.6};
-  for (const s of P.sides){ for (const r of X.rooms[s]) if (!run.roomSeen[r]){ const R = run.d.rooms[r]; return {x: R.gx, y: R.gy, why: 'split', room: r, near: 1.6}; } if (!X.up[s]) return {x: X.bars[s][0], y: X.bars[s][1], why: 'bar', side: s, near: 1.2}; }
+  for (const s of P.sides){ for (const r of X.rooms[s]) if (!run.roomSeen[r]){ const R = run.d.rooms[r]; return {x: R.gx, y: R.gy, why: 'split', room: r, near: 1.6}; } if (!X.up[s]) return {x: X.stand[s][0], y: X.stand[s][1], why: 'bar', side: s, near: .7}; }
   return 'wait'; }
 
 /* A: {step, log, leader, say(p, who, kind, other, their answer)} */
@@ -57,7 +57,7 @@ function begin(run, G, A){ const X = run.d.split, own = [new Set(G[0]), new Set(
     ropts: Object.assign({}, run.ropts || {}, {joins: null}), talk: k ? {cur: null, next: run.t + 9999, themes: new Set(), solo: new Set()} : run.talk, met: run.met}, k ? {quest: null, lad: null, den: null, meet: null, misfit: null, rot: null} : {drops: run.drops}))};
   for (const p of run.split.parts){ if (p.order) p.order = p.order.filter(n => p.heroes.some(h => h.name === n || h.id === n)); for (const h of p.heroes){ h.path = null; if (h.fol && h.fol.w) h.fol.w.key = null; } }
   run.busy = null; run.goal = null; const B = run.split.parts[1].heroes;
-  A.log(run, `They part here. ${G[1][0].guild ? A.the(G[1][0].guild) : up(B)[0].name + ' and the others'} take the far side, the Company the near. Each has a bar to lift at the end, and the doors want both.`, 'warn');
+  A.log(run, `They part here. ${G[1][0].guild ? A.the(G[1][0].guild) : up(B)[0].name + ' and the others'} take the far side, the Company the near. Each has a winch to turn at the end, and the doors want both.`, 'warn');
   run.events.push({type: 'part'}); }
 
 /* the run made whole to look at: everyone's foes, shots and words in one place */
@@ -69,9 +69,9 @@ function gatherUp(run){ const [a, b] = run.split.parts; for (const k of ['foes',
 function tend(run, p, A){ const X = run.d.split, P = p.sp, L = A.leader(p); if (!L || p.inFight || p.busy) return; const g = p.goal;
   if (g && g.why === 'split' && p.roomSeen[g.room]) p.goal = null;
   for (const s of P.sides){ if (X.up[s] || X.rooms[s].some(r => !p.roomSeen[r])) continue; const [bx, by] = X.bars[s]; if (Math.hypot(L.x - bx, L.y - by) > SPLIT.reach) continue;
-    const H = P.by && P.by.alive && !P.by.downed ? P.by : (P.by = up(p.heroes).filter(h => Math.hypot(h.x - bx, h.y - by) < 4).sort((a, b) => (b.maxHp - a.maxHp) || a.id - b.id)[0] || L); H.anim.work = 'haul'; H.still = 'lifts the bar'; H.stillT = p.t; L.still = L === H ? H.still : 'stands by the bar'; L.stillT = p.t; H.facing = bx - H.x - by + H.y > 0 ? 1 : -1;
+    const H = P.by && P.by.alive && !P.by.downed ? P.by : (P.by = up(p.heroes).filter(h => Math.hypot(h.x - bx, h.y - by) < 4).sort((a, b) => (b.maxHp - a.maxHp) || a.id - b.id)[0] || L); H.anim.work = 'haul'; H.still = 'turns the winch'; H.stillT = p.t; L.still = L === H ? H.still : 'stands by the winch'; L.stillT = p.t; H.facing = bx - H.x - by + H.y > 0 ? 1 : -1;
     if ((P.lift = (P.lift || 0) + A.dt) < SPLIT.lift) return; P.lift = 0; H.anim.work = 0; P.by = null; X.up[s] = p.t || 1; p.goal = null; run.events.push({type: 'bar', x: bx, y: by, side: s});
-    const both = X.up[1] && X.up[2]; A.log(run, both ? `${H.name} gets the second bar up. Both doors swing.` : `${H.name} gets the bar up and it holds. The doors want the other one too.`, 'gold'); if (both) open(run); return; } }
+    const both = X.up[1] && X.up[2]; A.log(run, both ? `${H.name} gets the second winch round. Both doors rise.` : `${H.name} gets the winch round and the pawl holds. The doors want the other one too.`, 'gold'); if (both) open(run); return; } }
 
 function open(run){ const d = run.d; for (const i of d.split.doors) d.tiles[i] = 1; run.pathVer = (run.pathVer || 0) + 1; for (const p of run.split ? run.split.parts : [run]){ p.sp = {sides: [], meet: true}; p.goal = null; for (const h of p.heroes) h.path = null; } if (!run.split) run.sp = null; run.events.push({type: 'bothbars'}); }
 
