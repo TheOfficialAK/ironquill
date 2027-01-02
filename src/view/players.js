@@ -48,7 +48,7 @@ export class Play {
     this.men = FOLK[this.liv].map((l, i) => this.man('pl_' + i, l, x + rnd(0, 3.5), y - .9 - (i % 2)*.4)); this.lead = this.men[0]; this.P = this.men.slice(1, 4); this.fifth = this.men[4];
     for (const m of this.men) m.off = true; this.goose = this.seed >> 3 & 3; if (tale) this.cast(); }
   man(id, look, x, y){ return {id, name: '', cls: 'folk', gear: null, layers: [look], x, y, px: x, py: y, alive: true, downed: false, hp: 1, maxHp: 1, facing: -1, anim: {walk: 0, work: null, atk: 0, hit: 0, cast: 0}, path: null, lift: 0, off: false, player: true, sp: 1.3, hold: null}; }
-  cast(){ const g = this.env.g, T = this.tale; this.parts = T.who.map(n => partOf(n, (g.heroes[n] || {}).cls)); this.C = clothArt(T.land, this.liv);
+  cast(){ const g = this.env.g, T = this.tale; this.parts = T.who.map(n => partOf(n, (g.heroes[n] || {}).cls)); this.C = null; this.land = T.land;
     if (T.as){ this.v = COSTUME[T.as] || 0; const b = this.man('pl_beast', 'tf_man_a', this.x + 3.2, this.y - .7); b.art = (d, f) => playArt('pp_beast', this.beastLook(b, f), b.lie || b._dir === 3 || b._dir === 2 && this.v >= COSTUME.giant ? 1 : b._dir || 0); b.off = true; b.sp = 1.15; b.beast = true; b._dir = 1; b.odo = 0; this.foes = [b]; }
     else { this.foes = [this.lead, this.fifth]; } }
   beastLook(b, f){ return this.v | (b.lie ? 64 : (b.jaw ? 32 : 0) | (f ? 16 : 0)); }
@@ -134,7 +134,8 @@ export class Play {
       // going up or coming down a plank at a time along their length: cut across the boards, then straight down the front
       const u = Math.ceil(k*20)/20*4.9 - .1, bx = X + u*16 + 5, by = Y + u*8 - UP - 2, fx = X + (u - BD - .1)*16, fy = Y + (u + BD + .1)*8 - UP; g.save(); g.beginPath(); for (const [px, py] of [[bx, by - 60], [bx, by], [fx, fy], [fx, fy + 60], [X - 120, fy + 60], [X - 120, by - 60]]) g.lineTo(Math.round(px), Math.round(py)); g.clip(); g.drawImage(A.cv, Math.round(sx - A.ax), Math.round(sy - A.ay)); g.restore(); };
     if (B > 0 && playReady('pp_boards', liv, 0)) out.push({x, y, dk: -.06, draw: (g, sx, sy) => blit(g, playArt('pp_boards', liv, 0), sx + 16, sy + 32, sx, sy, B)});
-    if (this.up > 0 && this.C){ if (this.up < 1) out.push({x, y, dk: -.04, draw: (g, sx, sy, now) => drawCloth(g, sx, sy, UP, this.C, liv, this.up, 0, now)}); else { for (let i = 0; i < 4; i++) out.push({x: x + i, y, dk: i ? .1 : -.02, draw: (g, sx, sy, now) => clothStrip(g, sx - i*16, sy - i*8, UP, this.C, liv, this.gap, now, i)});
+    if (this.up > 0 && this.land){ if (!this.C) this.C = clothArt(this.land, this.liv);      /* painted when first drawn */
+       if (this.up < 1) out.push({x, y, dk: -.04, draw: (g, sx, sy, now) => drawCloth(g, sx, sy, UP, this.C, liv, this.up, 0, now)}); else { for (let i = 0; i < 4; i++) out.push({x: x + i, y, dk: i ? .1 : -.02, draw: (g, sx, sy, now) => clothStrip(g, sx - i*16, sy - i*8, UP, this.C, liv, this.gap, now, i)});
         out.push({x: x + .02, y: y + .75, dk: .05, draw: (g, sx, sy, now) => drawWing(g, sx + 12, sy - 6, UP, liv, now)}); } }
     if (this.up >= 1 && dusk && !this.after) for (let i = 0; i < 4; i++) out.push({x: x + .5 + i, y: y + BD - .12, dk: .4, draw: (g, sx, sy, now, H) => drawFoot(g, sx, sy - UP, now, i, H)}); }
   glow(out, dusk){ if (dusk && this.up >= 1 && !this.after){ for (const u of [.8, 2, 3.2]) out.push({x: x_(this, u), y: this.y + 1.7, z: 16, r: 74, c: '255,206,132', a: .5*dusk, flick: .06}); } }
@@ -174,7 +175,7 @@ export class Troupe {
   /* a step of dt; raid: they are off the grounds at once, as anybody would be */
   tick(m, g, dt, raid){ if (raid || !g || !g.realm){ if (this.k) this.clear(m); return; } const clock = g.clock || 0, day = Math.floor(clock/DAY), h = (clock/DAY - day)*24, W = phase(g, day, h);
     if (!W){ if (this.k === 'road' && this.wag && this.wag.out){ this.drive(m, dt); return; } if (this.k){ if (h < PLAYS.go + 2.2 && this.k !== 'road') this.leave(m, g, dt, h); else this.clear(m); } return; }
-    if (this.miss === W.T.day) return;
+    if (this.miss === W.T.day) return; if (m.low && !this.k){ this.miss = W.T.day; return; }      /* (not to a hall that has just lost a fight) */
     if (!this.k || this.T && this.T.day !== W.T.day){ this.clear(m); this.T = W.T; const tale = taleFor(g, W.T.seed, W.T.w), S = tale && this.find(m); if (!S){ this.miss = W.T.day; return; } this.site = S; this.P = new Play(S.x, S.y, W.T.liv, tale, this.env(m, g), [1.7, -2]); this.last = {k: tale.k, foe: tale.foe, who: tale.who, day: W.T.day, at: clock, seen: false};
       if (W.k === 'camp' && h < PLAYS.come + .5 && this.road(m)) this.k = 'road'; else this.settle(W.k !== 'camp' || h > PLAYS.come + 2.6); }
     const P = this.P; if (this.k !== 'road'){ this.block(m); this.shoo(m, dt); }

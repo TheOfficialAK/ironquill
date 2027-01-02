@@ -8199,3 +8199,13 @@ The user, 28 Dec: "remove bonds entirely its a pointless stat to effect anything
 - **View only:** nothing in the save, nothing read by the sim. The map's old still deer and birds are replaced, not added to.
 - **With it:** people at one table talk a little more (`chatter.js TALKY.table` .013 to .02), which mends "the hall talks, and says what is so" sitting at its limit; whoever sweeps off a lost bet stops at the end of the patch when the winner is called away (`mishaps.js bet`); a new herd is worked out one place a frame, so nothing stutters as the map is panned.
 - **Check:** `tools/police/wildlife463.mjs` and its canary.
+
+## Plays about the guild (2 Jan 2027, the fifth of moods and sights; the user's pick 24)
+- **Who comes** (`view/players.js`): five travelling players with a painted wagon call at the hall about once in eight days by the realm's seed; never in Deepwinter, never with no deed to tell or no open ground, never to a hall that has just lost a fight, and gone at once if a raid comes. They come up the whole road in the afternoon, put the boards up, play after supper, sleep by the wagon and are off in the morning. Rain puts the play off.
+- **What they play:** only what the guild has truly done (`talesOf`: great beasts brought down, halls raided, raids held, dungeons cleared, how it began), got a bit wrong: the wrong hero strikes the blow with the wrong thing, wool for hair, the beast two people in a costume. Fifteen costumes (`view/playmodels.js`), a cloth behind by the country of the deed (`view/playart.js`), five ways to open, drawn by the seed, so no two evenings begin alike and nobody simply walks on from the left.
+- **Who watches:** eighteen of the hall at most, sat in front and stood behind, by ones and twos; they laugh, shout and clap at what happens, and the heroes played have something to say. People are free to miss it.
+- **At a fair** (`fairPlay`, `townstage3.js CROWD.mummers`) the same stage stands all day among the tents; it replaces the old cart (`stagewagon`, taken out).
+- **Talk:** `talklines/life15.js` (the players' words `PLAY_SAY`, and the hall's own talk before and after; lines private).
+- **The Steward** lets them in and gives them supper; nothing for the player to decide, no popup.
+- **View only:** nothing in the save, no gold, renown, mood numbers or pace. The wagon and costumes are painted a slice at a time while they unpack.
+- **Check:** `tools/police/plays464.mjs` (the deeds, words and costumes; an evening at the hall from the drum to the last bow; rain; three fairs) and its canary.
