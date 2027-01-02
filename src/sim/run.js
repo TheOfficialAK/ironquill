@@ -1682,6 +1682,7 @@ function moveToward(run, e, tx, ty, speed, opts){
   if (direct){ e.path = null; e.pathT = 0; }
   else if (e.path && e.path.length){
     while (e.path.length > 1 && hyp(e.path[0][0] - e.x, e.path[0][1] - e.y) < .35) e.path.shift();
+    if (opts && opts.steer && WALK_TUNE.file) while (e.path.length > 1 && hyp(e.path[1][0] - e.x, e.path[1][1] - e.y) < 2.5 && clearLine(run, e.x, e.y, e.path[1][0], e.path[1][1]) && !trapOnLine(run, e.x, e.y, e.path[1][0], e.path[1][1])) e.path.shift();      /* (464: a way planned afresh starts from the middle of a cell beside them, often just behind: a walker with open ground to the next turn goes straight on to it, never back a step first) */
     [nx, ny] = e.path[0];
     if (e.path.length === 1 && hyp(tx - e.x, ty - e.y) < 1.5){ nx = tx; ny = ty; }
   }
@@ -1693,6 +1694,8 @@ function moveToward(run, e, tx, ty, speed, opts){
   if (S){ // (iq-m5-070) a walker turns gradually, slowing through a sharp turn, instead of snapping to each waypoint
     const want = Math.atan2(dy, dx); if (S.hd == null) S.hd = want;
     let da = want - S.hd; da -= Math.round(da/(Math.PI*2))*Math.PI*2;
+    if (WALK_TUNE.file && run.leaderRef !== e && S.v > WALK_TUNE.turnV && Math.abs(da) > WALK_TUNE.turnA && hyp(tx - e.x, ty - e.y) < 2.5){      /* (464: where they are bound is behind them now: they come to a stand, then turn, as people do, never spun round on a heel for a step and back again; by then it has often come on past them) */
+      S.v = Math.max(0, S.v - S.acc*3*DT); const k = Math.min(step, S.v*DT); bodyMove(run, e, Math.cos(S.hd)*k, Math.sin(S.hd)*k); e.anim.walk += k; return false; }
     const mt = (S.turn || WALK_TUNE.turn)*DT; S.hd += Math.max(-mt, Math.min(mt, da));
     step *= Math.max(.25, Math.cos(Math.min(Math.PI/2, Math.abs(da))));
     dx = Math.cos(S.hd)*l; dy = Math.sin(S.hd)*l; }
@@ -4242,7 +4245,9 @@ function walkStep(run, heroes){
     // personal room: someone closer than a body and a half pushes where they aim aside (they go round, not through)
     { const reach = Math.max(1, Math.hypot(tx - h.x, ty - h.y));
       for (const o of heroes){ if (o === h) continue; const ox = h.x - o.x, oy = h.y - o.y, od = Math.hypot(ox, oy);
-        if (od < WALK_TUNE.room && od > 1e-3){ const k = (WALK_TUNE.room - od)*WALK_TUNE.push*reach/od; tx += ox*k; ty += oy*k; } } }
+        if (od < WALK_TUNE.room && od > 1e-3){ const k = (WALK_TUNE.room - od)*WALK_TUNE.push*reach/od; tx += ox*k; ty += oy*k; } }
+      /* (464: someone close in front sends them aside or has them ease off, never back the way they came: with a fifth in the file the push set their mark behind them and they turned round for a step, then on again) */
+      const sx = w.tx - h.x, sy = w.ty - h.y, sd = Math.hypot(sx, sy), at = sd > .15 ? ((tx - h.x)*sx + (ty - h.y)*sy)/sd : 0; if (WALK_TUNE.file && at < 0){ tx -= sx/sd*at; ty -= sy/sd*at; } }
     if (!passable(d, Math.floor(tx), Math.floor(ty), run.gateOpen) || solidAt(run, tx, ty)){ tx = w.tx; ty = w.ty; }
     if (!passable(d, Math.floor(tx), Math.floor(ty), run.gateOpen) || solidAt(run, tx, ty)){ const tp = trailAt(run, L, sl.b); tx = tp.x; ty = tp.y; }
     if (trapCell(run, Math.floor(tx), Math.floor(ty))){ const q = offTrap(run, tx, ty); if (q){ tx = q[0]; ty = q[1]; } }      // (412: a place in the file on a spotted trap's plate is taken beside it where there is floor)
@@ -4275,7 +4280,7 @@ function walkStep(run, heroes){
    Each walker's own ways (from their own stream, so nothing else's dice move): where they stand while waiting (dz), how
    quickly they set off (react) and get up to pace (acc), the drift of their pace (rate, ph), their heading (hd) and
    current speed (v). The formation: a slot for each by role, set along the leader's trail and kept apart by GAP. */
-export const WALK_TUNE = {settle: .08, gain: 1.3, gap: 1.15, margin: .38, wide: 2.6, room: 1.35, push: .9, turn: 5.5, ease: 3.5, drift: .07, breathe: .22, sway: .16, look: .004, order: .6, pass: 2.5, file: true, onSv: .25, lead: true, leadFar: 8, leadIn: .7, leadOut: 1.1, leadNarrow: 2.3, leadAside: 1.1, leadOn: 1.6, leadWait: 8, lagFree: 2.5, lagCap: 4, give: .25, giveRate: 2.6, stay: true};      // order, pass: taking up the walk, one more than `order` further from the leader than another is not placed ahead of them unless it saves `pass` paces of walking (iq-m5-171)      /* iq-m5-405: file (the switch for all of it; the canary turns it off), onSv (a slot moving faster than this is a walk under way), lead* (the leader's way: in it within leadIn, out past leadOut, narrow under leadNarrow tiles across, aside where one side has leadAside, walking leadOn ahead, aside at most leadWait s), lagFree, lagCap (the leader's pace: each one's lag counted past their place in the file, past lagFree tiles back and by at most lagCap), give, giveRate (how far each one's gap gives and takes under way, in tiles, and how quickly against their breath), stay (one at a search finishes it where they stand when a puzzle or a happening gathers the party) */
+export const WALK_TUNE = {settle: .08, gain: 1.3, gap: 1.15, margin: .38, wide: 2.6, room: 1.35, push: .9, turn: 5.5, ease: 3.5, drift: .07, breathe: .22, sway: .16, look: .004, order: .6, pass: 2.5, file: true, onSv: .25, lead: true, leadFar: 8, leadIn: .7, leadOut: 1.1, leadNarrow: 2.3, leadAside: 1.1, leadOn: 1.6, leadWait: 8, lagFree: 2.5, lagCap: 4, give: .25, giveRate: 2.6, stay: true, turnA: 2, turnV: .25};      // order, pass: taking up the walk, one more than `order` further from the leader than another is not placed ahead of them unless it saves `pass` paces of walking (iq-m5-171)      /* iq-m5-405: file (the switch for all of it; the canary turns it off), onSv (a slot moving faster than this is a walk under way), lead* (the leader's way: in it within leadIn, out past leadOut, narrow under leadNarrow tiles across, aside where one side has leadAside, walking leadOn ahead, aside at most leadWait s), lagFree, lagCap (the leader's pace: each one's lag counted past their place in the file, past lagFree tiles back and by at most lagCap), give, giveRate (how far each one's gap gives and takes under way, in tiles, and how quickly against their breath), stay (one at a search finishes it where they stand when a puzzle or a happening gathers the party) */
 const FAN = {scout: [.55, 1.3], front: [1.3, 1.0], ranged: [2.35, .8], healer: [2.75, .35], other: [2.1, .8]};
 const fanOf = h => isScout(h) ? FAN.scout : isFront(h) ? FAN.front : isHealer(h) ? FAN.healer : isRanged(h) ? FAN.ranged : FAN.other;
 function walker(run, h){ const f = h.fol || (h.fol = {phase: 0, rate: .5, side: 1, spd: 1, look: 0, gap: 0});
