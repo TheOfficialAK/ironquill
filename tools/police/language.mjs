@@ -273,6 +273,23 @@ export async function natural(o = {}){
    for heroes who are not (heroes are not gendered). A line its own choosing would give to someone it does not fit is a
    mismatch: an error where nothing stands between the bank and the screen, a note where the bubble's gate drops it.
    Counts and where only: the lines stay private. */
+/* what a skill, a path, a calling, a set or a piece's power does is read on any hero who holds it, so it never says he or she
+   (2 Jan; the user calls Corvina "she" where her page said "His lesser fiend"). Lines about one person stay as they are:
+   the founders' own signatures, the sets' old tales, the Steward. */
+const HE_SHE = /\b(he|she|him|her|his|hers|himself|herself)\b/i;
+export const holderFaults = rows => rows.filter(([, t]) => HE_SHE.test(t));
+export async function anyHolder(){
+  const rows = [], put = (where, t) => rows.push([where, t]), from = async (f, ...names) => { const M = await imp(f); for (const n of names){ if (M[n] === undefined) throw new Error(`${f} no longer exports ${n}`); walk(`${f} ${n}`, M[n], put); } };
+  if (typeof globalThis.Image === 'undefined') globalThis.Image = class {};
+  await import(path.join(ROOT, 'src/sim/guild.js'));
+  await from('src/sim/skills.js', 'SKILLS', 'RARE'); await from('src/sim/subclasses.js', 'SUBS', 'SUB_TIPS'); await from('src/sim/subriders.js', 'RIDE');
+  await from('src/sim/pathforms.js', 'FORMS', 'CROWNS', 'FORM_ON', 'FORM_TIPS'); await from('src/sim/classes.js', 'CLASS_INFO'); await from('src/sim/powers.js', 'POWERS');
+  await from('src/sim/setdata.js', 'SET_POWERS'); await from('src/sim/items.js', 'UNIQUE'); await from('src/sim/bases.js', 'TRAIT_WORDS'); await from('src/view/hud.js', 'INSTINCTS');
+  const T = await imp('src/view/tips.js'); for (const k of T.tipKeys()){ const t = T.tipOf(k); if (t && (t.page === 'callings' || /^(skill|sub|form|power|unique):/.test(k))) walk(`tip ${k}`, t, put); }
+  const bad = holderFaults(rows);
+  return [...bad.slice(0, 20).map(([w, t]) => F('error', 'language', `A skill's words say he or she, and any hero may hold it: "${t.slice(0, 120)}"`, w, 'Name the hero by calling, or leave the word out.')),
+    F('info', 'language', `${rows.length} lines on what skills, paths, callings and powers do read for any hero; ${bad.length} say he or she.`, 'src')]; }
+
 export async function wordsFit(){
   const out = [], WF = await imp('src/sim/wordfit.js'), CL = await imp('src/sim/classes.js'), R = await imp('src/sim/run.js'), BA = await imp('src/sim/banter.js'), TK = await imp('src/sim/talk.js');
   const NT = await imp('src/sim/newtalk.js'), CC = await imp('src/sim/chitchat.js'), MD = await imp('src/sim/mood.js'), at = 'src/sim/wordfit.js';

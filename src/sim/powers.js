@@ -24,7 +24,7 @@ import { UQ_POWERS, ARMS_POWER } from './uniquedata.js';
 import { KEEP_POWERS } from './keepsakes.js';      // the epics' keepsakes (R8 G24): not rolled, never learned
 export const POWERS = {
   // knight: Cleave, Rallying Cry, Bulwark, Sunder
-  oathwall:  ['Oath of the Wall', 'knight', 'ao', 'wardAlly', 'k_bulwark', [.3, .45], 'pc', 'Bulwark also wards the most hurt ally beside him for {v} of it.', 'shields {a} too', 'wall'],
+  oathwall:  ['Oath of the Wall', 'knight', 'ao', 'wardAlly', 'k_bulwark', [.3, .45], 'pc', 'Bulwark also wards the most hurt ally close by for {v} of it.', 'shields {a} too', 'wall'],
   sunder:    ['Sundering Edge', 'knight', 'w', 'boost', 'k_sunder', [.35, .55], 'pc', 'Sunder saps the foe\'s blows {v} more.', 'saps its blows', 'crack'],
   twincleave:['Twin Cleave', 'knight', 'w', 'echo', 'k_cleave', [.35, .5], 'pc', 'Cleave sweeps again a second later for {v} of its strength.', 'sweeps again', 'echo'],
   ironrally: ['Iron Rally', 'knight', 'aj', 'long', 'k_rally', [.4, .6], 'pc', 'Rallying Cry lasts {v} longer.', 'holds the line longer', 'banner'],
@@ -34,13 +34,13 @@ export const POWERS = {
   dawnstorm: ['Tempest of Dawn', 'paladin', 'wa', 'wide', 'p_storm', [.25, .4], 'pc', 'Divine Storm reaches {v} further.', 'reaches wide', 'ring'],
   verdict:   ['Searing Verdict', 'paladin', 'w', 'vuln', 'p_smite', [.08, .12], 'pc', 'A foe hit by Radiant Smite takes {v} more from everyone for 4 seconds.', 'lays the foe open', 'crack'],
   // berserker: Earthshaker, Frenzy, Bloodletting; kills
-  harvest:   ['Red Harvest', 'berserker', 'wj', 'killHaste', null, [.15, .25], 'pc', 'Each kill quickens her swings by {v} for 4 seconds.', 'quickens on the kill', 'blood'],
+  harvest:   ['Red Harvest', 'berserker', 'wj', 'killHaste', null, [.15, .25], 'pc', 'Each kill quickens every swing by {v} for 4 seconds.', 'quickens on the kill', 'blood'],
   skyfall:   ['Skyfall Tremor', 'berserker', 'a', 'long', 'b_quake', [.6, 1], 'pc', 'Earthshaker staggers foes {v} longer.', 'shakes them off their feet', 'ring'],
   bloodfury: ['The Long Rage', 'berserker', 'j', 'long', 'b_frenzy', [.4, .6], 'pc', 'Frenzy lasts {v} longer.', 'burns on', 'blood'],
   deepwound: ['Deep Wounds', 'berserker', 'wo', 'boost', 'b_gore', [.35, .5], 'pc', 'Ricochet Axe strikes each foe for {v} more.', 'cuts deep', 'blood'],
   // ranger: Double Shot, Snare, Barbed Arrows; the first shot
   split:     ['Split Fletching', 'ranger', 'wo', 'more', 'r_double', [.1, .2], 'pc', 'Double Shot looses one more arrow, each {v} harder.', 'looses a third arrow', 'arrows'],
-  patient:   ['Patient Hunter', 'ranger', 'wj', 'firstCrit', null, [.2, .35], 'pc', 'Her first shot at an unhurt foe always strikes critically, and {v} harder.', 'finds the mark first', 'eye'],
+  patient:   ['Patient Hunter', 'ranger', 'wj', 'firstCrit', null, [.2, .35], 'pc', 'The first shot at an unhurt foe always strikes critically, and {v} harder.', 'finds the mark first', 'eye'],
   snare:     ['Clinging Snare', 'ranger', 'a', 'boost', 'r_snare', [.4, .6], 'pc', 'Snare holds the foe that walks into it {v} longer.', 'holds fast', 'roots'],
   barbs:     ['Serrated Barbs', 'ranger', 'oj', 'boost', 'r_barbs', [.35, .5], 'pc', 'Barbed Arrows bleed the foe for {v} more.', 'bites deep', 'blood'],
   // rogue: Backstab, Envenom, Fan of Knives, Death Mark
@@ -50,9 +50,9 @@ export const POWERS = {
   gravemark: ['Mark of the Grave', 'rogue', 'j', 'boost', 'g_death', [.3, .5], 'pc', 'Death Mark lays the foe {v} more open.', 'marks it for the grave', 'crack'],
   // mage: Arc Spark, Frost Nova, Mana Shield, Meteor
   kindled:   ['Kindled Spark', 'mage', 'w', 'more', 'm_arc', [.1, .2], 'pc', 'Arc Spark leaps to one more foe, each leap {v} harder.', 'leaps to one more', 'spark'],
-  rime:      ['Rime Ground', 'mage', 'a', 'chill', 'm_nova', [2, 3], 's', 'Frost Nova leaves the ground slick: foes round her are slowed for {v}.', 'leaves the ground slick', 'frost'],
+  rime:      ['Rime Ground', 'mage', 'a', 'chill', 'm_nova', [2, 3], 's', 'Frost Nova leaves the ground slick: foes close by are slowed for {v}.', 'leaves the ground slick', 'frost'],
   twinstar:  ['Twin Star', 'mage', 'wo', 'echo', 'm_meteor', [.35, .5], 'pc', 'Meteor falls again a second later at {v} of its strength.', 'calls a second star', 'star'],
-  emberward: ['Ward of Embers', 'mage', 'aj', 'burst', 'm_shield', [.5, .8], 'pc', 'Mana Shield bursts in flame: foes close to her take {v} of a spell.', 'bursts in flame', 'flame'],
+  emberward: ['Ward of Embers', 'mage', 'aj', 'burst', 'm_shield', [.5, .8], 'pc', 'Mana Shield bursts in flame: foes close by take {v} of a spell.', 'bursts in flame', 'flame'],
   // warlock: Curse of Agony, Drain Life, Rain of Fire, Doom
   hunger:    ['Hungering Pact', 'warlock', 'wj', 'mend', 'w_drain', [.3, .45], 'pc', 'Drain Life also heals the most hurt ally for {v} of what it drew.', 'feeds {a} too', 'drain'],
   agony:     ['Lingering Agony', 'warlock', 'o', 'boost', 'w_curse', [.35, .5], 'pc', 'Curse of Agony eats the foe for {v} more.', 'lingers', 'venom'],

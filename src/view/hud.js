@@ -326,7 +326,7 @@ const SEEN = {cage: 'Bone Prison', rot: 'Grave Rot', shell: 'Bone shell', feast:
 const bossInfo = f => { const base = BOSSINFO[f.kit] || []; if (!f.bspec) return base; const keys = FRAME_MOVES[KIND_FRAME[f.kind]] || [];
   return base.map(([nm, d], i) => [f.bspec.moves[keys[i]] || nm, d.replace(/\b[Tt]he (Warden|Sentinel|Gravecaller)\b/g, 'it').replace(/^it/, 'It')]); };
 const SLOTNAME = {weapon: 'WEAPON', offhand: 'OFF-HAND', helm: 'HEAD', chest: 'CHEST', gloves: 'HANDS', boots: 'FEET', ring: 'RING', ring2: 'RING', amulet: 'AMULET', trinket: 'TRINKET'};
-const INSTINCTS = {      // the calling's own moves, always used, never chosen (the hero page's INSTINCTS: the user's word, 14 Nov)
+export const INSTINCTS = {      // the calling's own moves, always used, never chosen (the hero page's INSTINCTS: the user's word, 14 Nov)
   knight: [['Taunt', 'cd2', 9, 'Pulls nearby foes off the others.'], ['Shield Bash', 'bashCD', 12, 'Interrupts a cast up close.']],
   ranger: [['Pinning Shot', 'pinCD', 16, 'Interrupts a cast from range.']],
   mage: [['Emberlance', 'burstCD', 14, 'A huge fireball, best saved for a stagger.']],

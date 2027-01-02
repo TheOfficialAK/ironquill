@@ -362,6 +362,10 @@ export const CANARIES = [
     const L = await import('./language.mjs'), bad = ['Welcome to the Godhand hall.', 'A natural 20 against DC 15!', 'On Day 4 they came.', '4 of 14 rooms seen.', 'The colour of the armor.'], good = 'Godhand rides out at dawn; LUCKY! SHRUGS IT OFF.';
     const missed = bad.filter(t => !L.wordFaults(t).length), wrong = L.wordFaults(good).map(r => r.id);
     return !missed.length && !wrong.length ? [] : fail('the language engine', `${missed.length ? `missed ${missed.map(t => `"${t}"`).join(', ')}` : ''}${wrong.length ? ` flagged a clean line (${wrong.join(', ')})` : ''}.`, 'tools/police/language.mjs'); }},
+  {name: 'a skill\'s words fit any hero', guards: 'data:language: a skill\'s words fit any hero', fn: async () => {
+    const L = await import('./language.mjs'), IN = (await import('../../src/view/hud.js')).INSTINCTS, row = IN.warlock[0], was = row[3];
+    row[3] = 'His lesser fiend bites the nearest foe.';
+    try { return (await L.anyHolder()).filter(f => f.sev === 'error').length === 1 ? [] : fail('a skill\'s words fit any hero', 'a move that says "his" was not caught.', 'tools/police/language.mjs'); } finally { row[3] = was; } }},
   {name: 'deploy checks play one guild', guards: 'static:deploy checks play one guild', fn: () => FG430.canary() ? [] : fail('deploy checks play one guild', 'a browser tool seeded by the clock was not caught.', 'tools/police/fixedguild.mjs')},
   {name: 'code: no undefined names', guards: 'static:code: no undefined names', fn: () => { const why = LNT330.canary(); return why.length ? fail('code: no undefined names', why.join('; ') + '.', 'tools/police/lint330.mjs') : []; }},
   {name: 'the rules ledger', guards: 'static:the rules ledger', fn: async () => {

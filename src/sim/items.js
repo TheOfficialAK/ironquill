@@ -173,7 +173,7 @@ export const UNIQUE = {
   seventh:    ['Die of the Seventh Saint', 'trinket', 'Once a fight, gets a second chance to shrug off a harmful spell or trap.'],
   ravenbite:  ['Ravenbite', 'hatchet', 'Every third swing strikes twice.'],
   nightfang:  ['Nightfang', 'dagger', 'Blows from behind strike critically half again as often.'],
-  silverstring: ['Silverstring', 'lute', 'Her verses reach every ally in the room and last half again as long.'],
+  silverstring: ['Silverstring', 'lute', 'Every verse reaches every ally in the room and lasts half again as long.'],
   kingsbane:  ['Kingsbane, Oath of the «G»', 'axe', '+30% damage to bosses and lieutenants.']
 };
 const UNIQUE_FOR = {};
