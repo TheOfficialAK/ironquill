@@ -1113,7 +1113,8 @@ export class World {
         else if (lowz > .5 && h < .1) place(x, y, NA.scrub(v));
         else if (h < .02) place(x, y, h3 < .35 ? NA.shard(v) : NA.scree(v), x + y - 8); }
       else if (kind === 'tundra'){ const sn = this.snowCover(x, y);      // the Hoarfast (M6.7): tussocks and heath, boulders the ice left, a cairn on the ways
-        if (h < .22 && d > .4) place(x, y, NA.tussock(v, sn)); else if (h < .012) place(x, y, A.crag(h3 < .5 ? 0 : 1, v, 'frost')); else if (h < .016 && SN.grass !== 'winter') place(x, y, A.bush(4, v)); }      // the Rimefields: a rimed pine wood here and there, a rock out of the snow
+        if (d > .5 && h < (d - .48)*(sn ? .8 : 1.1)) place(x, y, NA.tussock(v, sn));      /* (thick in the middle of a patch of heath, thinning out, open snow between) */
+        else if (h < .012) place(x, y, A.crag(h3 < .5 ? 0 : 1, v, 'frost')); else if (h < .016 && SN.grass !== 'winter') place(x, y, A.bush(4, v)); }      // the Rimefields: a rimed pine wood here and there, a rock out of the snow
     }
     // mountains, on a coarser grid, biggest where the ground is highest
     const Gm = 38;

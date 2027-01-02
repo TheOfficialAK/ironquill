@@ -63,11 +63,13 @@ export function crater(v, size = 1){
     for (let i = 0; i < R*1.5; i++){ const a = r()*Math.PI*2, d = R*(1.1 + r()*.35); px(g, ax + Math.cos(a)*d, ay + Math.sin(a)*d*.5, NPAL.red[r() < .5 ? 1 : 4]); }      // ejecta on the lip
     outline(c, '#1e0c0e'); return S(c, ax, ay + Math.round(R*.5)); });
 }
-export function tussock(v, rimed){
-  return memo(`tus${v}|${rimed ? 1 : 0}`, () => { const r = rnd(v*101 + 4), c = cv(10, 8), g = c.getContext('2d'), ax = 5, ay = 6, P = NPAL.heath;
-    for (let k = 0; k < 7; k++){ const x0 = ax - 3 + Math.floor(r()*7), h = 2 + Math.floor(r()*3); for (let i = 0; i < h; i++) px(g, x0 + (i > 1 && r() < .4 ? (x0 < ax ? -1 : 1) : 0), ay - i, rimed && i === h - 1 ? '#e6eef4' : P[i < 1 ? 0 : i < h - 1 ? 2 : 3]); }
+export function tussock(v, rimed){      /* three sizes: a few stalks through the snow, a clump arching from its crown, a broad hummock */
+  return memo(`tus${v}|${rimed ? 1 : 0}`, () => { const r = rnd(v*101 + 4), big = [0, 1, 2, 1, 0, 1, 1, 2][v % 8], W = [7, 13, 20][big], H = [7, 10, 12][big], c = cv(W, H), g = c.getContext('2d'), ax = W >> 1, ay = H - 3, P = NPAL.heath, hw = [1, 3, 7][big];
+    if (big) for (let x = -hw - 2; x <= hw + 2; x++){ const t = 1 - Math.abs(x)/(hw + 2.5), h = Math.round(t*big*1.4); for (let k = -1; k <= h; k++) px(g, ax + x, ay + 1 - k, rimed ? (k === h ? '#f4f8fc' : x > 0 ? '#c2cfdf' : '#dde6f0') : P[k === h ? 1 : 0]); }      // the hummock it grows on
+    for (let k = 0, n = [3, 9, 17][big]; k < n; k++){ const x0 = (r()*2 - 1)*hw, out = x0/(hw + .5) + (r() - .5)*.5, h = 2 + r()*[2, 4, 4.5][big]*(1 - Math.abs(x0)/(hw + 1.5)*.6), y0 = ay - Math.round(big*1.2*(1 - Math.abs(x0)/(hw + 2)));
+      for (let i = 0; i < h; i++) px(g, Math.round(ax + x0 + out*i*i*.16), Math.round(y0 - i + (Math.abs(out) > .7 && i > 3 ? 1 : 0)), i >= h - 1 ? (rimed && r() < .5 ? '#eef3f8' : P[3]) : i < 1 ? P[0] : P[out < 0 ? 2 : 1]); }
     if (!rimed && r() < .5){ px(g, ax - 1, ay - 4, NPAL.cotton[0]); px(g, ax + 2, ay - 3, NPAL.cotton[1]); }      // cotton-grass heads
-    if (r() < .4) px(g, ax + 3, ay, NPAL.lichen[r() < .5 ? 0 : 1]);
+    if (big && r() < .4) px(g, ax + 3, ay, NPAL.lichen[r() < .5 ? 0 : 1]);
     return S(c, ax, ay); });
 }
 export function cairn(v){
