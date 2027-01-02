@@ -511,7 +511,6 @@
   "ox_haywain",
   "tx_harvestwain",
   "tx_wagonunload",
-  "stagewagon",
   "cagewagon"
  ],
  "town|awning": [

@@ -33,7 +33,7 @@ export function squiresFor(map, shown, g, now, any){      /* any: a camp's heroe
       let need = SQUIRE_LOOK.lag + .3, px = w.x, py = w.y; tx = px; ty = py;
       for (let i = T.length - 1; i >= 0 && need > 0; i--){ const dd = Math.hypot(T[i][0] - px, T[i][1] - py); if (dd >= need){ const k = need/dd; tx = px + (T[i][0] - px)*k; ty = py + (T[i][1] - py)*k; need = 0; } else { need -= dd; px = tx = T[i][0]; py = ty = T[i][1]; } }
       if (map.sqHold){ tx = s.x; ty = s.y; } }
-    s.px = s.x; s.py = s.y;
+    s.px = s.x; s.py = s.y; s.seeBack = !!w.seeBack;      /* (watching what the master watches: a play) */
     // sat with the master (iq-m5-068, "squires where it fits"): a free seat beside the master's, taken while the master
     // sits (map.seats, view/seating.js); up again when the master stands
     const SB = map.seats;

@@ -39,7 +39,7 @@ export const PLAY_SAY = {
   after: ['It was not like that at all.', 'It was a bit like that.', 'I liked the legs. The back legs.', 'I shall be hearing that voice in my sleep.', 'They got the smell right.', 'I forgot I was there, for a moment.'],
 };
 export default `
-# now.play play.seen @hall h.h any
+# now.playme play.seen @hall h.h any
 Do I really walk like that? / Like what? / You know like what. / ... / Only on stairs.
 The one who did you had the hands right. / What about my hands? / That. That's it. That's the hands.
 You didn't laugh. / I laughed. / When? / Inwardly. At the ladle.
@@ -50,7 +50,7 @@ Who told them about the soup? / What soup? / It was in there. The bit with the h
 It went quicker on the boards. / Fewer blisters. / They left out the waiting. All that waiting. / Nobody'd stand in a yard to watch us wait.
 Were you all right, watching it? / The falling down part. I looked at my boots. / So did I. / And then the ladle. / And then the ladle.
 I've still got a straw off that wig. / Are you keeping it? / Might be mine by rights.
-# now.play play.seen @hall f.h any
+# now.playfolk play.seen @hall f.h any
 Is it true, what they did last night? / Some of it. / Which some? / The part where we came home.
 So which were you? / The one with the yellow wool. / I'd never have known. / Thank you.
 My little one wants a wooden sword now. / Give it a ladle. / That's what it asked for second.
