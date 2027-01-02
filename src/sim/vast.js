@@ -77,6 +77,8 @@ const ROW_WAYS = [
   ['in', 'f', 47, 105, 6, 4, 'side'], ['far', 'g', 99, 20, 6, 6, 'side'], ['out', 'h', 98, 84, 5, 8, 'side'], ['f', 'i', 67, 105, 6, 4, 'side']];
 /* what each home is, dealt by the visit: no kind twice on a floor */
 export const HOMES = ['kitchen', 'bunks', 'washhouse', 'school', 'cobbler', 'pawn', 'sickroom', 'shrine', 'coal', 'pigeons', 'rent', 'wake', 'garden', 'barber', 'toys', 'letters'];
+/* and what each room of the works under them is (set 'works'), dealt the same way */
+export const SHOPS = ['toolstore', 'chainlocker', 'sandfloor', 'coreroom', 'weighhouse', 'mess', 'patternroom', 'scrapyard', 'quenchroom', 'smithy', 'castings', 'wheelpit'];
 /* Two Landings: from the landing two ways climb the two faces of a gulf sixteen wide, each a gallery along its edge in
    three lengths with homes off it, each in sight of the other's lamps. At their ends a door apiece onto the landing above,
    and both want both bars (sim/split.js). The two sides are never the same: other homes, other depths */
@@ -114,7 +116,7 @@ export function flightAt(s){ if (s <= 0) return {z: 0, top: 0, riser: -1, n: -1,
 export const alongFlight = (F, x, y) => { const s = F.base - (F.sw ? x : y), l = (F.sw ? y : x) - F.edge; return [s, l + flightAt(s).z/16]; };
 
 /* the plan turned: four ways round, each as it is or mirrored, the stair always climbing up the screen */
-export function vastPlan(turn, kind, seed){
+export function vastPlan(turn, kind, seed, works){
   const M = VAST.margin, sw = !!(turn & 4), fu = !!(turn & 1), fv = false; let [ROOMS, WAYS] = PLAN[kind || 'hall']();
   /* (the gallery across the gulf from us has its homes cut in the rock behind it, where its own tiers would hide them: one stands open, the rest of its people are out on the gallery) */
   if (kind === 'split'){ const far = fu ? 'b' : 'a', shut = fu ? ['hd', 'hf'] : ['ha', 'hc']; ROOMS = ROOMS.filter(q => !shut.includes(q[0])).map(q => q[0][0] === far && /\d/.test(q[0]) ? [...q.slice(0, 6), 2.7] : q); WAYS = WAYS.filter(q => !shut.includes(q[1])); }
@@ -129,7 +131,7 @@ export function vastPlan(turn, kind, seed){
   /* the columns' first cells: two lines down the hall, clear of the ways in and of the middle */
   const H = ROOMS[at('hall')], cols = [], C = VAST.hall;
   if (kind !== 'row' && !TW) for (const off of C.aisle) for (let k = 0; k < 7; k++) cols.push(rect([H[1] + 7 + k*C.step, H[2] + off, C.col, C.col]));
-  const deck = HOMES.map((h, i) => [Math.imul((seed | 0) ^ (i + 1)*2654435761, 1597334677) >>> 0, h]).sort((a, b) => a[0] - b[0]).map(q => q[1]); let dealt = 0;
+  const deck = (works ? SHOPS : HOMES).map((h, i) => [Math.imul((seed | 0) ^ (i + 1)*2654435761, 1597334677) >>> 0, h]).sort((a, b) => a[0] - b[0]).map(q => q[1]); let dealt = 0;
   if (kind === 'row' || TW) for (const q of rooms) if (q.use === 'home') q.home = ['foot', 'near', 'far', 'a1', 'a2', 'a3', 'b1', 'b2', 'b3', 'meet'].includes(q.vid) ? 'landing' : deck[dealt++ % deck.length];
   return {kind: kind || 'hall', W: (sw ? V : U) + 2*M, H: (sw ? U : V) + 2*M, rooms, ways, cols, gorge: rect(TW ? TW.gorge : GORGE), span: TW ? null : rect(SPAN), two: TW && {rooms: [null, TW.a.map(at).filter(i => i >= 0), TW.b.map(at).filter(i => i >= 0)], doors: TW.doors.map(rect), bars: TW.bars.map(rect), part: rect(TW.part), meet: rect(TW.meet)}, entrance: at('in'), exit: at('out'), hall: at('hall'), from: at('foot'), near: at('near'), far: at('far'), ahead: dir(1, 0), up: dir(0, -1)};
 }

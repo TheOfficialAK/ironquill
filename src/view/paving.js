@@ -22,6 +22,7 @@ export const PAVE_KIND = {FLAG, BRICK, COBBLE, SLAB, BASE, INLAY, MOSAIC};
 /* the stone of each kind of place: s its stones (lit, face, shade), j the joints, a and b the inlay's colours, p its
    pale tesserae, dust the worn path, wet a pool's edge, moss/rime/glint what grows, freezes or glows in the joints */
 const FAM = {
+  works: {s: [['#7c6a64', '#5c4c4a', '#41353a'], ['#74625e', '#554644', '#3b3036'], ['#867268', '#64524e', '#483a3e']], j: '#1e181e', a: '#7c4632', b: '#4e4248', p: '#9c8a80', dust: '#6a5750', wet: '#33384a', moss: 0, motif: 'compass'},
   tenement: {s: [['#7e7e92', '#5e5f74', '#434458'], ['#767890', '#585a70', '#3f4054'], ['#888698', '#66667a', '#4a4a5e']], j: '#22222e', a: '#6a5a68', b: '#4a4c60', p: '#a8a6b2', dust: '#6c6874', wet: '#36486a', moss: 0, motif: 'compass'},
   crypt:   {s: [['#a09284', '#81746a', '#5f554f'], ['#988b80', '#7a6e66', '#5a514c'], ['#a89a89', '#887b6e', '#655a52']], j: '#332b29', a: '#8e4234', b: '#5a4a46', p: '#d2c2a2', dust: '#97806a', wet: '#3e4a52', moss: .3, motif: 'skull'},
   barrow:  {s: [['#a3916f', '#84745a', '#615542'], ['#9a8b70', '#7c6e58', '#5b5040'], ['#ab9a78', '#8b7b60', '#675a46']], j: '#352c22', a: '#96603a', b: '#5e5240', p: '#cdbb94', dust: '#9c8460', wet: '#444a46', moss: .7, motif: 'star8', rough: true},
@@ -41,7 +42,7 @@ const MOSSY = ramp(['#46602f', '#567238']), RIME = ramp(['#c6d6e8', '#e6eff8']);
 
 /* which stone a place is laid in (null: the natural grounds, view/cavefloor.js caveFamily, and the special ones that keep
    their own: the Unending's bands, a Rift, a fort or a wreck under the open sky); a dig opens an old crypt's halls */
-const BY_SET = {tenement: 'tenement', sewer: 'sewer', mine: 'mine', karrow: 'karrow', frost: 'frost', icecity: 'frost', feyhall: 'fey', forge: 'forge'};
+const BY_SET = {tenement: 'tenement', works: 'works', sewer: 'sewer', mine: 'mine', karrow: 'karrow', frost: 'frost', icecity: 'frost', feyhall: 'fey', forge: 'forge'};
 export function paveFamily(w){ if (!w || w.rift) return null; if (w.pave) return w.pave; if (w.set && w.set !== 'crypt') return BY_SET[w.set] || null;
   const t = w.terrain, k = w.kind; if (k === 'abbey') return t === 'marsh' || t === 'fen' ? 'flooded' : 'reliquary'; if (k === 'barrow' || k === 'tower' || k === 'gate') return k;
   return k !== 'crypt' && k !== 'dig' ? null : t === 'marsh' || t === 'fen' ? 'flooded' : t === 'ash' ? 'cult' : 'crypt'; }

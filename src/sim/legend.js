@@ -25,7 +25,7 @@ const F = (id, name, part, o) => Object.assign({id, name, part, k: 'deep'}, o);
 /* the dungeons: each floor's name and what it is laid as (sim/vast.js kinds where it has one), the camps between */
 export const LEGENDS = {
   crucible: {id: 'crucible', gear: {ids: KARN_IDS, of: KARN_GEAR, make: karnPiece, suits: karnSuits}, name: 'The Crucible Under Karn', from: 'cinderhold', after: 'levygate', low: 84, open: false, country: 'ash', region: 'cinder', terrain: 'ash',
-    parts: [{set: 'tenement', fams: ['kept']}, {set: 'forge', fams: ['kept', 'poured']}, {set: 'forge', fams: ['poured']}],
+    parts: [{set: 'tenement', fams: ['kept']}, {set: 'works', fams: ['kept', 'poured']}, {set: 'forge', fams: ['poured']}],
     stages: [
       F('stair', 'The Ninth Stair', 1, {words: 'A street of stairs going down between house fronts, and no street lamp on it lit.', boss: {fam: 'kept', form: 'renttaker', name: 'The Rent-Taker'}}), F('court', 'Washing Court', 1, {words: 'Lines of washing seven storeys up, and somebody still taking it in.', boss: {fam: 'kept', form: 'renttaker', name: 'The Rent-Taker'}}), F('landings', 'Two Landings', 1, {words: 'The stair is broken, and each party took its own way across from the other.', vast: 'split', boss: {fam: 'kept', form: 'gaffer', name: 'The Gaffer'}}), F('row', 'The Long Row', 1, {words: 'A covered street, one door after another.', vast: 'row', k: 'master', boss: {fam: 'kept', form: 'knocker', name: 'The Knocker-Up'}}),
       {id: 'chapel', name: 'The works\' chapel', k: 'haven', camp: 1, words: 'Pews pushed back, one good window, and a fire for each party.'},

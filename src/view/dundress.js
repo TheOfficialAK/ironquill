@@ -25,6 +25,7 @@
    quest's aim that lands on it. Kept clear of the flat dressing too: doorways and the cells inside them, stairs, gates
    and seals, traps, puzzles and their devices, chasms and bridges, a dais, keys, chests and a puzzle's devices with a
    cell round them, loot, and every prop's own cell. */
+import { SHOPS } from '../sim/vast.js';
 import { seenCells } from './lairlife.js';
 import { TOWER_BANDS, bandKey } from './towerdress.js';
 import { ringOf } from './towerring.js';
@@ -46,6 +47,7 @@ export const DUNDRESS = {on: true, wall: .6, corner: .8, open: .1, standing: .7,
 /* what each kind gathers: flat at the walls' feet (wall), in the open floor now and then (open); stand: iq-m5-195's single
    standing piece (kept for the shots' before, DUNDRESS.groups false) */
 const KINDS = {
+  works: {wall: [['d_ash', 3], ['d_stain', 2], ['d_rubble', 1]], open: [['d_ash', 3], ['d_stain', 1]], stand: [['f_orepile', 1], ['f_barrels', 1]]},
   tenement: {wall: [['d_ash', 3], ['d_puddle', 1], ['d_dirt', 2]], open: [['d_ash', 2], ['d_dirt', 1], ['d_puddle', 1]], stand: [['f_barrels', 1], ['f_sacks', 1]]},
   crypt:  {wall: [['d_rubble', 3], ['f_rubble', 2], ['d_bones', 3], ['f_bones', 2], ['d_crack', 2], ['d_moss', 1], ['d_stain', 1]], open: [['d_crack', 3], ['d_stain', 2], ['d_bones', 1]], stand: [['f_skulls', 2], ['f_crate_broken', 1]]},
   cult:   {wall: [['d_ash', 4], ['f_bones', 2], ['d_stain', 3], ['d_rubble', 2], ['f_rubble', 1]], open: [['d_ash', 3], ['d_stain', 2]], stand: [['f_skulls', 2]]},
@@ -116,6 +118,10 @@ const MOREG = [
   ...[['kitchen', ['range', 'laid'], ['tub', 'landshrine']], ['bunks', ['bunks', 'bunks'], ['clogs', 'landshrine']], ['washhouse', ['pump', 'tub', 'mangle'], ['washline']], ['school', ['school', 'letters'], ['toys', 'toys']], ['cobbler', ['cobbler', 'clogs'], ['bunks']], ['pawn', ['pawn'], ['pawn', 'pram']],
     ['sickroom', ['sick', 'landshrine'], ['sick']], ['shrine', ['landshrine', 'garden', 'landshrine'], ['wake']], ['coal', ['coal', 'coal'], ['coal', 'tub']], ['pigeons', ['pigeons', 'pigeons'], ['coal']], ['rent', ['rent', 'letters'], ['letters']], ['wake', ['wake', 'landshrine'], ['laid']], ['garden', ['garden', 'pump'], ['garden']],
     ['barber', ['barber', 'tub'], ['letters']], ['toys', ['toys', 'toys'], ['bunks', 'pram']], ['letters', ['letters', 'letters'], ['rent']]].flatMap(([h, ...Q]) => Q.map((L, i) => GX('tenement', h, 3 - i, L.map((p, k) => `m:kx_${p}@${(h.length*3 + i*2 + k*5) % 8}`)))),
+  // the works under them: what stands on its big floors, and what each of its rooms is (sim/vast.js SHOPS)
+  ...[['ladle@1', 'anvil@2'], ['sand@3'], ['gear@1'], ['chains@2'], ['ingots@4', 'ladle@6'], ['scrap@2'], ['tools@5', 'quench@1'], ['ladle@4', 'ladle@2']].map((L, i) => GX('works', 'floor', i < 4 ? 3 : 2, L.map(p => 'm:kx_' + p))),
+  ...[['toolstore', ['tools', 'anvil'], ['tools', 'ingots']], ['chainlocker', ['chains', 'chains'], ['chains', 'gear']], ['sandfloor', ['sand', 'ladle'], ['patterns', 'quench']], ['coreroom', ['patterns', 'ingots'], ['sand']], ['weighhouse', ['scales', 'ingots'], ['rent', 'scales']], ['mess', ['mess'], ['range', 'coal']],
+    ['patternroom', ['patterns', 'patterns'], ['patterns', 'tools']], ['scrapyard', ['scrap', 'gear'], ['scrap', 'scrap']], ['quenchroom', ['quench', 'tools'], ['quench', 'ingots']], ['smithy', ['anvil', 'quench'], ['tools', 'range']], ['castings', ['ingots', 'ingots'], ['ingots', 'scales']], ['wheelpit', ['gear'], ['gear', 'chains']]].flatMap(([h, ...Q]) => Q.map((L, i) => GX('works', h, 3 - i, L.map((p, k) => `m:kx_${p}@${(h.length*3 + i*2 + k*5) % 8}`)))),
   GX('fort cult crypt', 'guard store secret', 2, ['m:dx_wallchains', 'm:dx_wallchains@1', 'm:dx_shackles']),
   GX('fort cult', 'guard ante store', 2, ['m:dx_cagerow', 'm:dx_gibbet'], 1),
   GX('cult fort', 'guard secret', 1, ['m:dx_rack', 'm:dx_ironmaiden']),
@@ -309,8 +315,8 @@ export function dressKind(where){
    room before the lair its antechamber, the room off the way in a guard room) */
 const KARN_HOMES = ['kitchen', 'cobbler', 'bunks', 'pawn', 'washhouse', 'toys', 'coal', 'shrine', 'pigeons', 'school', 'wake', 'barber', 'rent', 'sickroom', 'garden', 'letters'];
 export function roomRole(d, rm, ten){
-  if (rm.home) return rm.home;      // (a home in the Crucible's tenements, sim/vast.js HOMES)
-  if (ten && rm.type !== 'secret') return Math.min(rm.w, rm.h) >= 7 && Math.max(rm.w, rm.h) >= 10 ? 'landing' : KARN_HOMES[(Math.imul(d.seed | 0, 31) + d.rooms.filter(q => q.id < rm.id && Math.min(q.w, q.h) < 7).length >>> 0) % KARN_HOMES.length];      /* (a floor of theirs with no street of its own: its larger rooms are its landings and courts, its small ones homes, no two alike) */
+  if (rm.home) return ten === 'works' && rm.home === 'landing' ? 'floor' : rm.home;      // (a home in the Crucible's tenements, sim/vast.js HOMES)
+  if (ten && rm.type !== 'secret') return Math.min(rm.w, rm.h) >= 7 && Math.max(rm.w, rm.h) >= 10 ? ten === 'works' ? 'floor' : 'landing' : (L => L[(Math.imul(d.seed | 0, 31) + d.rooms.filter(q => q.id < rm.id && Math.min(q.w, q.h) < 7).length >>> 0) % L.length])(ten === 'works' ? SHOPS : KARN_HOMES);      /* (a floor of theirs with no street of its own: its larger rooms are its landings and courts, its small ones homes, no two alike) */
   if (rm.set && SET_ROLE[rm.set]) return SET_ROLE[rm.set];
   if (rm.type !== 'hall') return rm.type;
   const links = rm.links || [], boss = d.rooms[d.exit] && d.rooms[d.exit].type === 'boss' ? d.exit : -1;
@@ -367,7 +373,7 @@ export function dungeonDress(d, where){
     const doors = [];
     for (let y = rm.y - 1; y <= rm.y + rm.h; y++) for (let x = rm.x - 1; x <= rm.x + rm.w; x++){ if (!inR(x, y)) continue;
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const nx = x + dx, ny = y + dy; if (at(nx, ny) !== T.VOID && !inR(nx, ny)){ clear[y*W + x] = 1; doors.push([x, y]); for (let yy = y - 1; yy <= y + 1; yy++) for (let xx = x - 1; xx <= x + 1; xx++) if (xx >= 0 && yy >= 0 && xx < W && yy < H) nearUse[yy*W + xx] = 1; for (let yy = y - 2; yy <= y + 2; yy++) for (let xx = x - 2; xx <= x + 2; xx++) if (xx >= 0 && yy >= 0 && xx < W && yy < H) nearProp[yy*W + xx] = 1; break; } } }
-    const R = {id: rm.id, role: roomRole(d, rm, got.kind === 'tenement' && !d.vast), cells: 0, groups: 0, pieces: 0}; got.rooms.push(R);
+    const R = {id: rm.id, role: roomRole(d, rm, got.kind === 'works' ? 'works' : got.kind === 'tenement' && !d.vast), cells: 0, groups: 0, pieces: 0}; got.rooms.push(R);
     for (let y = rm.y; y < rm.y + rm.h; y++) for (let x = rm.x; x < rm.x + rm.w; x++) if (inR(x, y)){ got.cells = (got.cells || 0) + 1; R.cells++; if (!clear[y*W + x]) got.open = (got.open || 0) + 1; }
     if (!DUNDRESS.groups){ oldStanding(d, rm, inR, clear, nearProp, mark, at, K, seed, got); continue; }
     // the walks through the room the sim's own pathfinder takes, and the cells either side, kept clear

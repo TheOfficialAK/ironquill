@@ -81,7 +81,7 @@ function* paint(q){ const {a, L, sd, side, plan} = q, sd0 = q.sd - side*313, b =
 /* the lengths along both open sides of a street, each with the floor and walls out there that would stand before it */
 function lengths(d, hall){ const out = [], W = d.W, sd0 = (d.seed >>> 0) % 997;
   if (d.vast && d.vast.galleries){ const F = d.vast.galleries[0], N = d.vast.galleries[1], side = N.x > F.x + F.w - 1 ? 1 : 0, L0 = side ? F.h : F.w, L = L0 + 40, sd = sd0 + side*313, plan = planSide(sd, L); for (let a = -LEN; a < L0 + LEN; a += LEN) out.push({side, a, L, L0, sd, plan, x: side ? F.x + F.w : F.x + a, y: side ? F.y + a : F.y + F.h, art: null, job: null, n: -1, used: 0, wide: (side ? N.x - F.x - F.w : N.y - F.y - F.h) + .4}); return out; }      /* (a gulf between two galleries: only the far one's face shows, and it never turns a corner) */
-  for (const side of [0, 1]){ const L = side ? hall.h : hall.w, plan = planSide(sd0 + side*313, L); for (let a = -LEAD; a < L + VMAX - 1; a += LEN) out.push({side, a, L, sd: sd0 + side*313, plan, x: side ? hall.x + hall.w : hall.x + a, y: side ? hall.y + a : hall.y + hall.h, art: null, job: null, n: -1, used: 0}); }
+  for (const side of [0, 1]){ const L = side ? hall.h : hall.w, plan = planSide(sd0 + side*313, L); if (d.bareGulf){ plan.homes.length = 0; plan.lights = plan.lights.filter(l => l.c[1] !== 176); } for (let a = -LEAD; a < L + VMAX - 1; a += LEN) out.push({side, a, L, sd: sd0 + side*313, plan, x: side ? hall.x + hall.w : hall.x + a, y: side ? hall.y + a : hall.y + hall.h, art: null, job: null, n: -1, used: 0}); }
   return out; }
 /* the cells of a length's reach the party has seen, as a picture to rub out of it: a floor where it lies, a back wall as
    high as it stands */

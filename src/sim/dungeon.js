@@ -270,7 +270,7 @@ function buildFloor(seed, floor, opts, attempt){
   const WD = widthsOf(opts), GR = WD.grand;      // corridors that fit the place, and a grand floor (iq-m5-126)
   const NO = WD.north ? NORTH.map[GR] : 0;      // (a northern floor laid larger, a grand one larger again: NORTH, M6.8)
   const DP = deepOn(opts);      // (a larger floor, more foes: DEEP)
-  const BG = (opts.big || 0) + (opts.sprawl && opts.crowd ? CROWD.big[opts.crowd] || 0 : 0) + (DP ? DEEP.big : 0), LG = largeOf(opts), VP = vastOn(opts, floor) ? vastPlan(hashSeed(seed, floor, 'vast') & 7, vastKind(opts), hashSeed(seed, 'homes', floor)) : null, full = !!(LG && (BG > DEEP.big || northOf(opts))), W = VP ? VP.W : side(58 + floor*6 + BG*10 + GR*GRAND.map + NO, LG), H = VP ? VP.H : W;      // (VP: one vast floor laid by its own plan, sim/vast.js)      // (full: a floor already grown for more heroes, or the north's: its halls grow, its head count hardly) (a Company of five or six in a great place: a larger floor, iq-m5-093)
+  const BG = (opts.big || 0) + (opts.sprawl && opts.crowd ? CROWD.big[opts.crowd] || 0 : 0) + (DP ? DEEP.big : 0), LG = largeOf(opts), VP = vastOn(opts, floor) ? vastPlan(hashSeed(seed, floor, 'vast') & 7, vastKind(opts), hashSeed(seed, 'homes', floor), opts.where.set === 'works') : null, full = !!(LG && (BG > DEEP.big || northOf(opts))), W = VP ? VP.W : side(58 + floor*6 + BG*10 + GR*GRAND.map + NO, LG), H = VP ? VP.H : W;      // (VP: one vast floor laid by its own plan, sim/vast.js)      // (full: a floor already grown for more heroes, or the north's: its halls grow, its head count hardly) (a Company of five or six in a great place: a larger floor, iq-m5-093)
   const tiles = new Uint8Array(W*H), roomOf = new Int16Array(W*H).fill(-1);
   const at = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? T.VOID : tiles[y*W + x];
   const set = (x, y, v) => { if (x > 0 && y > 0 && x < W - 1 && y < H - 1) tiles[y*W + x] = v; };
@@ -953,6 +953,18 @@ export function walkable(d, x, y){ const t = d.tiles[y*d.W + x]; return t === T.
 /* a home in the Crucible's tenements furnished by what it is (sim/vast.js HOMES): what stands along its two back walls,
    turned into the room, and what makes its aisles, each piece with a number of its own so no two are drawn alike */
 const HOME_KIT = {
+  toolstore: [['tools', 'anvil', 'tools', 'chains', 'tools'], ['anvil', 'scrap', 'ingots']],
+  chainlocker: [['chains', 'chains', 'tools', 'chains'], ['chains', 'gear', 'ladle']],
+  sandfloor: [['patterns', 'tools', 'ladle', 'quench'], ['sand', 'ladle', 'sand', 'ingots']],
+  coreroom: [['patterns', 'ingots', 'patterns', 'tools'], ['sand', 'patterns', 'ingots']],
+  weighhouse: [['scales', 'rent', 'ingots', 'scales'], ['ingots', 'scales', 'ingots']],
+  mess: [['range', 'tools', 'coal', 'clogs', 'shift'], ['mess', 'mess', 'mess']],
+  patternroom: [['patterns', 'patterns', 'tools', 'patterns'], ['patterns', 'gear', 'patterns']],
+  scrapyard: [['scrap', 'coal', 'scrap', 'ingots'], ['scrap', 'gear', 'scrap', 'ladle']],
+  quenchroom: [['quench', 'tools', 'quench', 'ingots'], ['quench', 'ingots', 'anvil']],
+  smithy: [['range', 'tools', 'quench', 'coal', 'tools'], ['anvil', 'quench', 'anvil', 'ingots']],
+  castings: [['ingots', 'ingots', 'scales', 'ingots'], ['ingots', 'ladle', 'ingots']],
+  wheelpit: [['gear', 'chains', 'gear', 'tools'], ['gear', 'scrap', 'gear']],
   kitchen: [['range', 'laid', 'tub', 'bunks', 'mangle', 'landshrine'], ['laid', 'washline', 'laid', 'pram']],
   bunks: [['bunks', 'bunks', 'bunks', 'landshrine', 'bunks'], ['bunks', 'bunks', 'laid', 'bunks', 'toys']],
   washhouse: [['range', 'pump', 'mangle', 'tub', 'mangle', 'coal'], ['washline', 'tub', 'washline', 'tub', 'washline']],

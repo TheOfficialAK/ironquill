@@ -5,6 +5,9 @@ const D = (g, w, cm, light) => Object.assign({g, foot: [w, 1], turns: 4, cm, fro
 const LAMP = z => ({k: 'lamp', z, sched: 'always'}), HEARTH = {k: 'hearth', z: 10, sched: 'always'};
 export const KARN = {
   kx_front3: D('set', 3, [1560, 1720]), kx_front4: D('set', 4, [1560, 1720]), kx_front5: D('set', 5, [1560, 1720]),      // the mountain with the homes of the Kept in it, the street's own back wall: tier over tier, up to the cavern's roof
+  kx_works3: D('set', 3, [1560, 1720]), kx_works4: D('set', 4, [1560, 1720]), kx_works5: D('set', 5, [1560, 1720]),      // part two's: a wall of the works, furnace, oven, hoist, bellows, pattern rack and wheel, bay by bay under one gantry
+  kx_ladle: D('decor', 2, [220, 270], HEARTH), kx_sand: D('decor', 3, [30, 215], HEARTH), kx_ingots: D('decor', 2, [90, 200]), kx_anvil: D('decor', 1, [170, 190]), kx_gear: D('decor', 2, [330, 470]), kx_chains: D('decor', 2, [400, 440]), kx_tools: D('furniture', 2, [390, 420]),
+  kx_mess: D('furniture', 3, [140, 190], LAMP(22)), kx_scales: D('decor', 2, [330, 360]), kx_quench: D('decor', 2, [105, 200]), kx_patterns: D('furniture', 2, [180, 280]), kx_scrap: D('decor', 2, [110, 190]),
   kx_lamp: Object.assign(D('light', 1, [230, 320], LAMP(34)), {front: [0, 'free']}),      // a fire basket, a stone cresset or a miner's lamp on its post
   kx_washline: Object.assign(D('decor', 3, [230, 270]), {front: [0, 'free']}),      // two lines of washing between posts
   kx_bell: Object.assign(D('decor', 2, [320, 350]), {front: [0, 'free']}), kx_shift: D('decor', 2, [310, 350]), kx_cart: Object.assign(D('decor', 2, [150, 250]), {front: [0, 'free']}),      // the shift bell, and the board of who goes down next
