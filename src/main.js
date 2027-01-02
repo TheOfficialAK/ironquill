@@ -807,9 +807,9 @@ function beginTrial(){ if (TRIAL.kind === 'down') return beginDown(); const site
 function beginDown(){ const g = guild, party = trialParty(g, partyEntry), names = party.map(p => p.name), B = trialSecond(g, names, isHealer, isTank);
   for (const n of names.concat(B && B.own ? B.heroes.map(h => h.name) : [])){ const h = g.heroes[n]; h.lv = TRIAL.level; h.xp = 0; h.injuredUntil = h.graveUntil = 0; }
   LEGEND.trial = true; const E = fixEpics(g); E.on = null; E.ask = null; E.left = {}; fixLegend(g).sites = {}; g.company.members = names; g.realm.trip = {phase: 'home', place: 'cinderhold'}; run = null;
-  TRIAL.begun = true; TRIAL.over = null; if (!B || startLegend(g, 'crucible', {allies: [B]})){ TRIAL.over = 'downBeaten'; return; } epicBegin(g); E.on.seed = (E.on.seed + 7919*TRIAL.n++) >>> 0; E.on.queue.length || epicStep(g); setSetting(g, 'meter', 1); hud.modal = null; hud.showResult = null; speed = 1; acc = 0; }
+  TRIAL.begun = true; TRIAL.over = null; if (!B || startLegend(g, 'crucible', {allies: [B]})){ TRIAL.over = 'downBeaten'; return; } epicBegin(g); E.on.seed = (E.on.seed + 7919*TRIAL.n++) >>> 0; E.on.queue.length || epicStep(g); E.on.fresh = false; hud.banner = {text: 'A TRIAL', sub: 'Nothing here counts or is kept', t: 0}; setSetting(g, 'meter', 1); hud.modal = null; hud.showResult = null; speed = 1; acc = 0; }
 function downTick(){ if (TRIAL.over) return; const O = epicOn(guild), C = O && O.cur; TRIAL.camp = !!O && (EPICS[O.id].stages[O.si] || {}).k === 'haven'; if (!O){ TRIAL.over = 'downBeaten'; return; } if (C && C.k === 'card' && C.haven){ TRIAL.over = 'downThrough'; return; }
-  if (run && run.result && guild.applied !== run.seed){ guild.applied = run.seed; epicAfterDeep(guild, run); }
+  if (run && run.result && guild.applied !== run.seed){ guild.applied = run.seed; epicAfterDeep(guild, run); hud.watchScene = true; }
   if (epicStep(guild) === 'delve'){ startEpicDeep(); hud.modal = null; } }
 /* on to the next floor at once, this one counted as walked; from the camp, the end of the trial */
 function downSkip(){ const O = epicOn(guild); if (!O || TRIAL.over) return; if ((EPICS[O.id].stages[O.si] || {}).k === 'haven'){ TRIAL.over = 'downThrough'; return; }
@@ -818,7 +818,7 @@ function downSkip(){ const O = epicOn(guild); if (!O || TRIAL.over) return; if (
 function trialTick(){ if (catchUp) catchUp = null; if (START.on || restoring) return; if (!TRIAL.begun) beginTrial(); else if (TRIAL.kind === 'down') downTick(); else if (!TRIAL.over) TRIAL.over = trialOver(run); }
 function hallTime(){
   if (TRIAL.on){ const d = Math.min(1, Math.max(0, (Date.now() - (guild.at || Date.now()))/1000)); guild.at = Date.now();      /* (the realm waits while the great hall is tried; on the way down only the clock its scenes and its camp go by runs) */
-    if (TRIAL.kind === 'down' && TRIAL.begun && !TRIAL.over){ epicFrame(); if (!paused && !hud.deciding && epicOn(guild)){ epicShift(guild, epicWatched, 0); guild.clock = (guild.clock || 0) + d*(speed || 0)*PACE*campPace(); } } return; }
+    if (TRIAL.kind === 'down' && TRIAL.begun && !TRIAL.over){ epicFrame(); if (!paused && !hud.deciding && epicOn(guild)){ epicWatched = true; hud.epicHeld = false; epicShift(guild, true, 0); guild.clock = (guild.clock || 0) + d*(speed || 0)*PACE*campPace(); } } return; }
   const now = Date.now(); let d = Math.min(60, Math.max(0, (now - (guild.at || now)) / 1000)); guild.at = now;
   epicFrame();
   if (paused || restoring || cloud.gate || !d || catchUp || hud.deciding) return;      // a decision card open: time waits for the answer

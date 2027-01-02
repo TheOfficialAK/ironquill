@@ -109,6 +109,10 @@ const MOREG = [
   // the keepers': chains in the wall, cages, a gibbet, the rack and the maiden, a pillory; a fort's barricades and engines
   // the Crucible's landings and yards (its homes are furnished by the floor itself: sim/dungeon.js HOME_KIT)
   ...[['m:kx_landshrine@4', 'm:kx_pram@2'], ['m:kx_tub@5', 'm:kx_pump@2'], ['m:kx_coal@3'], ['m:kx_letters@5']].map(L => GX('tenement', 'landing', 3, L)),
+  ...[['m:kx_washline@3'], ['m:kx_clogs@2', 'm:kx_landshrine@7'], ['m:kx_shift@1'], ['m:kx_pump@4', 'm:kx_tub@1', 'm:kx_tub@6'], ['m:kx_garden@2']].map(L => GX('tenement', 'landing', 2, L)),
+  ...[['kitchen', ['range', 'laid'], ['tub', 'landshrine']], ['bunks', ['bunks', 'bunks'], ['clogs', 'landshrine']], ['washhouse', ['pump', 'tub', 'mangle'], ['washline']], ['school', ['school', 'letters'], ['toys', 'toys']], ['cobbler', ['cobbler', 'clogs'], ['bunks']], ['pawn', ['pawn'], ['pawn', 'pram']],
+    ['sickroom', ['sick', 'landshrine'], ['sick']], ['shrine', ['landshrine', 'garden', 'landshrine'], ['wake']], ['coal', ['coal', 'coal'], ['coal', 'tub']], ['pigeons', ['pigeons', 'pigeons'], ['coal']], ['rent', ['rent', 'letters'], ['letters']], ['wake', ['wake', 'landshrine'], ['laid']], ['garden', ['garden', 'pump'], ['garden']],
+    ['barber', ['barber', 'tub'], ['letters']], ['toys', ['toys', 'toys'], ['bunks', 'pram']], ['letters', ['letters', 'letters'], ['rent']]].flatMap(([h, ...Q]) => Q.map((L, i) => GX('tenement', h, 3 - i, L.map((p, k) => `m:kx_${p}@${(h.length*3 + i*2 + k*5) % 8}`)))),
   GX('fort cult crypt', 'guard store secret', 2, ['m:dx_wallchains', 'm:dx_wallchains@1', 'm:dx_shackles']),
   GX('fort cult', 'guard ante store', 2, ['m:dx_cagerow', 'm:dx_gibbet'], 1),
   GX('cult fort', 'guard secret', 1, ['m:dx_rack', 'm:dx_ironmaiden']),
@@ -293,8 +297,10 @@ export function dressKind(where){
 }
 /* what a room is, for its dressing: a grand floor's set piece, else its type, else where it lies (a dead end a store, the
    room before the lair its antechamber, the room off the way in a guard room) */
-export function roomRole(d, rm){
+const KARN_HOMES = ['kitchen', 'cobbler', 'bunks', 'pawn', 'washhouse', 'toys', 'coal', 'shrine', 'pigeons', 'school', 'wake', 'barber', 'rent', 'sickroom', 'garden', 'letters'];
+export function roomRole(d, rm, ten){
   if (rm.home) return rm.home;      // (a home in the Crucible's tenements, sim/vast.js HOMES)
+  if (ten && rm.type !== 'secret') return Math.min(rm.w, rm.h) >= 7 && Math.max(rm.w, rm.h) >= 10 ? 'landing' : KARN_HOMES[(Math.imul(d.seed | 0, 31) + d.rooms.filter(q => q.id < rm.id && Math.min(q.w, q.h) < 7).length >>> 0) % KARN_HOMES.length];      /* (a floor of theirs with no street of its own: its larger rooms are its landings and courts, its small ones homes, no two alike) */
   if (rm.set && SET_ROLE[rm.set]) return SET_ROLE[rm.set];
   if (rm.type !== 'hall') return rm.type;
   const links = rm.links || [], boss = d.rooms[d.exit] && d.rooms[d.exit].type === 'boss' ? d.exit : -1;
@@ -351,7 +357,7 @@ export function dungeonDress(d, where){
     const doors = [];
     for (let y = rm.y - 1; y <= rm.y + rm.h; y++) for (let x = rm.x - 1; x <= rm.x + rm.w; x++){ if (!inR(x, y)) continue;
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const nx = x + dx, ny = y + dy; if (at(nx, ny) !== T.VOID && !inR(nx, ny)){ clear[y*W + x] = 1; doors.push([x, y]); for (let yy = y - 1; yy <= y + 1; yy++) for (let xx = x - 1; xx <= x + 1; xx++) if (xx >= 0 && yy >= 0 && xx < W && yy < H) nearUse[yy*W + xx] = 1; for (let yy = y - 2; yy <= y + 2; yy++) for (let xx = x - 2; xx <= x + 2; xx++) if (xx >= 0 && yy >= 0 && xx < W && yy < H) nearProp[yy*W + xx] = 1; break; } } }
-    const R = {id: rm.id, role: roomRole(d, rm), cells: 0, groups: 0, pieces: 0}; got.rooms.push(R);
+    const R = {id: rm.id, role: roomRole(d, rm, got.kind === 'tenement' && !d.vast), cells: 0, groups: 0, pieces: 0}; got.rooms.push(R);
     for (let y = rm.y; y < rm.y + rm.h; y++) for (let x = rm.x; x < rm.x + rm.w; x++) if (inR(x, y)){ got.cells = (got.cells || 0) + 1; R.cells++; if (!clear[y*W + x]) got.open = (got.open || 0) + 1; }
     if (!DUNDRESS.groups){ oldStanding(d, rm, inR, clear, nearProp, mark, at, K, seed, got); continue; }
     // the walks through the room the sim's own pathfinder takes, and the cells either side, kept clear
