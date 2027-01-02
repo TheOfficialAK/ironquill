@@ -69,7 +69,8 @@ import { CATALOGUE, spriteOf, stopsLight, lightSpec, flameOf, faced, stoneLook, 
 import { SEASON, SEASONS, seasonTree, GIANT_SCALE } from '../world/rules.js';
 import { FOLK, folkName, folkReady } from './folkart.js';      // the townsfolk painted as each of them is dressed
 import { folkOf } from './folklook.js';
-import { drawCliff } from './cliffart.js';
+import { drawCliff, massOf } from './cliffart.js';
+import { drawJet, jetHalf } from './fountainart.js';
 import { marginOf, marginSprite, deepFill, estateMargin, townMargin, pastEdge } from './margin.js';
 import { fxFrame, fxGovern, takeGlow, crowdOpen, crowdNext, crowdClose, flashK } from './fxbudget.js';
 import { Q } from './quality.js';      // the battery saver (iq-m5-287)
@@ -699,14 +700,6 @@ export class WorldView {
     /* (whole pixels, iq-m5-213: drawn as paths they had soft half-clear rims, and the light laid on a sleeper as a whole
        (view/unitlight.js) showed the floor's light through them, a hard edge round the blanket) */
   }
-  jet(g, x, y, kind, rr, now, ph){
-    if (kind === 0){ const h = 10; g.fillStyle = 'rgba(214,240,255,.85)'; g.fillRect(Math.round(x), Math.round(y - h), 1, h); g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(Math.round(x), Math.round(y - h - 1 - (Math.sin(now*9 + ph) > 0 ? 1 : 0)), 1, 2);
-      for (let i = 0; i < 8; i++){ const t = (now*1.1 + i/8 + ph*.13) % 1, a = i*.785 + ph, dx = Math.cos(a)*t*9, dy = Math.sin(a)*t*4.5, up = -h + (t*2.2 - .2)*t*h*1.4;
-        g.fillStyle = `rgba(220,242,255,${(1 - t)*.9})`; g.fillRect(Math.round(x + dx), Math.round(y + up + dy), 1, 1); } return; }
-    if (kind === 1){ const rx = rr*16, ry = rr*8; for (let i = 0; i < 12; i++){ const a = i/12*Math.PI*2 + ph, t = (now*1.6 + i*.37) % 1, cx = x + Math.cos(a)*rx, cy = y + Math.sin(a)*ry;
-        if (Math.sin(a) < -.2) continue; g.fillStyle = `rgba(200,236,255,${.75 - t*.6})`; g.fillRect(Math.round(cx), Math.round(cy + t*7), 1, 2); } return; }
-    const dx = Math.cos(rr), dy = Math.sin(rr), sx = (dx - dy)*16, sy = (dx + dy)*8;
-    for (let i = 0; i < 6; i++){ const t = (now*1.4 + i/6 + ph*.07) % 1; g.fillStyle = `rgba(214,240,255,${.9 - t*.5})`; g.fillRect(Math.round(x + sx*t*.45), Math.round(y + sy*t*.45 - 2*t + 14*t*t), 1, 1); } }
   /* a bird on a roof ridge: pecks, shuffles along, now and then takes off and comes back */
   bird(g, x, y, ph, now, gull){ const cyc = (now/23 + (ph % 17)/17) % 1, gone = cyc > .86;
     if (gull && !gone){ const bx = Math.round(x + Math.sin(cyc*20 + ph)), by = Math.round(y), lift = Math.sin(now*.7 + ph) > .93;      /* (a gull on a coast town's roof, iq-m5-352) */
@@ -1296,7 +1289,7 @@ export class WorldView {
       const D = diamond(); for (const [, , x, y] of list) q.drawImage(D, x - 16, y);
       q.save(); q.globalCompositeOperation = 'source-in'; q.imageSmoothingEnabled = true; q.drawImage(S, 0, 0, sw, sh, 0, 0, sw*k, sh*k); q.restore(); };
     const E0 = d.estate ? landEnd(d) : 1e9, E1 = d.estate && d.raid ? d.raid.zoneX : 0;      // (the grounds' east edge runs on as country: no wall stands there, nor throws a shade)
-    const past = hasOut(d) && !d.under, bare = (c, r) => isFloor(c, r) || past && (c < 0 || r < 0);      // (the country runs on past the edge: no wall stands there to throw a shade, 423's dotted line)
+    const past = hasOut(d) && !d.under, wild = d.kind === 'scene' && !d.under && d.wk, bare = (c, r) => isFloor(c, r) || past && (c < 0 || r < 0) || !!wild && c >= 0 && r >= 0 && wild[r*d.W + c] === 4;      /* (wild: natural rock in open country has no straight foot, view/cliffart.js) */      // (the country runs on past the edge: no wall stands there to throw a shade, 423's dotted line)
     const paintFloor = (g, list, Sx, decals, painted, under) => {
       for (const [c, r, x, y] of list){
         const t = at(c, r);
@@ -1348,7 +1341,7 @@ export class WorldView {
           const st = d.stand && d.stand.get(i), front = isFloor(c + 1, r) || isFloor(c, r + 1) || isFloor(c + 1, r + 1), behind = isFloor(c - 1, r) || isFloor(c, r - 1) || isFloor(c - 1, r - 1), hg = st || (d.back && d.back[i] ? BACK_SHADE : front && !behind ? (d.cut && d.cut[i] ? CUT : WALL) : 8);
           if (!sun){ sun = new Float32Array(fw*fh); ao = new Float32Array(fw*fh); }
           const pts = []; for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) pts.push(P2(c + u, r + v), P2(c + u + hg*SUN.x, r + v + hg*SUN.y));
-          fillPoly(sun, fw, fh, hull(pts), 1); const e = .2; fillPoly(ao, fw, fh, [[c - e, r - e], [c + 1 + e, r - e], [c + 1 + e, r + 1 + e], [c - e, r + 1 + e]].map(([u, v]) => P2(u, v)), hg === 8 && d.wk && d.wk[i] === 4 ? .3 : 1); }      /* (a low ledge of natural rock is broken and lets the ground show between: view/cliffart.js) */
+          const loose = hg === 8 && d.wk && d.wk[i] === 4; if (loose && d.kind === 'scene') continue; fillPoly(sun, fw, fh, hull(pts), 1); const e = .2; fillPoly(ao, fw, fh, [[c - e, r - e], [c + 1 + e, r - e], [c + 1 + e, r + 1 + e], [c - e, r + 1 + e]].map(([u, v]) => P2(u, v)), loose ? .3 : 1); }      /* (a low ledge of natural rock is broken and lets the ground show between: view/cliffart.js; in open country it ends well inside its cells, and a shadow along them would show as a straight line) */
         if (!sun) return; blurA(sun, fw, fh, 1, 2); blurA(ao, fw, fh, 2, 2); const sc = shadeCanvas(sun, ao, fw, fh, .4, .5); if (!sc) return;
         q.save(); q.imageSmoothingEnabled = true; q.drawImage(sc, 0, 0, fw*k, fh*k); q.restore(); };
       // (behind a city's arrival cover, run.warming: its chunks baked a few at a time, this.pending till all are; main.js)
@@ -1533,12 +1526,13 @@ export class WorldView {
     if (RSEC){ const [hx0, hy0] = S(RING.cx, RING.cy); for (const sc of RSEC){ if (!sc.cv || !exp[Math.floor(sc.my)*d.W + Math.floor(sc.mx)]) continue; const x = hx0 + sc.ox, y = hy0 + sc.oy;
       add(sc.key, () => g.drawImage(sc.cv, x, y), sc.back ? [x, y, x + sc.cv.width, y + sc.cv.height] : null); }
       for (const q of towerWall(g, run, RING, now, hx0, hy0, exp)) add(q.key, q.f, null); }      // (what the far wall's gaps look out on, view/towerlife.js, 448)
+    const MASS = d.kind === 'scene' && !d.under && !RSEC ? massOf(d, TILE.FLOOR) : null;      /* (the mass behind a cliff's face, view/cliffart.js) */
     // how high a wall cell of natural rock stands: full where its face is seen, low along the near edge (null: deep in the rock)
-    const rockH = (c, r) => { if (isFloor(c, r)) return 0; if (isFloor(c - 1, r) || isFloor(c, r - 1) || isFloor(c - 1, r - 1)) return 8; if (seenFloor(c + 1, r) || seenFloor(c, r + 1) || seenFloor(c + 1, r + 1)) return WALL; return isFloor(c + 1, r - 1) || isFloor(c - 1, r + 1) ? 8 : null; };
+    const rockH = (c, r) => { if (isFloor(c, r)) return 0; if (isFloor(c - 1, r) || isFloor(c, r - 1) || isFloor(c - 1, r - 1)) return 8; if (seenFloor(c + 1, r) || seenFloor(c, r + 1) || seenFloor(c + 1, r + 1)) return WALL; if (isFloor(c + 1, r - 1) || isFloor(c - 1, r + 1)) return 8; return MASS && c >= 0 && r >= 0 && c < d.W && r < d.H && MASS[r*d.W + c] ? MASS[r*d.W + c] > 1 ? 8 : WALL : null; };
     for (const [c, r, x, y] of cells){
       if (isFloor(c, r) || c >= E0 && c < E1 || hid && hid[r*d.W + c] || d.chasm && d.chasm[r*d.W + c] || RSEC && RING.skip[r*d.W + c]) continue;      // (a chasm's cells: its pit, drawn flat above)
       let near = false; for (let dr = -1; dr <= 1 && !near; dr++) for (let dc = -1; dc <= 1; dc++) if (isFloor(c + dc, r + dr)){ near = true; break; }
-      if (!near) continue;
+      if (!near){ if (MASS && MASS[r*d.W + c] && !CAVE && !(LK && !LK.rock) && (LK ? LK.rock : d.wk && d.wk[r*d.W + c] === 4)) add(c + r + 1, () => { const h = MASS[r*d.W + c] > 1 ? 8 : WALL; drawCliff(g, (LK && LK.rock) || d.rock || 'plain', c, r, x, y - h, h, rockH, true); }, null); continue; }
       const front = seenFloor(c + 1, r) || seenFloor(c, r + 1) || seenFloor(c + 1, r + 1), behind = isFloor(c - 1, r) || isFloor(c, r - 1) || isFloor(c - 1, r - 1);
       if (!front && !behind && !seenFloor(c + 1, r - 1) && !seenFloor(c - 1, r + 1)) continue;
       const hw = d.wk ? d.wk[r*d.W + c] : 0, tall = (LK && LK.tall) || ['iw_', 'hw_', 'hwr_', 'dw_mine_'][hw] || 'iw_', low = (LK && LK.low) || ['iws_', 'hws_', 'hwsr_', 'dws_mine_'][hw] || 'iws_';   // crypt, dressed or weathered stone, a mining town's cliff (iq-m5-085); or the setting's own (iq-m5-067)
@@ -1692,7 +1686,7 @@ export class WorldView {
       if (B.obj && (B.w + B.h <= 3 || b.whole) && !b.strips){ add(pieceKey(b.x, b.y, B.w, B.h, b.dk), a < 1 ? () => { const a0 = g.globalAlpha; g.globalAlpha = a0*a; g.drawImage(B.cv, X, Y); g.globalAlpha = a0; } : () => g.drawImage(B.cv, X, Y), b.nofade ? null : [X, Y, X + B.cv.width, Y + B.cv.height]); continue; }      /* (b.nofade: a bunk's upper bed and open side, over its own sleepers by design, never faded for them, iq-m5-334g) */      /* (b.dk: a chair drawn up to a long table a hair earlier, so its sitter is between them, iq-m5-321) */      // a one- or two-tile thing: one image
       if (B.obj && B.segs){ for (const sg of B.segs){ const [sx, sy] = segXY(X, Y, B, sg); if (sx > W || sx + sg.cw < 0 || sy > H || sy + sg.ch < 0) continue;      /* a long feast board or bench: each two-cell section one image at a two-cell piece's depth (view/steady.js segRects, 412: a call each, not one a strip) */
           add(pieceKey(b.x + sg.fx, b.y + sg.fy, sg.fw, sg.fh, b.dk), () => g.drawImage(sg.cv, sx, sy), b.nofade ? null : [sx, sy, sx + sg.cw, sy + sg.ch]); } continue; }
-      if (B.jets) for (const [jx, jy, kind, rr] of B.jets){ const st = B.strips.find(q => jx >= q.x && jx < q.x + TW) || B.strips[0]; add(base + st.k - .004, () => this.jet(g, X + jx, Y + jy, kind, rr, now, b.x*7 + b.y)); }
+      if (B.jets) for (const j of B.jets){ if (j.k == null){ const q = jetHalf(j); j.k = Math.max(...B.strips.filter(st => st.x < j[0] + q && st.x + TW > j[0] - q).map(st => st.k), B.strips[0].k); } add(base + j.k + .002, () => drawJet(g, X + j[0], Y + j[1], j, now, b.x*7 + b.y)); }      /* (a fall over everything of its own fountain it hangs before, view/fountainart.js) */
       const bbox = {many: B.strips.map(st => [X + st.x, Y + st.y0, X + st.x + TW, Y + st.y1, base + st.k])};      // a building fades as a whole where its walls (its strips in front of them) hide someone
       // (a run of a building's strips side by side with nothing drawn between them is laid in one call, view/stripmerge: the
       // same pixels, as each strip holds its whole column and the columns do not overlap; iq-m5-404, Highmoor's draws on a phone)

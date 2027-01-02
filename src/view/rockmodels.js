@@ -56,4 +56,33 @@ export function rockProps(MODELS, MAT, {polyOf, ell, rod, R5, hh, K}){ const NL 
     return {w: 1, h: 1, solids: s}; };
   /* wind crust (1x1): the snow carved into low broken ridges along the wind */
   MODELS.windcrust = v => { const s = []; for (let i = 0; i < 6; i++){ const h = b => hh(i, b, 60 + (v & 7)); s.push(ell(.08 + i*.17, .2 + h(1)*.6, 0, .035 + h(3)*.03, .16 + h(2)*.26, .7 + h(4)*.8, 'fsdrift', LT)); } return {w: 1, h: 1, solids: s}; };
+  /* ---- ice and the last trees (the hunts on the snow: strangers saw toy cubes and caterpillars) */
+  Object.assign(MAT, {fsice: {r: R5('#f2fbff', '#c6e6f5', '#8cc4e2', '#4f93c6', '#2c66a2'), tex: 'rough'}, fsheart: {r: R5('#9fdcf2', '#58b2dc', '#2f86bf', '#1d6099', '#154574')}, kneedle: {r: R5('#7f9a68', '#567a4c', '#3d603e', '#2a4732', '#1c3227'), tex: 'leaf'}, kbark: {r: R5('#a58a74', '#866c5a', '#675044', '#493831', '#2f2523'), tex: 'rough'}});
+  const ICE = {m: 'fsice', cap: ['fscap', .72, .8]}, bank = (s, x, y, rx, ry, h) => s.push(ell(x, y, 0, rx, ry, h, 'fsdrift', LT));
+  const chips = (s, n, r, k) => { for (let i = 0; i < n; i++){ const a = i/n*6.283 + hh(i, 1, k), q = r*(.72 + hh(i, 2, k)*.34); s.push(stone(1 + Math.cos(a)*q, 1 + Math.sin(a)*q, 0, .08 + hh(i, 3, k)*.09, .07 + hh(i, 4, k)*.06, 2 + hh(i, 5, k)*4, {...ICE, cap: i & 1 ? ICE.cap : undefined, q: k*9 + i, n: 4, t: .5, a: hh(i, 6, k)*6.28, sink: .4})); } };
+  /* seracs (2x2): the ice broken and heaved up, slabs leaning on each other, clear blue at the heart where one has split,
+     its pieces fallen about it, the snow blown up against its foot. Six of them, none the same height */
+  const SERAC = [[[.8, .95, .44, .3, 44, .5, [-.1, .07]], [1.32, .8, .34, .26, 27, 4, [.2, -.05]], [1.1, 1.42, .32, .24, 15, 1.2, [.1, .24]]],
+    [[1.05, .95, .6, .24, 31, 5.5, [-.3, .1]], [.72, 1.2, .5, .2, 22, 5.3, [-.34, .1]], [1.45, .7, .3, .22, 17, 5.6, [-.2, .1]]],
+    [[.72, .74, .3, .3, 43, 2, [.06, .05]], [1.2, .82, .34, .28, 35, 5, [.1, .03]], [.9, 1.3, .42, .24, 20, .6, [-.06, .2]]],
+    [[1, 1, .62, .44, 28, 3.8, [.08, -.12]], [1.5, 1.34, .3, .24, 12, 1, [.3, .1]]],
+    [[.7, 1.05, .28, .4, 38, 2.9, [.22, .02]], [1.3, 1, .28, .42, 41, .1, [-.16, .02]], [1, .6, .3, .2, 18, 4.4, [0, -.1]]],
+    [[1.1, .8, .36, .34, 30, 1.4, [-.1, -.12]], [.66, 1.3, .44, .26, 19, .4, [-.28, .14]], [1.38, 1.36, .4, .3, 24, 5.9, [.18, .14]]]];
+  MODELS.serac = v => { const k = (v & 1023) % 6, s = [], h = (a, b) => hh(a, b, 820 + k);
+    SERAC[k].forEach(([x, y, rx, ry, z, a, lean], i) => { s.push(stone(x, y, 0, rx, ry, z, {...ICE, q: 820 + k*5 + i, n: 5, t: .5 + h(i, 1)*.5, a, lean, sink: .2}));
+      if (i < 2) s.push(stone(x + .1, y + .12, 0, rx*.72, ry*.74, z*.8, {m: 'fsheart', q: 860 + k*5 + i, n: 4, t: .9, a: a + 2, lean, sink: .2})); });      /* (where it has split, the old clear ice within) */
+    chips(s, 7, .84, 30 + k); bank(s, .62, 1.3, .5, .3, 3.4); bank(s, 1.35, 1.5, .42, .26, 2.6); bank(s, 1, 1, .84, .76, 1.4); return {w: 2, h: 2, solids: s}; };
+  /* an ice fall (2x2): the glacier broken over a step, its blocks toppling forward, blue between them */
+  MODELS.icefall = v => { const k = (v & 1023) % 4, s = [], h = (a, b) => hh(a, b, 840 + k);
+    for (let i = 0; i < 9; i++){ const c = i % 3, r = Math.floor(i/3), x = .4 + c*.6 + (h(i, 1) - .5)*.22, y = .36 + r*.56 + (h(i, 2) - .5)*.2, z = 64 - r*21 - h(i, 3)*14; s.push(stone(x, y, 0, .36 + h(i, 4)*.08, .3 + h(i, 5)*.08, z, {...ICE, q: 880 + k*11 + i, n: 5, t: .35 + h(i, 6)*.6, a: .8 + h(i, 7)*1.6, lean: [(h(i, 8) - .5)*.12, .03 + h(i, 9)*.1], sink: .15})); if (h(i, 10) < .6) s.push(stone(x + .2, y + .16, 0, .24, .2, z*.84, {m: 'fsheart', q: 920 + i, n: 4, t: .6, a: 1, sink: .15})); }
+    chips(s, 8, .9, 40 + k); bank(s, .6, 1.72, .5, .22, 4); bank(s, 1.45, 1.66, .46, .24, 3); return {w: 2, h: 2, solids: s}; };
+  /* krummholz (2x1): a pine that has never stood up: one twisted grey stem along the ground, its boughs all combed the way
+     the wind goes, thick and dark to the lee and dead to windward, snow lodged in it. Six of them */
+  MODELS.krummholz = v => { const k = (v & 1023) % 6, s = [], h = (a, b) => hh(a, b, 740 + k), flip = k & 1, X = x => flip ? 2 - x : x, n = 5 + k % 3, tall = 9.5 + h(0, 9)*5;
+    const at = t => [X(.3 + t*1.3), .5 + Math.sin(t*3 + k)*.14, 1.5 + Math.sin(t*2.6)*(3 + k % 2*2)];
+    for (let i = 0; i < 5; i++) s.push(rod(at(i/5), at((i + 1)/5), 1.7 - i*.24, 'kbark', {noLine: true}));
+    bank(s, X(.3), .5, .2, .2, 2); for (let i = 0; i < 1 + k % 2; i++){ const [x, y, z] = at(.1 + i*.3), L = .1 + h(i, 1)*.1; s.push(rod([x, y, z], [X((flip ? 2 - x : x) - L*.5), y + (i - 1)*.2, z + 5 + h(i, 2)*4], .45, 'kbark', LT)); }      /* (the dead wood on the side the wind comes from) */
+    for (let i = 0; i < n; i++){ const t = .06 + i/(n - 1)*.9, [x, y] = at(t), w = Math.sin(Math.PI*Math.min(1, .2 + t*.62)), up = tall*w*(.75 + h(i, 3)*.5), dy = (h(i, 4) - .5)*.34; s.push(ell(x, y + dy, up*.45, .15 + w*.1, .15 + w*.1, up*.62, 'kneedle', {noLine: i > 0}));
+      for (let j = 0; j < 5; j++){ const q = (h(i*5 + j, 5) - .5)*.5, e = .2 + h(i*5 + j, 6)*.2; s.push(rod([x, y + dy + q*.5, up*(.5 + h(i*5 + j, 7)*.5)], [X(Math.min(1.97, (flip ? 2 - x : x) + e)), Math.max(.03, Math.min(.97, y + dy + q)), up*(.62 + h(i*5 + j, 8)*.5) + 1.5], .75, j & 1 ? 'kneedle' : 'pine', {noShadow: true, noLine: true})); } }      /* (sprays streaming down the wind) */
+    return {w: 2, h: 1, solids: s}; };
 }

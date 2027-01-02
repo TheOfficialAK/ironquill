@@ -152,12 +152,6 @@ export function northProps(MODELS, MAT, P){
       for (let i = 0; i < 4; i++) s.push(box(.28 + i*.12, .34, ht - 8 - (i & 1)*3, .32 + i*.12, .36, ht - 5, 'redpaint', {noLine: true}));
       s.push(ell(.5, .5, 0, .4, .3, 2, 'lichen', {noLine: true}));
       return {w: 1, h: 1, solids: s}; },
-    hornstand: (v) => { const s = [];
-      for (const x of [.6, 1.4]) s.push(rod([x, .3, 0], [x, .5, 10], 1, 'oak'), rod([x, .7, 0], [x, .5, 10], 1, 'oak'));
-      for (let i = 0; i < 8; i++){ const a = i/8, b = (i + 1)/8; s.push(rod([.15 + a*1.6, .5, 11 - a*4], [.15 + b*1.6, .5, 11 - b*4], .9 + a*1.6, 'wood')); }
-      for (const a of [.2, .45, .7]) s.push(cyl(.15 + a*1.6, .5, (1.2 + a*1.8)/16 + .02, 10.5 - a*4, 12 - a*4, 'bark', {noLine: true}));
-      s.push(ell(1.82, .5, 6, .14, .3, 6, 'wood', {cut: [ell(1.86, .5, 6, .1, .26, 5, 'wood')]}), ell(1.85, .5, 1.5, .2, .2, 2, 'stone'));      // the bell on its stone
-      return {w: 2, h: 1, solids: s}; },
     sledge: (v) => { const s = [], load = ['hide', 'fur', 'wool', 'tarwood'][v & 3];
       for (const y of [.22, .78]){ s.push(box(.1, y - .04, 0, 1.75, y + .04, 1.5, 'oak'), rod([1.75, y, .8], [1.95, y, 5], .9, 'oak'), rod([1.95, y, 5], [1.85, y, 8], .7, 'oak'));
         for (const x of [.4, 1, 1.5]) s.push(rod([x, y, 1.5], [x, y, 5], .6, 'oak')); }
@@ -239,9 +233,6 @@ export function northProps(MODELS, MAT, P){
       for (const z of [8, 14, 20]) s.push(rod([.08, .5, z], [1.92, .5, z], .35, 'iron', {noLine: true}));
       for (let i = 0; i < 9; i++){ const x = .2 + i*.2; s.push(ell(x, .5, 16, .1, .14, 6, 'hay', {noLine: i % 2})); }
       return {w: 2, h: 1, solids: s}; },
-    turfstack: (v) => { const s = [];
-      for (let c = 0; c < 4; c++) for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++){ if (c === 3 && (i + j) % 2) continue; s.push(box(.12 + i*.38, .14 + j*.36, c*3.4, .46 + i*.38, .46 + j*.36, c*3.4 + 3.2, c === 3 ? 'sodturf' : 'peat')); }
-      return {w: 1, h: 1, solids: s}; },
     longfire: (v) => { const s = [];
       for (let i = 0; i < 9; i++){ const x = .15 + i*.21; for (const y of [.25, .75]) s.push(ell(x, y, 1.5, .11, .09, 2.2, 'stone')); }
       s.push(box(.25, .34, 0, 1.75, .66, 1.2, 'char', {noLine: true}));
@@ -360,7 +351,7 @@ export const NORTH_PROPS = {
   furniture: {rootknot: [1, 1, 4], eyrienest: [2, 1, 2], icestall: [2, 1, 2], oarrack: [2, 1, 2], creelheap: [1, 1, 4], lightstone: [1, 1, 4], canopyrail: [2, 1, 2]},
   vehicle: {sledge: [2, 1, 4]}, building: {lavvu: [2, 2, 4]}};
 export const NORTH_SCALE = {whalecarcass: {h: [.5, 1]}, reindeer: {h: [1.1, 1.7]}, bonefence: {h: [.4, .75]}, bonebench: {h: [.16, .32], across: [2, 2]}, whalearch: {h: [1.36, 2.4]}, whaleribs: {h: [0.42, 1]}, tryworks: {h: [0.94, 1.6]}, flensedeck: {h: [0.77, 1.4]}, fishrack: {h: [0.85, 1.4]}, upboat: {h: [0.42, .9]},
-  runestone: {h: [1.02, 2]}, hornstand: {h: [0.3, .6]}, sledge: {h: [0.26, .6]}, furbale: {h: [0.42, .8]}, lavvu: {h: [1.53, 2.4]}, snowwall: {h: [0.51, .9]}, icecarve: {h: [0.94, 1.6]},
+  runestone: {h: [1.02, 2]}, hornstand: {h: [0.9, 1.3]}, sledge: {h: [0.26, .6]}, furbale: {h: [0.42, .8]}, lavvu: {h: [1.53, 2.4]}, snowwall: {h: [0.51, .9]}, icecarve: {h: [0.94, 1.6]},
   loghive: {h: [0.51, 1.1]}, logpile: {h: [0.51, .9]}, glassoven: {h: [1.02, 1.6]}, starshard: {h: [0.42, 1.1]}, starstone: {h: [0.85, 1.4]}, claimstake: {h: [0.68, 1.1]}, sluicebox: {h: [0.3, .55]},
   oillamp: {h: [0.85, 1.3]}, firebasket: {h: [0.94, 1.4]}, eagleperch: {h: [1.27, 1.9]}, hesje: {h: [0.68, 1.1]}, turfstack: {h: [0.38, .65]}, longfire: {h: [0.21, .55]}, icepole: {h: [0.94, 1.4]},
   mootpole: {h: [1.44, 2.2]}, armillary: {h: [1.1, 1.7]}, hidestall: {h: [0.94, 1.4]}, stavecross: {h: [1.1, 1.6]},

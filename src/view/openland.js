@@ -58,7 +58,8 @@ export function planLand(d, V, isTree, seed){ const land = landOf(d); if (!land)
     if (!isTree(o.type)) continue; spot(busy, cx, cy, 3.2, 3); if (BARE.test(o.type)) continue;
     const ever = EVER.test(o.type); spot(ever ? pine : leaf, cx + .2, cy + .1, ever ? 2 : 2.3, 1.5);
     if (!ever && !/birch|willow/.test(o.type)){ const n = trunks.push([cx, cy]) - 1; for (let y = Math.floor(cy) - 2; y <= cy + 2; y++) for (let x = Math.floor(cx) - 2; x <= cx + 2; x++) if (x >= 0 && y >= 0 && x < W && y < H){ const q = trunk[y*W + x]; if (q < 0 || Math.hypot(x + .5 - trunks[q][0], y + .5 - trunks[q][1]) > Math.hypot(x + .5 - cx, y + .5 - cy)) trunk[y*W + x] = n; } } }
-  let slab = null; if (land === 'frost' || land === 'shatter'){ let any = false; const F = new Float32Array(N); for (let i = 0; i < N; i++) if (T[i] === TILE.FLOOR && V.fk[i] === M_STONE){ F[i] = 1; any = true; } if (any) slab = blur(F, W, H, 2); }
+  let slab = null; if (land === 'frost' || land === 'shatter'){ let any = false; const F = new Float32Array(N); for (let i = 0; i < N; i++) if (T[i] === TILE.FLOOR && V.fk[i] === M_STONE){ F[i] = 1; any = true; } if (any){ const Q = F.slice(); for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++){ const i = y*W + x; if (T[i] === TILE.FLOOR) continue; let n = 0; for (let b = -W; b <= W; b += W) for (let a = -1; a <= 1; a++) n += Q[i + a + b]; if (n > 3) F[i] = 1; }      /* (a rock standing in the ice has ice all round it) */
+    slab = blur(F, W, H, 2); } }
   let clear = null, fields = null; if (land === 'farm' && LANE.test(d.map || '')){ const P0 = V.P || 0, r = d.road; clear = new Float32Array(N);
     for (let i = 0; i < N; i++) if (T[i] !== TILE.FLOOR || V.fk[i] !== M_GRASS || V.road && V.road[i]) busy[i] = 1;
     for (const o of d.objs || []) spot(busy, o.x + P0 + (o.w || 1)/2, o.y + P0 + (o.h || 1)/2, 1.6 + (o.w || 1)/2, 3);
@@ -68,7 +69,7 @@ export function planLand(d, V, isTree, seed){ const land = landOf(d); if (!land)
   const foot = new Float32Array(N), P1 = V.P || 0, face = (x, y) => x >= P1 && y >= P1 && x < P1 + d.W && y < P1 + d.H && T[y*W + x] === TILE.VOID;
   for (let y = P1; y < P1 + d.H; y++) for (let x = P1; x < P1 + d.W; x++){ if (face(x, y)) continue; let q = 9; for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) if (face(x + a, y + b)) q = Math.min(q, Math.hypot(a, b));
     if (q < 3.5) foot[y*W + x] = Math.max(0, 1.3 - q*.38)*Math.min(1, Math.min(x - P1, y - P1, P1 + d.W - 1 - x, P1 + d.H - 1 - y)/4); }
-  return {land, dry: d.dry || null, black: !!(d.sight && d.sight.black), foot: blur(foot, W, H, 1), leaf: blur(leaf, W, H, 1), pine: blur(pine, W, H, 1), vent: blur(vent, W, H, 1), trunk, trunks, slab, clear, fields, green: land === 'wood' || land === 'weald' || land === 'farm' || land === 'hills' || land === 'coast' || land === 'fen'}; }
+  return {land, wild: /^bf_/.test(d.map || ''), dry: d.dry || null, black: !!(d.sight && d.sight.black), foot: blur(foot, W, H, 1), leaf: blur(leaf, W, H, 1), pine: blur(pine, W, H, 1), vent: blur(vent, W, H, 1), trunk, trunks, slab, clear, fields, green: land === 'wood' || land === 'weald' || land === 'farm' || land === 'hills' || land === 'coast' || land === 'fen'}; }
 
 /* a piece lying on the ground (a stone, a leaf, a plate) about the last point vor() found: lit on its upper left, dark
    at its lower right, a gap of shade round it */
