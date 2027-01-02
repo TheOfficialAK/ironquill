@@ -48,8 +48,10 @@ export function rideWatchOn(g, kind){ const R = (g && g.settings && g.settings.r
 export function rideStewardOn(g){ const R = (g && g.settings && g.settings.ride) || {}; return R.steward === 1; }
 /* does it play by itself: its kind on WATCH, and the player's own send (or THE STEWARD'S SENDS on WATCH) */
 export const autoPlays = (g, kind, own) => !!kind && rideWatchOn(g, kind) && (!!own || rideStewardOn(g));
-/* the kind each piece of work played in the watch frame falls under (sim/beyond.js notes; main.js autoWatch) */
-export const REEL_SET = {lend: 'calls', finder: 'calls', roomhunt: 'hunts', squad: 'notices', allycall: 'calls'};
+/* the kind each fight that plays by itself once it is over falls under (sim/beyond.js notes; main.js autoWatch): only those
+   kept as they were truly fought. A squad's contract, a lent hero's day and a Party Finder run never play: they were staged
+   from a note, and the user had that taken out (30 Dec) */
+export const REEL_SET = {roomhunt: 'hunts', allycall: 'calls'};
 
 /* the HUD's world views, with nothing over them (a page, a dungeon, a scene, a raid, the war, the catch-up) */
 function free(h){ const m = h._modal !== undefined ? h._modal : h.modal; return !h.war && !h.catchUp && !h.raidRun && !h.deciding && ['hall', 'realm', 'town', 'camp', 'bivouac', 'road'].includes(h.mode) && (!m || WORLD.has(m.k)); }

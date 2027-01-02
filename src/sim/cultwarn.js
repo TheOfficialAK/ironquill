@@ -109,7 +109,7 @@ export function warnHelp(g, W){ W = W || cultWarned(g); const P = W && placeById
 /* SEND HELP: who = {squad: id} or {company: true}. Returns null or why not */
 export function sendHelp(g, who){ const W = cultWarned(g); if (!W) return 'The Cult\'s raid has passed.'; const V = warnHelp(g, W), P = V && V.P; if (!P) return 'That town is gone.';
   if (who && who.company){ if (!V.company.can) return `The Company cannot: ${V.company.why}.`; if (V.company.here) return `The Company is in ${P.name} already, and stays for the night.`;
-    if (!setNext(g, W.place)) return `The Company cannot make for ${P.name}.`; delete W.noCo; feed(g, `The Company makes for ${P.name}, to stand with it against the Cult tonight.`, {good: true}); return null; }
+    if (!setNext(g, W.place, true)) return `The Company cannot make for ${P.name}.`; delete W.noCo; feed(g, `The Company makes for ${P.name}, to stand with it against the Cult tonight.`, {good: true}); return null; }
   if (V.sent) return `${says(V.sent.name, 'rides')} for ${P.name} already.`;
   const z = V.rows.find(y => who && y.id === who.squad); if (!z) return 'That squad is no longer in the guild.'; if (!z.can) return `${z.name} cannot go: ${z.why}.`;
   const q = g.squads.list.find(y => y.id === z.id), t0 = g.clock || 0, arrive = z.way.start + z.way.hours*HOUR, done = raidHourOf(W)*HOUR + 2*HOUR;

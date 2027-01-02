@@ -9,7 +9,7 @@ import { HOUR, dayNo, siteById } from './realm.js';
 import { placeById } from './world.js';
 import { placeName, setNext } from './company.js';
 import { changeDest, changeWhy, CO_HOME } from './trip.js';
-import { bound, sendWhy, sightState, sightAsk } from './sightasks.js';
+import { bound, sendWhy, othersComing, sightState, sightAsk } from './sightasks.js';
 import { raidCall } from './raidcall.js';
 import { fixSquads, recall, squadAt } from './squads.js';
 import { fixTown } from './town.js';
@@ -70,9 +70,9 @@ export function companyBack(g){ const O = coOn(g); if (!O) return null; const R 
 
 /* ---------------------------------------------------------------- the Company sent to a sight (sim/sightasks.js) */
 /* SEND THE COMPANY on a sight's card: its next stop while it rests or is in a dungeon, a turn on the road; why not, or null */
-export function sendToSight(g, S){ const why = bound(g, S) ? 'The Company is bound for it already.' : sendWhy(g, S); if (why) return why; const T = trip(g), R = g.realm, road = onRoad(g);
+export function sendToSight(g, S){ const why = bound(g, S) ? 'The Company is bound for it already.' : sendWhy(g, S); if (why) return why; const T = trip(g), R = g.realm, road = onRoad(g) && !othersComing(g);
   const sent = {id: S.id, was: {next: R.next || null, change: T.change || null, to: T.phase === 'out' ? T.dest || T.site : T.phase === 'back' ? 'hall' : T.phase === 'home' ? T.place || 'hall' : null, quest: T.quest || null}};
-  if (road){ const r = changeDest(g, S.near, S.id); if (r !== 'ok' && r !== 'later') return r; } else { setNext(g, S.near); R.next.sight = S.id; }
+  if (road){ const r = changeDest(g, S.near, S.id); if (r !== 'ok' && r !== 'later') return r; } else { setNext(g, S.near, true); R.next.sight = S.id; }      /* (mine: your word, before a hunt in hand) */
   sightState(g).sent = sent; return null; }
 export function sightBack(g, S){ const at = bound(g, S), S0 = sightState(g), O = S0.sent; if (!at || !O || O.id !== S.id) return null; const R = g.realm, T = trip(g), w = O.was;
   const to = at !== 'road' ? null : stands(g, w.to) || w.to === 'hall' ? w.to : 'hall', why = at === 'there' ? 'The Company is there now.' : to ? changeWhy(g, to) : null;

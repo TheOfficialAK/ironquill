@@ -20,7 +20,6 @@ import { raidingOpen, whyNot, stolenBy, seatName } from '../sim/warband.js';    
 import { whole } from '../sim/numfmt.js';
 import { bust, rivalSpec } from './portrait.js';      // a rival leader's bust (iq-m5-185)
 import { loanLine } from '../sim/loans.js';
-import { beyondList } from '../sim/beyond.js';
 import { CLASS_INFO } from '../sim/classes.js';
 import { nine } from '../gfx/draw.js';
 import { onDay } from '../sim/calendar.js';
@@ -161,9 +160,7 @@ export function groupSheet(h, g, x, y, w, ht, closeBtn){
     if (!q || !hh) B.push(h.tb(g, 'Home again at the hall.', x + 10, w - 20, FAINT));
     else { B.push(h.tb(g, `${q.name} (${hh.cls}, level ${hh.lv || 1})`, x + 10, w - 20, GOLD, 3)); B.push(h.tb(g, loanLine(G, q) + '.', x + 10, w - 20, CREAM, 3, fi ? 'finderRun' : 'loan'));
       B.push(h.tb(g, fi ? `${q.name} runs the dungeon with ${q.guild}'s party. A share of the haul${q.gold ? ', the fee' : ''} and XP come when ${q.name} is ${q.comp ? 'back with the Company' : 'home'}.` : `${q.guild} asked the guild for a hero for a day. The pay and the favour come when ${q.name} is home.`, x + 10, w - 20, DIM, 3, fi ? 'finderRun' : 'loan'));
-      const e = q.beyond && beyondList(G).find(z => z.id === q.beyond);
-      { const U = loanBack(G, q); if (U) B.push(backBlock(h, g, x, w, fi ? 'SENT ON THE RUN' : 'LENT OUT', U, `${q.name} turns for home.`, fi ? 'finderRun' : 'loan')); }
-      if (e && q.phase === 'job' && h.onWatchBeyond) B.push({h: 24, draw: by => { h.button(g, x + 10, by, w - 20, 'WATCH THEM WORK', null); h.hits[h.hits.length - 1].fn = () => { h.modal = null; h.onWatchBeyond(e); }; h.withTip(fi ? 'finderRun' : 'loan'); }}); } }
+      { const U = loanBack(G, q); if (U) B.push(backBlock(h, g, x, w, fi ? 'SENT ON THE RUN' : 'LENT OUT', U, `${q.name} turns for home.`, fi ? 'finderRun' : 'loan')); } } }
   else if (U.k === 'ride'){ const r = rideCardOf(G, U.key); title = r.title; for (const [t, col, tip] of r.lines) B.push(h.tb(g, t, x + 10, w - 20, col, 3, tip)); }      // another guild riding to stand with you (view/ridenote.js, 15 Dec)
   else if (U.k === 'errand'){ const e = errandsOut(G).find(z => z.id === U.id); title = 'THE HOUSEHOLD';
     B.push(h.tb(g, e ? `${(HROLES[e.role] || {one: 'A helper'}).one} of the guild's household, ${whereWord(G, {id: e.who})}. Helpers never fight; every errand is a journey on the roads.` : 'Back in the Quarter.', x + 10, w - 20, CREAM, 3, 'household')); }

@@ -239,7 +239,7 @@ export function svcSheet(h, g, x, y, w, ht, closeBtn){
       onPick: q => { m.sel = q.id; }, onPage: pg => { m.bay = pg; }, empty: 'Nothing posted that the guild can take.'})});
     for (const s of S0.filter(q => q.id === nsel)){ const L = wrap(`${s.name}  ·  Grade ${ROMAN[s.grade]}, level ${siteLevel(G, s)}`, w - 30);
       B.push({h: L.length*10 + 6, draw: by => { g.fillStyle = '#252a32'; g.fillRect(x + 8, by - 2, w - 16, L.length*10 + 4); L.forEach((l, i) => T(g, l, x + 14, by + i*10, CREAM));
-        h.hits.push({x: x + 8, y: by - 2, w: w - 16, h: L.length*10 + 4, fn: () => { if (!here){ say(h, why('away')); return; } setNext(G, s.id); save(); say(h, `Next stop: ${s.name}.`); }, tip: 'site:' + s.id}); }}); } }
+        h.hits.push({x: x + 8, y: by - 2, w: w - 16, h: L.length*10 + 4, fn: () => { if (!here){ say(h, why('away')); return; } setNext(G, s.id, true); save(); say(h, `Next stop: ${s.name}.`); }, tip: 'site:' + s.id}); }}); } }
   // care for the hurt (iq-m5-063, sim/care.js): field dressings and mending draughts, bought in person for the Company
   if (person && !COUNTER[U.what]){ const kinds = ['dress', 'draught'].filter(k => CARE[k].svc.includes(m.svc)), K = fixCare(G);
     if (kinds.length){ B.push({h: 4, draw: () => {}}); B.push(h.tb(g, `CARE FOR THE HURT  ·  the Company carries ${careStock(G)}.`, x + 10, w - 20, GOLD, 4, 'care'));

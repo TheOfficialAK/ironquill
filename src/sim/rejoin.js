@@ -168,7 +168,7 @@ export function rejoinPt(g, q){
 /* camped by the road for the night on a journey of their own */
 export const rejoinCamped = (g, q) => !!((q.phase === 'road' || q.phase === 'healers') && q.path && q.path.legs && legAt(q.path.legs, Math.max(0, Math.min(1, (g.clock - q.start)/Math.max(1, q.end - q.start)))).mode === 'camp');
 export function rejoinLine(g, q){
-  if (q.learn){ const L = g.realm.learn || {}, T = g.realm.trip || {}; return L.in && T.phase === 'delve' ? `In ${where0(q.to)} with the Company, learning` : q.phase === 'road' ? `On the way to ${where0(q.to)} to learn beside the Company (${Math.max(1, Math.round((q.end - g.clock)/HOUR))} h)` : `At the mouth of ${where0(q.to)}, waiting for the Company`; }
+  if (q.learn){ const L = g.realm.learn || {}, T = g.realm.trip || {}; return L.in && T.phase === 'delve' ? `In ${where0(q.to)} with the Company to learn, sent by ${L.by === 'steward' ? 'the Steward' : 'you'}` : q.phase === 'road' ? `On the way to ${where0(q.to)} to learn beside the Company (${Math.max(1, Math.round((q.end - g.clock)/HOUR))} h)` : `At the mouth of ${where0(q.to)}, waiting for the Company`; }
   const hrs = Math.max(1, Math.round((q.end - g.clock)/HOUR));
   if (q.phase === 'healers') return `On the way to the healers at ${where(q.to)} (${hrs} h)`;
   if (q.phase === 'mend'){ const h = g.heroes[q.name], left = h && injured(g, h) ? Math.max(1, Math.round((h.injuredUntil - g.clock)/HOUR)) : 0; return `Mending with the healers at ${where(q.to)}${left ? ` (${left} h to go)` : ''}`; }

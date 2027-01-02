@@ -12,7 +12,8 @@
    - Seals: a set piece salvaged while another of the same piece is held gives its set's seal (the Steward salvages a
      second copy, never the only one); at a forge, four seals and a little ember make a missing piece (sealPiece; the
      Steward does it as soon as he can, or the player on the forge's MAKE NEW tab, under SET PIECES).
-   State g.sets = {got: {id: [piece indexes found]}, q: {id: {open, runs, last, done}}, seals: {id: n}, made: {id: day}}.
+   State g.sets = {got: {id: [piece indexes found]}, q: {id: {open, runs, last, done}}, seals: {id: n}, made: {id: day},
+   gone: {'id:piece': {how, day, who}}: how the guild's last copy of a piece left it, from 2 Jan on (whereOf).
    Deterministic: every roll from a named stream of the visit's seed. */
 import { SETS, SET_IDS, SET_POWERS, SET_READS, setPowerV } from './setdata.js';
 import { typesOf, seatOf, wornByWords, TYPES } from './types.js';
@@ -20,7 +21,8 @@ import { makeSetPiece, SLOTS, KIT, ARMOUR, sellPrice, renewPower, rescaleAffixes
 import { deriveType } from './armourtype.js';
 import { powerCap } from './realm.js';
 import { spend } from './ledger.js';
-import { siteById, blocked, siteLevel, dayNo, rankIndex } from './realm.js';
+import { siteById, blocked, siteLevel, dayNo, rankIndex, DAY as RDAY } from './realm.js';
+import { onDay } from './calendar.js';
 import { siteRegion } from './curios.js';
 import { rng, hashSeed } from './rng.js';
 import { powerText } from './powers.js';
@@ -35,7 +37,7 @@ export const FORGE_SET = {refit: 1, refitGold: .5, renew: 1, renewAnc: 2, renewG
 /* base + step a dry run: the chance a quest run's master leaves a piece; after `sure` dry runs one always comes. near:
    the levels under the quest's dungeon the Company may be when Osric hears of it; every: the days the Steward lets pass
    between quest runs of his own choosing (the player's PURSUE NOW is never held) */
-export function fixSets(g){ const S = g.sets || (g.sets = {}); for (const k of ['got', 'q', 'seals', 'made']) if (!S[k] || typeof S[k] !== 'object') S[k] = {}; return S; }
+export function fixSets(g){ const S = g.sets || (g.sets = {}); for (const k of ['got', 'q', 'seals', 'made', 'gone']) if (!S[k] || typeof S[k] !== 'object') S[k] = {}; return S; }
 const feed = (g, text) => { const R = g.realm; if (!R || !R.feed) return; R.feed.push({day: dayNo(g), text, set: true}); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); };
 const coLevel = g => { const M = ((g.company || {}).members || []).map(n => g.heroes[n]).filter(Boolean); return M.length ? Math.round(M.reduce((a, h) => a + (h.lv || 1), 0)/M.length) : 1; };
 export const gotOf = (g, id) => (fixSets(g).got[id] || []).slice();
@@ -147,6 +149,18 @@ export function copiesOf(g, id, p){ let n = 0; const is = it => it && it.set && 
   for (const it of ((g.company || {}).pack || {}).items || []) if (is(it)) n++;
   for (const it of ((g.realm || {}).camp || {}).stash || []) if (is(it)) n++;
   return n; }
+/* the guild's last copy of a set piece leaves it: how ('sold', 'salvaged', or 'raid' once it is past winning back) and the day */
+export function setGone(g, it, how, who){ if (!(it && it.set && SETS[it.set.id]) || copiesOf(g, it.set.id, it.set.p)) return; fixSets(g).gone[it.set.id + ':' + it.set.p] = {how, day: dayNo(g), ...(who ? {who} : {})}; }
+/* where a piece of a set is, for every page that shows the set (the user, 1 Jan, of a piece drawn dark with "found once":
+   "looks like it's never found before"): null while the guild holds one; else {k, short, say}: k 'never' (not found yet),
+   'way' (on the road home), 'taken' (raiders, thieves or a horde have it and it can be won back), 'gone' */
+export function whereOf(g, id, p){ if (copiesOf(g, id, p)) return null; const nm = SETS[id].pieces[p][1], is = it => it && it.set && it.set.id === id && it.set.p === p, has = L => (L || []).some(is), R = g.realm || {}, W = R.raids || {}, now = g.clock || 0;
+  if (((R.couriers || {}).list || []).some(c => has((c.cargo || {}).items))) return {k: 'way', short: 'on the road', say: `${nm} is the guild's, on the road with a carrier.`};
+  const st = (W.stolen || []).find(s => s.until > now && has(s.items)); if (st) return {k: 'taken', short: 'taken', say: `${nm} was taken from the hall by ${st.name}. Raid them back before ${onDay(Math.floor(st.until/RDAY) + 1, g)} to win it.`};
+  const ho = ((W.mon || {}).loot || []).find(l => has(l.items)); if (ho) return {k: 'taken', short: 'taken', say: `${nm} was dragged off to ${ho.name} by a horde. Clear it and the piece comes home.`};
+  if (((g.theft || {}).list || []).some(t => is(t.item) && !t.back && ['lost', 'rival', 'fence'].includes(t.state))) return {k: 'taken', short: 'stolen', say: `${nm} was stolen on the road. The quest book has what is known of it.`};
+  if (!gotOf(g, id).includes(p)) return {k: 'never', short: 'not found yet', say: null};
+  const G = fixSets(g).gone[id + ':' + p], on = G ? onDay(G.day, g) : ''; return {k: 'gone', short: 'not held', say: !G ? `${nm} was found before, but the guild no longer has it. Nobody wrote down where it went.` : G.how === 'raid' ? `${nm} was taken from the hall by ${G.who || 'raiders'} and never won back.` : `${nm} was found before and ${G.how} on ${on}.`}; }
 /* a set piece the guild holds too few of: it comes home from a squad's bags whatever the share (sim/guild.js settle, 433) */
 export const shortOf = (g, it) => !!(it && it.set && SETS[it.set.id]) && copiesOf(g, it.set.id, it.set.p) < needOf(g, it.set.id);
 /* a set piece the guild holds no more of than its heroes want, wherever it is (the pack and its card, 433) */
@@ -250,12 +264,12 @@ export function setSites(g){ const S = fixSets(g), day = dayNo(g);
   return SET_IDS.filter(id => questOpen(g, id) && missingOf(g, id).length && !(S.q[id].last != null && day - S.q[id].last < SETQ.every) && SETS[id].rar !== 'epi').map(id => SETS[id].quest).filter(s => siteById(s)); }
 /* the quest book's entries (sim/questlog.js questLog): never a count of runs or pieces left */
 export function setEntries(g){ const S = fixSets(g), out = [];
-  for (const id of SET_IDS){ const Q = S.q[id]; if (!Q || Q.open == null) continue; const T = SETS[id], site = siteById(T.quest), done = Q.done != null, got = gotOf(g, id);
-    const have = got.map(p => T.pieces[p][1]), names = T.pieces.map(q => q[1]);
+  for (const id of SET_IDS){ const Q = S.q[id]; if (!Q || Q.open == null) continue; const T = SETS[id], site = siteById(T.quest), done = Q.done != null;
+    const at = T.pieces.map((q, p) => [q[1], whereOf(g, id, p)]), have = at.filter(q => !q[1]).map(q => q[0]), away = at.filter(q => q[1] && q[1].k !== 'never').map(q => `${q[0]} (${q[1].k === 'gone' ? 'found before' : q[1].short})`), names = T.pieces.map(q => q[1]);
     out.push({key: 'set:' + id, src: 'set', kind: 'AN ITEM SET', tip: 'iset:' + id, main: false, title: T.title, state: done ? 'done' : 'accepted', set: id,
       need: done ? `Every piece of ${T.name} is the guild's.` : `Clear ${site ? site.name.replace(/^The /, 'the ') : 'its dungeon'}: its master keeps what is left of ${T.name}.`, now: done ? null : `Clear ${site ? site.name.replace(/^The /, 'the ') : 'its dungeon'} again until the rest of the set turns up.`,
       where: site ? site.name : null, why: T.tale, target: done ? null : {site: T.quest}, by: 'the Steward', canDrop: false, story: T.tale,
-      giver: null, say: null, needs: done ? [] : [['PIECES', `${names.join(', ')}.`], ['FOUND', have.length ? `${have.join(', ')}.` : 'None yet.'], ...(wearersOf(g, id).length ? [['FOR', `${wearersOf(g, id).join(', ')}: a copy for each.`]] : []), ['LUCK', 'Each time the Company clears it without a piece, the next is likelier; one always comes in the end.']],
+      giver: null, say: null, needs: done ? [] : [['PIECES', `${names.join(', ')}.`], ['HELD', have.length ? `${have.join(', ')}.` : 'None yet.'], ...(away.length ? [['NOT HELD', `${away.join(', ')}.`]] : []), ...(wearersOf(g, id).length ? [['FOR', `${wearersOf(g, id).join(', ')}: a copy for each.`]] : []), ['LUCK', 'Each time the Company clears it without a piece, the next is likelier; one always comes in the end.']],
       terms: [`the pieces of ${T.name}, worn by ${T.type ? TYPES[T.type].many : 'any hero'}: two together give ${twoWords(id)}, all ${({3: 'three', 4: 'four', 5: 'five'})[T.pieces.length]} ${SET_POWERS[T.power][0]}`],
       due: {none: 'No set day: the set waits in its dungeon.'}, beats: [], ahead: null, ask: null}); }
   return out; }

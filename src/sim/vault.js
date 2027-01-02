@@ -57,6 +57,7 @@ export const lockedCount = g => g.stash.filter(it => it.locked).length;
 /* the safe reserve: a sum the raiders can't reach, by level, in the guild's own money (tune) */
 import { SAFE } from './vaultfill.js';      // (the table shared with the room's dressing and its talk, iq-m5-311)
 import { touchK } from './touches.js';      // the trophy hall's watch bell and iron-bound door, the infirmary's cabinet (the owner, 12 Dec)
+import { setGone } from './sets.js';
 export const safeGold = g => Math.round(SAFE[vaultTier(g)] * 1000 * powerAt(guildLevel(g)) / 720);
 export const exposedGold = g => Math.max(0, (g.gold || 0) - safeGold(g));
 /* what raiders can carry off: unlocked items, best first, less the best few the secret compartment hides */
@@ -152,7 +153,7 @@ export function vaultDay(g){
   if (unpaid.length) ledger(g, `No gold for ${unpaid.join(', ')}'s wages`, 0, true);
   for (const [n, h] of Object.entries(g.heroes)) if (h.duty === 'guard' && hasTrait(h, 'greedy') && !injured(g, h) && r() < .3){
     const amt = Math.round(Math.min(exposedGold(g)*.02, 40*gs)); if (amt >= 1){ spend(g, amt, 'other'); ledger(g, `${n} skimmed from the coffers`, -amt, true); } }
-  R.stolen = R.stolen.filter(s => { if (s.until > g.clock) return true; feed(g, `What ${s.name} took from the hall is beyond recovery now.`, {bad: true}); return false; });
+  R.stolen = R.stolen.filter(s => { if (s.until > g.clock) return true; for (const it of s.items || []) setGone(g, it, 'raid', s.name); feed(g, `What ${s.name} took from the hall is beyond recovery now.`, {bad: true}); return false; });
 }
 
 /* ---------------------------------------------------------------- raids */

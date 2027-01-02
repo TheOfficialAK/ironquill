@@ -41,8 +41,7 @@ const SHOTS = [
   ['a lent hero on the road (realm map)', `{ ${AT(9)} } ${LEND} ${LOOK('out')}`],
   ['a lent hero\'s card', `const g = q.guild, Ln = g.realm.loans[0]; q.hud.open({k: 'group', unit: {k: 'loan', id: Ln.id}, back: 'realm'}); await wait(1200);`],
   ['the lent hero at the dungeon with the other guild', LOOK('job')],
-  ['the lent hero\'s card with WATCH THEM WORK', `const g = q.guild, Ln = g.realm.loans[0]; q.hud.open({k: 'group', unit: {k: 'loan', id: Ln.id}, back: 'realm'}); await wait(1200);`],
-  ['the day watched', `const g = q.guild, Ln = g.realm.loans[0], e = (g.realm.beyond.list || []).find(z => z.id === Ln.beyond); q.hud.modal = null; if (!q.watchBeyond(e)) throw new Error('could not watch'); await wait(9000);`],
+  ['the lent hero\'s card at the dungeon', `const g = q.guild, Ln = g.realm.loans[0]; q.hud.open({k: 'group', unit: {k: 'loan', id: Ln.id}, back: 'realm'}); await wait(1200);`],
   ['the lent hero on the way home', `${LOOK('back')}`],
   ['groups camped by the road at the dead of night, asleep in bedrolls (realm map)', `{ const L = (await import('/src/sim/loans.js')), RL = await import('/src/sim/realm.js'), g = q.guild; let A = null;
     for (let k = 0; k < 800; k++){ const Ln = g.realm.loans[0]; if (!Ln){ ${LEND} continue; } A = L.loanAt(g, Ln); const hr = (g.clock % RL.DAY)/RL.HOUR; if (A.mode === 'camp' && (hr >= 22.5 || hr < 4)) break; A = null; q.advance(RL.HOUR/4); }

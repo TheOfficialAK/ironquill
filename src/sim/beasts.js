@@ -274,6 +274,14 @@ export function answerBeast(g, call, by){
 /* setting out (sim/trip.js, the Company at rest and ready): where it goes and who comes. Returns {dest, b} or null */
 export function huntDest(g){ const B = fixBeasts(g), H = B && B.hunt; if (!H || H.noCo) return null; const b = beastById(g, H.id);      /* (squads sent alone ride without the Company, sim/hunts.js) */
   if (!b || b.gone){ B.hunt = null; return null; } return {dest: b.near, b}; }
+/* your newer word goes before the hunt (the user, 29 Dec: "i can't control my own company?"): a next stop you picked since the
+   hunt was taken up (R.next.mine, sim/trip.js pickNow, sim/takeback.js sendToSight), not the beast's own village. Never the
+   Steward's pick, so he lets no hunt wait by himself */
+export function huntWaits(g){ const H = fixBeasts(g) && fixBeasts(g).hunt, N = g.realm.next, b = H && !H.noCo && beastById(g, H.id); return !!(b && N && N.mine && N.set >= (H.at || 0) && (N.sight || N.place !== b.near)); }
+/* the Company goes elsewhere first: the beast stays at bay, whoever is there already waits three days at most, and the hunt is
+   taken up again at the Company's next rest (huntSetOut) */
+export function huntHold(g, to){ const H = fixBeasts(g) && fixBeasts(g).hunt, b = H && !H.noCo && H.dest && to !== H.dest && beastById(g, H.id); if (!b) return false;
+  squadsWait(g, H.called, H.dest, (g.clock || 0) + 69*HOUR); H.dest = null; H.start = null; H.pre = true; feed(g, `The hunt for ${beastName(b)} waits until the Company is back from there.`); return true; }
 /* the squads called: those at home who can be there before the Company (arrive: the Company's arrival on the clock) */
 export function callSquads(g, dest, arrive, room, co){
   const out = [], t0 = g.clock || 0; let left = room;

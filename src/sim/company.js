@@ -283,10 +283,10 @@ export function companyParty(g){
 
 /* ------------------------------------------------------------------ the next stop */
 /* the player's pick: a site id, a settlement ('town' is Greywater) or 'hall'; null clears it and leaves it to the Steward */
-export function setNext(g, place){
+export function setNext(g, place, mine){      /* (mine: your own word, which goes before a hunt taken up earlier: sim/beasts.js huntWaits) */
   const R = g.realm; if (!place){ R.next = null; return true; }
   if (!isStop(place)){ const s = siteById(place); if (!s || blocked(g, s)) return false; }
-  R.next = {place, set: g.clock || 0}; return true;
+  R.next = mine ? {place, set: g.clock || 0, mine: true} : {place, set: g.clock || 0}; return true;
 }
 export const nextStop = g => (g.realm && g.realm.next) || null;
 /* the Steward's choice when the player has not picked, always with its reason in words ({place, why, wait?}; the user's

@@ -15,7 +15,7 @@ import { poolKeeps } from './muster.js';
 import { FATES, NAMED, noteFate, haulOf } from './haul.js';
 import { fitGain, fitGainGear, BIG_PIECE } from './run.js';      // the Steward fits by the card's numbers (iq-m5-170)
 import { tokenise, founderSweep, setFounderName, DEFAULT_NAME, OLD_DEFAULT } from './guildname.js';
-import { touchRival } from './rivals.js';
+import { touchRival, oldTip } from './rivals.js';
 import { meetSettle } from './meet.js';
 import { noteBeyond, snapParty } from './beyond.js';      // a rescue, to watch (iq-m5-067)
 import { arcAfterContract } from './arcs.js';
@@ -84,7 +84,7 @@ import { gearOrder, holdsOf, heldFrom, keepWhy, stashPlan, inCompany } from './g
 import { CALLINGS } from './classes.js';
 import { refillAfter } from './refill.js';
 import { taleGold, settleTale } from './tales.js';
-import { setSettle, keepSetPiece, sealFrom, setFor, shortOf } from './sets.js';
+import { setSettle, keepSetPiece, sealFrom, setFor, shortOf, setGone } from './sets.js';
 import { nameHeld } from './naming.js';
 import { SETS as ITEM_SETS, SET_IDS as ITEM_SET_IDS } from './setdata.js';      // item sets (iq-m5-217)
 import { touchK } from './touches.js';      // a room's finishing touches (the owner, 12 Dec): the infirmary's herbs, the forge's tools, the trophy hall's arras
@@ -130,6 +130,7 @@ export function fixGuild(g, apart = false){
   if (!n.realm.founder) n.realm.founder = founderFamily(n.realm.seed || 0);
   if (!apart) setFounderName(n.realm.founder);
   if (!n.godhand67e){ n.godhand67e = true; founderSweep(n); if (!fresh && n.name === OLD_DEFAULT) n.name = DEFAULT_NAME; }
+  oldTip(n);
   return n;
 }
 /* iq-m5-066c (the user, 1 Nov): the founder Sefa is Brynja now, a berserker with a voice of her own. A save from before
@@ -465,12 +466,12 @@ function settleBeasts(g, run){
 function note(g, text){ g.notes.push({t: Date.now(), text}); if (g.notes.length > 20) g.notes.shift(); }
 export function sell(g, uid){
   const i = g.stash.findIndex(it => it.uid === uid); if (i < 0 || g.stash[i].keepsake) return 0;      // (a keepsake is never sold, R8 G24)
-  const p = sellPrice(g.stash[i]); earn(g, p, 'sales'); noteFate(g.stash[i], 'sold', {gold: p}); addGems(g, takeGems(g.stash[i])); g.stash.splice(i, 1); return p;      /* its gems back to the pouch first (iq-m5-353) */
+  const it = g.stash[i], p = sellPrice(it); earn(g, p, 'sales'); noteFate(it, 'sold', {gold: p}); addGems(g, takeGems(it)); g.stash.splice(i, 1); setGone(g, it, 'sold'); return p;      /* its gems back to the pouch first (iq-m5-353) */
 }
 export function salvage(g, uid){
   const i = g.stash.findIndex(it => it.uid === uid); if (i < 0 || g.stash[i].keepsake) return null;      // (nor salvaged)
   const it = g.stash[i], how = learnPower(g, it) ? 'learned' : sealFrom(g, it) ? 'sealed' : 'salvaged';      // its power into the Armourer's Roll first (iq-m5-199); a second copy of a set piece gives its set's seal (iq-m5-217)
-  const y = salvageRaw(g, i); noteFate(it, how, {mats: Object.assign({}, y)}); return y;      /* (what it gave, for the haul's row) */
+  const y = salvageRaw(g, i); noteFate(it, how, {mats: Object.assign({}, y)}); setGone(g, it, 'salvaged'); return y;      /* (what it gave, for the haul's row) */
 }
 /* what salvaging a piece gives with the forge, the relics and the forge's finishing touches as they are (the stash's salvage
    and the pack's on the road) */

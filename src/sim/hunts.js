@@ -83,7 +83,7 @@ export function huntWhy(g, b){
   const B = fixBeasts(g); if (b.hunted || (B.hunt && B.hunt.id === b.id)) return 'The guild is hunting it already.';
   if (b.gate) return 'It is on its way to the hall: the guild meets it at the gate.';
   if (b.claim) return 'Another guild has posted a hunt for it: join theirs in the Party Finder\'s waiting room.';
-  if (B.hunt) return 'The guild has another hunt in hand.';
+  if (B.hunt) return 'The guild has another hunt in hand. Take that one back on its own page first, and this one is yours to send.';
   const RR = R_(g).raids || {}; if (RR.plan || RR.live) return 'The hall is about to be attacked: nobody rides out until it is over.';
   return null; }
 export function companyHuntWhy(g, b){ const w = huntWhy(g, b); if (w) return w;

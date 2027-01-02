@@ -88,7 +88,7 @@ import { housesHead, houseNext } from './guildlists.js';      // NOBLE HOUSES in
 import { runCardSheet } from './runcardsheet.js';
 import { lastRunLine, squadAwayLine } from './runcardwords.js';      // a squad's, a lent hero's or a Party Finder run's summary card (iq-m5-290)
 import { runById, runsOfHero, runsSince } from '../sim/runcards.js';      // the Muster board (iq-m5-173, the guild growth's G2)
-import { learnWaits, learnAt } from '../sim/learner.js'; import { graidSheet, GRAID_API } from './graidsheet.js'; import { bringSheet, bringLabel, learnLine, sizeWord, sizeTip, sizeFrame } from './bringsheet.js'; import { bringWhy, bringAt, bringWaits, roomFor, bringNames } from '../sim/bring.js';
+import { learnWaits, learnAt, withCoWhy } from '../sim/learner.js'; import { graidSheet, GRAID_API } from './graidsheet.js'; import { bringSheet, bringLabel, learnLine, sizeWord, sizeTip, sizeFrame } from './bringsheet.js'; import { bringWhy, bringAt, bringWaits, roomFor, bringNames } from '../sim/bring.js';
 import { nightSheet } from './nightsheet.js'; import { nightLine, nightLast, nightSum, nightOn } from '../sim/nightorders.js';      // orders for the night (28 Dec)
 import { stirSheet, stirBar, stirChip } from './stirsheet.js'; import { stirNow } from '../sim/stirsquad.js';      // a dungeon stirring: its bar, its page, a squad sent (iq-m5-437)
 import { setShowSheet, setMoment, momentOn, setKnown, openShow } from './setshow.js';      // a set's showpiece and its moments (24 Dec)
@@ -121,14 +121,14 @@ import { chooseParty, guildLevel } from '../sim/hall.js';
 import { pickContract } from '../sim/realm.js';
 import { HOUSES, REP_TIERS, repTier, fixHouses, gathering, patronFor } from '../sim/houses.js';
 import { beyondNow, beyondList, BEYOND, WATCHABLE } from '../sim/beyond.js';
-import { watchTop, watchEnd } from './watchframe.js'; import { reelable } from './workreel.js';      // the one watch frame: bouts and contracts played as they went (the owner, 15 Dec)
+import { watchTop, watchEnd } from './watchframe.js';      // the one watch frame: bouts and contracts played as they went (the owner, 15 Dec)
 import { packStrip } from './packstrip.js';      // beyond the dungeon, to watch (iq-m5-067)
 import { cultThreat, cultEffects, CULT_AT, fixCult, CULT_SQ, squadBlowLeft } from '../sim/cult.js';      // (the squads' tenth and their day's cap, 412)
 import { cultWarned, warnHelp, warnTitle, warnWhy, sendHelp } from '../sim/cultwarn.js';      // the Cult's fires seen near a town (iq-m5-327); its notice names the town and why, with SEND HELP (412)
 import { DOWN, emberHeld } from '../sim/phoenixdown.js';      // the phoenix's down (iq-m5-353)
 import { gemShort, fixForge, tierOf as forgeTier, smithSpeed, smiths, journeymanWage, masterWage, RETAINER_K, masters, masterFor, dismissMaster, MASTERS, RECIPES, GEMS, gemName, gemText, costOf, whyNot, whyNotNew, order, setGem, unsetGem, bestGemFor, reforgeable, maxTempers, maxSockets, findItem, hireMaster, declineMaster, setJourneyman, rollEntries, imprintable, imprintWhy, reforgePlan, pageFilled, forgeSaveLine, saveForgeOn, setSaveForge, temperTo } from '../sim/forge.js';
 import { POWERS, pageOf } from '../sim/powers.js';
-import { fixSets, missingOf, sealWhy, sealPiece, wearersOf, stewardPick, wantsPiece, refitWhy, refitPiece, refitGold, renewWhy, renewPiece, renewFor, renewGold, cutFor, PART as BEAST_PART, craftOf, craftWhy, craftPiece, craftGold, CRAFT } from '../sim/sets.js';
+import { fixSets, copiesOf, missingOf, sealWhy, sealPiece, wearersOf, stewardPick, wantsPiece, refitWhy, refitPiece, refitGold, renewWhy, renewPiece, renewFor, renewGold, cutFor, PART as BEAST_PART, craftOf, craftWhy, craftPiece, craftGold, CRAFT } from '../sim/sets.js';
 import { SETS, SET_IDS } from '../sim/setdata.js';      // item sets (iq-m5-217)
 import { FAMILIES, ROLES, familyProgress, fixMonsters, monName, BEST_CHAMPS, BEST_DONE, namedPower, namedPay, AGAIN, bossSpec, FRAME_MOVES, KIND_FRAME, SIGS, LT_MOVES } from '../sim/monsters.js';
 import { fixRelics, RELICS, podiums, holders, toggleShown } from '../sim/relics.js';
@@ -879,7 +879,7 @@ export class Hud {
     // the strip and the left card, the speed buttons and the map, and from the chronicle down (view/world.js avoid)
     this.runBoxes = [{x: 0, y: 0, w: W, h: y0 + 8}, {x: 0, y: y0 + 8, w: 4 + cw + 2, h: cardH + 2 + QH + (ch ? ch + 6 : 0)}, {x: W - 109, y: y0 + 6, w: 109, h: 110}, {x: 0, y: (PK ? PK.y : tick.length ? partyY - (tick.length*10 + 4) - 4 : partyY) - 2, w: W, h: H}];
     const CM = ((this.guild && this.guild.company && this.guild.company.members) || []).map(m => m.name || m), at = h => { const i = CM.indexOf(h.name); return i < 0 ? 99 : i; }, PH = (run.allies ? run.heroes.filter(h => h.ally == null) : run.heroes).slice().sort((a, b) => at(a) - at(b)), nAl = run.heroes.length - PH.length;      /* (the parties beside the Company are on the floor, not in its panel: iq-m5-330b; in the Company's own order, never shuffled by a contract's marching order, the user 30 Nov) */
-    panel(g, 4, partyY, W - 8, 74, nAl ? `PARTY (+${nAl} BESIDE)` : 'PARTY');
+    const LN = PH.find(h => h.learner), head = (nAl ? `PARTY (+${nAl} BESIDE)` : 'PARTY') + (LN ? ` · ${LN.name.split(' ')[0].toUpperCase()} IS HERE TO LEARN` : ''); panel(g, 4, partyY, W - 8, 74, head);
     const cols = PH.length > 4 ? 3 : 2, colw = Math.floor((W - 20) / cols), nm = h => cols > 2 ? h.name.split(' ')[0] : h.name;      // (a Company of five or six: three to a row, first names; it never splits, iq-m5-093)
     const fxRows = [];
     PH.forEach((h, i) => {
@@ -887,7 +887,7 @@ export class Hud {
       if (PK && PK.n === h.name){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(x - 2.5, y - 3.5, colw - 3, 25); }
       blit(g, 'sslot', x, y); drawPortrait(g, heroLayers(h), x + 1, y + 1, 2);      // the head at twice its size (iq-m5-082)
       if (h.downed){ g.fillStyle = 'rgba(18,16,24,.65)'; g.fillRect(x + 1, y + 1, 16, 16); }
-      T(g, nm(h), x + 22, y, h.dead || h.grave ? RED : h.downed ? FAINT : CREAM);
+      T(g, nm(h), x + 22, y, h.dead || h.grave ? RED : h.downed ? FAINT : h.learner ? '#a8d8c8' : CREAM);
       const FXL = fxHeld(h, effectsOf(run, h)), roomFx = bw - textWidth(nm(h)) - 4;
       if (FXL && FXL.length && roomFx < FX_SIZE + 1){ /* (a name too long to leave a chip's room beside it: none drawn over it; what is on them is on their page, R7 the Pro Max's Bartholomew) */ }
       else if (FXL){ if (FXL.length){ const P = FX_SIZE + 1, room = roomFx, fit = Math.max(1, Math.min(6, Math.floor(room/P))), more = FXL.length > fit ? FXL.length - (fit - 1) : 0, show = more ? FXL.slice(FXL.length - (fit - 1)) : FXL;      /* (what is on the hero, newest last, on the name's line in place of the level: the user, 30 Nov) */
@@ -1546,7 +1546,8 @@ export class Hud {
     const lv = hv.lv || 1, hurt = !hr && injured(G, hh), q = squadOf(G, n), inCo = fixCompany(G).members.includes(n), gear = hv.gear || {};
     const hrs = Math.max(1, Math.round(((hh.injuredUntil || 0) - G.clock)/HOUR)), up = t => t.charAt(0).toUpperCase() + t.slice(1);
     const stW = hr && (hr.dead ? 'Fallen' : hr.grave ? 'Gravely wounded' : hr.downed ? 'Down' : hr.caged ? 'Caged' : run.inFight ? 'Fighting' : hr.act ? 'Searching' : 'Exploring');      // (in a contract: what they are doing now)
-    const segs = [[inCo ? 'In the Company' : q ? `In ${mid(q.name)}` : 'At the hall', '#a8b8e8', inCo ? 'company' : q ? 'followSquad' : 'jobs', !inCo && q ? () => this.followSquadOn(q.id) : null],
+    const why = !inCo && withCoWhy(G, n), away = !inCo && !why && !q && awayNames(G).includes(n);      // (with the Company though not of it, or away from the hall: never "At the hall" then, 463)
+    const segs = [[inCo ? 'In the Company' : why ? why.head : q ? `In ${mid(q.name)}` : away ? awayWords(G, n) : 'At the hall', '#a8b8e8', inCo ? 'company' : why ? why.tip : q ? 'followSquad' : 'jobs', !inCo && !why && q ? () => this.followSquadOn(q.id) : null],
       hr ? [stW, hr.dead || hr.downed || hr.grave || hr.caged ? '#ff9a8a' : GREEN, 'heroStatus'] : hurt ? [`Wounded, heals in ${hrs} h`, '#ffb070', 'wounded'] : heldByGear(G, n) ? [up(wornLine(G, n)), '#e8c890', 'worn'] : wornLine(G, n) ? ['Ready, light wear', GREEN, 'mending'] : ['Ready', GREEN, 'ready']];
     { const cl0 = hurt && careLine(G, hh); if (cl0) segs.push([up(cl0), '#a8d8c8', 'bandaged']); }      // dressed or dosed on the road (sim/care.js)
     segs.push([`Mood: ${moodWord(hv.mood || 0).toLowerCase()}`, DIM, 'mood']); if (!hr && lowDays(G) && !inCo) segs.push(['Shaken by the lost raid', '#ffb070', 'hallShaken']);
@@ -1556,7 +1557,7 @@ export class Hud {
           .concat(c.heal ? [['HEALS', `${Math.round((c.heal[0] + c.heal[1])/2*(.55 + .45*(hr.mult || 1))*(hr.lvF || 1)*(1 + (st.heal || 0))*ns)} a prayer`, 'heals']] : [])
           .concat(hr.acumen != null ? [['ACUMEN', hr.acumen.toFixed(2) + (learned > .004 ? ` +${learned.toFixed(2)}` : ''), 'acumen']] : []); }
       else { const S0 = heroSheetStats(Object.assign({}, hh, {gear})); cells = [['HEALTH', String(S0.hp), 'health'], ['DAMAGE', `${S0.dmg} a blow`, 'damage'], ['ARMOUR', `${S0.armour}%`, 'armour']].concat(S0.heal ? [['HEALS', `${S0.heal} a prayer`, 'heals']] : []); }
-    return {hh, hr, hv, ns, lv, hurt, q, inCo, gear, segs, cells}; }
+    return {hh, hr, hv, ns, lv, hurt, q, inCo, gear, segs, cells, why, away}; }
   gheroSheet(g, x, y, w, h, closeBtn, para, run, nm){      /* run: the contract under way; nm: the hero, from the party bar's sheet (iq-m5-405) */
     const G = this.guild, m = this.modal, n = nm || m.name, hh = G.heroes[n]; if (!hh){ this.modal = m.prev || null; return; }
     { const fp = formOf(hh); if (fp && hh.formSeen === fp) markSeen(['form:' + n + ':' + fp]); }
@@ -1579,7 +1580,7 @@ export class Hud {
        stress are what they wear and are now, here and on HEROES alike (the guild's own record only catches up when the
        contract ends); and the page adds what a fight needs: health, the status, kills, damage at the contract's scale,
        acumen and the calling's instincts with their cooldowns. Arrows at the top go to the hero before and after. */
-    const {hr, hv, ns, lv, hurt, q, inCo, segs, cells} = this.heroRead(n, run);
+    const {hr, hv, ns, lv, hurt, q, inCo, segs, cells, why, away} = this.heroRead(n, run);
     panel(g, x, y, w, h, fullName(n, hh).toUpperCase()); closeBtn(); const B = [];      // the founders' full names (iq-m5-137)
     // the hero before and after: who they stand with (heroBeside), said in the middle with which of how many this is
     { const {L, who} = heroBeside(G, n, m, hr ? run : null), i = L.indexOf(n);
@@ -1617,6 +1618,7 @@ export class Hud {
             if (sg[3]) this.hits.push({x: px - 2, y: yy - 3, w: textWidth(pc) + 4, h: 14, fn: sg[3], tip: sg[2]}); else this.tipHit(px - 2, yy - 2, textWidth(pc) + 4, 12, sg[2]); }); yy += 11; }
         stressBar(this, g, bx, yy + 1, cw, hv.stress || 0, hr && (hr.shaken ? 'shaken' : hr.virtue ? 'virtue:' + hr.virtue : null)); yy += 12;      // stress beside the mood (sim/stress.js, iq-m5-190)
         hint.forEach((l, i) => this.tipT(g, l, bx, yy + i*10, FAINT, 'left', 'subclass')); }}); }
+    if (why) B.push(this.tb(g, why.say, x + 10, w - 20, '#a8d8c8', 3, why.tip));      // why they are with the Company, who sent them and what they gain (sim/learner.js withCoWhy)
     // in a contract: their health now, and what they have slain
     if (hr){ const hpT = `${Math.max(0, Math.round(hr.hp*ns))} / ${Math.round(hr.maxHp*ns)}`, kT = `KILLS ${hr.kills || 0}`;
       B.push({h: 15, draw: by => { const lw = this.tipT(g, 'HEALTH', x + 10, by + 1, FAINT, 'left', 'health'), kw = this.tipT(g, kT, x + w - 10, by + 1, DIM, 'right', 'kills'), tw = textWidth(hpT), bx = x + 16 + lw, bw = Math.max(24, x + w - 10 - kw - 12 - tw - 6 - bx);
@@ -1677,7 +1679,7 @@ export class Hud {
         T(g, a, cx + 3, by + 2, FAINT); T(g, fit(v, CWn - 8), cx + 3, by + 11, CREAM); this.tipHit(cx, by - 1, CWn - 3, 22, k); })}); }
     // the squad, and MOVE TO SQUAD (iq-m5-334l): a hero outside the Company, its squad or none and whose choice that is
     if (!inCo){ const pin = sqPinOf(hh), pq = pin !== 'auto' && pin !== 'none' ? fixSquads(G).list.find(z => z.id === pin) : null, bw = textWidth('MOVE TO SQUAD') + 12;
-      const say = q ? `Squad: ${q.name}${pq && pq !== q ? ` (moving to ${mid(pq.name)} when back)` : ''}` : pin === 'none' ? 'Squad: none, kept for the hall\'s work' : pq ? `Squad: ${pq.name} when it is back` : 'Squad: none yet', who = pin === 'auto' ? 'the Steward places them' : 'your choice';
+      const say = q ? `Squad: ${q.name}${pq && pq !== q ? ` (moving to ${mid(pq.name)} when back)` : ''}` : pin === 'none' ? 'Squad: none, kept for the hall\'s work' : pq ? `Squad: ${pq.name} when it is back` : 'Squad: none yet', who = pin === 'auto' ? `the Steward places them${!q && (why || away) ? ' once they are home' : ''}` : 'your choice';
       const L = wrap(`${say} · ${who}`, w - 30 - bw);
       B.push({h: Math.max(L.length*10 + 6, this.thumb(0) + 2), draw: by => { L.forEach((l, i) => T(g, l, x + 10, by + 3 + i*10, DIM)); this.tipHit(x + 8, by, w - 26 - bw, L.length*10 + 4, 'moveSquad');
         chip(this, g, x + w - 10 - bw, by + 1, 'MOVE TO SQUAD', () => { m.sqpick = true; }); this.withTip('moveSquad'); this.tallLast(); }}); }
@@ -2742,7 +2744,7 @@ export class Hud {
   requestSheet(g, x, y, w, h, closeBtn, para){
     const G = this.guild, Q = G.realm.request; if (!Q){ this.modal = {k: 'realm'}; return; } this.deciding = true;
     if (Q.kind === 'finder') return this.finderRequest(g, x, y, w, h, Q);
-    const ph = 120; panel(g, x, y, w, ph, 'A REQUEST'); closeBtn(); let ly = y + 12;
+    const ph = Math.max(120, 88 + wrap(Q.text, w - 20).length*10); panel(g, x, y, w, ph, 'A REQUEST'); closeBtn(); let ly = y + 12;
     g.fillStyle = Q.col; g.fillRect(x + 10, ly, 4, 7); this.tipT(g, Q.name, x + 18, ly, GOLD, 'left', 'rivals'); ly += 13; this.tipHit(x + 8, ly - 2, w - 16, wrap(Q.text, w - 20).length*10 + 2, 'request');
     ly = para(Q.text, x + 10, ly, w - 20, CREAM) + 6;
     const left = Math.max(0, (Q.until - G.clock) / HOUR), def = charterAnswer(G) ? 'accept' : 'decline';
@@ -3674,10 +3676,10 @@ export class Hud {
         const para2 = (t0, col, tip) => B.push(this.tb(g, t0, x + 10, w - 20, col, 2, tip));
         if (!known.length) para2('No set piece found yet. Masters of Grade V and harder dungeons drop them now and then, and a set\'s quest goes into the quest book once a piece turns up or the Company nears its dungeon.', FAINT, 'itemSet');
         /* one compact card a set (iq-m5-407): its name and how many pieces are found, who it is for, what is still wanted and its seals */
-        for (const id of known){ const T0 = SETS[id], gotN = (S.got[id] || []).length, n = S.seals[id] || 0, miss = missingOf(G, id).length, why = sealWhy(G, id), W = wearersOf(G, id);
+        for (const id of known){ const T0 = SETS[id], gotN = T0.pieces.filter((q, p) => copiesOf(G, id, p)).length, n = S.seals[id] || 0, miss = missingOf(G, id).length, why = sealWhy(G, id), W = wearersOf(G, id);
           const wanted = [...new Set(missingOf(G, id).map(p => T0.pieces[p][1]))];
           const sub = [W.length ? `For ${W.join(', ')}` : 'Nobody in the guild wears its kind yet', miss ? `still wanted: ${wanted.join(', ')}` : 'whole: everyone it is for has every piece', !miss ? '' : n ? `${n} seal${n === 1 ? '' : 's'} to make one` : 'no seals yet (a spare copy salvages into one)'].filter(Boolean).join('  ·  ');
-          B.push(frow({name: T0.name.toUpperCase(), col: '#4fd0b0', sub, right: !miss ? 'WHOLE' : `${gotN} OF ${T0.pieces.length} FOUND`, rcol: !miss ? '#a8f0dc' : gotN ? CREAM : FAINT, mark: !miss ? '#4fd0b0' : null, tip: 'iset:' + id, fn: () => openShow(this, id)}));      /* (a tap opens its showpiece, 24 Dec) */
+          B.push(frow({name: T0.name.toUpperCase(), col: '#4fd0b0', sub, right: !miss ? 'WHOLE' : `${gotN} OF ${T0.pieces.length} HELD`, rcol: !miss ? '#a8f0dc' : gotN ? CREAM : FAINT, mark: !miss ? '#4fd0b0' : null, tip: 'iset:' + id, fn: () => openShow(this, id)}));      /* (a tap opens its showpiece, 24 Dec) */
           if (miss && n){ const M2 = missingOf(G, id), own = this.setPick && this.setPick.id === id && M2.includes(this.setPick.p) ? this.setPick.p : null, pk = own != null ? {p: own, for: wantsPiece(G, id, own)} : stewardPick(G, id);
             para2(`The forge would make ${T0.pieces[pk.p][1]}${pk.for ? ` for ${pk.for}` : ''}${own == null ? ' (the Steward\'s pick)' : ''}.`, CREAM, 'setPick');
             B.push(btn2(['CHOOSE PIECE', M2.length > 1 ? GOLD : FAINT, () => { const at = own == null ? -1 : M2.indexOf(own); this.setPick = at + 1 < M2.length ? {id, p: M2[at + 1]} : null; }, 'setPick'],
@@ -3995,11 +3997,11 @@ export class Hud {
     const F = this.guild.realm.feed; panel(g, x, y, w, h, 'REALM FEED'); closeBtn();
     let ly = y + 14; const rows = [];
     // the realm's calendar (31 Oct): each day's lines under its date, "3 Thawmoot", instead of a Day N column
-    let last = null; for (let i = 0; i < F.length; i++){ const f = F[i],      /* oldest at the top, the newest at the foot (the user, 11 Nov) */ col = f.bad ? '#ff9a8a' : f.good ? GREEN : '#cfc6e4', rep = f.replay != null && (raidReplay(this.guild, f.replay) || ((this.guild.realm.raids || {}).live || {}).start === f.replay) ? f.replay : f.war != null && (warReplay(this.guild, f.war) || (warLive(this.guild) || {}).at === f.war) ? 'w' + f.war : f.bout != null && boutById(this.guild, f.bout) ? 'b' + f.bout : f.beyond != null && beyondList(this.guild).some(e => e.id === f.beyond && reelable(e)) ? 'y' + f.beyond : null,      /* (a contract, a lent hero's day, a joint run: WATCH plays its reel, view/workreel.js) */      /* (a bout of the Guild Tourney: WATCH while fought, WATCH AGAIN after, iq-m5-349) */      /* (our warband's raid on a rival's hall, iq-m5-276) */ sj = !rep && FEED_LIVE(this.guild, feedSubject(this.guild, f)) ? feedSubject(this.guild, f) : null; const ln = wrap(f.text, w - 36 - (rep ? textWidth('WATCH REPLAY') + 18 : sj ? 12 : 0));      // a raid kept to be watched again: WATCH REPLAY beside its line (iq-m5-136)
+    let last = null; for (let i = 0; i < F.length; i++){ const f = F[i],      /* oldest at the top, the newest at the foot (the user, 11 Nov) */ col = f.bad ? '#ff9a8a' : f.good ? GREEN : '#cfc6e4', rep = f.replay != null && (raidReplay(this.guild, f.replay) || ((this.guild.realm.raids || {}).live || {}).start === f.replay) ? f.replay : f.war != null && (warReplay(this.guild, f.war) || (warLive(this.guild) || {}).at === f.war) ? 'w' + f.war : f.bout != null && boutById(this.guild, f.bout) ? 'b' + f.bout : null,      /* (a squad's contract, a lent hero's day and a joint run open their card, never a WATCH: the user, 30 Dec) */      /* (a bout of the Guild Tourney: WATCH while fought, WATCH AGAIN after, iq-m5-349) */      /* (our warband's raid on a rival's hall, iq-m5-276) */ sj = !rep && FEED_LIVE(this.guild, feedSubject(this.guild, f)) ? feedSubject(this.guild, f) : null; const ln = wrap(f.text, w - 36 - (rep ? textWidth('WATCH REPLAY') + 18 : sj ? 12 : 0));      // a raid kept to be watched again: WATCH REPLAY beside its line (iq-m5-136)
       if (f.day !== last){ last = f.day; rows.push([onDay(f.day, this.guild).toUpperCase(), null, FAINT, null]); } rows.push([null, ln, col, f.col, rep, sj]); }
     const fm = this.modal, WA = feedWatchRow(this, g, x, w); if (WA){ WA.draw(ly); ly += WA.h; }
     { const RC = feedRecentRow(this, g, x, w); if (RC){ RC.draw(ly); ly += RC.h; } }      // RECENT beside WATCH AGAIN (iq-m5-334z)      // WATCH AGAIN on top, kept still above the list (iq-m5-192)
-    this.scrollBlocks(g, 'feed', rows.map(([d, ln, col, dot, rep, sj]) => d ? {h: 12, draw: by => { T(g, d, x + 10, by + 1, GOLD); g.fillStyle = '#3a404c'; g.fillRect(x + 14 + textWidth(d), by + 4, Math.max(0, w - 24 - textWidth(d) - 4), 1); }} : (rep ? {h: Math.max(ln.length*10 + 3, this.thumb(0) + 2), draw: by => { if (dot){ g.fillStyle = dot; g.fillRect(x + 12, by + 1, 3, 5); } ln.forEach((l, i) => T(g, l, x + 20, by + i*10, col)); const bout = typeof rep === 'string' && rep[0] === 'b', work = typeof rep === 'string' && rep[0] === 'y', war = typeof rep === 'string' && !bout && !work, live = work ? true : bout ? boutLive(this.guild, boutById(this.guild, +rep.slice(1))) : war ? (warLive(this.guild) || {}).at === +rep.slice(1) : ((this.guild.realm.raids || {}).live || {}).start === rep, lb = bout ? (live ? 'WATCH' : 'WATCH AGAIN') : live ? 'WATCH' : 'WATCH REPLAY', cw0 = textWidth(lb) + 12; chip(this, g, x + w - 10 - cw0, by - 2, lb, () => { if (work) return this.onWatchReel && this.onWatchReel(beyondList(this.guild).find(e => e.id === +rep.slice(1))); if (bout) return this.onWatchBout && this.onWatchBout(+rep.slice(1)); if (war) return this.onWatchWar && this.onWatchWar(+rep.slice(1), live); if (live) this.onWatchLive ? this.onWatchLive() : this.open({k: 'hallmap'}); else this.onWatchRaid && this.onWatchRaid(rep); }); this.withTip(work ? 'watchWork' : bout ? 'tourneyBout' : live ? 'raids' : 'raidReplay'); this.tallLast();      /* (410: a thumb tall, the UI audit's recent-feed on the iPhone 17 Pro, 39 CSS px) */ if (bout) this.hits.push({x: x + 8, y: by - 2, w: Math.max(20, w - 26 - cw0), h: ln.length*10 + 3, fn: () => this.onWatchBout && this.onWatchBout(+rep.slice(1))}); }} : {h: ln.length*10 + 3, draw: by => { if (dot){ g.fillStyle = dot; g.fillRect(x + 12, by + 1, 3, 5); } ln.forEach((l, i) => T(g, l, x + 20, by + i*10, col));
+    this.scrollBlocks(g, 'feed', rows.map(([d, ln, col, dot, rep, sj]) => d ? {h: 12, draw: by => { T(g, d, x + 10, by + 1, GOLD); g.fillStyle = '#3a404c'; g.fillRect(x + 14 + textWidth(d), by + 4, Math.max(0, w - 24 - textWidth(d) - 4), 1); }} : (rep ? {h: Math.max(ln.length*10 + 3, this.thumb(0) + 2), draw: by => { if (dot){ g.fillStyle = dot; g.fillRect(x + 12, by + 1, 3, 5); } ln.forEach((l, i) => T(g, l, x + 20, by + i*10, col)); const bout = typeof rep === 'string' && rep[0] === 'b', war = typeof rep === 'string' && !bout, live = bout ? boutLive(this.guild, boutById(this.guild, +rep.slice(1))) : war ? (warLive(this.guild) || {}).at === +rep.slice(1) : ((this.guild.realm.raids || {}).live || {}).start === rep, lb = bout ? (live ? 'WATCH' : 'WATCH AGAIN') : live ? 'WATCH' : 'WATCH REPLAY', cw0 = textWidth(lb) + 12; chip(this, g, x + w - 10 - cw0, by - 2, lb, () => { if (bout) return this.onWatchBout && this.onWatchBout(+rep.slice(1)); if (war) return this.onWatchWar && this.onWatchWar(+rep.slice(1), live); if (live) this.onWatchLive ? this.onWatchLive() : this.open({k: 'hallmap'}); else this.onWatchRaid && this.onWatchRaid(rep); }); this.withTip(bout ? 'tourneyBout' : live ? 'raids' : 'raidReplay'); this.tallLast();      /* (410: a thumb tall, the UI audit's recent-feed on the iPhone 17 Pro, 39 CSS px) */ if (bout) this.hits.push({x: x + 8, y: by - 2, w: Math.max(20, w - 26 - cw0), h: ln.length*10 + 3, fn: () => this.onWatchBout && this.onWatchBout(+rep.slice(1))}); }} : {h: ln.length*10 + 3, draw: by => { if (dot){ g.fillStyle = dot; g.fillRect(x + 12, by + 1, 3, 5); } ln.forEach((l, i) => T(g, l, x + 20, by + i*10, col));
         if (sj){ T(g, '›', x + w - 14, by, GOLD, 'right'); this.hits.push({x: x + 8, y: by - 2, w: w - 16, h: ln.length*10 + 3, fn: () => this.open(Object.assign({}, sj, {tip: undefined, prev: fm})), tip: sj.tip || undefined, go: sj.k}); } }})), x, ly, w, y + h - 8, {bottom: true});      // (a line opens what it is about, iq-m5-184; scrolled, newest at the foot, iq-m5-203)
     if (!rows.length && !WA) para('Nothing has happened yet.', x + 10, ly, w - 20, FAINT);
     this.hits.push({x, y, w, h, fn: () => {}});
