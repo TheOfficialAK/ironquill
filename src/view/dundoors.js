@@ -60,7 +60,7 @@ function painted(t0, id, v, pose){ if (artReady(id, v, null, null, pose)) return
 function splitBars(run){ const d = run.d, X = d.split, out = []; for (const s of [1, 2]){ const [x, y] = X.bars[s], i = (y | 0)*d.W + (x | 0); if (run.explored[i]) out.push({x: x | 0, y: y | 0, B: art('kx_bar', faced(X.up[s] ? 1 : 0, X.face[s])), a: 1, birds: 0}); } return out; }
 /* what a master of the legendary dungeon has set going, where somebody must see to it (sim/karnmasters.js) */
 const POST_LOOK = {door: 0, chain: 1, sluice: 2};
-export function postBuildings(run){ return (run.posts || []).map(p => ({x: p.x | 0, y: p.y | 0, B: art('kx_post', POST_LOOK[p.kind]*4 + (p.done ? 3 : Math.min(2, Math.floor(p.held/p.hold*3)))), a: 1, birds: 0})); }
+export function postBuildings(run){ return (run.posts || []).map(p => ({x: p.x | 0, y: p.y | 0, B: art('kx_post', faced(POST_LOOK[p.kind]*4 + (p.done ? 3 : Math.min(2, Math.floor(p.held/p.hold*3))), p.side === 1 ? 1 : 0)), a: 1, birds: 0, nofade: true})); }
 export function barBuildings(run){ if (run.d && run.d.split && run.explored) return splitBars(run); const d = run.d, out = [], C = run.cow; if (!C || !C.bars.length || !run.explored) return out; const ex = seenCells(run);
   for (const b of C.bars) if (b.floor === run.floorIdx && b.state !== 'open') b.cells.forEach((i, k) => { if (!ex[i] || (k*7 + b.room) % 5 < b.hit*4 - .5) return; const v = (i*13 + b.room) % 4, F = painted(performance.now(), v === 3 ? 'sacks' : 'crate', v === 3 ? i % 3 : i % 2, 0); if (F) out.push({x: i % d.W, y: (i/d.W) | 0, B: F, a: 1, birds: 0}); });
   return out; }
