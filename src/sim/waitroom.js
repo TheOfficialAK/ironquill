@@ -50,7 +50,7 @@ import { callsMode, stewardWould, noteSaid } from './callboard.js';
 import './towerodd.js';      // the tower's surprise floors, hooked onto the climb (iq-m5-450)
 import { WAYS, startClimb, climbWhy, startsFor, floorLevel, climbSummary } from './climb.js';      // climbs of several guilds in the Unending (R10, U6)
 import { towerOpen, rivalsClimb, FOOT_ID, UNEND } from './unending.js';
-import { LEGENDS, startLegend, legendWhy, legendLevel, legendLacks } from './legend.js';
+import { LEGENDS, startLegend, legendWhy, legendLevel, legendLacks, fixLegend } from './legend.js';
 import { mayShort } from './finder.js';      // the Steward's answer in the waiting room (iq-m5-337a)
 const awayLine = (g, q) => { try { return squadLine(g, q); } catch (e) { return 'Away now'; } };      // a squad's whereabouts in words, for the musters (iq-m5-403)
 
@@ -265,7 +265,15 @@ export function stewardRoomHour(g){ if (callsMode(g) !== 'steward') return null;
   return null; }
 
 /* ------------------------------------------------------------------ setting out (once an hour) */
-export function roomHour(g){ climbSquadsHome(g); const T = R_(g).together; if (!T) return; const t = g.clock || 0; pledgeHour(g, T);
+/* Osric and the legendary dungeons: he never sets out for one, nor ever picks it as a contract. Once a month at most, with
+   its doors open and the Company and one more party fit for it, he says so and who he would take. Nothing under EPIC JOURNEYS: NEVER SUGGEST */
+export const LEGEND_WORD = {every: 28};
+export function legendWord(g){ if ((g.charter || {}).epics === 'never' || !resting(g)) return; const day = dayNo(g); let at = null;
+  for (const id of Object.keys(LEGENDS)){ const D = LEGENDS[id]; if (!D.open || legendWhy(g, id)) continue; const St = fixLegend(g).sites[id] || {}; if (St.word != null && day - St.word < LEGEND_WORD.every) continue;
+    const C = fixCompany(g).members.map(n => g.heroes[n]).filter(h => h && !injured(g, h)); if (!C.length || lacks(g, id, C, Math.round(C.reduce((a, h) => a + (h.lv || 1), 0)/C.length))) continue; const W = climbChoices(g, id, 1), S = W.choices.filter(c => W.suggest.includes(c.key)); if (!S.length) continue;
+    St.word = day; fixLegend(g).sites[id] = St; feed(g, `Osric thinks ${D.name.replace(/^The /, 'the ')} is worth going down into: the Company is fit for it, and ${S.map(c => c.name).join(' or ')} could go beside it. Who goes is yours to choose.`, {good: true}); at = id; break; }
+  return at; }
+export function roomHour(g){ legendWord(g); climbSquadsHome(g); const T = R_(g).together; if (!T) return; const t = g.clock || 0; pledgeHour(g, T);
   for (const L of T.room.slice()) if (L.k === 'climb' && (L.host === 'us' || L.ours.company) && (t >= L.sets || L.go) && climbGo(g, L)) continue;
   for (const L of T.room.slice()) if (t >= fightAt(L) && L.state !== 'ours' && !((L.host === 'us' || L.ours.company) && L.k === 'climb' && t < L.sets + 2*DAY) && !(L.host === 'us' && L.k === 'joint' && R_(g).next && R_(g).next.joint === L.n && t < L.sets + 2*DAY)) settle(g, L, false); }      /* (a joint run the guild hosts waits while the Company is bound for it, two days at most, iq-m5-330b) */
 /* the fight a posted hunt comes to when nobody of ours joins it: the host's four in their guild's kit, by their own lights */
@@ -366,12 +374,12 @@ export function climbChoices(g, way, from){
   const lvOf = names => { const hs = names.map(n => g.heroes[n]).filter(Boolean); return hs.length ? Math.round(hs.reduce((a, h) => a + (h.lv || 1), 0)/hs.length) : 0; };
   for (const q of fixSquads(g).list){ const e = W.get(q.id), names = e ? e.fit.slice(0, CLIMB_ROOM.party) : [], slv = lvOf(names.length ? names : q.members || []);
     const unfit = (q.members || []).filter(n => g.heroes[n] && injured(g, g.heroes[n])).length;
-    const why = held.has(q.id) ? 'Already riding to a listing in the waiting room.' : huntTripOf(q) || !e ? (q.trip || (g.clock || 0) < (q.readyAt || 0) || q.resting ? `${awayLine(g, q)}: it can climb once it is home and rested.` : unfit ? `Only ${Math.max(0, (q.members || []).length - unfit)} of its heroes are fit to fight; a party needs three.` : `It has no road to ${TR.here} from where it is.`)
+    const why = held.has(q.id) ? 'Already riding to a listing in the waiting room.' : huntTripOf(q) || !e ? (q.trip || (g.clock || 0) < (q.readyAt || 0) || q.resting ? `${awayLine(g, q)}: it can ${TR.legend ? 'go' : 'climb'} once it is home and rested.` : unfit ? `Only ${Math.max(0, (q.members || []).length - unfit)} of its heroes are fit to fight; a party needs three.` : `It has no road to ${TR.here} from where it is.`)
       : TR.legend ? lacks(g, way, names.map(n => g.heroes[n]), slv) : slv < lv - CLIMB_ROOM.lv ? `Level ${slv}: the floors from ${from} are level ${lv}, too far above it.` : null;
     out.push({key: 'sq' + q.id, k: 'squad', id: q.id, name: q.name, own: true, lv: slv, names, cls: names.map(n => (g.heroes[n] || {}).cls), n: names.length, arrive: e ? e.arrive : null, hours: e ? Math.max(0, Math.round((e.arrive - t)/HOUR)) : null, way: e ? e.word : null, why,
       line: why ? null : `Your squad: ${names.length} heroes, level ${slv}, at ${TR.here} ${e.arrive <= t + HOUR ? 'now' : `in about ${Math.max(1, Math.round((e.arrive - t)/HOUR))} hours`}. ${TR.legend ? 'What they find is the guild\'s, the Company served first.' : 'Its heroes earn the climb\'s XP and titles.'}`}); }
   for (const q of rivals(g)){ if (!q.alive || q.cult) continue; const a = isAlly(g, q.id), glv = Math.round(avgLv(q)), sw = standWord(q.stand || 0);
-    const why = sw === 'Nemesis' ? 'A Nemesis of the guild: they will not climb beside it.' : (q.heroes || []).length < 3 ? 'Too few heroes left to send a party.' : q.trip && q.trip.end >= t + 6*HOUR ? `Away on a trip of their own for about ${Math.max(1, Math.round((q.trip.end - t)/HOUR))} more hours.` : TR.legend ? (!a && (q.stand || 0) < ROOM.joint.friend ? 'They do not know the «G» well enough to go down there beside it.' : lacks(g, way, allyFighters(g, q, 4), glv)) : glv < lv - CLIMB_ROOM.lv ? `Level ${glv}: the floors from ${from} are level ${lv}, too far above them.` : null;
+    const why = sw === 'Nemesis' ? `A Nemesis of the guild: they will not ${TR.legend ? 'go down' : 'climb'} beside it.` : (q.heroes || []).length < 3 ? 'Too few heroes left to send a party.' : q.trip && q.trip.end >= t + 6*HOUR ? `Away on a trip of their own for about ${Math.max(1, Math.round((q.trip.end - t)/HOUR))} more hours.` : TR.legend ? (!a && (q.stand || 0) < ROOM.joint.friend ? 'They do not know the «G» well enough to go down there beside it.' : lacks(g, way, allyFighters(g, q, 4), glv)) : glv < lv - CLIMB_ROOM.lv ? `Level ${glv}: the floors from ${from} are level ${lv}, too far above them.` : null;
     out.push({key: 'g' + q.id, k: 'guild', id: q.id, name: q.name, ally: a, stand: sw, lv: glv, n: Math.min(4, (q.heroes || []).length), col: col(q), short: mayShort(q), why,
       line: why ? null : `${a ? 'A sworn ally' : sw}, level ${glv}: ${TR.legend ? 'the finds go turn about between you' : 'the record is shared with them'}${a ? ' and the pact warms' : ''}, ${TR.legend ? 'the gold' : 'the haul'} by heads${mayShort(q) ? ' (they may keep a little more)' : ''}.`}); }
   // the Steward's suggestion: the two strongest free parties, a squad of ours or an ally ahead of an equal
