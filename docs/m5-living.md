@@ -8414,3 +8414,8 @@ The user, 29 Dec: "for questlines or quests in dungeons are there any live cinem
 - **The Steward** lets them in and gives them supper; nothing for the player to decide, no popup.
 - **View only:** nothing in the save, no gold, renown, mood numbers or pace. The wagon and costumes are painted a slice at a time while they unpack.
 - **Check:** `tools/police/plays464.mjs` (the deeds, words and costumes; an evening at the hall from the drum to the last bow; rain; three fairs) and its canary.
+
+## Release 464 (2 Jan 2027)
+- On 463 (with 462) as frozen at cdf44791: the mends from the notes on 459 (08ce101f), Since you left on one screen with the staged clips of ordinary work out (f62eae8c), the film moments (e2524fef), the travelling players with the skies and the wildlife (702f93cb).
+- At the joins: a hunt waits for your word and another stop you pick goes first, both rules kept (`sim/trip.js`); while a film plays nobody is drawn on the ground of their own (`view/ownground.js`, `run.film`); the realm map keeps the wider land's bounds under the animals.
+- **A cornered master fights on (`sim/run.js`):** a master that keeps its distance, backed into a dead end, stood its ground for 2.5 s and then tried to step away for 3 s more though there was nowhere to go, so its next bolt came up to 6.1 s late. Still in the corner it last fought from, it now gives a way out one second before it fights on: at most 4.7 s over six seeds. The check's limit (5 s) is as it was.

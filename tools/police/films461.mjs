@@ -34,6 +34,7 @@ export async function data(){
   /* the page of those seen: not there until one has been, and only ever those */
   const {openBooks} = await import('../../src/sim/collections.js'), has = g => openBooks(g).some(b => b[0] === 'films'); is('no page before the first', has({}), false); is('no page for one that left no note', has({films: {seen: ['f1']}}), false); is('its page once seen', has({films: {seen: ['f1'], kept: [{id: 'f1'}]}}), true);
   { const src = text('src/view/collectsheet.js'), at = src.indexOf('export function filmsSheet'), page = src.slice(at, src.indexOf('export function', at + 9)); n++; if (/filmsOf|filmset/.test(page) || !/films \|\| \{\}\)\.kept/.test(page) || /\bK\.id\b/.test(page)) bad('nothing told', 'its page reads more than the ones seen'); }
+  { const {ownGround} = await import('../../src/view/ownground.js'), d = {W: 5, H: 5, tiles: new Uint8Array(25).fill(1), roomOf: new Int16Array(25)}; is('nobody on ground of their own while a film sets its people', ownGround({film: true, d, heroes: [], foes: []}), null); }
   if (!out.length) out.push({area: 'film moments', where, sev: 'info', text: `Film moments: ${n} readings, ${L.length} films.`}); return out; }
 
 /* the one just seen, laid again from its note as the save keeps it (view/filmagain.js): the same floor, the same people on it, the
