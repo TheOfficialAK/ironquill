@@ -111,7 +111,7 @@ export class Play {
     if (b.beast){ this.dress(L, null); this.dress(M, null); this.at(L, b.x - this.x + .5, 1.5); this.at(M, b.x - this.x - .4, 1.55); this.pose(L, 'crouch'); this.pose(M, 'crouch'); yield .9; this.pose(L, 'wipe'); this.pose(M, 'yawn'); this.react(['laugh', 'chuckle'], .5); yield 1.2; } else { L.downed = M.downed = false; }
     const row = [P[0], L, P[1], M, P[2]]; let f; row.forEach((w, i) => { f = this.to(w, [[.5 + i*.72, 1.75]], 1.3); }); yield f; yield .5; for (let k = 0; k < 2; k++){ for (const w of row){ this.front(w); this.pose(w, 'bow'); } this.react(['clap'], .95, k*.3); yield 2; for (const w of row) this.pose(w, k ? 'wave' : null); yield 1.2; }
     // one of them is still bowing
-    this.pose(P[1], 'bow'); for (const w of [P[0], P[2], M]) this.exit(w, 'door', 1.3); this.dress(L, null, {arm: 'hat'}); this.to(L, [[3.6, 1.3], [4.9, 1.3], [5, 2.9], ...(this.env.hat || [[3, 2.95], [.6, 2.95], [-.9, 3.6]])], 1); yield 1.6; this.say(L, 'hat'); yield 2; this.front(P[1]); yield this.exit(P[1], 'door', 2); this.react(['chuckle', 'nod'], .4); yield () => !L.path; yield 1; this.after = true; }
+    this.pose(P[1], 'bow'); for (const w of [P[0], P[2]]) this.exit(w, 'door', 1.3); if (b.beast){ const bx = b.x - this.x, by = b.y - this.y; this.to(M, [[bx + .5, by + .1]], 1.3); M.then = () => { this.exit(M, 'door', .7); this.exit(b, 'door', .7); }; } else this.exit(M, 'door', 1.3); this.dress(L, null, {arm: 'hat'}); this.to(L, [[3.6, 1.3], [4.9, 1.3], [5, 2.9], ...(this.env.hat || [[3, 2.95], [.6, 2.95], [-.9, 3.6]])], 1); yield 1.6; this.say(L, 'hat'); yield 2; this.front(P[1]); yield this.exit(P[1], 'door', 2); this.react(['chuckle', 'nod'], .4); yield () => !L.path && (b.off || !b.beast); yield 1; this.after = true; }
   hide(w){ return () => { w.off = true; w.jaw = 0; }; }
   hit(w){ w.anim.atk = .3; }
   shake(w){ w.anim.hit = .16; w.push = .3; }
@@ -130,12 +130,14 @@ export class Play {
   now(){ const f = this.units()[0]; return this.on ? {k: 'play', x: this.x + 2, y: this.y + 1.5, f} : null; }
 
   /* ---- drawn ---- */
-  draws(out, dusk){ const {x, y, liv} = this, B = this.built, blit = (g, A, sx, sy, k) => { if (A.sh) g.drawImage(A.sh.cv, Math.round(sx - A.shx), Math.round(sy - A.shy)); if (k >= 1) g.drawImage(A.cv, Math.round(sx - A.ax), Math.round(sy - A.ay)); else { const h = Math.round(A.cv.height*k); if (h > 0) g.drawImage(A.cv, 0, A.cv.height - h, A.cv.width, h, Math.round(sx - A.ax), Math.round(sy - A.ay) + A.cv.height - h, A.cv.width, h); } };
-    if (B > 0 && playReady('pp_boards', liv, 0)) out.push({x, y, dk: -.06, draw: (g, sx, sy) => blit(g, playArt('pp_boards', liv, 0), sx + 16, sy + 32, B)});
+  draws(out, dusk){ const {x, y, liv} = this, B = this.built, blit = (g, A, sx, sy, X, Y, k) => { const a = g.globalAlpha; g.globalAlpha = a*k; if (A.sh) g.drawImage(A.sh.cv, Math.round(sx - A.shx), Math.round(sy - A.shy)); g.globalAlpha = a; if (k >= 1){ g.drawImage(A.cv, Math.round(sx - A.ax), Math.round(sy - A.ay)); return; }
+      // going up or coming down a plank at a time along their length: cut across the boards, then straight down the front
+      const u = Math.ceil(k*20)/20*4.9 - .1, bx = X + u*16 + 5, by = Y + u*8 - UP - 2, fx = X + (u - BD - .1)*16, fy = Y + (u + BD + .1)*8 - UP; g.save(); g.beginPath(); for (const [px, py] of [[bx, by - 60], [bx, by], [fx, fy], [fx, fy + 60], [X - 120, fy + 60], [X - 120, by - 60]]) g.lineTo(Math.round(px), Math.round(py)); g.clip(); g.drawImage(A.cv, Math.round(sx - A.ax), Math.round(sy - A.ay)); g.restore(); };
+    if (B > 0 && playReady('pp_boards', liv, 0)) out.push({x, y, dk: -.06, draw: (g, sx, sy) => blit(g, playArt('pp_boards', liv, 0), sx + 16, sy + 32, sx, sy, B)});
     if (this.up > 0 && this.C){ if (this.up < 1) out.push({x, y, dk: -.04, draw: (g, sx, sy, now) => drawCloth(g, sx, sy, UP, this.C, liv, this.up, 0, now)}); else { for (let i = 0; i < 4; i++) out.push({x: x + i, y, dk: i ? .1 : -.02, draw: (g, sx, sy, now) => clothStrip(g, sx - i*16, sy - i*8, UP, this.C, liv, this.gap, now, i)});
         out.push({x: x + .02, y: y + .75, dk: .05, draw: (g, sx, sy, now) => drawWing(g, sx + 12, sy - 6, UP, liv, now)}); } }
-    if (this.up >= 1 && dusk) for (let i = 0; i < 4; i++) out.push({x: x + .5 + i, y: y + BD - .12, dk: .4, draw: (g, sx, sy, now, H) => drawFoot(g, sx, sy - UP, now, i, H)}); }
-  glow(out, dusk){ if (dusk && this.up >= 1){ for (const u of [.8, 2, 3.2]) out.push({x: x_(this, u), y: this.y + 1.7, z: 16, r: 74, c: '255,206,132', a: .5*dusk, flick: .06}); } }
+    if (this.up >= 1 && dusk && !this.after) for (let i = 0; i < 4; i++) out.push({x: x + .5 + i, y: y + BD - .12, dk: .4, draw: (g, sx, sy, now, H) => drawFoot(g, sx, sy - UP, now, i, H)}); }
+  glow(out, dusk){ if (dusk && this.up >= 1 && !this.after){ for (const u of [.8, 2, 3.2]) out.push({x: x_(this, u), y: this.y + 1.7, z: 16, r: 74, c: '255,206,132', a: .5*dusk, flick: .06}); } }
 }
 const x_ = (P, u) => P.x + u;
 /* the word goes round quickly while there is nobody there, and stragglers come as they come */
@@ -169,7 +171,7 @@ export class Troupe {
 
   /* a step of dt; raid: they are off the grounds at once, as anybody would be */
   tick(m, g, dt, raid){ if (raid || !g || !g.realm){ if (this.k) this.clear(m); return; } const clock = g.clock || 0, day = Math.floor(clock/DAY), h = (clock/DAY - day)*24, W = phase(g, day, h);
-    if (!W){ if (this.k === 'road' && this.wag && this.wag.out){ this.drive(m, dt); return; } if (this.k){ if (h < PLAYS.go + 2.2 && this.k !== 'road') this.leave(m, g, dt); else this.clear(m); } return; }
+    if (!W){ if (this.k === 'road' && this.wag && this.wag.out){ this.drive(m, dt); return; } if (this.k){ if (h < PLAYS.go + 2.2 && this.k !== 'road') this.leave(m, g, dt, h); else this.clear(m); } return; }
     if (this.miss === W.T.day) return;
     if (!this.k || this.T && this.T.day !== W.T.day){ this.clear(m); this.T = W.T; const tale = taleFor(g, W.T.seed, W.T.w), S = tale && this.find(m); if (!S){ this.miss = W.T.day; return; } this.site = S; this.P = new Play(S.x, S.y, W.T.liv, tale, this.env(m, g), [1.7, -2]); this.last = {k: tale.k, foe: tale.foe, who: tale.who, day: W.T.day, at: clock, seen: false};
       if (W.k === 'camp' && h < PLAYS.come + .5 && this.road(m)) this.k = 'road'; else this.settle(W.k !== 'camp' || h > PLAYS.come + 2.6); }
@@ -188,9 +190,9 @@ export class Troupe {
   /* the boards and the cloth going up: two at the posts, one on the rope */
   build(m, dt){ const P = this.P; if (!P.ready) return; P.built = Math.min(1, P.built + dt/14); if (P.built >= 1) P.up = Math.min(1, P.up + dt/7); if (P.up >= 1) this.k = 'here'; }
   /* between times: about the wagon, each at something of their own, for as long as it takes */
-  crew(m, g, dt, h, k){ const P = this.P, S = this.site; if (P.on || k === 'night' || P.done && P.after == null) return;
+  crew(m, g, dt, h, k){ const P = this.P, S = this.site; const pack = this.k === 'pack'; if (!pack && (P.on || k === 'night' || P.done && P.after == null)) return;
     P.men.forEach((w, i) => { const C = w.crew || (w.crew = {t: 0, i}); if (w.path) return; if (w.off && this.k !== 'off'){ w.off = false; P.at(w, 1 + i*.7 - 1.2, -1.4 - (i % 2)*.5); w.x = w.px = S.wx + .4 + i*.75; w.y = w.py = S.wy + 1.5 + (i % 2)*.4; }
-      if ((C.t -= dt) > 0) return; if (this.k === 'build'){ C.t = rnd(4, 8); const at = i < 3 ? [[-.4, 2.5], [4.3, 2.4], [2, 2.6]][i] : [i, -.7]; w.path = P.lane(w, at); w.then = () => { w.anim.work = i < 3 ? 'mallet' : 'haul'; w.facing = i === 0 ? 1 : -1; }; return; }
+      if ((C.t -= dt) > 0) return; if (this.k === 'build' || pack){ C.t = rnd(4, 8); const at = i < 3 ? [[-.4, 2.5], [4.3, 2.4], [2, 2.6]][i] : [i, -.7]; w.path = P.lane(w, at); w.then = () => { w.anim.work = i < 3 ? 'mallet' : 'haul'; w.facing = i === 0 ? 1 : -1; }; return; }
       if (P.done && Math.random() < .4 && h > 21.2){ w.off = true; C.t = 9999; return; }
       const [pose, a, b] = pick(CREW), at = pick([[-.9, .8], [-.8, 2.6], [4.9, .4], [5.1, 2.4], [1.2, -1.3], [3.4, -1.2], [2.2, 1.4], [1, 1.1], [3.2, 2.9]]); if (P.men.some(q => q !== w && Math.hypot(q.x - P.x - at[0], q.y - P.y - at[1]) < .8)){ C.t = .8; return; } C.t = rnd(a, b); w.path = P.lane(w, at); w.sp = rnd(.8, 1.15); w.hold = null; w.then = () => { w.anim.work = pose; P.front(w); if (Math.random() < .25) this.near(m, w); }; }); }
   near(m, w){ for (const q of m.walkers.values()) if (!q.animal && !q.downed && !q.upstairs && Math.hypot(q.x - w.x, q.y - w.y) < 4){ this.word(m, w, 'bill'); return; } }
@@ -205,7 +207,9 @@ export class Troupe {
   /* and off again, not all at once; some stay to say how it really went */
   scatter(m, dt){ if (!this.P.done) return; if ((this.st = (this.st == null ? 2 : this.st) - dt) > 0) return; this.st = rnd(.6, 4); const id = pick([...this.crowd.keys()]), w = m.walkers.get(id), c = this.crowd.get(id); this.crowd.delete(id); if (c.spot) c.spot.who = null; if (w){ w.seeBack = false; if (Math.random() < .5) this.word(m, w, 'after'); if (w.job && w.job.mis === this){ w.job = null; w.anim.work = null; } } }
   /* the morning: cloth down, boards down, the horse put to, and away down the road */
-  leave(m, g, dt){ const P = this.P; for (const id of this.crowd.keys()){ const w = m.walkers.get(id); if (w){ w.seeBack = false; if (w.job && w.job.mis === this) w.job = null; } } this.crowd.clear(); this.k = 'pack'; P.on = null; P.tick(dt); P.up = Math.max(0, P.up - dt/6); if (P.up <= 0) P.built = Math.max(0, P.built - dt/9); if (P.built > 0) return; this.unblock(); if (!this.road(m)){ this.clear(m); return; } const w = this.wag; w.path.reverse(); w.x = w.px = w.path[0][0]; w.y = w.py = w.path[0][1]; w.out = true; w._dir = 1; P.men.forEach(q => { q.off = true; }); this.nag = null; this.k = 'road'; }
+  leave(m, g, dt, h){ const P = this.P; for (const id of this.crowd.keys()){ const w = m.walkers.get(id); if (w){ w.seeBack = false; if (w.job && w.job.mis === this) w.job = null; } } this.crowd.clear(); if (this.k !== 'pack'){ this.load = 0; for (const w of P.men) w.crew = null; } this.k = 'pack'; P.on = null; P.tick(dt); P.up = Math.max(0, P.up - dt/6); if (P.up <= 0) P.built = Math.max(0, P.built - dt/9); if (P.built > 0){ this.crew(m, g, dt, h, 'pack'); return; }
+    // the last of it in, and themselves after it
+    if (!this.load){ this.load = .1; P.men.forEach((w, i) => { w.then = () => { w.off = true; }; w.anim.work = null; w.sp = rnd(1.1, 1.6); w.path = w.off ? null : [[this.site.wx + .6 + (i % 2)*.5, this.site.wy + 1.3]]; w.crew = {t: 1e9, i}; }); } if ((this.load += dt) < 12 && P.men.some(w => !w.off)) return; this.unblock(); if (!this.road(m)){ this.clear(m); return; } const w = this.wag; w.path.reverse(); w.x = w.px = w.path[0][0]; w.y = w.py = w.path[0][1]; w.out = true; w._dir = 1; P.men.forEach(q => { q.off = true; }); this.nag = null; this.k = 'road'; }
 
   /* ---- drawn: their people among everybody else's, the rest as pieces of the scene ---- */
   view(heroes, stage, lights, hour){ const P = this.P; if (!this.k || !P) return; if (this.k === 'road'){ if (this.wag) heroes.push(this.wag); return; }
