@@ -165,6 +165,15 @@ function endLast(rooms, entrance, exit, vault, tiles, W, H){
     if (near(A, q) > door) return false; }                    // deeper than the end's door
   return true;
 }
+/* the halls that must be crossed, once and only once, to get from one cell to another (sim/filmhush.js): each parts the
+   floor in two with nothing hanging off it, so nobody has cause to come back through; widest first */
+export const HALL_MIN = {area: 56, side: 7, tries: 7};
+export function hallsBetween(d){ const {rooms, tiles, roomOf, W, H} = d, N = W*H, ok = i => tiles[i] !== T.VOID, out = [], E = rooms[d.exit], s = Math.floor(d.start[1])*W + Math.floor(d.start[0]), e = Math.floor(E.cy)*W + Math.floor(E.cx);
+  const flood = (from, R) => { const S = new Uint8Array(N), q = [from]; S[from] = 1; while (q.length){ const i = q.pop(); for (const j of [i + 1, i - 1, i + W, i - W]) if (j >= 0 && j < N && !S[j] && ok(j) && roomOf[j] !== R){ S[j] = 1; q.push(j); } } return S; };
+  const at = p => roomOf[Math.floor(p.y)*W + Math.floor(p.x)], full = new Set(d.props.filter(p => p.chest || p.key).map(at)); for (const z of d.puzzles || []) for (const i of z.cells || []) full.add(roomOf[i]); if (d.chasm) for (let i = 0; i < N; i++) if (d.chasm[i]) full.add(roomOf[i]);
+  for (const m of rooms){ if (Math.min(m.w, m.h) < HALL_MIN.side || roomOf[s] === m.id || roomOf[e] === m.id || m.type === 'vault' || full.has(m.id)) continue; let area = 0; for (let y = m.y; y < m.y + m.h; y++) for (let x = m.x; x < m.x + m.w; x++) if (roomOf[y*W + x] === m.id && ok(y*W + x)) area++;
+    if (area < HALL_MIN.area) continue; const A = flood(s, m.id); if (A[e]) continue; const B = flood(e, m.id); let loose = false; for (let i = 0; i < N && !loose; i++) loose = roomOf[i] >= 0 && roomOf[i] !== m.id && ok(i) && !A[i] && !B[i]; if (!loose) out.push({id: m.id, area}); }
+  return out.sort((a, b) => b.area - a.area || a.id - b.id); }
 /* the Unending's round hall (R10): the hall a circle of radius R about the floor's middle (room 0), alcoves (3 or 4 cells)
    set into the wall round it, each opened to the hall by a short passage that counts as the alcove's; the way in an alcove,
    the way on the alcove across from it (on a floor's last, a larger one, the lair); a warden's floor (where.warden) the hall
@@ -207,7 +216,7 @@ function sameFinds(d, U, seed){
   const r = rng(seed), rest = d.props.filter(p => p.search && FIND_WORTH[p.search] && !KEPT.has(p.search) && p.pzKey == null).map(p => [r(), p]).sort((a, b) => a[0] - b[0]);
   for (const [, p] of rest){ const w = FIND_WORTH[p.search]; if (over < w/2) continue; over -= w; delete p.search; delete p.after; }
 }
-function generateFloor0(seed, floor, opts){
+function generateFloor0(seed, floor, opts){ let spare = null;
   for (let attempt = 0; attempt < 40; attempt++){
     const d = buildFloor(seed, floor, opts || {}, attempt);
     // sprawling floors (iq-m5-057, real contracts only: opts.sprawl): side wings, a secret room, a chasm and its bridge,
@@ -217,8 +226,10 @@ function generateFloor0(seed, floor, opts){
     if (KG && attempt < 39 && !vaultReached(d)) continue;
     const out = opts && opts.sprawl ? sprawlFloor(d, seed, floor, opts, attempt) : d;
     if (KG && attempt < 39 && !vaultReached(out)) continue;
+    if (opts && opts.film === 'hush' && out.lastFloor && !hallsBetween(out).length){ spare = spare || out; if (attempt < HALL_MIN.tries) continue; return spare; }      /* (a floor with a hall on the one way to its end: sim/filmhush.js) */
     return out;
   }
+  if (spare) return spare;
   throw new Error('could not build a connected floor');
 }
 /* the vault's gate reached from the way in, round solid pieces, every puzzle's barrier open (a floor with no vault: yes) */

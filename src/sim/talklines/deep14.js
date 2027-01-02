@@ -2,7 +2,8 @@
    x. are sim/films.js filmWords: sign (a depth before), in, wade, deep, surge, who (somebody caught down there, not yet
    out), safe (with them now), gone, out (the way back, under water), drain. x.chase, something woken behind them: sign, dust (still
    shut up and quiet), stir (the master down, the shaking not), wake, bar (a doorway blocked behind them), struck, over; and
-   why it was shut in, sleeper, idol or digging. Written in sim/deeptalk.js's form. Private. */
+   why it was shut in, sleeper, idol or digging. x.hush, a hall to cross without waking it: sign, door, over, turn (one heard),
+   sigh, wake, bar, past, fell (the master down, the same way back), then dawn, rise or gone. Written in sim/deeptalk.js's form. Private. */
 export default `
 # x.sign x.water.sign
 [under] Does the floor feel soft to you? / It's stone. / That's why I asked.
@@ -165,4 +166,89 @@ A: Is that everyone? / B: Everyone but supper. / C: I've got the bread. / A: Of 
 A: Straight on! / B: We came in on the left! / C: Left's right! / A: What? / B: Left!
 # chase.over.three x.chase.over plain three
 A: Whose boot is this? / B: Not mine. / C: Mine. How did you come by it? / A: It passed me.
+# hush.sign x.hush.sign
+Say something. / What? / Anything. It was getting so I could hear my eyes.
+~Your buckle clicks. / It has always clicked. / It has never been this loud.
+Somebody has swept this stair. / Who sweeps a stair down here? / Feet do. Enough of them.
+~Do you smell oil? / Lamp oil? / Mail oil. Old.
+I keep wanting to take my boots off. / Me too. / ... / Why do we?
+# hush.door x.hush.door plain
+How many? / I stopped. / Stopped counting? / Stopped wanting to know.
+~They're dead. / Yes. / Dead people lie down. / Yes.
+What are they waiting for? / Somebody to drop something.
+~Is there another way round? / Would I be tying my cup to my shirt if there was?
+Give me your coins. / Why mine? / Yours are in a tin.
+~If I sneeze... / You won't. / But if I do. / Then it's been a pleasure.
+Look at their knees. / What of them? / Worn through. Somebody told them to kneel and never told them to stop.
+[a.c.berserker] There is a lot of them. / Don't. / I was only saying.
+[a.n.Brann] One behind the other. Step where I step. / And if you step wrong? / Then step where I didn't.
+[a.n.Odrin] The writing on the lintel says "until called". / Called by whom? / It doesn't say. I have decided to whisper.
+[b.n.Wren] ~Anything loose on you? / No. / Jump. / ... / Take off the ring.
+[a.n.Brynja] These were somebody's household. / How can you tell? / The small ones are at the back, by the wall.
+# hush.door.three x.hush.door plain three
+A: Who goes first? / B: Whoever's quietest. / C: Everyone is looking at me. / A: Because you said it quietly.
+A: Lamps. / B: Covered. / C: I can't see my hand. / A: Good. Neither can they.
+# hush.over x.hush.over plain
+Breathe. / I am. / Through your nose.
+~That one has a wedding ring. / Don't look at their hands. / Where should I look? / My back.
+It moved. / It didn't. / It was going to.
+~My foot's gone to sleep. / Then there's one of us with sense.
+Left. Mind the spear. / Which spear? / The one you're about to kick.
+~I need to cough. / Swallow it. / I swallowed the last one.
+# hush.turn x.hush.turn plain
+... / ... / Was that me? / ... / It was you.
+~Don't look at it. / It's looking at me. / It has nothing to look with. / Tell it that.
+How long do we stand here? / Until it's bored. / It's been here four hundred years.
+~My leg's shaking. / Lean on me. / You're shaking. / Then it'll even out.
+# hush.sigh x.hush.sigh plain
+What was that? / All of them. At once. / They don't breathe. / They do now and then, it seems.
+~Was that a word? / No. / It sounded like one. / I know it did.
+It blew my candle flat. / It's meant to be covered. / It is covered.
+# hush.wake x.hush.wake plain
+Well, they're up. / I can SEE they're up!
+~Can we stop whispering now? / RUN! / I'll take that as yes!
+The far door! / They're between us and... / The OTHER far door!
+~I'm sorry! / Be sorry faster!
+Who dropped it? / Does it matter? / It'll matter at supper!
+[a.n.Brynja] Finally. / That is not what we agreed! / I am running! I can run and be pleased!
+[b.n.Odrin] ~They appear to have been called! / BY WHOM? / By your SAUCEPAN!
+# hush.bar x.hush.bar plain
+Push! / They're pushing too! / There's more of them! / I noticed that on the way!
+~Is it holding? / My back says no. The door says yes. / Listen to the door.
+They've stopped. / Stopped pushing? / Stopped everything. Don't ask it why.
+# hush.past x.hush.past
+I'm going to breathe out now. / Do it over there.
+~How far was that? / Forty paces. / It was not forty paces. It was most of my life.
+Here's your tin. / Did you count it? / In the dark, with my teeth. All there.
+~We have to come back that way. / I was hoping nobody would say it. / So was I.
+You held my sleeve. / You held mine. / Then who was holding my other one? / ... / That's not funny.
+[a.t.brave] I wasn't frightened. / You've bitten through your scarf. / It was a poor scarf.
+[a.n.Wren] Somebody has walked that way before us. / How do you know? / They'd turned their toes in. To let them by.
+[a.c.cleric] I said the evening prayer for them as we went. / Aloud? / Do I look a fool?
+# hush.fell x.hush.fell plain
+Do you think they felt that? / The whole hill felt that.
+~Same way back? / There's only the one. / Cups on your shirts, then.
+It's too quiet again. / It was loud a minute ago and you didn't like that either.
+# hush.dawn x.hush.dawn
+Is that the sun? / It looks like the sun. / What's it doing down here? / Same as us. It fell in.
+~They look smaller. / They look tired. / So would you.
+There's grass in that one's lap. / Where from? / Up there. It's only just arrived.
+~It's warm here. Just here, where it comes down. / Stand in it a minute. They won't mind.
+[a.n.Brann] Walk in the light. Quietly. Let them have the rest. / They're dead, Brann. / So they've earned it.
+[a.n.Brynja] At home we cut a hole in the roof when someone dies. / What for? / Well, this.
+# hush.rise x.hush.rise
+They've left us a path. / It could be a trap. / It could be manners.
+~That one bowed to you. / It bowed past me. / Past you is the wall.
+Do we bow back? / I already did. / So did I. My neck won't come up.
+~Who do they think we are? / Whoever was supposed to come. / We're late, then.
+[a.n.Brann] Heads up. Walk as if you meant it. / I'm covered in soot. / Then mean that.
+[a.n.Odrin] Until called. So they were, in the end. / By us? / By something falling over, I rather think. One takes what one can get.
+[b.t.glory] ~You're enjoying this. / I am walking normally. / You're waving.
+# hush.gone x.hush.gone
+Where are they? / You're standing in one. / Oh. Oh, sorry.
+~It was the other one holding them up. / All this time? / Then they're let off.
+All that tiptoeing. / You'd rather do it again? / No. But I'd got good at it.
+~Should we do something for them? / Turn that helmet over. He's looking at the floor.
+There's a comb here. / Put it back. / I was going to. I was only saying there's a comb.
+[a.t.greedy] That's good mail. / Leave it. / I know. I said it was good, I didn't say it was mine.
 `;

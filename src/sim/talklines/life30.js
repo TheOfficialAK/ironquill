@@ -1,6 +1,6 @@
 /* What is said of a dungeon that filled with water while the Company was in it, for some days after (29 Dec): w.water, and
    w.water.saved, .swept or .alone by how it went for whoever was caught down there; a.co was with the Company. The form:
-   view/lifetalk.js. w.chase the same way, of the thing that woke and came after them. Private: never quoted */
+   view/lifetalk.js. w.chase the same way, of the thing that woke and came after them; w.hush, of the hall they crossed without a word. Private: never quoted */
 export default `
 # now.water w.water h.h
 [a.co] My boots still squelch. / I know. We can hear you in the kitchen.
@@ -47,4 +47,24 @@ My goats won't graze that side any more. / Since when? / Since the ground coughe
 You heard about the noise? / I heard the noise. I didn't need to hear about it.
 They ran out white as millers, every one. / Fear? / Dust. Well. Both.
 My gran said there was something shut up there. / Your gran said that about our cellar.
+# now.hush w.hush h.h
+[a.co] You came in very softly. / Did I? / You frightened the cat. Nobody frightens the cat.
+[a.co] I can't stop counting heads at table. / And? / We're all breathing. I check.
+[!a.co b.co] Is it true nobody spoke? / For as long as it takes to boil an egg. / You? / I know.
+[a.co !b.co] You'd have hummed. / I don't hum. / ... / Do I hum?
+[a.co b.co] Did you take anything of theirs? / No. Did you? / No. I left them my candle end.
+[!a.co b.co] What did they look like? / Patient.
+[a.co b.co] I've oiled everything I own. / So have I. I squeak less than the door now.
+[a.co] When it's my turn, don't kneel me. / What would you like? / A chair.
+[a.co b.co] You were shaking. / So were you. / I thought that was you.
+# now.hush.kitchen w.hush s.h
+[b.co] You can put the cup down as loud as you like, you know. / I did put it down. / That's what I mean.
+# now.hush.staff w.hush s.s
+One of them walked right through here last night and I never heard. / What did they want? / Cheese.
+They've tied cloth round the stable latch. / Who has? / They won't say. They nodded at me.
+# now.hush.folk @town w.hush f.f
+My grandfather said there were people down there, still sat waiting. / Waiting for what? / He said you'd know if they stopped.
+They walked through the whole lot in the dark. / Holding hands? / Would you not?
+Nobody's rung the noon bell this week. / Is it broken? / No. Nobody likes to.
+They used to dare us to shout down that stair. / Did you? / I whispered. I told them I shouted.
 `;

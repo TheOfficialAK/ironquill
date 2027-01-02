@@ -5,7 +5,8 @@
 //          opens none; the tips, the guide's page and the offline shell; something to say at every turn of it
 //   live   real contracts that turn, played to their end: the place really changes room by room (dry, wet and deep rooms at
 //          once), whoever is trapped has an ending, nobody is stuck, and the same contract replays exactly; the chase wakes
-//          once the master is down, breaks doorways behind them, leaves nobody on the floor and comes to an end of its own
+//          once the master is down, breaks doorways behind them, leaves nobody on the floor and comes to an end of its own; the
+//          hall of sleepers is crossed and left behind, woken or not, with nobody on the floor for it, and replays exactly
 import { F } from './lib.mjs';
 import fs from 'fs'; import { stubCanvas } from './leave200.mjs';
 const imp = p => import(new URL('../../' + p, import.meta.url));
@@ -29,11 +30,12 @@ export async function data(o){ o = o || {}; const out = [], err = (t, w) => out.
   if (!hit.length) err('Nowhere can turn at all.'); else { const [s, k] = hit[0]; g.realm.films.sites[s.id] = {k: 'water', day: 1, top: 1}; g.clock = 1200*10; if (X.filmFor(g, s, k*104729, placeWhere(s), w)) err('A place turns again within weeks.'); }
   if (X.filmAfter(guild(1), {site: 'x', result: {summary: true, film: {k: 'water', met: true}}})) err('The summary (time away) tells of a dungeon that turned: what cannot be seen does not happen.');
   const TIP = await imp('src/view/tips.js'), HB = await imp('src/view/handbook.js'), D = await imp('src/sim/deeptalk.js'), L = await imp('src/view/lifetalk.js'), SW = fs.readFileSync(new URL('../../sw.js', import.meta.url), 'utf8');
-  for (const k of ['filmDungeon', 'filmWater', 'filmTrapped', 'filmChase']){ const T = TIP.tipOf(k); if (!T || !T.how || !T.forWhat) err(`The tip ${k} has no HOW or no FOR WHAT.`, 'src/view/tips.js'); } if (!HB.HANDBOOK.some(p => p.id === 'turning')) err('No guide page for dungeons that turn.', 'src/view/handbook.js');
-  for (const f of [AT, 'src/view/films.js', 'src/sim/filmchase.js', 'src/view/filmchase.js', 'src/view/stoneform.js', 'src/sim/talklines/deep14.js', 'src/sim/talklines/life30.js']) if (!SW.includes(`'${f}'`)) err(`${f} is not in the offline shell.`, 'sw.js');
+  for (const k of ['filmDungeon', 'filmWater', 'filmTrapped', 'filmChase', 'filmHush']){ const T = TIP.tipOf(k); if (!T || !T.how || !T.forWhat) err(`The tip ${k} has no HOW or no FOR WHAT.`, 'src/view/tips.js'); } if (!HB.HANDBOOK.some(p => p.id === 'turning')) err('No guide page for dungeons that turn.', 'src/view/handbook.js');
+  for (const f of [AT, 'src/view/films.js', 'src/sim/filmchase.js', 'src/view/filmchase.js', 'src/view/stoneform.js', 'src/sim/filmhush.js', 'src/view/filmhush.js', 'src/view/hostmeta.js', 'assets/film/host.png', 'src/sim/talklines/deep14.js', 'src/sim/talklines/life30.js']) if (!SW.includes(`'${f}'`)) err(`${f} is not in the offline shell.`, 'sw.js');
   const lib = D.library(), n = {}; for (const w of ['sign', 'in', 'wade', 'deep', 'surge', 'who', 'safe', 'gone', 'out', 'drain']){ n[w] = lib.filter(t => t.cond.includes('x.water.' + w)).reduce((a, t) => a + t.lines.length, 0); if (n[w] < 3) err(`Only ${n[w]} conversations for one turn of the water.`, 'src/sim/talklines/deep14.js'); }
   for (const w of ['sign', 'dust', 'stir', 'wake', 'bar', 'struck', 'over']){ const c = lib.filter(t => t.cond.includes('x.chase.' + w)).reduce((a, t) => a + t.lines.length, 0); if (c < 3) err(`Only ${c} conversations for one turn of the chase.`, 'src/sim/talklines/deep14.js'); }
-  for (const w of ['w.water', 'w.chase']) if (!L.library().some(t => t.cond.includes(w))) err('Nobody at home ever speaks of it afterwards.', 'src/sim/talklines/life30.js');
+  for (const w of ['sign', 'door', 'over', 'turn', 'sigh', 'wake', 'bar', 'past', 'fell', 'dawn', 'rise', 'gone']){ const c = lib.filter(t => t.cond.includes('x.hush.' + w)).reduce((a, t) => a + t.lines.length, 0); if (c < 3) err(`Only ${c} conversations for one turn of the crossing.`, 'src/sim/talklines/deep14.js'); }
+  for (const w of ['w.water', 'w.chase', 'w.hush']) if (!L.library().some(t => t.cond.includes(w))) err('Nobody at home ever speaks of it afterwards.', 'src/sim/talklines/life30.js');
   if (!o.tune) out.push(F('info', AREA, `${turned} of ${all} dungeons turned over 12 roads, waits ${Math.min(...gaps)} to ${Math.max(...gaps)}.`, AT)); 
 /* a wall broken in a cave has no built stones to copy, and one not painted yet has none for a moment: drawn all the same, never a fault */
   { const V = await imp('src/view/filmchase.js'), W = 40, g = {drawImage(){}}, C = {M: {torn: new Map()}, run: {d: {W}}}; try { for (let c = 0; c < 30; c++) for (const up of [true, false]){ C.M.torn.set(3*W + c, c/30); V.tornWall(g, C, c, 3, 0, 0, null, up); } } catch (e) { err('a wall broken with no stone of its own to copy stops the frame: ' + e.message, 'src/view/filmchase.js'); } }
@@ -53,6 +55,11 @@ export async function live(o){ o = o || {}; const out = [], err = t => out.push(
     while (!a.result && i++ < 180000){ step(a); step(b); if (a.flm && a.flm.ph === 'out'){ out0 = out0 || a.t; for (const h of a.heroes) least = Math.min(least, h.hp/h.maxHp); if (a.t - out0 > 900){ err(`${site.name}: still running for the way out after a quarter of an hour.`); break; } } }
     if (!a.result){ err(`${site.name}: the chase never ended.`); continue; } if (sig(a) !== sig(b)) err(`${site.name}: the same chase did not replay the same.`); if (!a.result.won) continue;      /* (the master may win: then nothing wakes, and another is played) */ c++;
     const M = a.result.film, F = a.flm; if (!M || !M.met || !F.over){ err(`${site.name}: the master fell and nothing came of it.`); continue; } if (!F.mouths.some(m => m.state && m.state !== 'clear')) err(`${site.name}: it came through and left every doorway whole: the place does not change.`); if (a.heroes.some(h => h.downed) || least <= 0) err(`${site.name}: the chase put somebody on the floor.`); }
-  if (!c) err('No contract could be made into a chase.'); return out; }
+  if (!c) err('No contract could be made into a chase.');
+  let m = 0; for (let s = 1; s < 60 && !m; s++){ const site = pool[(s*7) % pool.length], seed = s*7919 + 3, film = {k: 'hush', why: 'host', end: ['dawn', 'rise', 'gone'][s % 3], n: s % 3}; if (!X.FILMS.hush.why(placeWhere(site), {wx: null, floors: 2})) continue;
+    const mk = () => newRun(Object.assign(realOpts(site, seed, 9), {seed, floors: 1, party: P.map(([name, cls]) => ({name, cls, lv: site.level})), film, site: site.id})), a = mk(); if (!a.flm) continue; const b = mk(), sig = r => r.heroes.map(h => [h.x, h.y, h.hp].map(v => v.toFixed(4))).join('|') + r.slain; let i = 0, past = false;
+    while (!a.result && i++ < 180000){ step(a); step(b); if (!past && a.flm.ph === 'past'){ past = true; if (a.heroes.some(h => h.downed)) err(`${site.name}: the crossing put somebody on the floor.`); } }
+    if (!a.result){ err(`${site.name}: the crossing never ended.`); continue; } if (sig(a) !== sig(b)) err(`${site.name}: the same crossing did not replay the same.`); m++; if (!past || !a.result.film || !a.result.film.met) err(`${site.name}: the hall was never crossed.`); }
+  if (!m) err('No contract could be made into a crossing.'); return out; }
 
 export async function canary(){ return (await data({tune: {wait: [0, 0], first: [0, 0], p: 1, place: 0}})).concat(await live({n: 1, still: true})); }

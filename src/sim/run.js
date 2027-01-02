@@ -50,6 +50,7 @@ import { siteById } from './realm.js';
 import { talHurt, talHeals, talFight, talFightEnd, talGuild, meterOut } from './meter.js';      // the fight's meter, read only (the owner, 14 Dec)
 import { BODY, BIG, bigBody, bodyR, hyp, stepAround, friends, RANK } from './bodies.js';
 import { fleeing, fleeLead, fleeOrder } from './filmchase.js';      /* who runs where with something at their heels */
+import { hushZone, hushStep, hushStop, hushBegin, hushed0 } from './filmhush.js';
 import { filmFloor, filmTick, filmPace, filmGoal, filmMaster, filmOut, filmHurry, filmBrisk, filmResult, filmOn } from './films.js';      /* a dungeon with a story of its own (29 Dec) */
 import { questInit, questIntro, questFloor, questGoal, questHold, questArrive, questBreak, questBusy, questTick, questChip, questResult } from './questrun.js';
 import { meetInit, meetFloor, meetTick, meetResult, meetFoe, meetEnd } from './meet.js';
@@ -1407,6 +1408,7 @@ function endZone(run){
     for (const e of d.edges || []) if (e.a === d.exit || e.b === d.exit) for (const i of e.cells) Z[i] = 1;
     for (const q of d.secrets || []) if (q.from === d.exit){ for (const i of q.cells || []) Z[i] = 1; if (q.door != null) Z[q.door] = 1; if (q.inner != null) Z[q.inner] = 1; }      // (a secret room off the end is the end's too: found from its far side, it led the party into the stair room early and away again, iq-m5-331)
     run.ez = Z; }
+  { const HZ = hushZone(run); if (HZ) return HZ; }      /* (a hall of sleepers on the only way on: all this side of it first, sim/filmhush.js) */
   return (run.t - run.floorStart) / floorMax(run.floorIdx, run.sprawl && run.grand, run.gen) > END_FT ? null : run.ez;
 }
 function frontier(run, L){
@@ -3184,7 +3186,7 @@ function foeAct(run, f){
     // a party saw a room of cultists standing about and walked past them, the foes' notice shorter than the party's light)
     const seeR = sightReach(run, f);
     if (f.seenAt == null){ const sr = partySees(seeR, run.scoutIn); for (const h of heroes){ const dd = dist(f, h); if (dd < sr && !(dd < seeR) && los(run.d, f.x, f.y, h.x, h.y)){ f.seenAt = run.t; f.seenBy = h.id; break; } } }      // the party sees a little further than it is seen (iq-m5-327)
-    for (const h of heroes){ const dd = dist(f, h); if ((dd < seeR && los(run.d, f.x, f.y, h.x, h.y)) || (dd < NOTICE.hear*uniqueHear(run) && nearWalk(run.d, f.x, f.y, h.x, h.y, run.gateOpen, NOTICE.walk*uniqueHear(run)))){
+    for (const h of run.flm && hushed0(run) ? [] : heroes){ const dd = dist(f, h); if ((dd < seeR && los(run.d, f.x, f.y, h.x, h.y)) || (dd < NOTICE.hear*uniqueHear(run) && nearWalk(run.d, f.x, f.y, h.x, h.y, run.gateOpen, NOTICE.walk*uniqueHear(run)))){
       const caught = f.seenAt != null && run.t - f.seenAt >= OPEN.first;
       f.aware = true; f.back = false; openBeat(run, f, caught); const G = [f]; for (const o of run.foes){ const pa = patrolAlerts(f, o); if (o.alive && !o.aware && o !== f && !(run.host && o.hostW > run.host.called) && (pa != null ? pa : o.room === f.room && f.room >= 0)){ o.aware = true; o.back = false; openBeat(run, o, caught); G.push(o); } }
       if (isHard(run.where)) hardMet(run, f, h);
@@ -4084,10 +4086,10 @@ function stepCore(run){
     for (const key of ['burn', 'poison']){ const q = h[key]; if (!q) continue; q.t -= DT; q.acc = (q.acc || 0) + q.dps*DT;
       if (q.acc >= 1 && run.tick % 10 === 0){ const n = q.acc; q.acc = 0; hurt(run, null, h, n, 'mech'); }
       if (q.t <= 0) h[key] = null; } }
-  if (!fighting && run.busy && (run.busy.kind === 'puzzle' || run.busy.kind === 'quest' || run.busy.kind === 'ladder' || run.busy.kind === 'bar')) run.floorStart += DT;      // time spent on a puzzle (or a quest's work) does not hurry the party off the floor
+  if (!fighting && run.busy && (run.busy.kind === 'puzzle' || run.busy.kind === 'quest' || run.busy.kind === 'ladder' || run.busy.kind === 'bar' || run.busy.kind === 'hush')) run.floorStart += DT;      // time spent on a puzzle (or a quest's work) does not hurry the party off the floor
   if (!fighting && !run.busy && !run.flm && run.tick % 20 === 0 && nightWant(run, nApi(run))) nightBegin(run, nApi(run));      // a day's waking hours inside: camp for the night (iq-m5-130)
   if (!fighting && run.busy && run.busy.kind === 'night') nightStep(run, heroes, nApi(run));
-  else if (!fighting && run.busy) (run.busy.kind === 'puzzle' ? puzzleStep(run, heroes, pzApi(run)) : run.busy.kind === 'quest' ? questBusy(run, heroes, qApi(run)) : run.busy.kind === 'ladder' ? ladderBusy(run, heroes, lApi(run)) : run.busy.kind === 'study' ? studyStep(run, heroes, gApi(run)) : run.busy.kind === 'bar' ? barStep(run, heroes, DT, cwApi(run)) : campStep(run, heroes));
+  else if (!fighting && run.busy) (run.busy.kind === 'hush' ? hushStep(run, heroes, fmApi(run)) : run.busy.kind === 'puzzle' ? puzzleStep(run, heroes, pzApi(run)) : run.busy.kind === 'quest' ? questBusy(run, heroes, qApi(run)) : run.busy.kind === 'ladder' ? ladderBusy(run, heroes, lApi(run)) : run.busy.kind === 'study' ? studyStep(run, heroes, gApi(run)) : run.busy.kind === 'bar' ? barStep(run, heroes, DT, cwApi(run)) : campStep(run, heroes));
   else if (!fighting) walkStep(run, heroes);
   /* a night's camp: they talk over supper and as they get up again, and nobody says a word while they sleep (24 Dec) */
   if (N && N.phase !== 'go' && !fighting){ const tk = run.talk; if (N.phase !== 'pitch' && N.phase !== 'strike') tk.cur = tk.paused = null; else { if (tk.night !== N.phase){ tk.night = N.phase; tk.cur = tk.paused = null; tk.next = run.t + (N.phase === 'pitch' && run.br() < .6 ? 5 : 1); } talkStep(run, false); } } else { run.talk.night = null; talkStep(run, fighting); }
@@ -4176,7 +4178,7 @@ function walkStep(run, heroes){
   if (run.goal && run.goal.why === 'explore' && run.tick % 4 === 0 && !stillFrontier(run, run.goal.cell)) run.goal = null;
   if (run.goal && run.goal.why === 'loot' && (run.goal.drop.taken)) run.goal = null;
   if (run.goal && run.sprawl && HAND.on && run.tick % 20 === 10 && HAND.over.includes(run.goal.why) && !run.foes.some(f => f.alive && f.aware && f.team === 1 && Math.hypot(f.x - L.x, f.y - L.y) < 10)){ const hg = handGoal(run, L); if (hg) run.goal = hg; }      /* (a room come to on the way: finished before going on, iq-m5-336l) */
-  if (!run.goal || (run.goal.why === 'explore' && run.tick % 20 === 0 && run.drops.some(dr => run.visible[Math.floor(dr.y)*d.W + Math.floor(dr.x)]))) run.goal = pickGoal(run);
+  if (!run.goal || (run.goal.why === 'explore' && run.tick % 20 === 0 && run.drops.some(dr => run.visible[Math.floor(dr.y)*d.W + Math.floor(dr.x)]))){ run.goal = pickGoal(run); if (run.flm && run.goal) run.goal = hushStop(run, run.goal, leader(run)); }
   else if (run.goal.why === 'push' && run.tick % 20 === 0 && !run.foes.some(f => f.alive && f.aware && f.team === 1 && Math.hypot(f.x - L.x, f.y - L.y) < 10)){ const lg = lootGoal(run, L); if (lg) run.goal = lg; }      /* (iq-m5-213: a piece a foe left in sight is picked up before the party presses on to the floor's end; the push walked past it, and a wipe further on left it lying) */
   // no way on to be found (its goal gone, or the way on cut off with no path to it): the leader looks round for one, said
   // so for the stillness watchdog while the progress watchdog climbs its rungs (iq-m5-327: the stairs walled in)
@@ -4434,6 +4436,7 @@ function onArrive(run, g){
   else if (g.why === 'hsearch'){ run.goal = null; const p = g.prop; if (p && !p.searched && !p.claim && !L.act) startSearch(run, L, p); }
   else if (g.why === 'thstash'){ run.goal = null; const p = g.prop; if (p && !p.searched && !p.claim && !L.act) startSearch(run, L, p); if (run.through) run.through.stash = true; }
   else if (g.why === 'explore' || g.why === 'loot' || g.why === 'push' || g.why === 'door' || g.why === 'den') run.goal = null;      /* (door: at the lair's door, pickGoal waits for the rest and then begins its card, iq-m5-330c) */
+  else if (g.why === 'hush'){ run.goal = null; hushBegin(run, standing(run), fmApi(run)); }      /* at the door of the hall that sleeps */
   else if (g.why === 'film'){ run.goal = null; filmOut(run, fmApi(run)); }      // back up the steps, out of the water: it is over (sim/films.js)
   else if (g.why === 'out'){ run.goal = null; endOut(run, gApi(run)); }      // back at the way in: the contract ends as a fall back
   else if (g.why === 'puzzle'){ run.goal = null; if (g.p.state === 'shut'){ if (run.lad) twistBegin(run, g.p, lApi(run)); if (run.quest) questChip(run, g.p, qApi(run)); puzzleBegin(run, g.p, pzApi(run)); } }

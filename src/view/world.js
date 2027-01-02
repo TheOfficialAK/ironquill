@@ -5,7 +5,7 @@ import { phoenixFx } from './phoenixfx.js';      // the Phoenix Ember (iq-m5-353
 import { USE_POSE } from '../sim/itemuse.js';      // the pose of a thing used (iq-m5-333)
 import { sideOf } from '../sim/meter.js';      /* (whose side a unit stands on: the own-guild ring and names, 417) */
 import { drawMarks, shakeNow, kickShake } from './stature.js';
-import { filmFrame, drawFilmGround, drawFilmGlow, filmPieces, inWater, pieceIn, solidIn, drownedLights, deadFire, drawFilmMark, markPieces } from './films.js'; import { chaseFrame, chaseGround, chasePieces, chaseTipped, chaseAir, chaseGlow, chaseEvent, chaseMark, chaseMarkPieces, chasePose, chaseRun, squiresFlee, brokenFace, tornWall, chaseHides, rockBlock } from './filmchase.js';      // a dungeon that changes while they are in it: the water (460)
+import { filmFrame, drawFilmGround, drawFilmGlow, filmPieces, inWater, pieceIn, solidIn, drownedLights, deadFire, drawFilmMark, markPieces } from './films.js'; import { chaseFrame, chaseGround, chasePieces, chaseTipped, chaseAir, chaseGlow, chaseEvent, chaseMark, chaseMarkPieces, chasePose, chaseRun, squiresFlee, brokenFace, tornWall, chaseHides, rockBlock } from './filmchase.js'; import { hushFrame, hushGround, hushPieces, hushAir, hushGlow, hushEvent, hushReach, hushDim, hushMark } from './filmhush.js';      // a dungeon that changes while they are in it: the water (460)
 import { drawRedRift } from './redrift.js';      // a Red Rift's look (sim/redrift.js)
 import { grandFrame, drawGrandFloor, drawGrandGlow } from './grandfx.js';      // the great casts' room, marks and their glow (view/grandfx.js)      // grander casts: the floor's dimming and scars, the small shake (GR, iq-m5-308)
 import { squiresFor } from './squireview.js';
@@ -743,6 +743,7 @@ export class WorldView {
         if (same){ same.ids = same.ids || [same.id]; if (!same.ids.includes(e.id)) same.ids.push(e.id); } else this.nums.push({id: e.id, lv: e.lv, x: 0, y: 0, t: 0, n: 'LEVEL ' + e.lv, gold: true, lvl: true, dx: 0, dy: 26, follow: true, life: 2.2}); this.fx.push({k: 'heal', id: e.id, t: 0, life: 1.6}); this.fx.push({k: 'ward', id: e.id, t: 0, life: .8}); }
       else if (e.type === 'heal') { healNum(this.nums, e, run, {}); this.fx.push({k: 'heal', id: e.id, t: 0, life: 1.1}); }      // (view/foefx.js takes every heal first)
       else if (e.type === 'gleam') hitFx(this.fx, {n: 1, x: e.x, y: e.y, team: 1});      /* (a bolt of light on the yard's dummy, view/hallmap.js) */
+      else if (e.type === 'film' && e.k === 'hush') hushEvent(run, e, this.wNow || 0);
       else if (e.type === 'film' && e.k === 'chase') chaseEvent(run, e, this.wNow || 0, this.cam);
       else if (e.type === 'burst') this.fx.push({k: 'burst', x: e.x, y: e.y, t: 0, life: .45});
       else if (e.type === 'chain' || e.type === 'pull' || e.type === 'auramend') this.fx.push({k: e.type, x: e.x, y: e.y, tx: e.tx, ty: e.ty, t: 0, life: e.type === 'chain' ? .35 : e.type === 'pull' ? .5 : .6, seed: Math.random()*9});      // the unlock ladder (iq-m5-077)
@@ -1057,7 +1058,7 @@ export class WorldView {
     if (!e.follower) this.unitTop(run, e, foe, dead, x, y, g, now);      /* (a camp follower never fights: no bar, view/grandcamp.js) */
   }
   /* the dungeon's name tags eased to a third while a fight is on and back after it (iq-m5-333), once a frame */
-  dunNameA(run, now){ const want = run.inFight ? DUN_NAME.fight : 1, t = now || 0;
+  dunNameA(run, now){ const want = run.flm && run.flm.hood > .3 ? 0 : run.inFight ? DUN_NAME.fight : 1, t = now || 0;
     if (this._dnT !== t){ const dt = this._dnT == null ? 1 : Math.max(0, Math.min(.2, t - this._dnT)); this._dnT = t; this._dnA = this._dnA == null ? want : this._dnA + (want - this._dnA)*Math.min(1, dt*DUN_NAME.ease); }
     return Math.round(this._dnA*100)/100; }
   /* a hero's own name tag over their head stepped aside while their bubble shows, faded back after (15 Dec, after the
@@ -1422,7 +1423,7 @@ export class WorldView {
         while (A.todo.length && performance.now() < deadline){ const [, c0, r0, u0, v0, cw, chh, sig] = A.todo[A.todo.length - 1]; if (!groundChunk(d, c0, r0, CH, u0, v0, cw, chh, sig, deadline)) break; A.todo.pop(); } }
     } else paintFloor(g, cells, S, decalsOf(d, run).filter(dc => { if (!exp[dc.r*d.W + dc.c]) return false; const [x, y] = S(dc.c, dc.r); return !(x < -40 || x > W + 40 || y < -30 || y > H + 30); }));
     drawGroundWeather(g, run, cells, now, isFloor, S);      // standing water, puddles under drips, rime (view/weather.js)
-    const FILM = run.flm ? filmFrame(run, now) : null; const CHS = run.flm ? chaseFrame(run, now) : null; if (CHS) chaseGround(g, CHS, cells, isFloor, S, W, H); if (run.filmMark){ drawFilmMark(g, run, cells, isFloor); chaseMark(run, g, cells, isFloor); }      /* (the water rising, or what it left: view/films.js) */
+    const FILM = run.flm ? filmFrame(run, now) : null; const CHS = run.flm ? chaseFrame(run, now) : null; const HSH = run.flm ? hushFrame(run, now) : null; if (CHS) chaseGround(g, CHS, cells, isFloor, S, W, H); if (HSH) hushGround(g, HSH, cells, isFloor, S, W, H); if (run.filmMark){ drawFilmMark(g, run, cells, isFloor); chaseMark(run, g, cells, isFloor); }      /* (the water rising, or what it left: view/films.js) */
     // under the open sky: what is outside (the sky mask, or out of doors by the floor's kind; a ruin under the open sky is all
     // outside) and what is a building's inside open to view; the wet ground's puddles on the floor under everyone, lit with
     // it (iq-m5-094: they were drawn over the people's feet, after the light)
@@ -1573,7 +1574,7 @@ export class WorldView {
       else add(c + r + .9, () => drawCache(g, x, y, o.state === 'open', now, o.front[0] < o.x), bb); } }
     if (d.elev) for (const [c, r, x, y] of cells){ const i = r*d.W + c; if (!d.elev[i] || !isFloor(c, r)) continue;
       add(c + r - .45, () => { spr(g, `${fp(c, r)}_${c % 4}_${r % 4}`, x, y - EL); drawDaisFaces(g, x, y, !d.elev[i + d.W], !d.elev[i + 1]); }); }
-    if (FILM){ filmPieces(FILM, cells, isFloor, S, add, g, (c, r) => exp[r*d.W + c]); drownedLights(FILM, S, (k, fn) => add(k, () => fn(g)), (x, y, ph, age) => this.wisp(g, x, y, ph, now, age)); } if (CHS) chasePieces(CHS, cells, isFloor, S, add, g, (c, r) => exp[r*d.W + c]); if (run.filmMark){ markPieces(run, cells, isFloor, add, g); chaseMarkPieces(run, cells, isFloor, add, g); }
+    if (FILM){ filmPieces(FILM, cells, isFloor, S, add, g, (c, r) => exp[r*d.W + c]); drownedLights(FILM, S, (k, fn) => add(k, () => fn(g)), (x, y, ph, age) => this.wisp(g, x, y, ph, now, age)); } if (CHS) chasePieces(CHS, cells, isFloor, S, add, g, (c, r) => exp[r*d.W + c]); if (HSH) hushPieces(HSH, cells, isFloor, S, add, g, (c, r) => exp[r*d.W + c]); if (run.filmMark){ markPieces(run, cells, isFloor, add, g); chaseMarkPieces(run, cells, isFloor, add, g); hushMark(run, cells, isFloor, S, add, g); }
     const liftAt = (px, py) => d.elev && d.elev[Math.floor(py)*d.W + Math.floor(px)] ? EL : 0, flames = [], add0 = add;
     for (const p of propsOf(d, run)){ const add = FILM ? pieceIn(FILM, p, S, add0, g) : add0; const ci = Math.floor(p.y)*d.W + Math.floor(p.x); if (!exp[ci] || hid && hid[ci] || p.r3 || p === run.chestTook || RING && offGap(RING, p.type, p.x, p.y)) continue;      // (with the dungeon's view-only dressing, iq-m5-195: view/dundress.js)
       { const u = (p.x - p.y)*TW + ox, v = (p.x + p.y)*TH + oy; if (u < -PROP_CULL || u > W + PROP_CULL || v < -PROP_CULL/2 || v > H + PROP_CULL*2) continue; }      /* (a piece off the screen is not drawn, nor its shadow: the Guild Quarter's grounds drew some 1,300 a frame, iq-m5-287) */
@@ -1844,7 +1845,7 @@ export class WorldView {
     const torchLit = (run.torchT || 0) > run.t;
     if (!open){ // the party's light (dungeons and raids): carried by whoever lit the torch (sim/run.js torchStep), else by the first of them standing
       const bearer = soft ? st.find(h => h.id === this.bearerId) || null : null, lx = bearer ? lerp(bearer, 'x') : cx, ly = bearer ? lerp(bearer, 'y') : cy, H = bearer && this.heldPrev.get(bearer.id);
-      const [x0, y0] = S(lx, ly), [x, y] = H && H.src ? H.src : [x0, y0 - 8], f = fire(7.7, .35)*(torchLit ? 1.15 : 1); light(lx, ly, x, y, (CHS && CHS.out ? 204 : 240)*f, CHS && CHS.out ? 204 : 240, '255,214,160', Math.min(1, (CHS && CHS.out ? .84 : .94)*f), null, .3, bearer ? bearer.id : null);      // from the torch's flame or the lantern's pane in the bearer's hand (iq-m5-082); a lit torch reaches a little further
+      const [x0, y0] = S(lx, ly), [x, y] = H && H.src ? H.src : [x0, y0 - 8], f = fire(7.7, .35)*(torchLit ? 1.15 : 1); light(lx, ly, x, y, (HSH ? hushReach(HSH) : CHS && CHS.out ? 204 : 240)*f, HSH ? hushReach(HSH) : CHS && CHS.out ? 204 : 240, '255,214,160', Math.min(1, (HSH ? hushDim(HSH) : CHS && CHS.out ? .84 : .94)*f), null, .3, bearer ? bearer.id : null);      // from the torch's flame or the lantern's pane in the bearer's hand (iq-m5-082); a lit torch reaches a little further
       if (bearer) this.heldLights.push({id: bearer.id, kind: H && H.kind || 'none', light: [x, y], src: H && H.src || null}); }
     // every light where the catalogue puts its flame (src/world/catalogue.js): a candelabra's candles, a cluster on the floor,
     // a lamp, a hearth, a fire; the 3D lamps, lamp posts, shrine candles and ovens too (d.olights, iq-m5-034)
@@ -2017,7 +2018,7 @@ export class WorldView {
       if (lo && !lit){ const m = 2*lq, ax = Math.max(0, Math.floor((rx - m)/lq)), ay = Math.max(0, Math.floor((ry - m)/lq)), bx = Math.min(lo.width, Math.ceil((rx + rw + m)/lq)), by = Math.min(lo.height, Math.ceil((ry + rh + m)/lq));
         L.globalCompositeOperation = 'source-over'; L.clearRect(ax*lq, ay*lq, (bx - ax)*lq, (by - ay)*lq); L.imageSmoothingEnabled = true; L.imageSmoothingQuality = 'low'; L.drawImage(lo, ax, ay, bx - ax, by - ay, ax*lq, ay*lq, (bx - ax)*lq, (by - ay)*lq); }
       L.globalCompositeOperation = 'source-over'; L.drawImage(UL.M, rx, ry, rw, rh, rx, ry, rw, rh); }
-    if (CHS) chaseAir(g, CHS, cells, isFloor, S, W, H);
+    if (CHS) chaseAir(g, CHS, cells, isFloor, S, W, H); if (HSH) hushAir(g, HSH, cells, isFloor, S, W, H);
     if (!(LITDBG && LITDBG.nomul)){ g.save(); g.globalCompositeOperation = 'multiply';
       if (lo && !lit){ g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'low';
         if (ULR){ const [rx, ry, rw, rh] = ULR; for (const [x0, y0, w0, h0] of [[0, 0, W, ry], [0, ry + rh, W, H - ry - rh], [0, ry, rx, rh], [rx + rw, ry, W - rx - rw, rh]]){ if (w0 <= 0 || h0 <= 0) continue; g.save(); g.beginPath(); g.rect(x0, y0, w0, h0); g.clip(); g.drawImage(lo, 0, 0, lo.width*lq, lo.height*lq); g.restore(); }      // (four plain rectangles round them: cheaper than one clip with a hole)
@@ -2080,7 +2081,7 @@ export class WorldView {
       candleFlame(g, sx, sy, ww, now, sx + F.seed); glow(g, tx, sy - 2, 5, '255,190,90', .55); }
     if (camp){ const [x, y] = S(camp.x, camp.y), f = fire(camp.x + camp.y, 1.3); glow(g, x, y - 6, 18*f, '255,150,60', .4*f); this.ember(x, y - 8, 2); }
     drawCampGlow(run, S, g, now, (x, y, n) => this.ember(x, y, n));
-    if (CHS) chaseGlow(g, CHS, S, W, H);
+    if (CHS) chaseGlow(g, CHS, S, W, H); if (HSH) hushGlow(g, HSH, S, W, H, (c, r) => exp[r*d.W + c]);
     if (FILM && FILM.on){ const L = []; let i = 0; for (const dc of d.deco){ i++; if (dc.type !== 'itorch' || !dc.shown || dc.off) continue; const X = dc.c + (dc.face === 'L' ? .5 : 1.2), Y = dc.r + (dc.face === 'L' ? 1.2 : .5), [x, y] = S(X, Y); L.push([X, Y, x, y, fire(dc.c*2.3 + dc.r*5.1)*.9, i]); }
       for (const p of d.props) if (p.light && p.light !== 'day' && !p.off && exp[Math.floor(p.y)*d.W + Math.floor(p.x)]){ const [x, y] = S(p.x, p.y); L.push([p.x, p.y, x, y + 5, fire(p.x*1.7 + p.y*3.3)*(p.light === 'candle' ? .5 : 1), 100 + i++]); } drawFilmGlow(g, FILM, S, L, coveredAfter); }      /* (what still burns, broken up in the water: view/films.js) */
     for (const dc of d.deco) if (dc.type === 'itorch' && dc.shown && !dc.off){ const [x, y] = S(dc.c, dc.r), [fx, fy] = torchCup(dc, x, y);

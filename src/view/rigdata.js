@@ -322,7 +322,12 @@ export const SPENT_POSES = {
   pointing: [{ar: [-1.5, 3, -1], hd: [1, 0], lean: 2, la: [-2, 0], lb: [3, 0]}, {ar: [-1.4, 3, -1], hd: [1, 0], lean: 3, la: [-2, 0], lb: [3, 0]}],
   hauling: [{stow: 1, lean: -3, g: [-2, 1], hd: [0, 0], ar: [-1.35, 3, 0], bk: [4, 1], la: [-3, 0], lb: [4, 0]}, {stow: 1, lean: -1, g: [-1, 1], hd: [0, 0], ar: [-1.45, 4, 0], bk: [5, 1], la: [-3, 0], lb: [4, 0]}],
   lookback: [{hb: 1, lean: 4, la: [-1, 0], lb: [2, 0]}, {hb: 1, lean: 3, up: 1, la: [-1, 0], lb: [2, 0]}],
-  fallen: [{stow: 1, kneel: 1, lean: 6, hd: [2, 2], ar: [-1.3, 3, 2], bk: [4, 2]}]};
+  fallen: [{stow: 1, kneel: 1, lean: 6, hd: [2, 2], ar: [-1.3, 3, 2], bk: [4, 2]}],
+  /* going over a hall of sleepers (view/filmhush.js): a fist up, stop; a strap tied down; not a muscle; bent low */
+  fist: [{ar: [-2.7, 3, -4], lean: 2, g: [0, 1], bk: [1, 1], la: [-2, 0], lb: [2, 0]}, {ar: [-2.7, 3, -4], lean: 3, g: [0, 1], bk: [1, 1], la: [-2, 0], lb: [2, 0], up: 1}],
+  tiedown: [{stow: 1, lean: 4, hd: [1, 2], ar: [-.5, 1, 2], bk: [3, 2]}, {stow: 1, lean: 5, hd: [1, 3], ar: [-.3, 2, 2], bk: [2, 3]}],
+  still: [{lean: 5, g: [0, 2], hd: [1, 2], ar: [-.25, 1, 2], bk: [2, 2], la: [-3, 0], lb: [3, 0]}],
+  creep: [{lean: 7, g: [0, 2], hd: [1, 2], ar: [-.2, 1, 2], bk: [2, 2]}]};
 export const FELT_POSES = [...Object.keys(FELT_BASE), ...Object.keys(SITS), 'fold', 'pat', 'hug', 'spring'];
 for (const k of FELT_POSES) if (!/^(chuckle|nod|shake|slump|spring)/.test(k)) CYCLES[k] = CYCLES[k].map(f => Object.assign({stow: 1}, f));
 export const ONCE = {yawn: 1, stretch: 1, heed: 1};
@@ -340,7 +345,7 @@ const MIS_POSES = {flap: [{ar: [-2.2, 1, -2], bk: [0, -1], tool: 'cloth'}, {ar: 
   board: [{ar: [-.35, 3, -5], tool: 'board'}], pail: [{ar: [-.2, 1, 1], hd: [1, 1], bk: [1, 1], tool: 'pail'}], scoop: [{ar: [-.9, 1, 0], hd: [1, 1], bk: [1, 1], tool: 'scoop'}], snowball: [{ar: [.7, -1, 0], hd: [1, 1], bk: [1, 1], tool: 'snowball'}],
   tip: [{ar: [-2.5, 2, -3], bk: [-1, -1], up: 1, tool: 'pail'}], lob: [{ar: [-1.2, 4, -1], bk: [3, 1], hd: [2, 1]}]};
 for (const k in MIS_POSES) CYCLES[k] = MIS_POSES[k].map(f => Object.assign({stow: 1}, f));
-export const WALK_HOLD = {tow: 'tow', serve: 'serve', bowl: 'bowl', sack: 'sack', pipe: 'pipe', haul: 'haul', board: 'board', pail: 'pail', scoop: 'scoop', snowball: 'snowball'};
+export const WALK_HOLD = {creep: 'creep', tow: 'tow', serve: 'serve', bowl: 'bowl', sack: 'sack', pipe: 'pipe', haul: 'haul', board: 'board', pail: 'pail', scoop: 'scoop', snowball: 'snowball'};
 /* how fast a work's frames loop, cycles a second (the rest at .8) */
 export const WORK_RATE = {doubled: .9, dropped: .75, braced: .5, hauling: 1.1, lookback: .6, fallen: 1, flap: 2.1, laugh: 1.15, laughsit: 1.15, chuckle: 2.6, chucklesit: 2.6, nod: 1.5, nodsit: 1.5, shake: 1.5, shakesit: 1.5, slump: .16, slumpsit: .16, fold: .26, fling: 1.3, flingsit: 1.3, pat: 1.6, hug: .4, spring: 1.6, bowl: .3, juggle: 1.6, pry: 1.7, browse: .35, cheer: 1.5, wave: 1.5, sipsit: .32, sip: .32, eatsit: .55, eat: .55, readsit: .25, read: .25, writesit: 1.1, dicesit: .7, talksit: .5, warmsit: .2, talk: .55, point: .45,
   hold: .3, warm: .35, stir: .9, look: .22, bow: .25, hang: .45, brush: 1.2, beg: .3, soaksit: .3,

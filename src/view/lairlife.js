@@ -28,7 +28,7 @@ export function leaderOf(run, f, waits){
    sim counts it as explored. Kept by the view for its floor, walls and furniture alone; the map in the corner, the party's
    choices and what is explored know nothing of it. A leader is drawn further off only where its floor is drawn too */
 const GLIMPSE = new WeakMap();
-function glimpse(run, f, h){ const d = run.d; let G = GLIMPSE.get(d); if (!G) GLIMPSE.set(d, G = {cells: new Set(), rooms: new Set(), out: null, t: -1, ex: null}); if (G.rooms.has(f.room)) return; G.rooms.add(f.room);
+export function glimpse(run, f, h){ const d = run.d; let G = GLIMPSE.get(d); if (!G) GLIMPSE.set(d, G = {cells: new Set(), rooms: new Set(), out: null, t: -1, ex: null}); if (G.rooms.has(f.room)) return; G.rooms.add(f.room);
   const add = (x, y) => { const i = y*d.W + x; if (x >= 0 && y >= 0 && x < d.W && y < d.H && !(d.hidden && d.hidden[i])) G.cells.add(i); }, R = d.rooms[f.room];
   if (R) for (let y = R.y - 1; y <= R.y + R.h; y++) for (let x = R.x - 1; x <= R.x + R.w; x++) add(x, y);
   const n = Math.ceil(Math.hypot(h.x - f.x, h.y - f.y)*2); for (let k = 0; k <= n; k++){ const x = Math.floor(h.x + (f.x - h.x)*k/n), y = Math.floor(h.y + (f.y - h.y)*k/n); for (let v = -2; v <= 2; v++) for (let u = -2; u <= 2; u++) if (los(d, h.x, h.y, x + u + .5, y + v + .5)) add(x + u, y + v); }
