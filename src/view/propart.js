@@ -55,6 +55,7 @@ const MAT = {
   wood: {r: R5('#c49a6a', '#a87e50', '#8a643c', '#6c4c2c', '#46301a'), tex: 'grain'}, oak: {r: R5('#a8805a', '#8c6644', '#704e32', '#563a24', '#36240e'), tex: 'grain'},
   scrub: {r: R5('#e8cc9c', '#d2b07c', '#b08c5a', '#886640', '#583e24'), tex: 'grain'},      // a table's boards scrubbed pale with sand every day (437)
   grey: {r: R5('#c8c0b4', '#ada69a', '#918a80', '#757068', '#524e48'), tex: 'grain'}, iron: {r: R5('#a4a8b4', '#7c808c', '#5c606c', '#444852', '#2a2c34')},
+  basin: {r: R5('#dcecec', '#96b8be', '#6b9098', '#4f727c', '#36525c'), tex: 'water'},      /* (clear water standing in a stone basin: the grey of the stone through it, never a painted blue, by day or night) */
   water: {r: R5('#c8eaff', '#7cc0ec', '#4c98d0', '#3a78b0', '#2a5a8c'), tex: 'water'}, dwater: {r: R5('#6a8ab0', '#4a6a90', '#3a5678', '#2c4460', '#1e3048')},
   hay: {r: R5('#f4dc8a', '#e2c26a', '#c8a44e', '#a6843a', '#7c6028'), tex: 'straw'}, straw: {r: R5('#e8c87a', '#d4ae5c', '#b89244', '#957234', '#6c5024'), tex: 'bands'},
   canvas: {r: R5('#fbf6e8', '#efe6cc', '#ddd0b0', '#c2b28e', '#988a6a')}, deskleather: {r: R5('#5e8a5a', '#4a7248', '#3a5c3a', '#2c482e', '#1e3222')}, burlap: {r: R5('#e0c896', '#ccb07c', '#b09462', '#8c744a', '#5e4c32'), tex: 'weave'}, sackcloth: {r: R5('#eee0c0', '#dccaa2', '#c2ae84', '#9c8a64', '#6c5e44'), tex: 'weave'}, tarcloth: {r: R5('#5a524a', '#443e38', '#34302c', '#262320', '#181614'), tex: 'weave'}, thatch: {r: R5('#e4c87e', '#ccac62', '#b4944e', '#94763c', '#6c5428'), tex: 'straw'},
@@ -315,6 +316,12 @@ function roofPix(s, m, P, n, li, sd, soot, snowy){ const R = s.roof, ax = R.ax =
   let col = pack(...c[at(L)]);
   if (soot) for (const [sx, sy, sr = .9] of soot){ const d = Math.hypot(x - sx, y - sy); if (d < sr){ const k = (1 - d/sr)*.55; col = pack((col & 255)*(1 - k) + 26*k, ((col >> 8) & 255)*(1 - k) + 22*k, ((col >> 16) & 255)*(1 - k) + 28*k); break; } }
   return [col, at(L)]; }
+/* deep snow on a roof as it lies, never one blank sheet: broad soft swells across the slope, the courses under it showing
+   as faint steps, the cap thick and lit at the eave; here and there a patch has slid and the roof shows through */
+const soft = (u, v, k) => { const a = Math.floor(u), b = Math.floor(v), f = u - a, g = v - b, s = f*f*(3 - 2*f), t = g*g*(3 - 2*g); return (hh(a, b, k)*(1 - s) + hh(a + 1, b, k)*s)*(1 - t) + (hh(a, b + 1, k)*(1 - s) + hh(a + 1, b + 1, k)*s)*t; };
+function roofUV(R, x, y){ if (R.cone) return [Math.atan2(y - R.cone[1], x - R.cone[0])*R.cone[2]*16, Math.hypot(x - R.cone[0], y - R.cone[1])/Math.max(.01, R.cone[2]), R.cone[2]*16]; const ax = R.ax === 'x', d = (ax ? y : x) - R.a; return [(ax ? x : y)*16 + (d < 0 ? 900 : 0), Math.min(1, Math.abs(d)/R.hw), R.hw*16]; }
+function snowGap(R, x, y, sd){ const [u, t, w] = roofUV(R, x, y); return t > .62 && t < .96 && soft(u/16, 0, sd + 61) > .8 + (.96 - t)*.5 && soft(u/3, t*w/3, sd + 64) > .2; }      /* (slid off low by the eave, wider at its foot) */
+function snowTone(R, x, y, li, d, sd){ const [u, t, w] = roofUV(R, x, y), q = t*w; let v = (li < 2 ? .9 : li < 3 ? 1.9 : 2.8) + (soft(u/15, q/7, sd + 62) - .5)*1.7 + (q % 5 < 1 && soft(u/6, Math.floor(q/5), sd + 63) > .55 ? .7 : 0) - (t > .93 ? .8 : 0); return Math.max(0, Math.min(3, Math.floor(v + (d & 1)*.5))); }
 /* a town house's window painted pixel by pixel over its solid (s.win, view/rangeart.js light): the frame, the reveal's shade
    at its head and side, then what fills it: small leaded quarrels of uneven greenish glass, a wooden cross with a few
    panes, iron bars, oiled linen, bare bars; by day dark, a pane or two catching the sky; over it a drawn shutter or a
@@ -395,7 +402,7 @@ export function* modelPix(md){
     const x = P[0]/K, y = P[1]/K, z = P[2];
     if (m.tex === 'flowers' && n[2] > .6 && hh(Math.floor(x*16), Math.floor(y*16), 11) < .42){ const c = FLOWERS[Math.floor(hh(Math.floor(x*16/2), Math.floor(y*16/2), 5)*FLOWERS.length)]; buf[i] = pack(c[0]*(li < 2 ? 1 : .82), c[1]*(li < 2 ? 1 : .82), c[2]*(li < 2 ? 1 : .82)); lvl[i] = li; continue; }
     if (s.dots && hh(Math.floor(x*16/1.5), Math.floor(y*16/1.5) + Math.floor(z/1.5)*7, 13) < s.dots[1]){ const c = MAT[s.dots[0]].r[li < 2 ? 1 : 2]; buf[i] = pack(...c); lvl[i] = li; continue; }
-    if (md.snowcap && n[2] > (s.roof ? .5 : .62) && !s.noSnow && s.m !== 'water' && hh(Math.floor(x*16/4), Math.floor(y*16/4) + Math.floor(z/3)*5, 17) < (s.roof ? .985 : .94)){ const c = MAT.snow.r[li < 2 ? 1 : li < 3 ? 2 : 3]; buf[i] = pack(...c); lvl[i] = li; continue; }      // snow lying on it (iq-m5-336k)
+    if (md.snowcap && n[2] > (s.roof ? .5 : .62) && !s.noSnow && s.m !== 'water' && s.m !== 'basin' && hh(Math.floor(x*16/4), Math.floor(y*16/4) + Math.floor(z/3)*5, 17) < (s.roof ? .985 : .94) && !(s.roof && snowGap(s.roof, x, y, sd))){ const c = MAT.snow.r[s.roof ? snowTone(s.roof, x, y, li, px + py, sd) : li < 2 ? 1 : li < 3 ? 2 : 3]; buf[i] = pack(...c); lvl[i] = li; continue; }      // snow lying on it (iq-m5-336k)
     if (s.cap && n[2] > s.cap[1] && hh(Math.floor(x*16/2), Math.floor(y*16/2), 19) < s.cap[2]){ buf[i] = pack(...MAT[s.cap[0]].r[s.cap[0] === 'snow' && li < 2 ? 1 : li]); lvl[i] = li; CP[i] = 1; continue; }      /* (what lies on a stone's upper faces: moss, snow, ash, view/rockmodels.js) */
     if (s.roof){ const [cl, lv] = roofPix(s, m, P, n, li, sd, md.soot, md.snowcap); buf[i] = cl; lvl[i] = lv; continue; }
     li = Math.max(0, Math.min(4, texIdx(m, x, y, z, n, li, sd))); lvl[i] = li; buf[i] = pack(...m.r[li]); }
@@ -960,11 +967,11 @@ export const MODELS = {
   // basin on a step, a raised inner basin with four bronze spouts, a three-tiered centrepiece on a pedestal well over a
   // man's height, a bronze figure (v even) or a gilt finial (v odd) at the top, jets
   fountain_grand: (v) => { const s = [], c = 3, wm = 'pale', W = {noShadow: true, noLine: true};
-    s.push(prismN(c, c, 2.98, 0, 2.4, 'stone'), prismN(c, c, 2.84, 2.4, 12, wm, 8, {cut: [prismN(c, c, 2.56, 6, 40, wm)]}), prismN(c, c, 2.9, 11, 13.4, 'stone', 8, {cut: [prismN(c, c, 2.5, 6, 40, wm)]}), prismN(c, c, 2.58, 2.4, 9.6, 'water', 8, W));
-    s.push(prismN(c, c, 1.5, 2.4, 17, wm, 8, {cut: [prismN(c, c, 1.28, 11, 40, wm)]}), prismN(c, c, 1.56, 16, 18.4, 'stone', 8, {cut: [prismN(c, c, 1.24, 11, 40, wm)]}), prismN(c, c, 1.3, 2.4, 15.6, 'water', 8, W));
-    s.push(prismN(c, c, .5, 15, 24, 'stone'), prismN(c, c, .58, 23, 25.6, wm), cyl(c, c, .3, 25, 40, wm), cone(c, c, .34, 1.12, 36, 43, wm, {cut: [cyl(c, c, 1, 40.6, 60, wm)]}), cyl(c, c, 1.02, 36, 42.4, 'water', W));
-    s.push(cyl(c, c, .2, 43, 57, wm), cone(c, c, .22, .7, 54, 58.5, wm, {cut: [cyl(c, c, .6, 57, 70, wm)]}), cyl(c, c, .62, 54, 58, 'water', W));
-    s.push(cyl(c, c, .13, 58.5, 66, wm), cone(c, c, .14, .38, 64, 67, wm, {cut: [cyl(c, c, .3, 66, 80, wm)]}), cyl(c, c, .32, 64, 66.6, 'water', W));
+    s.push(prismN(c, c, 2.98, 0, 2.4, 'stone'), prismN(c, c, 2.84, 2.4, 12, wm, 8, {cut: [prismN(c, c, 2.56, 6, 40, wm)]}), prismN(c, c, 2.9, 11, 13.4, 'stone', 8, {cut: [prismN(c, c, 2.5, 6, 40, wm)]}), prismN(c, c, 2.58, 2.4, 9.6, 'basin', 8, W));
+    s.push(prismN(c, c, 1.5, 2.4, 17, wm, 8, {cut: [prismN(c, c, 1.28, 11, 40, wm)]}), prismN(c, c, 1.56, 16, 18.4, 'stone', 8, {cut: [prismN(c, c, 1.24, 11, 40, wm)]}), prismN(c, c, 1.3, 2.4, 15.6, 'basin', 8, W));
+    s.push(prismN(c, c, .5, 15, 24, 'stone'), prismN(c, c, .58, 23, 25.6, wm), cyl(c, c, .3, 25, 40, wm), cone(c, c, .34, 1.12, 36, 43, wm, {cut: [cyl(c, c, 1, 40.6, 60, wm)]}), cyl(c, c, 1.02, 36, 42.4, 'basin', W));
+    s.push(cyl(c, c, .2, 43, 57, wm), cone(c, c, .22, .7, 54, 58.5, wm, {cut: [cyl(c, c, .6, 57, 70, wm)]}), cyl(c, c, .62, 54, 58, 'basin', W));
+    s.push(cyl(c, c, .13, 58.5, 66, wm), cone(c, c, .14, .38, 64, 67, wm, {cut: [cyl(c, c, .3, 66, 80, wm)]}), cyl(c, c, .32, 64, 66.6, 'basin', W));
     if (v % 2 === 0) figure(c, c, 67, 17, 3, 'bronze', s); else s.push(cyl(c, c, .09, 67, 72, 'gold'), sph(c, c, 74, 2.8, 'gold'), cone(c, c, .06, 0, 76, 80, 'gold'));
     const sp = [0, 1, 2, 3].map(k => k*Math.PI/2 + Math.PI/4);
     for (const a of sp){ const x = c + Math.cos(a)*1.46, y = c + Math.sin(a)*1.46; s.push(ell(x, y, 19.6, .13, .13, 3, 'bronze'), sph(c + Math.cos(a)*1.6, c + Math.sin(a)*1.6, 18.6, 2.2, 'bronze'), ell(c + Math.cos(a)*1.32, c + Math.sin(a)*1.32, 22, .07, .07, 3, 'bronze')); }
@@ -972,12 +979,12 @@ export const MODELS = {
     return {w: 6, h: 6, solids: s, jets: [[c, c, v % 2 ? 80 : 86, 0], [c, c, 67, 1, .38], [c, c, 58.5, 1, .7], [c, c, 43, 1, 1.12], ...sp.map(a => [c + Math.cos(a)*1.7, c + Math.sin(a)*1.7, 18.6, 2, a])]}; },
   // a port's fountain (5x5): a round basin with a moulded rim, a two-bowl column on a pedestal, a pine-cone finial
   fountain: (v) => { const s = [], c = 2.5, wm = v % 2 ? 'stone' : 'pale', W = {noShadow: true, noLine: true};
-    s.push(cyl(c, c, 2.44, 0, 2.4, 'stone'), cyl(c, c, 2.3, 2.4, 11, wm, {cut: [cyl(c, c, 2.04, 6, 30, wm)]}), cyl(c, c, 2.38, 10, 12.4, 'stone', {cut: [cyl(c, c, 2.02, 6, 30, wm)]}), cyl(c, c, 2.06, 2.4, 8.6, 'water', W));
-    s.push(prismN(c, c, .5, 2.4, 16, 'stone'), prismN(c, c, .58, 15, 17.4, wm), cyl(c, c, .26, 17, 36, wm), cone(c, c, .28, 1.02, 32, 38, wm, {cut: [cyl(c, c, .92, 36.2, 60, wm)]}), cyl(c, c, .94, 32, 37.4, 'water', W));
-    s.push(cyl(c, c, .16, 38, 50, wm), cone(c, c, .18, .56, 47, 51, wm, {cut: [cyl(c, c, .47, 49.6, 70, wm)]}), cyl(c, c, .49, 47, 50.4, 'water', W), cone(c, c, .13, .04, 51, 58, wm), sph(c, c, 52.5, 2.4, wm));
+    s.push(cyl(c, c, 2.44, 0, 2.4, 'stone'), cyl(c, c, 2.3, 2.4, 11, wm, {cut: [cyl(c, c, 2.04, 6, 30, wm)]}), cyl(c, c, 2.38, 10, 12.4, 'stone', {cut: [cyl(c, c, 2.02, 6, 30, wm)]}), cyl(c, c, 2.06, 2.4, 8.6, 'basin', W));
+    s.push(prismN(c, c, .5, 2.4, 16, 'stone'), prismN(c, c, .58, 15, 17.4, wm), cyl(c, c, .26, 17, 36, wm), cone(c, c, .28, 1.02, 32, 38, wm, {cut: [cyl(c, c, .92, 36.2, 60, wm)]}), cyl(c, c, .94, 32, 37.4, 'basin', W));
+    s.push(cyl(c, c, .16, 38, 50, wm), cone(c, c, .18, .56, 47, 51, wm, {cut: [cyl(c, c, .47, 49.6, 70, wm)]}), cyl(c, c, .49, 47, 50.4, 'basin', W), cone(c, c, .13, .04, 51, 58, wm), sph(c, c, 52.5, 2.4, wm));
     for (let k = 0; k < 4; k++){ const a = k*Math.PI/2 + Math.PI/4; s.push(sph(c + Math.cos(a)*.54, c + Math.sin(a)*.54, 18, 2.2, 'bronze')); }
     return {w: 5, h: 5, solids: s, jets: [[c, c, 58, 0], [c, c, 51, 1, .56], [c, c, 38, 1, 1.02], ...[0, 1, 2, 3].map(k => { const a = k*Math.PI/2 + Math.PI/4; return [c + Math.cos(a)*.64, c + Math.sin(a)*.64, 18, 2, a]; })]}; },
-  fountain_small: (v) => { const s = [], c = 1; s.push(cyl(c, c, .95, 0, 7, 'stone', {cut: [cyl(c, c, .78, 4, 20, 'stone')]}), cyl(c, c, .8, 0, 5.6, 'water', {noShadow: true, noLine: true}), cyl(c, c, .16, 0, 16, 'pale'), sph(c, c, 18, 2.6, 'pale'));
+  fountain_small: (v) => { const s = [], c = 1; s.push(cyl(c, c, .95, 0, 7, 'stone', {cut: [cyl(c, c, .78, 4, 20, 'stone')]}), cyl(c, c, .8, 0, 5.6, 'basin', {noShadow: true, noLine: true}), cyl(c, c, .16, 0, 16, 'pale'), sph(c, c, 18, 2.6, 'pale'));
     return {w: 2, h: 2, solids: s, jets: [[c, c, 20, 0]]}; },
   // a market cross: stepped octagonal base, a shaft, a cross; a town's has a roof over it (a buttercross)
   cross: () => { const s = [], c = 1; s.push(prismN(c, c, .95, 0, 3, 'stone'), prismN(c, c, .72, 3, 6, 'stone'), prismN(c, c, .5, 6, 9, 'stone'), prismN(c, c, .2, 9, 14, 'stone'), box(c - .08, c - .08, 14, c + .08, c + .08, 44, 'stone'), box(c - .08, c - .3, 34, c + .08, c + .3, 38.5, 'stone'), box(c - .1, c - .1, 44, c + .1, c + .1, 46, 'stone'));
@@ -990,7 +997,7 @@ export const MODELS = {
     const arch = Array.from({length: 8}, (_, k) => { const a = k/8*Math.PI*2, q = R*Math.cos(Math.PI/8); return ell(c + Math.cos(a)*q, c + Math.sin(a)*q, 31, .46, .46, 9.5, 'stone'); });
     s.push(prismN(c, c, R + .12, 32, 42, 'stone', 8, {cut: [cyl(c, c, R - .2, 30, 43, 'stone'), ...arch]}), prismN(c, c, 1.86, 42, 46, 'stone'), prismN(c, c, 1.96, 46, 47.6, 'pale'), cone(c, c, 2.04, 1.22, 47.4, 57, 'slate'), cone(c, c, 1.22, .15, 57, 78, 'slate'));
     for (let k = 0; k < 8; k++){ const a = (k + .5)/8*Math.PI*2, P = (r, z) => [c + Math.cos(a)*r, c + Math.sin(a)*r, z]; s.push(rod(P(2.05, 47.8), P(1.24, 57.2), .8, 'iron', {noShadow: true}), rod(P(1.24, 57.2), P(.17, 77.6), .7, 'iron', {noShadow: true})); }
-    s.push(prismN(c, c, .24, 77, 80, 'stone'), box(c - .06, c - .06, 80, c + .06, c + .06, 91, 'stone'), box(c - .06, c - .24, 85, c + .06, c + .24, 87.4, 'stone'));
+    s.push(prismN(c, c, .24, 77, 80, 'stone'), box(c - .06, c - .06, 80, c + .06, c + .06, 89, 'stone'), box(c - .06, c - .22, 83.6, c + .06, c + .22, 86, 'stone'));
     basket(3.1, 2.55, 6, .2, 'pale', 3, s); basket(2.5, 3.2, 6, .22, 'green', 8, s); s.push(cyl(2.95, 2.95, .13, 6, 11, 'tile'), cyl(2.95, 2.95, .1, 11, 11.6, 'cream', {noLine: true}));
     s.push(prismN(c, c, .5, 6, 9, 'stone'), prismN(c, c, .3, 9, 12, 'stone'), box(c - .08, c - .08, 12, c + .08, c + .08, 34, 'stone'), box(c - .08, c - .26, 28, c + .08, c + .26, 31, 'stone'));
     return {w: 4, h: 4, solids: s, dims: {clear: 40}}; },
@@ -1212,27 +1219,27 @@ export const MODELS = {
       s.push(cyl(c, c, .22, 0, 2.5, 'dwater', {noShadow: true}), box(.82, .42, 0, .96, .58, 30, 'oak'), rod([.9, .5, 28], [.45, .5, 30], 1.1, 'oak'), rod([.45, .5, 30], [.45, .5, 17], .3, 'rope', {noLine: true}), cyl(.45, .5, .08, 13, 17, 'wood'), sph(.88, .2, 3, 1.4, 'turf')); }
     return {w: 1, h: 1, solids: s}; },
   townfount: (v) => { const s = [], c = 1, k = v % 8, W = {noShadow: true, noLine: true};
-    if (k === 0){ s.push(prismN(c, c, .96, 0, 7, 'stone', 8, {cut: [prismN(c, c, .78, 3.5, 20, 'stone')]}), prismN(c, c, .8, 0, 5.4, 'water', 8, W), prismN(c, c, .22, 0, 18, 'stone', 8), cone(c, c, .2, .42, 18, 22, 'stone', {cut: [cyl(c, c, .34, 20.5, 30, 'stone')]}), cyl(c, c, .35, 18, 21.4, 'water', W), cyl(c, c, .06, 22, 30, 'stone'), box(c - .04, c - .16, 27, c + .04, c + .16, 28.6, 'stone'));
+    if (k === 0){ s.push(prismN(c, c, .96, 0, 7, 'stone', 8, {cut: [prismN(c, c, .78, 3.5, 20, 'stone')]}), prismN(c, c, .8, 0, 5.4, 'basin', 8, W), prismN(c, c, .22, 0, 18, 'stone', 8), cone(c, c, .2, .42, 18, 22, 'stone', {cut: [cyl(c, c, .34, 20.5, 30, 'stone')]}), cyl(c, c, .35, 18, 21.4, 'basin', W), cyl(c, c, .06, 22, 30, 'stone'), box(c - .04, c - .16, 27, c + .04, c + .16, 28.6, 'stone'));
       return {w: 2, h: 2, solids: s, jets: [[c, c, 22, 1, .42]]}; }
-    if (k === 1){ s.push(cyl(c, c, .96, 0, 6, 'pale', {cut: [cyl(c, c, .8, 3, 20, 'pale')]}), cyl(c, c, .82, 0, 4.6, 'water', W), ell(c, c, 6, .4, .34, 6, 'stone'));
+    if (k === 1){ s.push(cyl(c, c, .96, 0, 6, 'pale', {cut: [cyl(c, c, .8, 3, 20, 'pale')]}), cyl(c, c, .82, 0, 4.6, 'basin', W), ell(c, c, 6, .4, .34, 6, 'stone'));
       s.push(ell(c - .08, c, 15, .14, .14, 6, 'bronze'), ell(c + .12, c, 21, .24, .12, 4, 'bronze'), cone(c - .22, c, .14, .02, 22, 28, 'bronze'), box(c - .34, c - .14, 26, c - .22, c + .14, 29, 'bronze'), sph(c + .3, c, 21, 2, 'bronze'));
       return {w: 2, h: 2, solids: s, jets: [[c + .36, c, 21, 2, 0]]}; }
-    if (k === 2){ s.push(box(.08, .08, 0, 1.92, 1.92, 3, 'stone'), box(.14, .14, 3, 1.86, 1.86, 9, 'oak', {cut: [box(.3, .3, 5, 1.7, 1.7, 20, 'oak')]}), box(.3, .3, 3, 1.7, 1.7, 7.6, 'water', W));
+    if (k === 2){ s.push(box(.08, .08, 0, 1.92, 1.92, 3, 'stone'), box(.14, .14, 3, 1.86, 1.86, 9, 'oak', {cut: [box(.3, .3, 5, 1.7, 1.7, 20, 'oak')]}), box(.3, .3, 3, 1.7, 1.7, 7.6, 'basin', W));
       s.push(box(.88, .88, 0, 1.12, 1.12, 26, 'oak'), ell(1, 1, 30, .16, .12, 5, 'wood'), rod([1, 1, 33], [1.3, 1, 31], .7, 'wood'), rod([1, 1, 20], [1.4, 1, 16], .5, 'wood'), box(1.3, .8, 7, 1.98, .95, 9, 'oak'));
       return {w: 2, h: 2, solids: s, jets: [[1.4, 1, 16, 2, 0]]}; }
-    if (k === 3){ s.push(box(.1, .1, 0, 1.9, 1.9, 7, 'basalt', {cut: [box(.26, .26, 3.5, 1.74, 1.74, 20, 'basalt')]}), box(.26, .26, 0, 1.74, 1.74, 5.6, 'water', W), box(.04, .04, 6.6, 1.96, 1.96, 8, 'iron'));
+    if (k === 3){ s.push(box(.1, .1, 0, 1.9, 1.9, 7, 'basalt', {cut: [box(.26, .26, 3.5, 1.74, 1.74, 20, 'basalt')]}), box(.26, .26, 0, 1.74, 1.74, 5.6, 'basin', W), box(.04, .04, 6.6, 1.96, 1.96, 8, 'iron'));
       s.push(prismN(c, c, .2, 0, 24, 'iron', 6), prismN(c, c, .32, 24, 27, 'iron', 6), cone(c, c, .3, .04, 27, 34, 'iron'));
       for (const a of [0, 1, 2, 3]){ const t = a*Math.PI/2; s.push(rod([c + Math.cos(t)*.18, c + Math.sin(t)*.18, 17], [c + Math.cos(t)*.46, c + Math.sin(t)*.46, 15], .7, 'iron')); }
       return {w: 2, h: 2, solids: s, jets: [0, 1, 2, 3].map(a => [c + Math.cos(a*Math.PI/2)*.5, c + Math.sin(a*Math.PI/2)*.5, 15, 2, a*Math.PI/2])}; }
-    if (k === 4){ s.push(cyl(c, c, .8, 0, 6, 'stone', {cut: [cyl(c, c, .64, 3, 20, 'stone')]}), cyl(c, c, .66, 0, 4.8, 'water', W), cyl(c, c, .14, 0, 14, 'stone'), sph(c, c, 14, 2, 'stone'));
+    if (k === 4){ s.push(cyl(c, c, .8, 0, 6, 'stone', {cut: [cyl(c, c, .64, 3, 20, 'stone')]}), cyl(c, c, .66, 0, 4.8, 'basin', W), cyl(c, c, .14, 0, 14, 'stone'), sph(c, c, 14, 2, 'stone'));
       for (const [x, y] of [[.08, .08], [1.92, .08], [.08, 1.92], [1.92, 1.92]]) s.push(box(x - .06, y - .06, 0, x + .06, y + .06, 32, 'oak'));
       s.push(box(.02, .02, 30, 1.98, 1.98, 33, 'oak'), cone(c, c, 1.36, .06, 32, 58, 'oak'), cyl(c, c, .05, 58, 64, 'iron'));
       return {w: 2, h: 2, solids: s, jets: [[c, c, 16, 0]]}; }
-    if (k === 5){ s.push(prismN(c, c, .98, 0, 2, 'stone'), prismN(c, c, .92, 2, 8, 'marble', 8, {cut: [prismN(c, c, .76, 4.5, 20, 'marble')]}), prismN(c, c, .78, 2, 6.6, 'water', 8, W), cyl(c, c, .16, 2, 22, 'marble'), cone(c, c, .16, .5, 20, 24, 'marble', {cut: [cyl(c, c, .42, 22.6, 40, 'marble')]}), cyl(c, c, .43, 20, 23.4, 'water', W));
+    if (k === 5){ s.push(prismN(c, c, .98, 0, 2, 'stone'), prismN(c, c, .92, 2, 8, 'marble', 8, {cut: [prismN(c, c, .76, 4.5, 20, 'marble')]}), prismN(c, c, .78, 2, 6.6, 'basin', 8, W), cyl(c, c, .16, 2, 22, 'marble'), cone(c, c, .16, .5, 20, 24, 'marble', {cut: [cyl(c, c, .42, 22.6, 40, 'marble')]}), cyl(c, c, .43, 20, 23.4, 'basin', W));
       s.push(cyl(c, c, .1, 24, 32, 'marble'), cone(c, c, .1, .28, 30, 33, 'marble', {cut: [cyl(c, c, .22, 32, 40, 'marble')]}), cyl(c, c, .06, 33, 37, 'gold'), sph(c, c, 38.5, 2, 'gold'));
       return {w: 2, h: 2, solids: s, jets: [[c, c, 40, 0], [c, c, 33, 1, .28], [c, c, 24, 1, .5]]}; }
     for (let a = 0; a < 9; a++){ const t = a/9*Math.PI*2; s.push(sph(c + Math.cos(t)*.76, c + Math.sin(t)*.76, 4, 5.4, a % 3 ? 'stone' : 'trimstone')); }
-    s.push(cyl(c, c, .64, 0, 3, 'water', W), box(1.2, .2, 0, 1.32, .32, 20, 'oak'), box(1.62, .2, 0, 1.74, .32, 20, 'oak'), box(1.2, .2, 20, 1.74, .44, 22, 'wood', {cut: [box(1.3, .26, 21, 1.64, .5, 30, 'wood')]}), rod([1.47, .44, 21], [1.47, .9, 15], 1, 'wood'), sph(.36, 1.62, 6, 2.4, 'turf'));
+    s.push(cyl(c, c, .64, 0, 3, 'basin', W), box(1.2, .2, 0, 1.32, .32, 20, 'oak'), box(1.62, .2, 0, 1.74, .32, 20, 'oak'), box(1.2, .2, 20, 1.74, .44, 22, 'wood', {cut: [box(1.3, .26, 21, 1.64, .5, 30, 'wood')]}), rod([1.47, .44, 21], [1.47, .9, 15], 1, 'wood'), sph(.36, 1.62, 6, 2.4, 'turf'));
     return {w: 2, h: 2, solids: s, jets: [[1.47, .92, 15, 2, Math.PI/2]]}; },
   towntower: (v) => { const s = [], c = 1.5, k = v % 8, fire = v < 8; let top = null;
     if (k === 0 || k === 3){ const m = k === 3 ? 'basalt' : 'stone', cm = k === 3 ? 'iron' : m, Ht = 62; s.push(box(.12, .12, 0, 2.88, 2.88, 5, m), box(.2, .2, 5, 2.8, 2.8, Ht, m, {dots: ['soot', .004]}), box(.1, .1, Ht, 2.9, 2.9, Ht + 3, cm));

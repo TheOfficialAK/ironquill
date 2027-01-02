@@ -110,7 +110,7 @@ export function rangeModels(P){ const {box, cyl, cone, rod, polyOf, ell, obox, K
      the hip lines capped where it is half-hipped, carved bargeboards and a finial on the gable seen, a thatch's thick eave
      and ridge roll, snow on the ridge in the north */
   const CAP = {cindertile: 'basalt', turf: 'turf', tile: 'tanbark', browntile: 'tile', slate: 'grey', bluetile: 'grey', darktile: 'grey', thatch: 'thatch', sootthatch: 'sootthatch', shingle: 'newwood'}, NL = {noLine: true};      /* (a ridge cap lit, a shade lighter than its roof, never outlined dark) */
-  const roofOn = (s, x0, y0, x1, y1, z0, z1, ax, C, o = {}) => { const h = {h0: o.h0, h1: o.h1}, th = /thatch$/.test(C.roof), cap = CAP[C.roof] || 'grey', X1 = ax === 'x' ? x1 : y1, X0 = ax === 'x' ? x0 : y0, a = ax === 'x' ? (y0 + y1)/2 : (x0 + x1)/2, hw = (ax === 'x' ? y1 - y0 : x1 - x0)/2;
+  const roofOn = (s, x0, y0, x1, y1, z0, z1, ax, C, o = {}) => { const h = {h0: o.h0, h1: o.h1}, th = /thatch$/.test(C.roof), cap = C.snow && /turf|thatch/.test(C.roof) ? 'newwood' : CAP[C.roof] || 'grey', X1 = ax === 'x' ? x1 : y1, X0 = ax === 'x' ? x0 : y0, a = ax === 'x' ? (y0 + y1)/2 : (x0 + x1)/2, hw = (ax === 'x' ? y1 - y0 : x1 - x0)/2;
     const P = (u, v, z) => ax === 'x' ? [u, v, z] : [v, u, z], rs = z1 - z0, sl = rs/(hw*K), run = f => rs*f/sl/K;
     s.push(gable(x0, y0, x1, y1, z0, z1, ax, C.roof, h));
     if (!o.noEnd){ const pr = .025, ins = .12, [ax0, ay0, ax1, ay1] = ax === 'x' ? [x0 - pr, y0 + ins, x1 + pr, y1 - ins] : [x0 + ins, y0 - pr, x1 - ins, y1 + pr]; s.push(gable(ax0, ay0, ax1, ay1, z0, z1 - 3, ax, C.gend || C.wall, {wall: true, h0: o.h0 && o.h0 + .06, h1: o.h1 && o.h1 + .06})); }      /* (a hair proud of the roof's end along the ridge, in from its eaves: the gable seen is wall, never roof) */
@@ -123,8 +123,8 @@ export function rangeModels(P){ const {box, cyl, cone, rod, polyOf, ell, obox, K
       if (hw > .7){ light(s, ax === 'x' ? 'B' : 'A', a - .14, a + .14, ee, z0 + rs*.28, z0 + rs*.28 + 9, C, {q: [-.02, .01], bare: hw < 1}); }      /* (a little window lights the loft in the gable) */
       const [fx, fy] = ax === 'x' ? [ee, a] : [a, ee];
       if (C.dragon){ const lw = Math.min(.5, hw*.5), lz = zt + 9;      /* (the north's crossed bargeboards run on past the apex into carved dragon heads, snouts out) */
-        for (const sg of [-1, 1]){ const hd = P(ee, a + sg*(lw + .06), lz + 2), [rx, ry] = ax === 'x' ? [.05, .16] : [.16, .05];      /* (a carved head: the neck, the head's swell, its snout out and the crest curling back) */
-          s.push(rod(P(ee, a, zt), P(ee, a + sg*lw, lz), 1.3, C.frame, NL), ell(...hd, rx, ry, 3.2, C.frame, NL), rod(hd, P(ee, a + sg*(lw + .34), lz), 1.3, C.frame, NL), rod(hd, P(ee, a + sg*(lw - .1), lz + 7), 1.1, C.frame, NL), rod(P(ee, a + sg*(lw - .1), lz + 7), P(ee, a + sg*(lw - .2), lz + 5), .9, C.frame, NL)); } }
+        for (const sg of [-1, 1]){ const hd = P(ee, a + sg*(lw + .06), lz + 2), [rx, ry] = ax === 'x' ? [.05, .16] : [.16, .05];      /* (a carved head: the neck, the head's swell, its blunt snout out: no thin crest, which read as a crow's claw) */
+          s.push(rod(P(ee, a, zt), P(ee, a + sg*lw, lz), 1.3, 'oak', NL), ell(...hd, rx, ry, 3.2, 'oak', NL), rod(hd, P(ee, a + sg*(lw + .26), lz + .5), 1.5, 'oak', NL)); } }
       else s.push(box(fx - .04, fy - .04, zt - 7, fx + .04, fy + .04, zt + 2, C.frame), box(fx - .07, fy - .07, zt - 8, fx + .07, fy + .07, zt - 6, C.frame)); }      /* (a short finial and the pendant under the apex) */
     if (C.snow) s.push(rod(P(r0, a, z1 + 1.4), P(r1, a, z1 + 1.4), rr + 1.2, 'snow')); };
   const range = (s, x0, y0, x1, y1, n, ax, C, o = {}) => { const across = ax === 'x' ? y1 - y0 : x1 - x0;
@@ -399,7 +399,7 @@ export function rangeModels(P){ const {box, cyl, cone, rod, polyOf, ell, obox, K
     for (const k of ['wall', 'base', 'roof']) if (x[k]) C[k] = x[k];
     if (land === 'north' && (x.v || 0) % 3 === 0) C.roof = 'turf';
     if (land === 'cinder'){ for (const k of ['wall', 'base']) if (C[k] === 'basalt' || C[k] === 'stone') C[k] = 'cinderstone'; if (C.roof !== 'thatch') C.roof = 'cindertile'; }      /* (the soot town: its own blackened stone and near-black slate, whatever the plan's stone)*/      /* (a third of the north's roofs turf over birch bark) */
-    if ('winter' in x) C.snow = !!x.winter;      /* (snow on the ridges by the month, view/buildart.js winterOf; deep winter lies on every slope, md.snowcap) */      /* (the place's own walls and roofs: Saltmere's whitewash under blue and red, never one country's grey) */
+    if ('winter' in x) C.snow = !!x.winter; if (x.winter && x.winter.q >= 2 && C.roof === 'turf') C.roof = 'shingle';      /* (deep under snow no green shows at a turf roof's edges) */      /* (snow on the ridges by the month, view/buildart.js winterOf; deep winter lies on every slope, md.snowcap) */      /* (the place's own walls and roofs: Saltmere's whitewash under blue and red, never one country's grey) */
     /* a trade's front faces its own street (iq-m5-403; the user, 12 Dec: "realistic asset models that don't just rely on
        single cell designs or single facing direction"): a shop whose door opens on its side street (B, +x) is built with
        that side as its front and turned onto it, so its counter, awning and sign face the street it trades on, never its
