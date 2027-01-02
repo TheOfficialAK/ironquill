@@ -75,11 +75,11 @@ export function readDefence(g, P, home, guard, cur){
   const J = P.joint ? jointRaiders(g, P, {int: () => 0}) : null;      // a joint raid: every warband as many as they may bring, and one fewer (iq-m5-337a)
   const most = J ? J.length : P.last ? q.heroes.length : warbandSize(g, q, {int: () => 0});      /* (the Cult's last raid: all it has, iq-m5-395) */      // (iq-m5-218, G5: the warband as many as they may bring, and one fewer; in force, iq-m5-344)
   const em = emJoins(g, 'raid'), top = homeHands(q, P.at || g.clock || 0).slice().sort((a, b) => b.lv - a.lv).map(h => ({cls: h.cls, lv: h.lv, name: h.name, rank: q.rank})), band = n => J ? J.slice(0, n) : (R => R.concat(q.cult ? [] : raidRetinue(q, R, em).map(x => Object.assign({rank: q.rank}, x))))(top.slice(0, n));
-  let defenders; try { defenders = raidDefenders(g, hr, away, raidNeed(band(most)), guestDefenders(g)).concat(guestDefenders(g)); } finally { L.forEach((z, i) => { if (was[i] === undefined) delete z.raidCall; else z.raidCall = was[i]; }); }
+  let defenders; try { defenders = raidDefenders(g, hr, away, raidNeed(band(most)), guestDefenders(g), P.hands).concat(guestDefenders(g)); } finally { L.forEach((z, i) => { if (was[i] === undefined) delete z.raidCall; else z.raidCall = was[i]; }); }
   if (!defenders.length) return {p: 0, n: READ.fair, defenders};
   if (em) defenders = defenders.concat(emParty(g));      /* the raid as it will come: Alastair at the gate, the raiders' retinue (job 3, as vault.js startRaid) */
   if (cur && sig(defenders) === sig(cur.defenders)) return {p: cur.p, held: cur.held, n: cur.n, defenders, most};
-  const base = {level: guildLevel(g), rank: g.realm.rank, rooms: {...(g.rooms || {})}, hall: hallTre(g), vt: vaultTier(g), defenders, wardens: wardensAt(g, hr), scouted: true, wits: 1,
+  const base = {level: guildLevel(g), rank: g.realm.rank, rooms: {...(g.rooms || {})}, hall: hallTre(g), vt: vaultTier(g), defenders, wardens: wardensAt(g, hr), scouted: true, wits: 2,
     rival: {id: q.id, name: q.name, cols: q.banner.cols, cult: !!q.cult}, potions: 4, charter: clone(g.charter || {}), home: stretched(homeAdvantage(g, q, hr), defenders.length + wardensAt(g, hr).length, most, J ? 1 + (P.joint || []).length : 1)};
   let held = 0, played = 0;
   /* (two that went the same way settle it, held or lost: the third could not change what he does, so he plays it only when they differ) */
@@ -166,7 +166,14 @@ function raidCallRead(g, P, recall){
   // call back so its not a wipe. but also to keep it interesting to watch")
   const home = new Set(), reach = [];
   for (const q of L){ if (!ORDERS[orderOf(q)].out && !q.trip) for (const n of q.members) home.add(n); }
-  const read0 = readDefence(g, P, home, new Set()), out = {held: read0.held || 0, n: read0.n, n0: read0.n, before: read0.held || 0, called: [], late: [], yours: [], at: g.clock || 0};
+  /* those at home already who can fight (2 Jan, the user: "also too many heroes called back"): a squad called used to stand in
+     their place while they went to the shelter, so another had to be called; now they stand first, a party more at a time
+     until it is a fair fight, and only then is anyone sent for */
+  delete P.hands; let read0 = readDefence(g, P, home, new Set());
+  for (let R; (read0.held || 0) < READ.fair && (R = read0.defenders.filter(d => d.res)).length && read0.defenders.length - R.length < most(g);){
+    P.hands = read0.defenders.filter(d => !d.res || d.res <= LINE.least).map(d => d.name); read0 = readDefence(g, P, home, new Set(), read0); }
+  if ((read0.held || 0) < READ.fair) P.hands = read0.defenders.filter(d => !d.res).map(d => d.name);
+  const out = {held: read0.held || 0, n: read0.n, n0: read0.n, before: read0.held || 0, called: [], late: [], yours: [], at: g.clock || 0};
   P.read = out;
   if ((read0.held || 0) >= READ.fair){ feed(g, `The Steward reads ${P.cult ? 'the Ashen Cult\'s assault' : `${P.name}'s raid`} against those at home and calls no squad back: the best fitted of them should hold the hall, and the others keep to their work.`, {col: (P.cols || [])[0]}); return out; }      // a fair fight already: nobody called
   for (const q of L){ if (q.raidCall || fitOf(q).length < 2 || q.members.every(n => home.has(n))) continue;

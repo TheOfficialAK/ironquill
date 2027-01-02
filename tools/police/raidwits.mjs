@@ -76,10 +76,30 @@ export async function gate(say, bent = {}){ const V = await imp('sim/vault.js'),
   const [[, J]] = await cases('guild small'), run = R.newRaid(JSON.parse(JSON.stringify(J))), G = run.d.raid.gate, gx = G.x + G.w/2; while (run.t < 6) R.raidStep(run); const L = run.foes.filter(f => f.alive), keep = L.filter(f => C.isBack(f)).slice(0, 2); for (const f of L) if (!keep.includes(f)){ f.hp = 0; f.alive = false; }
   let met = false; while (!run.result && run.t < 46 && !met && !bent.stay){ keep.forEach((f, i) => { f.x = gx + i*1.6; f.y = G.y + 2.5; f.hp = Math.max(f.hp, f.maxHp*.5); }); R.raidStep(run); met = run.heroes.some(h => !h.downed && !h.res && C.isFront(h) && keep.some(f => Math.hypot(h.x - f.x, h.y - f.y) < 2)); }
   if (!met) say('Two raiders shoot from outside the gate and no blade of the hall goes out to them.'); }
-export async function sim(){ const out = [], say = m => out.push(F('error', NAME, m, AT)); await gate(say);
-  for (const [k, I] of await cases()) if (I.wits !== 1) say(`${k}: this raid begins without its captains.`);
+/* 2 Jan, the user, of a small raid: "the melee group went out but rushed past the raiders.. lol": how often one of the hall's
+   own, outside the gate, comes within two paces of a raider who still stands, neither stops to strike nor makes for them, and
+   runs on three paces and more */
+export async function ranPast(I, cap = 1600){ const R = await imp('sim/run.js'), run = R.newRaid(JSON.parse(JSON.stringify(I))), G = run.d.raid.gate, W = new Map(), up = u => u.alive !== false && !u.downed && u.hp > 0 && !u.res && !u.safe && !u.gone; let n = 0;
+  for (let k = 0; !run.result && k < cap; k++){ R.raidStep(run); if (k % 2) continue;
+    for (const u of run.heroes) if (up(u) && u.y > G.y + .5 && u.x < run.d.raid.zoneX) for (const f of run.foes) if (up(f)){ const d = Math.hypot(u.x - f.x, u.y - f.y), i = u.id + ':' + f.id, w = W.get(i);
+      if (u.target === f && d < 3 || u.anim.atk > 0 || u.anim.cast > 0 || u.stunT > run.t) W.delete(i);
+      else if (!w){ if (d < 2 && Math.hypot(u.x - u.px, u.y - u.py) > .06) W.set(i, {x: u.x, y: u.y, t: run.t}); }
+      else if (d > 4){ W.delete(i); if (Math.hypot(u.x - w.x, u.y - w.y) > 3 && run.t - w.t < 4) n++; } } }
+  return n; }
+/* and "also too many heroes called back": a squad called home stands beside those at home, never in the place of one sent to the shelter */
+const few = async s => { const [[, I]] = await cases('guild middle'); return Object.assign(I, {raiders: I.raiders.slice(0, 4), seed: (I.seed + s*991 + 4) >>> 0, late: null, riders: null}); };
+export async function called(say, bent = {}){ const {HOUR, gradeOfLevel, capRarity} = await imp('sim/realm.js'), RC = await imp('sim/raidcall.js'), V = await imp('sim/vault.js'), {lootKit} = await imp('sim/items.js'), {rng} = await imp('sim/rng.js'), r = rng(5), g = await hallOf(40, 30, 1, 'C');
+  const N = Object.keys(g.heroes), foe = ['knight', 'cleric', 'ranger', 'berserker', 'mage', 'rogue', 'paladin', 'warlock']; N.forEach(n => { const h = g.heroes[n]; h.gear = lootKit(r, h.cls, h.lv, gradeOfLevel(h.lv), capRarity); });
+  g.realm.rivals = {list: [{id: 9001, name: 'The Test Hand', alive: true, rank: 'C', style: 'raider', banner: {cols: ['#a33', '#222']}, grudge: 0, rep: 0, heroes: Array.from({length: 14}, (_, k) => ({name: 'Foe' + k, cls: foe[k % 8], lv: 33 - Math.floor(k/4)}))}]};
+  (await imp('sim/company.js')).fixCompany(g).members = N.slice(0, 4); g.squads = {list: [], n: 0}; for (let k = 4; k + 5 <= 34; k += 5) g.squads.list.push({id: k, name: 'Squad ' + k, members: N.slice(k, k + 5), lead: N[k], trip: null, order: null});
+  const P = g.realm.raids.plan = {at: g.clock + 13*HOUR, seen: g.clock, tries: 0, by: 9001, name: 'The Test Hand', cols: ['#a33', '#222']}, out = RC.raidCall(g, P, () => {}), come = new Set(out.called.flatMap(c => g.squads.list.find(q => q.id === c.id).members));
+  if (!out.called.length) return say('The Steward calls nobody home though those at the hall are far too few.');
+  const D = V.raidDefenders(g, 13, N.slice(0, 4).concat(g.squads.list.flatMap(q => q.members).filter(n => !come.has(n))), 1, [], bent.shelter ? null : P.hands);
+  if (D.some(d => d.res)) say('Heroes at home go to the shelter while a squad called home stands in their place.'); }
+export async function sim(){ const out = [], say = m => out.push(F('error', NAME, m, AT)); await gate(say); await called(say); { let n = 0; for (const s of [0, 1]) n += await ranPast(await few(s)); if (n > 1) say(`Blades sent out of the gate run past a raider who stands beside them (${n} times).`); }
+  for (const [k, I] of await cases()) if (!(I.wits > 1)) say(`${k}: this raid begins without its captains.`);
   for (const [k, I] of await cases('guild middle,guild large')) judge(k, await read(I, 5000), say);
   out.push(F('info', NAME, 'Raids of every kind begin with captains; targets shared out, big skills kept for a reason.', AT)); return out; }
-export async function canary(){ const why = [], [[k, I]] = await cases('guild large'); delete I.wits; judge(k, await read(I, 5000), m => why.push(m)); await gate(m => why.push(m), {open: true, never: true, stay: true});
-  return ['sets out an hour', 'middle of a raid', 'no blade of the hall', 'more than eight', 'same foe', 'big skills go', 'no captain', 'two places', 'three seconds', 'on top of another'].every(w => why.some(m => m.includes(w))) ? null : 'A raid fought the old way, all on one and every big skill at once, passes the check: ' + why.join(' '); }
+export async function canary(){ const why = [], [[k, I]] = await cases('guild large'); delete I.wits; judge(k, await read(I, 5000), m => why.push(m)); await gate(m => why.push(m), {open: true, never: true, stay: true}); await called(m => why.push(m), {shelter: true}); { let n = 0; for (const s of [0, 1]) n += await ranPast(Object.assign(await few(s), {wits: 1})); if (n > 1) why.push('Blades run past a raider.'); }
+  return ['run past', 'stands in their place', 'sets out an hour', 'middle of a raid', 'no blade of the hall', 'more than eight', 'same foe', 'big skills go', 'no captain', 'two places', 'three seconds', 'on top of another'].every(w => why.some(m => m.includes(w))) ? null : 'A raid fought the old way, all on one and every big skill at once, passes the check: ' + why.join(' '); }
 if (process.argv[1] && process.argv[1].endsWith('raidwits.mjs')){ if (process.argv[2] === 'check'){ for (const f of await sim()) console.log(JSON.stringify(f)); } else if (process.argv[2] === 'canary') console.log('canary:', await canary() || 'caught'); else for (const [k, I] of await cases(process.argv[2])){ const t = Date.now(), r = await read(I); console.log(k.padEnd(15), JSON.stringify(r), Date.now() - t + 'ms'); } }

@@ -31,6 +31,7 @@ export const CAP = {
   own: 8, ring: 3.2,          // how near a blade turns back for its own priest; how wide a pack circles
   cover: 7,                   // seconds a rear guard stands when the band turns back
   sally: {over: 4, back: 1.6, far: 17, flee: 9, wait: 3},      // the last few hang about outside the gate: the captain sends squads out at them once the line outweighs them by so much (sideWeight, health by harm: wounds count), home again once those sent no longer do by the second, or nobody is this near the gate; how long they are watched first
+  hand: {reach: 2.2, elbow: 1.7, next: 1, few: 8},      // an enemy this near is taken before one further off, and one at the elbow whoever he faces, once no more than so many raiders are left (more than that fight in two or three places, each with its own, sim/fronts.js); how much further than the nearest a fighter sent out may pick from
   finish: .22,                // a foe under this share of its health needs no big skill
 };
 const D = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), byId = (a, b) => a.id - b.id, up = u => u.alive && !u.downed && !u.safe;
@@ -56,7 +57,7 @@ export function capRaid(run, o){
   bands(o.defenders || [], run.heroes); bands(o.raiders || [], run.foes);
   const band = u => u.res ? 'later' : u.band;      /* (those kept back come out as squads of their own) */
   const side = (team, units) => { const s = {team, squads: [...new Set(units.map(band))].flatMap(b => deal(units.filter(u => band(u) === b))).map((L, i) => ({i, ids: L.map(u => u.id), lead: leads(L).id, tac: null, bigT: -9})), big: {}, on: new Map(), t: -1}; s.squads.forEach(q => q.ids.forEach(id => { const u = units.find(z => z.id === id); u.sq = q.i; })); return s; };
-  run.raid.cap = [side(0, run.heroes.filter(h => !h.tguard && !h.tdef && h.post !== 'guard')), side(1, run.foes)]; if (run.raid.scouted && !o.mon) drawUp(run, run.raid.cap[0]); }
+  run.raid.cap = [side(0, run.heroes.filter(h => !h.tguard && !h.tdef && h.post !== 'guard')), side(1, run.foes)]; run.raid.cap.hand = o.wits > 1; if (run.raid.scouted && !o.mon) drawUp(run, run.raid.cap[0]); }
 /* help that comes in while it is being fought (riders at dawn, run.js dawnIn): a squad of its own under whoever leads it, in
    its own colours; one who comes alone goes in with the squad that has the fewest left. In the saddle they are nobody's to
    place (u.own); on their feet they take a place like any squad. Nobody new: nothing about them is made stronger */
@@ -68,7 +69,13 @@ export function capJoin(run, units, cols){ const s = run.raid.cap && run.raid.ca
    the vault first, the soundest first (run.js faceHorn), and it is that they are there for until it is done (R.face, faceDone gives each its errand back). L: who may go; n: how many are wanted */
 export function capHorn(run, L, n){ const s = run.raid.cap[1], out = []; for (const q of s.squads.slice().sort((a, b) => (a.job === 'vault' ? 1 : 0) - (b.job === 'vault' ? 1 : 0) || (b.hp || 0) - (a.hp || 0) || a.i - b.i)){ if (out.length >= n) break; const Q = L.filter(f => f.sq === q.i); if (!Q.length) continue; out.push(...Q); q.at = null; q.was = q.job; q.job = 'press'; order(run, 1, q, 'line'); } return out; }
 /* who a unit answers of those in its reach (sim/fronts.js) */
-export const capNear = (run, u, L) => { const s = sideOf(run, u); return s ? answers(run, u, L, squadOf(run, u), run.raid.cap[1 - s.team]) : L; };
+export const capNear = (run, u, L) => { const s = sideOf(run, u); return s ? atHand(run, u, answers(run, u, L, squadOf(run, u), run.raid.cap[1 - s.team]), L) : L; };
+/* nobody who fights hand to hand runs by an enemy to get at another (the user, 29 Dec: "the melee group went out but rushed
+   past the raiders.. lol"): whoever is within reach comes first, running away or not, and those sent out of the gate take
+   the nearest as they come; in the line too, in a raid this small or once it has come down to the last few, when those
+   they answer have moved off. Both sides alike, the ranged as before */
+const fewLeft = run => run.foes.filter(f => up(f) && f.phase !== 'out').length <= CAP.hand.few;
+function atHand(run, u, L, all){ if (!run.raid.cap.hand || isBack(u) || all.length < 2) return L; const out = capOut(run, u); if (!out && !fewLeft(run)) return L; const m = out ? L.reduce((a, f) => Math.min(a, D(f, u)), 99) + CAP.hand.next : CAP.hand.reach, H = L.filter(f => D(f, u) < m); return H.length ? H : all.some(f => D(f, u) < CAP.hand.elbow) ? all.filter(f => D(f, u) < CAP.hand.elbow) : L; }
 export const capHolds = (run, u) => { const q = squadOf(run, u); return !!(q && q.at && !u.own); };
 const sideOf = (run, u) => run.raid && run.raid.cap && run.raid.cap[u.team === 1 ? 1 : 0];
 export const squadOf = (run, u) => { const s = sideOf(run, u); return s && u.sq != null ? s.squads[u.sq] : null; };
@@ -212,7 +219,7 @@ function spare(run, u, near, foes){ const s = sideOf(run, u); if (!s || !near.le
 
 /* called away with foes in reach: drawn back (not from one at their throat, `held`), or on to one that has room; the
    costly look round only when there may be a reason */
-export function capLeave(run, u, near, foes, reach, held){ const q = squadOf(run, u), s = sideOf(run, u); if (!q) return null; if (q.at && !u.own && !(q.backT > run.t)) return null; const may = q.backT > run.t || s.line || q.job === 'flank', sp = may ? null : spare(run, u, near, foes); if (sp === false) return null;
+export function capLeave(run, u, near, foes, reach, held){ const q = squadOf(run, u), s = sideOf(run, u); if (!q) return null; if (q.at && !u.own && !(q.backT > run.t)) return null; if (run.raid.cap.hand && !(q.backT > run.t) && !isBack(u) && (capOut(run, u) || near.some(f => D(f, u) < CAP.hand.reach) && fewLeft(run))) return null; const may = q.backT > run.t || s.line || q.job === 'flank', sp = may ? null : spare(run, u, near, foes); if (sp === false) return null;
   const go = capGo(run, u, foes, reach); return go && (sp || go.back && !held() || spare(run, u, near, foes)) ? go : null; }
 
 /* where a unit goes when nobody is in reach: {x, y, near, k (pace)}, or null (on with what it came for) */

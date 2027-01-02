@@ -352,12 +352,13 @@ export function lateHome(g){ const t = g.clock || 0, T = g.realm.trip, out = [],
   for (const q of (g.squads && g.squads.list) || []) if (q.trip && !q.huntNext && (q.trip.recalled || q.trip.done && t >= q.trip.done)) add(q.name, q.trip.party || q.members, q.trip.end);
   for (const L of g.realm.loans || []) if (L.phase === 'back' && (!L.to || L.to === 'hall')) add(L.name, [L.name], L.end);
   return out.length ? out.sort((a, b) => a.at - b.at) : undefined; }
-export function raidDefenders(g, hour, away, foe, help){
+/* (hands: those at home the Steward counts on for this raid, who stand before anyone called home does, sim/raidcall.js) */
+export function raidDefenders(g, hour, away, foe, help, hands){
   const out = new Set(away || []), sh = guardShift(g, hour, away), night = hour < 6 || hour >= 22, P = g.project, rooms = g.rooms || {};
   const built = id => (rooms[id] || 0) > 0;
   const home = Object.entries(g.heroes).filter(([n, h]) => !out.has(n) && !injured(g, h));
   const watch = new Set(((g.squads && g.squads.list) || []).filter(q => orderOf(q) === 'guard').flatMap(q => q.members || []));
-  const rest = foe ? pickLine(g, home.map(([n]) => n), foe - (help || []).reduce((a, q) => a + powerAt(q.lv || 1), 0), home.map(([n]) => n).filter(n => sh.post.includes(n) || watch.has(n))).rest : [], turn = new Map(fitted(g, rest).map((n, i) => [n, i + 1]));
+  const rest = foe ? pickLine(g, home.map(([n]) => n), foe - (help || []).reduce((a, q) => a + powerAt(q.lv || 1), 0), home.map(([n]) => n).filter(n => sh.post.includes(n) || watch.has(n) || (hands || []).includes(n))).rest : [], turn = new Map(fitted(g, rest).map((n, i) => [n, i + 1]));
   return home.map(([n, h]) => {
     const post = sh.post.includes(n) ? 'guard' : sh.sleep.includes(n) || night ? 'sleep' : 'home';
     const room = post === 'sleep' ? (built('barracks') ? 'barracks' : 'great') : h.duty === 'train' && built('yard') ? 'yard' : h.duty === 'build' && P ? P.room : h.duty === 'rest' && built('tavern') ? 'tavern' : 'great';
@@ -388,8 +389,8 @@ function startRaid(g, hr, away){
   const raiders = P.joint ? jointRaiders(g, P, r) : homeHands(q, g.clock).slice().sort((a, b) => b.lv - a.lv).slice(0, n).map(h => ({cls: h.cls, lv: h.lv, name: h.name, rank: q.rank}));      /* (every warband of a joint raid, iq-m5-337a) */
   const em = emJoins(g, 'raid'), help = guestDefenders(g).concat((P.allies || []).flatMap(A => A.heroes));
   if (!P.joint && !q.cult) raiders.push(...raidRetinue(q, raiders, em).map(x => Object.assign({rank: q.rank}, x)));      // the raiders' retinue: hired blades who ride with them, more when Alastair holds the gate (AL-RET)
-  const inputs = {seed: hashSeed('raid', q.id, g.clock | 0), level: guildLevel(g), rank: g.realm.rank, rooms: {...(g.rooms || {})}, hall: hallTre(g), vt: vaultTier(g), defenders: raidDefenders(g, hr % 24, away, raidNeed(raiders), help).concat(help), wardens: [], raiders,
-    rival: Object.assign({id: q.id, name: q.name, cols: q.banner.cols, cult: !!q.cult, style: q.style}, P.joint ? {joint: P.joint.map(x => ({id: x.id, name: x.name, cols: x.cols}))} : {}), scouted: true, wits: 1, potions: 4, charter: clone(g.charter || {}), home: homeAdvantage(g, q, hr % 24)};
+  const inputs = {seed: hashSeed('raid', q.id, g.clock | 0), level: guildLevel(g), rank: g.realm.rank, rooms: {...(g.rooms || {})}, hall: hallTre(g), vt: vaultTier(g), defenders: raidDefenders(g, hr % 24, away, raidNeed(raiders), help, P.hands).concat(help), wardens: [], raiders,
+    rival: Object.assign({id: q.id, name: q.name, cols: q.banner.cols, cult: !!q.cult, style: q.style}, P.joint ? {joint: P.joint.map(x => ({id: x.id, name: x.name, cols: x.cols}))} : {}), scouted: true, wits: 2, potions: 4, charter: clone(g.charter || {}), home: homeAdvantage(g, q, hr % 24)};
   inputs.wardens = globalThis.__IQ_NOWARD ? [] : wardensAt(g, hr % 24, !inputs.defenders.length);
   Object.assign(inputs, {relics: fixRelics(g).shown.slice(), heads: (g.trophies || []).length, tguards: trophyGuardsAt(g, hr % 24)});      // the trophy hall: what stands in it and who holds its door (iq-m5-403)
   /* who would ride for this hall if it came to that (29 Dec, sim/riders.js): never the raiders or those already here */
@@ -413,7 +414,7 @@ export function raidAhead(g, at){ const R = g.realm.raids, P = R && R.plan; if (
 function startMon(g, hr, away){
   const R = g.realm.raids, P = R.plan, seed = hashSeed('monraid', P.beast || P.site, g.clock | 0); R.plan = null;
   const inputs = {seed, level: guildLevel(g), rank: g.realm.rank, rooms: {...(g.rooms || {})}, hall: hallTre(g), vt: vaultTier(g), defenders: raidDefenders(g, hr % 24, away, monNeed(g, P), guestDefenders(g)).concat(guestDefenders(g)), wardens: [], raiders: [],
-    rival: {id: 'mon', name: P.name, cols: P.cols}, scouted: true, wits: 1, potions: 4, charter: clone(g.charter || {}), home: homeAdvantage(g), bestiary: clone(withRelics(g, bestiaryBonus(g))), mon: clone(P.beast ? gateInputs(g, P) : monInputs(P, seed))};
+    rival: {id: 'mon', name: P.name, cols: P.cols}, scouted: true, wits: 2, potions: 4, charter: clone(g.charter || {}), home: homeAdvantage(g), bestiary: clone(withRelics(g, bestiaryBonus(g))), mon: clone(P.beast ? gateInputs(g, P) : monInputs(P, seed))};
   inputs.wardens = wardensAt(g, hr % 24, !inputs.defenders.length); if (emJoins(g, 'raid')) inputs.defenders.push(emParty(g));
   { const help = guestDefenders(g), RD = ridersFor(g, {large: largeRaid({beast: P.beast, horde: P.horde && P.horde.match}), seen: P.seen, not: help.map(h => h.ally), names: help.map(h => h.name)}); if (RD) inputs.riders = RD; }      /* (sim/riders.js) */
   inputs.late = lateHome(g);
