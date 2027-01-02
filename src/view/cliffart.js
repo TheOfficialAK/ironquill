@@ -34,13 +34,16 @@ export function cliffArt(look, c, r, H, nb, open){
   cv = typeof document !== 'undefined' ? document.createElement('canvas') : null; if (!cv) return null;
   const R = RAMP[look] || RAMP.plain, T = CLIFF_TOP, W = 32, Ch = T + 16 + H + 2, N = 24, tall = H > 20, sky = look === 'snow' || look === 'moss' || look === 'barrow' || look === 'ash'; cv.width = W; cv.height = Ch;
   // the lie of it: how far in from each lower neighbour, climbed in two or three steps with ledges between
-  const stony = (x, y) => vn(x*2.6, y*2.6, 61) > .62;      /* (along the low edge, where the bare stones stand out of it) */
-  const Z = new Float32Array((N + 1)*(N + 1)), zAt = (u, v) => { const x = c + u, y = r + v, lump = vn(x*3.1, y*3.1, 7), crag = vn(x*5, y*5, 9), top = H*(tall ? .7 + .42*vn(x*.8, y*.8, 3) + .24*lump : .3 + (stony(x, y) ? .75 : .9*lump*vn(x*1.3, y*1.3, 17))) + (crag - .5)*(tall ? 3 : 1.5); let z = top;
+  /* the low edge, its back to the eye: bedrock broken into blocks, each its own height and tilt, clefts between, standing
+     high here and nearly gone there; it ends in a broken face a little way in from the cell, never along it */
+  const blocks = (x, y) => { const A = table(61), B = table(62), C = table(63), u = x*2.1 + y*.5, v = y*2.1 - x*.5, I = Math.floor(u), J = Math.floor(v); let a = 9, b = 9, n = 0, ox = 0, oy = 0; for (let j = J - 1; j <= J + 1; j++) for (let i = I - 1; i <= I + 1; i++){ const m = (j & 63) << 6 | i & 63, dx = i + A[m] - u, dy = j + B[m] - v, d = dx*dx + dy*dy; if (d < a){ b = a; a = d; n = m; ox = dx; oy = dy; } else if (d < b) b = d; }
+    const lie = sm(cl((vn(x*.7, y*.7, 64) - .18)/.5)), e = Math.sqrt(b) - Math.sqrt(a); return 2 + lie*(4 + 8.5*C[n]) + (ox*(A[n] - .5) + oy*(B[n] - .5))*5 - (e < .1 ? 2.2*(1 - e*10) : 0); };
+  const Z = new Float32Array((N + 1)*(N + 1)), zAt = (u, v) => { const x = c + u, y = r + v, lump = vn(x*3.1, y*3.1, 7), crag = vn(x*5, y*5, 9), top = tall ? H*(.7 + .42*vn(x*.8, y*.8, 3) + .24*lump) + (crag - .5)*3 : blocks(x, y); let z = top;
     for (let k = 0; k < 8; k++){ const h0 = nb[k]; if (h0 === H) continue; const [a, b] = AROUND[k], back = h0 === null; if (back && !open) continue;
       const du = a < 0 ? u : a > 0 ? 1 - u : 0, dv = b < 0 ? v : b > 0 ? 1 - v : 0, d0 = Math.hypot(du, dv), d = Math.max(0, d0 - .17*vn(x*2.3, y*2.3, 19)*(h0 ? 0 : 1)) + (crag - .5)*.14*Math.min(1, d0*6);
       if (back && tall && a <= 0 && b <= 0){ z = Math.min(z, top*Math.sqrt(cl(d/(.3 + .25*vn(x*1.7, y*1.7, 5))))); continue; }
       if (h0 > H) continue;
-      if (!tall){ z = Math.min(z, top*Math.sqrt(cl(d/.4))); continue; }
+      if (!tall){ z = Math.min(z, back ? top*sm(cl((d0 - .05 - .28*vn(x*2.1, y*2.1, 19))/.1)) : top*cl((d0 - .16*vn(x*1.9, y*1.9, 17))/.24)); continue; }      /* (broken off short behind, snow and earth banked up against it on the field's side) */
       const w = .5 + .3*vn(x*1.3, y*1.3, 11), e1 = .3 + .25*vn(x*1.1, y*1.1, 13), t = cl(d/w), L = vn(x*1.9, y*1.9, 15);      /* (w: how far back the crest stands; e1: how high the first ledge; L: no ledge here, or a broad one) */
       const f = t < .16 ? e1*t/.16 : t < .16 + L*.3 ? e1 + .05*(t - .16) : Math.min(1, e1 + (1 - e1)*((t - .16 - L*.3)/Math.max(.14, .5 - L*.3)));
       z = Math.min(z, h0 + (top - h0)*f); }
@@ -50,11 +53,12 @@ export function cliffArt(look, c, r, H, nb, open){
   // the plates: points a cell of (w, h) px on the face, the nearest gives its tone, the second nearest how near its edge is
   const plate = (u, k, w, h, sd, sx = 1, sy = 1) => { const A = table(sd), B = table(sd + 1), C = table(sd + 2), I = Math.floor(u/w), J = Math.floor(k/h); let a = 1e9, b = 1e9, t = 0; for (let j = J - 1; j <= J + 1; j++) for (let i = I - 1; i <= I + 1; i++){ const n = (j & 63) << 6 | i & 63, dx = (i + A[n])*w - u, dy = (j + B[n])*h - k, d = dx*dx*sx + dy*dy*sy; if (d < a){ b = a; a = d; t = C[n]; } else if (d < b) b = d; } return [Math.sqrt(b) - Math.sqrt(a), t]; };
   const col = look === 'ash';      /* (basalt breaks in columns) */
+  const thin = tall || !open ? .7 : 1.3;      /* (thinner than this it is the ground) */
   const g = cv.getContext('2d'), img = g.createImageData(W, Ch), px = img.data, kind = new Uint8Array(W*Ch), sil = new Uint8Array(W);      /* (kind: 1 rock, 2 what lies on it; sil: the column's top stands against what is behind) */
   const set = (x, y, hex) => { const o = (y*W + x)*4, n = parseInt(hex.slice(1), 16); px[o] = n >> 16; px[o + 1] = (n >> 8) & 255; px[o + 2] = n & 255; px[o + 3] = 255; };
   for (let X = 0; X < W; X++){ const q = (X - 15.5)/16, aq = Math.abs(q), wx = (c - r)*16 + X; let first = true;
     for (let y = 0; y < Ch; y++){ const sy = y + .5 - T; let hit = -1, z = 0;
-      for (let s = Math.min(2 - aq, (hi - H + sy)/8); s >= aq; s -= 1/16){ z = s*8 + H - sy; if (z < .7) break; if (z <= zg(Math.round((s + q)/2*N), Math.round((s - q)/2*N))){ hit = s; break; } }
+      for (let s = Math.min(2 - aq, (hi - H + sy)/8); s >= aq; s -= 1/16){ z = s*8 + H - sy; if (z < thin) break; if (z <= zg(Math.round((s + q)/2*N), Math.round((s - q)/2*N))){ hit = s; break; } }
       if (hit < 0) continue;
       const i = Math.round((hit + q)/2*N), j = Math.round((hit - q)/2*N);
       if (first){ first = false; const b = nb[q < 0 ? 3 : 1]; sil[X] = hit > aq + .09 || b === 0 || b === null || b < H ? 1 : 0; }
@@ -63,7 +67,7 @@ export function cliffArt(look, c, r, H, nb, open){
       li = Math.min(4, Math.max(0, li + (t < .3 ? -1 : t > .74 ? 1 : 0) + (z < 4 && !sky ? 1 : 0))); let col1 = R[li], on = 1;
       if (deep < .8) col1 = R[Math.min(4, li + 2)]; else if (edge < .9 && (col || t > .5)) col1 = R[Math.min(4, li + 1)];      // a cleft; a plate's broken edge
       const wob = vn(wx*.13, z*.2, 41);
-      if (look === 'snow'){ if (tall ? nz > .5 + .16*wob || z < 20*(vn(wx*.06, 3, 43) - .38) : nz > .93 || !stony(c + (hit + q)/2, r + (hit - q)/2)){ col1 = SNOW[F > .99 ? 0 : F > .86 ? 1 : 2]; on = 2; } }
+      if (look === 'snow'){ if (tall ? nz > .5 + .16*wob || z < 20*(vn(wx*.06, 3, 43) - .38) : nz > .6 + .22*wob){ col1 = SNOW[F > .99 ? 0 : F > .86 ? 1 : 2]; on = 2; } }
       else if (look === 'ash'){ if (nz > .8 && t > .35){ col1 = ASH[F > .97 ? 0 : 1]; on = 2; } }
       else if (look === 'moss' || look === 'barrow'){ if (nz > .62 + .2*wob || (edge < 1.4 && t < .4 && z > 3)){ col1 = MOSS[nz < .6 ? 2 : F > .99 ? 0 : 1]; on = 2; } }
       else if (look === 'plain' && open && nz > .86 && t > .45){ col1 = MOSS[F > .99 ? 1 : 2]; on = 2; }

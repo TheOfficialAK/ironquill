@@ -14,6 +14,7 @@
 import { boundProps } from './bounds.js';
 import { hedgeProps } from './hedgeart.js';
 import { yardProps } from './yardart.js';
+import { flowerProps } from './flowerart.js';
 import { goodsProps } from './goodsart.js';
 import { roomProps } from './roomart.js';
 import { streetProps } from './streetart.js';
@@ -115,6 +116,7 @@ const MAT = {
   // Gull Rock (iq-m5-189): a grey seal's mottled hide and a pup's pale fur, a smack's tan-barked sail, the island's dark wet shore rock
   seal: {r: R5('#a39c94', '#878079', '#6c6662', '#534e4d', '#3a3638'), tex: 'rough'}, sealpup: {r: R5('#f2ece0', '#ddd4c4', '#c2b8a6', '#a09684', '#7a7062')},
   tanbark: {r: R5('#d88c5a', '#c07446', '#a25c36', '#80462a', '#5c3220')}, searock: {r: R5('#948b80', '#7a7268', '#625c56', '#4b4746', '#343136'), tex: 'rough'}, rnew: {r: R5('#f0e8d6', '#e2d8c0', '#c8bca2', '#a89c82', '#80765e'), tex: 'rough'},
+  cope: {r: R5('#e8dec8', '#d8ccb0', '#bcae92', '#9a8c72', '#74684f'), tex: 'rough'}, cope2: {r: R5('#dcd4c4', '#cac0ac', '#aea48e', '#8c826e', '#6a6250'), tex: 'rough'},
   mortar: {r: R5('#b0a286', '#9c8e72', '#867a60', '#6e634e', '#524a3a'), tex: 'soil'}, moss: {r: R5('#94b45c', '#7a9a4a', '#5a7a36', '#44602a', '#30461e'), tex: 'leaf'},
   lime: {r: R5('#eee8da', '#dcd4c2', '#c2b8a2', '#a09682', '#746c5c'), tex: 'rough'},
   bluetile: {r: R5('#a6b2c0', '#8492a6', '#66748a', '#4c586c', '#333c4c'), tex: 'tiles'}, browntile: {r: R5('#c27a52', '#a05c3a', '#7c442a', '#58301e', '#3a1e14'), tex: 'tiles'}, darktile: {r: R5('#64748e', '#4a5870', '#384256', '#282f40', '#1a1e2c'), tex: 'tiles'}, shingle: {r: R5('#b4a490', '#968670', '#78695a', '#5a4e44', '#3c342e')}, verdigris: {r: R5('#9ad6b6', '#74b898', '#56997c', '#3e7860', '#2a5644'), tex: 'tiles'}, hallstone: {r: R5('#d6cfc2', '#bcb3a4', '#a09687', '#80786c', '#5a544c'), tex: 'block'}, quarterstone: {r: R5('#c4c2c0', '#a8a6a6', '#8c8a8c', '#6e6c70', '#4c4a50'), tex: 'block'}, cinderstone: {r: R5('#64605e', '#504c4c', '#3e3b3d', '#2e2b2f', '#1d1b1f'), tex: 'block'}, cindertile: {r: R5('#565c68', '#424752', '#32363f', '#24272e', '#16181d'), tex: 'tiles'}, logs: {r: R5('#b88e62', '#9a7048', '#7c5634', '#5e3e24', '#3e2816'), tex: 'logs'}, whitewash: {r: R5('#ffffff', '#fdfcf9', '#f6f4ee', '#e8e4da', '#c6c0b2'), tex: 'patch'},      /* (R10b: a place's own roofs and limewash on the ranges, view/rangeart.js) */ petal: {r: R5('#ffeef4', '#f8d2e2', '#eab0c8', '#d08ea8', '#a86a88')},
@@ -405,6 +407,7 @@ export function* modelPix(md){
       if (id[j] < 0) edge = true; else if (T[j] - T[i] > .3 && (dy < 0 || dx < 0)) step = true; }
     /* (a hedge's leaves, view/hedgeart.js: no line where a length meets the next, a soft broken one round the rest) */
     if (S[id[i]].leafy){ const u = (px + .5 + OX)/32, t = T[i]/2, x = t + u, y = t - u; if (x < .07 || y < .07 || x > fw - .07 || y > fh - .07) continue; if (edge) out[i] = pack(...m.r[px > 0 && id[i - 1] >= 0 && (px + 1 < CW && id[i + 1] >= 0) && (py + 1 < CH && id[i + CW] >= 0) && hh(px, py, 5) < .35 ? 3 : 4]); else if (step && hh(px, py, 6) < .6) out[i] = pack(...m.r[Math.min(4, lvl[i] + 1)]); continue; }
+    if (md.run && edge){ const u = (px + .5 + OX)/32, t = T[i]/2, x = t + u, y = t - u; if (x < .06 || y < .06 || x > fw - .06 || y > fh - .06) continue; }      /* (a length of a run: no line where it meets the next) */
     if (edge){ const c = m.r[4]; out[i] = pack(c[0]*.72, c[1]*.72, c[2]*.78 + 6); }
     else if (step){ const c = m.r[Math.min(4, lvl[i] + 2)]; out[i] = pack(...c); } }
   /* where two roofs meet, lead flashing down the valley; under an overhanging eave, its deep shadow on the wall (R10b) */
@@ -644,7 +647,33 @@ function fallen(cx, cy, R, m, sd, n, out){ for (let k = 0; k < n; k++){ const a 
    the cell boundaries it shares, lays a run that rises and falls along its length as one wall gone to ruin */
 const WALL = {y0: .3, y1: .7}, STONES = ['rstone', 'rstone2', 'rstone3', 'rstone', 'rstone2'];
 const smooth = t => t*t*(3 - 2*t);
-function lowWall(look, s){ look &= 15; const ruin = look >= 8, k = look & 7, h = (a, b) => hh(a, b, 300 + look);
+/* a yard's or a field's low wall as it is laid in life (row 23 of the look over: one block stamped seven times): q its
+   own hand, k how it has been kept (0 whole, 1 settled and mossy, 2 a stretch of it mended, 3 slumped). Rubble of every size brought
+   to rough courses, big through stones among small; a coping of uneven slabs, lying as the years have left them; no two
+   lengths alike, and no joint of slab or stone at the cell's edge, so a run reads as one wall */
+function rubbleWall(q, k, s){ const h = (a, b) => hh(a, b, 700 + q*4 + k), rot = [.3 + h(0, 1)*.4, .2 + h(0, 2)*.08], new0 = .18 + h(0, 3)*.2, new1 = new0 + .4 + h(0, 4)*.15, TOP = 11.4, fresh = x => k === 2 && x > new0 && x < new1;
+  const sag = x => k === 3 ? Math.max(0, 1 - Math.abs(x - rot[0])/rot[1]) : 0, moss = .5 + h(0, 5)*.6, mossy = x => Math.max(0, 1 - Math.abs(x - moss)/.34);
+  s.push(ell(.5, .5, 0, .5, .3, 1.1, 'turf', {noShadow: true, noLine: true}));
+  s.push(box(0, .36, 0, 1, .64, 3.4, 'mortar', {noLine: true})); for (let i = 0; i < 8; i++){ const x = (i + .5)/8; s.push(box(i/8, .35, 2, (i + 1)/8, .65, TOP - .8 - sag(x)*8, 'mortar', {noLine: true})); }
+  /* the stones, by courses of uneven height; now and then one standing two courses high */
+  let z = -.6; const tall = []; for (let c = 0; z < TOP - 1; c++){ const ch = Math.min(TOP - z, 2.9 + h(c, 10)*1.6 + (c ? 0 : .8)), z1 = TOP - z - ch < 1.4 ? TOP : z + ch; let x = -(.06 + h(c, 11)*.22), i = 0;
+    while (x < 1){ const big = h(c, i + 20) < .22, len = big ? .36 + h(c, i + 40)*.16 : .19 + h(c, i + 40)*.17, a = Math.max(0, x), b = Math.min(1, x + len), m = (a + b)/2, n = i++; x += len; if (b - a < .04 || tall.some(t => t[0] === c && m > t[1] && m < t[2])) continue;
+      const g = sag(m)*8 + sag(m)*(h(c, n + 60) - .5)*3; if (g && z > TOP - g - 1) continue;
+      const hi = big && !g && z1 < TOP - 3 ? 1.6 + h(c, n + 80)*1.4 : 0; if (hi) tall.push([c + 1, a, b]);
+      const j0 = h(c, n + 100)*.045, j1 = h(c, n + 120)*.045, mo = mossy(m)*(k === 1 ? .3 : .13) + (k === 3 && g > 2 ? .2 : 0);
+      s.push(box(a + (a > 0 ? .024 : 0), .315 - j0, z + .4, b - (b < 1 ? .024 : 0), .685 + j1, z1 + hi - .4 - h(c, n + 140)*.5, fresh(m) ? 'rnew' : STONES[Math.floor(h(c, n + 160)*5)], mo > .05 && !fresh(m) ? {dots: ['moss', mo]} : null)); }
+    z = z1; }
+  /* the coping: a slab to a slab and a half of a pace, each its own thickness, one tipped or slid out, a gap where one is lost */
+  const odd = Math.floor(h(0, 200)*3); let x = -(.05 + h(0, 201)*.25), i = 0; while (x < 1){ const len = .26 + h(i, 210)*.27, a = Math.max(0, x), b = Math.min(1, x + len), m = (a + b)/2, n = i++; x += len; if (b - a < .04 || sag(m) > .12) continue;
+    const edge = a === 0 || b === 1, t = 2 + (edge ? .5 : h(n, 220)*1.3), nu = fresh(m), o = !nu && mossy(m) > .2 ? {dots: ['moss', mossy(m)*(k === 1 ? .6 : .3)]} : null, out = .03 + h(n, 230)*.035, slid = n === odd && !edge && k !== 2 ? (k === 1 ? .09 : .04) : 0, tip = slid ? (h(n, 240) < .5 ? -1 : 1)*(k === 1 ? .16 : .07) : 0, L = Math.hypot(1, tip);
+    s.push(obox([m, .5 + slid, TOP + t/2 + Math.abs(tip)*1.5], [1/L, 0, tip/L], [0, 1, 0], [-tip/L, 0, 1/L], (b - a)/2*K - (edge ? 0 : .25), (.2 + out)*K, t/2, nu ? 'rnew' : n % 2 ? 'cope' : 'cope2', o)); }
+  /* what has come down lies at its foot; grass and a dock leaf or two grown up against it, more where it has gone */
+  if (k === 3 || k === 1 && q % 3 === 0) for (let j = 0, n = k === 3 ? 4 : 1; j < n; j++){ const a = h(j, 300)*3.1, r = .06 + h(j, 301)*.045; s.push(obox([rot[0] + (h(j, 302) - .5)*.5, .8 + h(j, 303)*.1, .9], [Math.cos(a), Math.sin(a), 0], [-Math.sin(a), Math.cos(a), 0], [0, 0, 1], r*K, r*.7*K, 1.2 + h(j, 304)*.8, STONES[j % 5], {dots: ['moss', .12]})); }
+  for (let j = 0, n = 2 + Math.floor(h(0, 310)*4); j < n; j++){ const gx = .06 + h(j, 311)*.88, y = h(j, 312) < .7 ? .74 : .26, l = 2 + h(j, 313)*3.5; for (const d of [-1, 1]) s.push(rod([gx, y, 0], [gx + d*.045, y + .03, l - (d > 0 ? 1 : 0)], .5, j % 2 ? 'hedge' : 'moss', {noLine: true, noShadow: true})); }
+  if (k === 3) for (let j = 0; j < 3; j++) s.push(rod([rot[0] + (j - 1)*.07, .5, 2], [rot[0] + (j - 1)*.12, .52, 6 + h(j, 320)*2.5], .5, 'hedge', {noLine: true}));
+  if (k === 1 && q & 1) for (let j = 0; j < 8; j++){ const r = h(j, 330), zz = 1 + r*8; s.push(ell(moss + (h(j, 331) - .5)*(.42 - r*.25), .7, zz, .06, .025, 1.3 + h(j, 332), j % 3 ? 'hedge' : 'yew', {noLine: true})); }
+  return s; }
+function lowWall(look, s){ if (look & 240) return rubbleWall((look >> 4 & 15) - 1, look & 3, s); look &= 15; const ruin = look >= 8, k = look & 7, h = (a, b) => hh(a, b, 300 + look);
   const L = k & 1 ? 3.3 : 2.2, R = k & 2 ? 3.3 : 2.2, dip = k & 4, xs = .25 + h(7, 7)*.5;
   const prof = !ruin ? () => 3 : x => L + (R - L)*smooth(x) - (dip ? 1.25*Math.exp(-(((x - .5)/.16)**2)) : 0) + (L + R < 5 && !dip ? 1.1*Math.exp(-(((x - xs)/.12)**2)) : 0);
   const mos = ruin ? [.1, .03, 0, 0] : k % 4 === 2 ? [.18, .07, 0, 0] : [.06, 0, 0, 0], CH = 4, top = [];
@@ -1345,7 +1374,7 @@ export const MODELS = {
     return {w: 1, h: 1, solids: turn(s, v >= 4)}; },
   // hedges and walls, a tile at a time, along u (x) or v (y)
   // (the hedges: view/hedgeart.js)
-  wall_lo: (v) => ({w: 1, h: 1, solids: lowWall(v, [])}),          // whole or broken by its look (lowWall); its turn from the variant (art)
+  wall_lo: (v) => ({w: 1, h: 1, run: !!(v & 240), solids: lowWall(v, [])}),          // whole or broken by its look (lowWall); its turn from the variant (art)
   // the Quarter's walls raised (iq-m5-276, the war chest's R1): coursed stone to a man's height, a coping and merlons
   // the Quarter's raised wall (iq-m5-276), laid as a run (12 Dec): look & 3 is the cell's place in it, 0 a buttressed pier
   // standing proud of both faces with its cap and merlon, 1 to 3 the curtain between with its walk, crenels and an arrow
@@ -1707,9 +1736,6 @@ export const MODELS = {
     if (bl) fallen(c, c, .6, 'petal', sd, 12, s);
     else for (let k = 0; k < 4; k++){ const a = h(k, 20)*Math.PI*2, r = .2 + h(k, 21)*.24; s.push(sph(c + Math.cos(a)*r, c + Math.sin(a)*r, 1.1, 1.15, fr, {noShadow: true})); }      // windfalls
     return {w: 1, h: 1, solids: s}; },
-  flowerbed: (v) => { const s = [box(.06, .06, 0, .94, .94, 3, v % 2 ? 'stone' : 'oak', {cut: [box(.14, .14, 2, .86, .86, 9, 'stone')]}), box(.12, .12, 0, .88, .88, 3.4, 'flowers', {noShadow: true, noLine: true})];
-    for (let k = 0; k < 6; k++){ const x = .22 + hh(k, v, 1)*.56, y = .22 + hh(k, v, 2)*.56; s.push(sph(x, y, 5, 1.8, 'flowers', {noLine: true})); }
-    return {w: 1, h: 1, solids: s}; },
   topiary: (v) => ({w: 1, h: 1, solids: [box(.22, .22, 0, .78, .78, 7, 'brick'), cyl(.5, .5, .06, 7, 11, 'oak'), v % 2 ? cone(.5, .5, .3, 0, 10, 32, 'hedge') : sph(.5, .5, 18, 7.4, 'hedge')]}),
   // a park bench two cells long (iq-m5-065, the user's point 13: "benches are tiny and not proportional to the heroes'
   // size"): room for two to sit, the seat at a sitter's hip (src/world/rules.js BODY), slats, a back to the shoulder blades,
@@ -1824,13 +1850,19 @@ export const MODELS = {
      parapet stands at a man's hip, its coping a little proud; a timber footbridge has posts, a rail and trestle legs */
   bridgewall: (v) => { const i = v & 15, n = Math.max(1, (v >> 4) & 15), ax = (v >> 8) & 1, far = (v >> 9) & 1, mat = (v >> 10) & 3, s = [], D = 18;
     const m = ['stone', 'oak', 'dark', 'pale'][mat], end0 = i === 0, end1 = i === n - 1, P = (x, y, z) => ax ? [y, x, z] : [x, y, z];
+    const bank = end1 && !far ? [obox(P(.5, 1 + .632*40/K, -.775*40), P(1, 0, 0), P(0, .775, .632), P(0, .632, -.775), 60, 60, 40, 'stone')] : [];      /* (the near bank hides the foot of the face that runs in under it: it stood on the paving) */
     const B = (x0, y0, z0, x1, y1, z1, mm, o) => ax ? box(y0, x0, z0, y1, x1, z1, mm, o) : box(x0, y0, z0, x1, y1, z1, mm, o);
-    if (mat === 1){ // a timber footbridge: a post at each end of the cell, the rail, the stringer along the deck's edge
-      for (const y of [.12, .88]) if (y < .5 ? true : end1) s.push(B(.4, y - .06, 0, .56, y + .06, 16, 'oak'));
-      s.push(B(.42, 0, 12.5, .54, 1, 15, 'wood'), B(.44, 0, 6, .52, 1, 7.6, 'wood', {noLine: true}));
-      if (!far){ s.push(B(.3, 0, -4, .62, 1, 0, 'oak'));      // the stringer
-        if (n > 1 && i % 2 === 1 || n === 1) s.push(B(.36, .44, -D, .5, .56, -4, 'oak'), B(.36, .1, -D + 2, .5, .9, -D + 4, 'wood', {noLine: true}));      // a trestle leg and its brace
-        s.push(B(.62, 0, -D, .64, 1, -D + 1, 'dwater', {noShadow: true, noLine: true})); }
+    if (mat === 1){ // a timber bridge (its boards and sills are view/ground.js timberDeck): posts bolted down through the deck's edge, a rail and a knee rail; toward the eye the boards' ends, the beam under them and the trestles it stands on
+      const h = (a, b) => hh(a, b, 61 + n), mend = h(i, 1) < .24, lean = (h(i, 2) - .5)*.05, sag = h(i, 3) < .3 ? .8 : 0;
+      for (const y of end1 ? [.1, .9] : [.1]){ const t = 15.4 + h(i, y*10)*1.4; s.push(rod(P(.48, y, far ? 0 : -5), P(.48 + lean, y, t), 1.5, 'oak'), rod(P(.48 + lean, y, t), P(.48 + lean, y, t + .6), .8, 'wood', NLT)); }
+      s.push(rod(P(.47, 0, 13.6), P(.47, .5, 13.5 - sag), 1.25, mend ? 'wood' : 'oak', NLT), rod(P(.47, .5, 13.5 - sag), P(.47, 1, 13.6), 1.25, mend ? 'wood' : 'oak', NLT));
+      if (h(i, 4) < .88) s.push(rod(P(.5, 0, 7), P(.5, 1, 7 + (h(i, 5) - .5)*1.4), .8, h(i, 6) < .2 ? 'wood' : 'oak', NLT)); else s.push(rod(P(.5, 0, 7), P(.52, .42, 6), .8, 'oak', NLT));      // (a knee rail broken off short here and there)
+      if (mend) s.push(rod(P(.47, .44, 12.6), P(.47, .56, 12.6), 1.6, 'rope', NLT));
+      if (far) return {w: 1, h: 1, solids: s};
+      for (let k = 0; k < 4; k++){ const q = h(i*4 + k, 7); s.push(B(.4, k*.25 + .015, -1.9 + q*.3, .6 + q*.1, k*.25 + .235, 0, ['oak', 'wood', 'grey', 'oak'][Math.floor(h(i*4 + k, 8)*4)])); }
+      s.push(B(.36, 0, -6.4, .54, 1, -1.9, 'pittimber', {cut: bank}));
+      if (!end0 && !end1 && i % 2 === 1 || n < 4 && i === 1){ s.push(B(.2, .38, -8.6, .7, .62, -6, 'oak'), rod(P(.56, .5, -D), P(.5, .5, -8), 1.9, 'pittimber'), rod(P(.5, .5, -14), P(.47, .02, -6.4), .95, 'oak'), rod(P(.5, .5, -14), P(.47, .98, -6.4), .95, 'oak'), cyl(...P(.56, .5).slice(0, 2), .14, -D, -D + .7, 'moss', NLT)); }      // a trestle: the crosshead, its pile with weed at the water, knees up to the beam either side
+      if (end0) for (let c = 0; c < 4; c++) s.push(B(.16, 0, -D + c*4, .64 - c*.02, .38 - c*.03, -D + c*4 + 3.7, c & 1 ? 'rstone2' : 'rstone', {dots: ['moss', c ? .04 : .3]}));      // the abutment the beam's end lies on (the other bank hides its own)
       return {w: 1, h: 1, solids: s}; }
     // stone: the parapet with its coping
     const pz = 13, cap = {noLine: false};
@@ -1839,12 +1871,12 @@ export const MODELS = {
       const yc = (y0 + y1)/2; s.push(ax ? sph(yc, .5, pz + 9.4, 2.6, m === 'dark' ? 'stone' : 'pale') : sph(.5, yc, pz + 9.4, 2.6, m === 'dark' ? 'stone' : 'pale')); }
     if (far) return {w: 1, h: 1, solids: s};
     // the face down to the water, the arches cut from it
-    const k = n <= 3 ? 1 : n <= 6 ? 2 : 3, pier = .62, abut = .32, a = (n - 2*abut - (k - 1)*pier)/k, cuts = [];
+    const k = n <= 3 ? 1 : n <= 6 ? 2 : 3, pier = .62, abut = .32, a = (n - 2*abut - (k - 1)*pier)/k, cuts = bank.slice();
     for (let j = 0; j < k; j++){ const c = abut + a/2 + j*(a + pier), hw = a/2*K, sg = D - 4, Rr = (hw*hw + sg*sg)/(2*sg), zc = -4 - Rr;
       if (c + a/2 < i - .05 || c - a/2 > i + 1.05) continue;
       const yc = c - i; cuts.push(rod(P(-.2, yc, zc), P(1.2, yc, zc), Rr, 'soot'));
       // the vault's dark under the arch (seen through it), and the cutwater's point at the pier
-      s.push(B(.18, Math.max(0, yc - a/2), -D, .2, Math.min(1, yc + a/2), -3, 'soot', {noShadow: true, noLine: true}));
+      s.push(B(.18, Math.max(0, yc - a/2), -D, .2, Math.min(1, yc + a/2), -3, 'soot', {noShadow: true, noLine: true, cut: bank}));
       if (j < k - 1){ const py = c + a/2 + pier/2 - i; if (py > -.3 && py < 1.3) s.push(obox(P(.84, py, -D/2 - 1), [.707, .707, 0], [-.707, .707, 0], [0, 0, 1], 4.4, 4.4, D/2 - 1, m)); } }
     s.push(B(.16, 0, -D, .84, 1, 0, m, cuts.length ? {cut: cuts} : null));
     // a string course along the face at the deck's level
@@ -4510,10 +4542,10 @@ export function turnModel(md, rot){ rot &= 3; if (!rot) return md; const W = md.
 export function buildModel(type, v, sd){ type = modelOf(type); const md = MODELS[type](lookOf(v), sd || 1); return turnModel(md, rotOf(type, v)); }
 /* the seasons on the living things (ready for M6, src/world/rules.js SEASON): autumn's reds and golds, winter's bare
    boughs with snow on them (the firs snowy), spring's blossom on the green */
-export const SEASONAL = new Set(['oak', 'birch', 'willow', 'poplar', 'autumntree', 'blossomtree', 'fir', 'yew', 'fruittree', 'hedge', 'hedgetall', 'topiary', 'flowerbed', 'larch']);
-const LEAVES = new Set(['leaf', 'oakleaf', 'birchleaf', 'willow', 'hedge', 'yew', 'blossom', 'wblossom', 'autumn', 'goldleaf', 'rust', 'flowers', 'turf', 'larchleaf', 'hleaf', 'hloose', 'hivy', 'hshoot']), HEDGES = new Set(['yew', 'hedge', 'hleaf', 'hloose', 'hivy']);      /* (larch: gold in autumn, bare in winter, iq-m5-187) */
+export const SEASONAL = new Set(['oak', 'birch', 'willow', 'poplar', 'autumntree', 'blossomtree', 'fir', 'yew', 'fruittree', 'hedge', 'hedgetall', 'topiary', 'flowerbed', 'wildflower', 'weedclump', 'larch']);
+const LEAVES = new Set(['leaf', 'oakleaf', 'birchleaf', 'willow', 'hedge', 'yew', 'blossom', 'wblossom', 'autumn', 'goldleaf', 'rust', 'flowers', 'turf', 'larchleaf', 'hleaf', 'hloose', 'hivy', 'hshoot', 'dock']), HEDGES = new Set(['yew', 'hedge', 'hleaf', 'hloose', 'hivy']);      /* (larch: gold in autumn, bare in winter, iq-m5-187) */
 function seasonal(S, se, sd){ const out = [];
-  S.forEach((q, i) => { const t = Object.assign({}, q), r = hh(i, sd, 51);
+  S.forEach((q, i) => { const t = Object.assign({}, q), r = hh(i, sd, 51); if (q.bloom && (se === 'winter' || se === 'autumn' && r < .6)) return;
     if (LEAVES.has(q.m)){ if (q.dots && q.dots[0] === 'hbloom' && se !== 'spring') t.dots = ['hberry', se === 'winter' ? .035 : .08]; else if (q.dots && q.dots[0] === 'hrose' && se !== 'spring') t.dots = ['hberry', .03];      /* (the may's and the rose's haws and hips) */
       else if (se === 'autumn'){ if (HEDGES.has(q.m)) t.dots = ['rust', .1]; else t.m = r < .4 ? 'autumn' : r < .7 ? 'rust' : 'goldleaf'; }      // (12 Dec: the hedges and yews stay green in autumn, a fleck of russet: turned all gold they read as bales of hay down the lanes)
       else if (se === 'winter'){ if (HEDGES.has(q.m)){ /* evergreen: green under the snow that lies on its top (snowCapped, iq-m5-336k) */ } else { if (r < .7) return; t.m = 'bark'; t.dots = ['snow', .18]; } }      // (bare boughs; the hedges and yews keep their green, iq-m5-336k: half-bare hedges read as spotted white blocks)
@@ -4629,7 +4661,7 @@ function unlit(S, type){ const to = /lamp|lantern/.test(type) ? 'lampglass' : 's
 /* the Cinder Reach's look on a town's things (iq-m5-085, Cinderhold: "dark stone, slate and iron"): its stone the dark
    stone its houses are built of, its limestone the paler dressed stone of their quoins, mortar and rubble grey with ash,
    a tiled roof slated; the same model otherwise (the state is a material swap, never a redrawing) */
-const CINDER_MAT = {stone: 'basalt', pale: 'trimstone', lime: 'trimstone', rstone: 'rbasalt', rstone2: 'rbasalt', rstone3: 'rbasalt', rnew: 'rbasalt', mortar: 'ash', tile: 'slate'};
+const CINDER_MAT = {stone: 'basalt', pale: 'trimstone', lime: 'trimstone', rstone: 'rbasalt', rstone2: 'rbasalt', rstone3: 'basalt', rnew: 'trimstone', mortar: 'soot', cope: 'trimstone', cope2: 'trimstone', tile: 'slate'};
 /* (iq-m5-145) the stalls', booths' and market carts' cloths in the Reach's own darker dyes: their awnings, skirts, hems
    and trader's boards; the goods on them keep their colours */
 const CINDER_CLOTH = Object.assign({red: 'cred', green: 'cgreen', blue: 'cblue', purple: 'cpurple', ochre: 'cochre', cream: 'ccream'}, CINDER_MAT), CLOTHED = new Set(['stall', 'booth', 'marketcart', 'trestle', 'tradebooth']);
@@ -4644,6 +4676,7 @@ export const DOOR_BUILD = doorProps(MODELS, {box, cyl, cone, rod, sph});
 export const ESTATE_GATE_BUILD = estateGateProps(MODELS, {box});
 hedgeProps(MODELS, MAT, {polyOf, box, rod, ell, R5, hh, K});
 const YARD = yardProps(MODELS, MAT, {polyOf, box, cyl, cone, rod, ell, sph, obox, pent, gable, prismN, R5, hh, K});
+flowerProps(MODELS, MAT, {box, cyl, cone, rod, ell, sph, obox, R5, hh, K});
 /* goods: crates, casks, sacks and baskets, and the small makers that every cart, stall and load here draws them with */
 const GOODART = goodsProps(MODELS, MAT, {box, cyl, cone, rod, ell, sph, obox, R5, hh, K});
 const {sack, keg, basket, crate2, barrel, crate} = GOODART;

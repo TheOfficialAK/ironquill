@@ -302,7 +302,8 @@ function info(d0, deep){
         if (wet(i)){ const x = i % W, y = (i / W) | 0; for (let k = 0; k < 8 && !softN[i]; k++){ const xx = x + [-1, 1, 0, 0, -1, 1, -1, 1][k], yy = y + [0, 0, -1, 1, -1, -1, 1, 1][k]; if (xx >= 0 && yy >= 0 && xx < W && yy < H && soft(yy*W + xx)) softN[i] = fkk[yy*W + xx] + 1; } } } } }
   if (P && mid) for (let i = 0; i < N; i++) mid[i] -= P;
   const SO = d0.snow || (LK && LK.snow) || null;
-  I = {pave: LK && LK.pave || null, land: LAND && d0.kind === 'scene' && !deep ? LAND.planLand(d0, d, isTree) : null, ws, softN, wdist, dryOf, d: d0, V: d, P, cut: P ? landW(d0) : 1e9, W, H, tiles, sky: d.sky || null, cobF: cobField(d, flo), fk: d.fk || (LK && LK.fk) || null, cinder: !!d.cinder, north: d.north || null, ashF, snowOwn: SO, axis, mid, half, tint: LK && LK.tint ? LK.tint[3] : 0, tintC: LK && LK.tint ? pack(LK.tint[0], LK.tint[1], LK.tint[2]) : 0, stream: d.stream || null, wd, wn, sh, ford, road: d.road || null, line: deep ? null : d.line || null, plaza: d0.plaza || null, ground: d.line ? d.line.ground : M_GRASS, seed, dungeon: !d0.fk, scene: d0.kind === 'scene', ragged: !!(d0.raid && d0.fk), walks: walksOf(d)};
+  let decks = null; if (ws && ws.decks && ws.decks.length){ decks = new Map(); for (const b of ws.decks){ const ax = b.ax === 'x'; for (let y = b.y - 1; y <= b.y + b.h; y++) for (let x = b.x - 1; x <= b.x + b.w; x++) decks.set(y*d0.W + x, b); } }      // (each timber bridge's cells, its rails' and its kerbs')
+  I = {decks, cutW: d0.W, pave: LK && LK.pave || null, land: LAND && d0.kind === 'scene' && !deep ? LAND.planLand(d0, d, isTree, seed) : null, ws, softN, wdist, dryOf, d: d0, V: d, P, cut: P ? landW(d0) : 1e9, W, H, tiles, sky: d.sky || null, cobF: cobField(d, flo), fk: d.fk || (LK && LK.fk) || null, cinder: !!d.cinder, north: d.north || null, ashF, snowOwn: SO, axis, mid, half, tint: LK && LK.tint ? LK.tint[3] : 0, tintC: LK && LK.tint ? pack(LK.tint[0], LK.tint[1], LK.tint[2]) : 0, stream: d.stream || null, wd, wn, sh, ford, road: d.road || null, line: deep ? null : d.line || null, plaza: d0.plaza || null, ground: d.line ? d.line.ground : M_GRASS, seed, dungeon: !d0.fk, scene: d0.kind === 'scene', ragged: !!(d0.raid && d0.fk), walks: walksOf(d)};
   I.marks = deep ? null : planMarks(I, d0);
   store.set(d0, I); return I;
 }
@@ -695,6 +696,28 @@ function deckFace(I, c, r, fu, fv, dW, dN, col){
   if (d < EDGES.shade) return scale(col, .62 + (d - EDGES.face)/(EDGES.shade - EDGES.face)*.34);      // the deck's shadow on the water
   return col;
 }
+/* a town's timber bridge (d.waterside.decks, view/citymap.js buildBridges; its rails and the face it turns to the eye are
+   view/propart.js bridgewall): boards laid across the way, each its own breadth, length and weather, running out past the
+   beams at the sides, worn pale where the wheels go and spiked down over the beams; a heavy sill at either bank, and the
+   paving kept off it by a kerb of big worn stones. -1: not its business */
+const OLDW = [['#b09270', '#8f7252', '#6a5138'], ['#a28a70', '#84705a', '#62503e'], ['#b4946a', '#94744c', '#6e5334'], ['#98846e', '#7a6a58', '#5a4c3e']].map(ramp), NEWW = ramp(['#d0a470', '#b48654', '#8a623a']), SILLW = ramp(['#94765a', '#70563e', '#4e3a2a']), BKERB = [['#c6bfae', '#a69f8e', '#7c766a'], ['#bab4a8', '#989284', '#706a60']].map(ramp), SPIKE = P('#3a2c24');
+let DECKM = 0;      // (what was just painted: 0 the kerb, else the boards or the water beside them)
+function timberDeck(I, B, wc, wr, X, Y){ DECKM = 0; const ax = B.ax === 'x', n = ax ? B.w : B.h, W = (ax ? B.h : B.w) + 2, s = I.seed + B.x*7 + B.y;
+  let u = ax ? wc - B.x : wr - B.y; const a = ax ? wr - B.y + 1 : wc - B.x + 1, past = u < 0 || u > n, end = u < n/2 ? 0 : 1, e = end ? n - u : u;      // (u along the way, a across it, e in from the nearer bank)
+  if (past){ const q = (a + end*.3)/.74, k = Math.floor(q), fr = q - k, t = h2(k, end, s + 1), deep = .24 + t*.16 - Math.max(0, .09 - Math.min(fr, 1 - fr))*1.4 + (vn(a*5, end, s + 2) - .5)*.07, d = -e; if (a < .2 || a > W - .3 || d > deep + .05) return -1;
+    if (d > deep || fr < .06) return GROUT; const K = BKERB[k & 1], c = d < .05 || fr < .13 ? K[0] : d > deep - .07 || fr > .93 ? K[2] : vn(a*6, d*9, s + 3) > .72 ? K[2] : K[1]; return scale(c, .9 + t*.14); }
+  DECKM = M_PLANK; const a0 = .28, a1 = W - .42;
+  if (e < .04 && a > a0 && a < a1) return SPIKE;
+  if (e < .25 && a > a0 - .08 && a < a1 + .02){ const j = a/(W*.52) + end*.3, fr = (j - Math.floor(j))*W*.52; if (fr < .03) return SPIKE; if (Math.abs(e - .145) < .035 && Math.abs(a*1.1 - Math.round(a*1.1)) < .045) return SPIKE;      // the sill, in two lengths, bolted down
+    const g = Math.sin(e*46 + Math.sin(a*2.3 + end)*1.6); return e > .225 ? SILLW[2] : e < .075 ? SILLW[0] : g > .75 ? SILLW[2] : g < -.8 ? SILLW[0] : SILLW[1]; }
+  const edge = k => k*.25 + (h2(k, 5, s) - .5)*.08; let k = Math.floor(u/.25); if (u < edge(k)) k--; else if (u >= edge(k + 1)) k++; const b0 = edge(k), fv = (u - b0)/(edge(k + 1) - b0), t = h2(k, 6, s), R = t < .07 ? NEWW : OLDW[Math.floor(h2(k, 7, s)*4)];
+  const out = h2(k, 8, s) < .12 ? .16 : h2(k, 9, s)*.09; if (a < a0 - .05 + out || a > a1){ if (e < .4){ DECKM = 0; return e > .35 || (a*3 + end) % 1 < .07 ? GROUT : scale(BKERB[end][e < .1 ? 0 : 1], .82); } DECKM = M_WATER; const c = water(I, wc, wr, X, Y, false); return a > a1 ? scale(c, .5) : c; }
+  const wob = (vn(a*1.7, k, s + 10) - .5)*.12, gap = .13 + (h2(k, 11, s) < .25 ? .06 : 0) + wob*.5; if (fv < gap) return fv < gap*.45 ? GAP : scale(GAP, .7);
+  const mid = W/2, rut = Math.max(0, 1 - Math.abs(Math.abs(a - mid) - .85)/.42), g = Math.sin((u - b0)*58 + k*2.3 + Math.sin(a*2.2 + k)*1.4);
+  if (fv > .4 && fv < .75) for (const q of [.55, mid - .9, mid + .9, W - .75]) if (Math.abs(a - q) < .035) return SPIKE;
+  let c = fv < gap + .17 ? R[0] : fv > .9 ? R[2] : g > .88 ? R[2] : rut > .35 && h2(X, Y, s + 12) < rut*.55 ? R[0] : R[1];
+  if (h2(k, 13, s) < .2 && Math.abs(a - .8 - h2(k, 14, s)*(W - 1.6)) < .05 && fv > .45 && fv < .7) c = R[2];      // a knot
+  return scale(c, (.9 + t*.17 + rut*.05)*(e < .6 ? .93 : 1)); }
 /* ------------------------------------------------------------------ a town's waterside (iq-m5-195)
    The lushness pass (agreed 2 Nov): depth at every water's edge in towns. Where a town's water meets something built (a
    map with d.waterside, view/citymap.js), the face that looks towards the eye hangs down into the water below the edge,
@@ -927,7 +950,7 @@ function paintCell(I, c, r, buf, w, h, bx, by, X0, Y0){
   let built = false; if (I.ws){ if (deckKind(own) >= 0) built = true; else if (own === M_WATER) for (let dy = -1; dy <= 1 && !built; dy++) for (let dx = -1; dx <= 1; dx++){ const j = at(I, c + dx, r + dy); if ((dx || dy) && j >= 0 && (edgeKind(I, j) >= 0 || I.ws.span && I.ws.span[j])){ built = true; break; } } }
   NEED.fill(0); corners(I, c, r, NEEDS[own]); if (I.cinder){ corners(I, c, r, STONE_F); corners(I, c, r, DIRT_F); } if (rag){ corners(I, c, r, STONE_F); corners(I, c, r, GRASS_F); corners(I, c, r, DIRT_F); }
   if (edge || nearRoad || nearWalk || I.land && own === M_STONE){ corners(I, c, r, GRASS_F); corners(I, c, r, DIRT_F); corners(I, c, r, WAT_F); corners(I, c, r, COB_F); }
-  const MK = I.marks ? I.marks.by.get(i) : null;
+  const DK = I.decks && own !== M_WATER && c >= 0 && c < I.cut ? I.decks.get(r*I.cutW + c) : null, MK = I.marks ? I.marks.by.get(i) : null; if (DK) corners(I, c, r, WAT_F);
   for (let n = 0; n < TINA.length; n++){ const k = TINA[n], px = k & 31, py = k >> 5, x = bx + px, y = by + py; if (x < 0 || y < 0 || x >= w || y >= h) continue;
     const wc = c + TU[k], wr = r + TV[k], X = X0 + px, Y = Y0 + py; Q0 = QA[k]; Q1 = QB[k]; Q2 = QC[k]; Q3 = QD[k];
     let m = own, wear = 0;
@@ -957,6 +980,7 @@ function paintCell(I, c, r, buf, w, h, bx, by, X0, Y0){
     if (I.land && (m === M_STONE || m === M_SAND || m === M_GRASS)){ if (LAND.onSlab(I, wc, wr)){ slabbed = true; col = LAND.slab(I, wc, wr, X, Y); } else { if (m === M_STONE && I.land.slab) m = M_SAND; if (col >= 0) col = LAND.roadTone(I, col); } }      // (open country's ice and glass, its road's own earth, view/openland.js)
     if (col < 0 && I.cinder && (m === M_COBBLE || m === M_STONE || m === M_FLAG || m === M_SAND)){ col = m === M_COBBLE || m === M_STONE ? cinderCobble(I, wc, wr, X, Y) : m === M_FLAG ? cinderFlag(I, wc, wr, X, Y) : cinderDirt(I, wc, wr, X, Y); if (!I.sky || I.sky[i]) col = ashOver(I, col, wc, wr, X, Y); }      // (iq-m5-085; never ash drifted indoors)
     const laid = col >= 0;      // (a road, a path, an old floor: already its own)
+    if (DK){ const q = timberDeck(I, DK, wc, wr, X, Y); if (q >= 0){ col = q; if (DECKM) m = DECKM; } }
     if (col < 0) switch (m){
       case M_GRASS: col = grass(I, wc, wr, X, Y, wear); if (I.north) col = northTone(col, NGRASS[I.north], .7); break;
       case M_SAND: col = dirt(I, wc, wr, X, Y, .16, 0); if (I.north){ col = northTone(col, NEARTH[I.north], .85); col = I.north === 'skerry' && I.wdist ? northShore(I, col, wc, wr, X, Y) : northWear(I, col, wc, wr, X, Y); } break;
