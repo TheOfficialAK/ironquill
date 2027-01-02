@@ -50,14 +50,14 @@ const laid = (lines, w) => lines.flatMap(([t, c]) => wrap(t, w).map(l => [l, c])
 const put = (g, LL, x, y) => LL.forEach(([l, c], i) => { const n = l.indexOf(BEST), a = n < 0 ? '' : l.slice(0, n + BEST.length), k = a ? T(g, a, x, y + i*10, DIM) : 0; T(g, l.slice(a.length), x + k, y + i*10, c); });
 /* a plate that opens more: its name and lines, a coloured edge, the whole of it the button. lines: [[text, colour]] */
 function plate(h, g, x, w, name, lines, col, tip, fn, go){ const bw = w - 20, LL = laid(lines, bw - 16), bh = Math.max(14 + LL.length*10 + 2, h.thumb(0));
-  return {h: bh + 4, draw: by => { g.fillStyle = '#252a32'; g.fillRect(x + 10, by, bw, bh); g.fillStyle = col; g.fillRect(x + 10, by, 2, bh); T(g, name, x + 17, by + 4, GOLD); T(g, '›', x + w - 16, by + 4, GOLD, 'right');
+  return {h: bh + 4, plate: true, draw: by => { g.fillStyle = '#252a32'; g.fillRect(x + 10, by, bw, bh); g.fillStyle = col; g.fillRect(x + 10, by, 2, bh); T(g, name, x + 17, by + 4, GOLD); T(g, '›', x + w - 16, by + 4, GOLD, 'right');
     put(g, LL, x + 17, by + 14); h.hits.push({x: x + 10, y: by, w: bw, h: bh, fn, go, tip}); }}; }
 
 /* thin: with more to tell than one screen holds, fewer of the waits are written out (the rest keep their tabs' dots), then the lists
    on the Company's and the levels' plates are shorter: their breakdowns tell it all */
 export function awayPage(h, g, x, y, w, ht, thin = 0){
   const G = h.guild, Rp = G.realm.report, am = h.modal; if (!Rp){ h.modal = {k: 'realm'}; return; }
-  const B = [], R = awayRead(G, Rp), tb = (t, col, tip, after = 3) => B.push(h.tb(g, t, x + 10, w - 20, col, after, tip)), into = k => () => h.open({k, prev: am});
+  const B = [], R = awayRead(G, Rp), tb = (t, col, tip, after = 3) => B.push(h.tb(g, t, x + 10, w - 20, col, after, tip)), into = k => () => h.open({k, prev: am}), chip1 = b => B.push(Object.assign(b, {chip: true}));
   /* the best of it to watch, first (view/gonereel.js; the user, 28 Dec); once seen, what is going on now, by the director */
   if (h.gone && h.gone.r === Rp && h.gone.n){ const V = h.gone, bh = Math.max(20, h.thumb(0)), aw = textWidth('AGAIN') + 18;
     const btn = (by, bx, bw, label, main, fn, tip) => { nine(g, 'plate', bx, by, bw, bh, 4, main ? 'brass' : null); T(g, fit(label, bw - 6), bx + bw/2, by + Math.round(bh/2) - 3, main ? ON_BRASS : CREAM, 'center'); h.hits.push({x: bx, y: by, w: bw, h: bh, fn, tip}); };
@@ -74,12 +74,12 @@ export function awayPage(h, g, x, y, w, ht, thin = 0){
     if (Rp.inside || Rp.door) L.push([Rp.inside ? 'They are still in a dungeon: the rest plays as you watch.' : 'They have just reached their next dungeon, for you to watch.', GREEN]);
     if (C.log.length) B.push(plate(h, g, x, w, 'THE COMPANY', L, C.back.length || C.fallen.length ? AMBER : GREEN, 'contract', into('awaycompany'), 'awaycompany')); else for (const [t, c] of L) tb(c === DIM ? `The Company: ${t.replace(/^N/, 'n')}` : t, c, 'contract'); }
   /* raids on the hall, as the feed tells them, to watch again and back to this page */
-  for (const [t, ok, at] of Rp.raids || []){ if (at != null && raidReplay(G, at)){ B.push(h.tbGo(g, t, x + 10, w - 20, ok ? GREEN : RED, 4, 'WATCH', () => h.onWatchRaid(at, {k: 'away', prev: {k: 'hallmap'}}), null, 'raidReplay')); } else tb(t, ok ? GREEN : RED, 'raidReplay'); }
+  for (const [t, ok, at] of Rp.raids || []){ if (at != null && raidReplay(G, at)){ chip1(h.tbGo(g, t, x + 10, w - 20, ok ? GREEN : RED, 4, 'WATCH', () => h.onWatchRaid(at, {k: 'away', prev: {k: 'hallmap'}}), null, 'raidReplay')); } else tb(t, ok ? GREEN : RED, 'raidReplay'); }
   /* what needs him: the first few with their buttons, the rest by their dots */
-  { const W = h.waits(); if (W.length){ B.push({h: 12, title: true, draw: by => h.tipT(g, 'NEEDS YOU', x + 10, by + 2, FAINT, 'left', 'waits')}); const nw = Math.max(1, 3 - thin); for (const wt of W.slice(0, nw)) B.push({h: h.waitLine(g, 0, 0, w - 20, wt, true), draw: by => h.waitLine(g, x + 10, by, w - 20, wt)});
+  { const W = h.waits(); if (W.length){ B.push({h: 12, title: true, draw: by => h.tipT(g, 'NEEDS YOU', x + 10, by + 2, FAINT, 'left', 'waits')}); const nw = Math.max(1, 3 - thin); for (const wt of W.slice(0, nw)) chip1({h: h.waitLine(g, 0, 0, w - 20, wt, true), draw: by => h.waitLine(g, x + 10, by, w - 20, wt)});
     if (W.length > nw) tb(`${s1(W.length - nw, 'more thing')} ${W.length === nw + 1 ? 'waits' : 'wait'} where a tab shows a dot.`, FAINT, 'waits'); } }
   /* his orders for the night: what came of them, or how they stand (sim/nightorders.js; Rp.night: the one done meanwhile) */
-  { const NL = nightLast(G), nd = Rp.night && NL && NL.id === Rp.night, on = nightOn(G); if (nd || on) B.push(h.tbGo(g, `Your orders for the night: ${nd ? nightSum(NL).replace(/^The /, 'the ') : nightLine(G).replace(/^./, c => c.toLowerCase())}`, x + 10, w - 20, nd && NL.met === false ? AMBER : GREEN, 4, 'OPEN', into('night'), 'night', 'nightLast')); }
+  { const NL = nightLast(G), nd = Rp.night && NL && NL.id === Rp.night, on = nightOn(G); if (nd || on) chip1(h.tbGo(g, `Your orders for the night: ${nd ? nightSum(NL).replace(/^The /, 'the ') : nightLine(G).replace(/^./, c => c.toLowerCase())}`, x + 10, w - 20, nd && NL.met === false ? AMBER : GREEN, 4, 'OPEN', into('night'), 'night', 'nightLast')); }
   if (R.squads.length || R.others.length){ const S = R.sq, L = [], nb = S.back.length + S.out.length, told = (V, verb) => uniq(V.map(r => r.squad)).length <= 2 && V.length <= 2 ? V.map(r => `${r.squadName} ${verb} ${r.siteName}`).join('; ') : null;
     if (S.cleared.length) L.push([`${s1(S.cleared.length, 'dungeon')} cleared by ${s1(R.squads.filter(q => q.cleared.length).length, 'squad')}.`, CREAM]);
     if (S.back.length){ const t = told(S.back, 'from'); L.push([`Turned back: ${t || andl(often(S.back.map(r => r.squadName)))}.`, AMBER]); }
@@ -98,6 +98,8 @@ export function awayPage(h, g, x, y, w, ht, thin = 0){
   if ((Rp.gone || []).length) tb(`No longer with the guild: ${andl(Rp.gone)}.`, AMBER, 'heroes');
   { const V = Rp.levels || [], co = (G.company || {}).members || [], mine = V.filter(([n]) => co.includes(n)), say = L => L.map(([n, a, b]) => `${n} ${a} > ${b}`).join('  ·  ');
     if (V.length && V.length <= 4) tb(say(V), GREEN, 'level'); else if (V.length) B.push(plate(h, g, x, w, 'LEVELS GAINED', [[mine.length && thin < 3 ? `New levels: ${andl(mine.map(([n, , b]) => `${n} ${b}`).concat(V.length > mine.length ? [`${whole(V.length - mine.length)} more of the guild`] : []))}.` : `${whole(V.length)} heroes of the guild.`, GREEN]], GREEN, 'level', into('awaylevels'), 'awaylevels')); }
+  /* room between a line's small button and a plate next to it, which is a button from edge to edge: each keeps a thumb's tap */
+  { const sp = Math.round(h.thumb()*.3); B.forEach((b, i) => { const q = B[i + 1]; if (b.plate && q && q.chip) b.h += sp; else if (b.chip && q && q.plate){ const d = q.draw; q.h += sp; q.draw = by => d(by + sp); } }); }
   { const TT = (am._tap || {}).away || [], tot = B.reduce((a, b, i) => a + Math.max(b.h, TT[i] || 0), 0); if (thin < 3 && tot > (h.sheetFull || 1e9) - 22) return awayPage(h, g, x, y, w, ht, thin + 1); }
   nine(g, 'slate', x, y, w, ht); sheetHead(g, x, y, w, titled('SINCE YOU LEFT', w - 20, textWidth));
   h.pagedBlocks(g, 'away', B, x, y + 14, w, y + ht - 8); h.hits.push({x, y, w, h: ht, fn: () => {}});
