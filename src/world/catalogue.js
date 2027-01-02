@@ -277,7 +277,7 @@ for (const [id, m, v, n] of [['f_well', 'well', 1], ['f_bench', 'settle', 0], ['
   // field, a town's yards, a road scene, an open-air dungeon); the sim's pieces and their uses are unchanged
   ['ipillar', 'column', 1], ['f_dummy', 'dummy', 0, 3], ['f_butt', 'target', 0, 3], ['f_rack', 'weaponrack', 0], ['istand', 'armourstand', 0, 3], ['f_standard', 'bannerpole', 0, 4], ['f_scaffold', 'scaffold', 0], ['f_fern', 'fern', 0, 4],
   ['boulder', 'fieldrock', 0], ['f_rocks', 'fieldrock', 8], ['f_rock_moss', 'fieldrock', 32], ['f_rock_snow', 'fieldrock', 48], ['f_rubble', 'fieldrock', 14],      /* (a field's stones, view/rockmodels.js: stoneLook below) */
-  ['f_coffin', 'coffin', [0, 2]], ['f_quench', 'quench', 0]]) set(id, {as3d: n ? [m, v, n] : [m, v]});
+  ['f_coffin', 'coffin', [0, 2]], ['f_quench', 'quench', 0], ['f_stump', 'cx_chopblock', 4, 4]]) set(id, {as3d: n ? [m, v, n] : [m, v]});
 // depth everywhere (30 Oct, the user: "this should be done for all assets across all surfaces"): a town's and the hall's
 // trees drawn as flat sprites stand as the 3D trees of their kind (src/world/rules.js SPECIES: the oak for the broad
 // tree, the birch for the light one, the fir for the pines, snowy where the sprite was), a few variants from cell to
@@ -562,7 +562,8 @@ export const mirrorOf = d => d === 0 ? 1 : d === 1 ? 0 : d;
    there are of each; the version by its cell, so no two side by side are alike (dx: how far a road has moved on under
    its cells). Looks only: the meaning, the turn and the cell stay */
 const OWN = {haystack: [1, 6], cookpot: [1, 4], signpost: [3, 4], weaponrack: [4, 4], beehives: [1, 4], privy: [2, 4],
-  barrelstack: [3, 4], cratestack: [3, 4], crate: [3, 4], sacks: [3, 4], cargo: [4, 3], baskets: [3, 3], rainbarrel: [2, 3]};      /* (and goods, view/goodsart.js) */
+  barrelstack: [3, 4], cratestack: [3, 4], crate: [3, 4], sacks: [3, 4], cargo: [4, 3], baskets: [3, 3], rainbarrel: [2, 3],      /* (and goods, view/goodsart.js) */
+  milestone: [3, 4], dummy: [3, 3], target: [3, 3], kennel: [1, 4], shed: [1, 6], cellartrap: [2, 2], pump: [2, 3], anvil: [2, 3], armourstand: [3, 3], pot: [4, 3]};      /* (view/streetart.js) */
 const ownLook = (id, v, x, y) => { const e = OWN[id]; if (!e) return v; const h = Math.imul((x >> 2) + 31, 374761393) ^ Math.imul((y >> 2) + 17, 668265263); return faced(lookOf(v) % e[0] + e[0]*((x*2 + y*3 + (h >>> 13) % 7) % e[1]), rotOf(id, v)); };
 export function ownLooks(objs, dx){ for (const o of objs) if (OWN[o.type]) o.v = ownLook(o.type, o.v, o.x + (dx | 0) + 4096, o.y + 4096); }
 /* the light a placed thing gives, in the props' own terms ('candle', 'lamp', 'hearth', 1 for a fire), or null */
@@ -593,6 +594,7 @@ export function as3d(props, outdoor, trees, d, dx){ const out = []; for (const p
   p.r3 = true; const V = e.as3d[1], hv = ((x*7 + y*13) >>> 0), v = Array.isArray(V) ? V[hv % V.length] : V + (e.as3d[2] ? hv % e.as3d[2] : 0);
   if (e.tree3d){ const [fw, fh] = footOf(e.as3d[0], v); out.push({type: e.as3d[0], v, x: x - (fw - 1)/2, y: y - (fh - 1)/2, w: fw, h: fh, from: p, tree: true, season: e.season3d || null}); continue; }      // a 2x2 crown centred on the sprite's cell
   if (e.as3d[0] === 'fieldrock'){ out.push({type: 'fieldrock', v: stoneLook(v, x + (dx | 0), y, p.stone != null ? p.stone : stoneOf(d)), x, y, w: 1, h: 1, from: p}); continue; }
+  if (p.type === 'f_stump' && d && d.terrain){ out.push({type: 'cx_stump', v: v & 3, x, y, w: 1, h: 1, from: p}); continue; }      /* (out in the country a felled tree's stump; by a house the chopping block) */
   out.push({type: e.as3d[0], v: ownLook(e.as3d[0], p.face != null ? faceAs(e.as3d[0], v, p.face) : v, x, y), x, y, w: 1, h: 1, from: p}); } return out; }
 /* a sprite drawn as its model, turned so its front faces the way the placer chose for the sprite (p.face); a model that
    is not square keeps its footprint's run (it is drawn on the sprite's own cell) */

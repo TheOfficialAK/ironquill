@@ -89,10 +89,10 @@ export function yardProps(MODELS, MAT, P){ const {polyOf, box, cyl, cone, rod, e
     return {w: 1, h: 1, solids: s, tips}; };
 
   /* a signpost where roads meet: its boards point two (0, 2) or three ways (1); each a plank cut to a point, letters cut in it */
-  MODELS.signpost = (v) => { const w = v % 3, k = (v/3 | 0) % 4, h = (a, b) => hh(a, b, 980 + v), s = [], c = .5, dx = [.05, -.045, .02, -.02][k], dy = [-.03, .03, .05, 0][k], H = 39, at = z => [c + dx*z/H, c + dy*z/H], bm = ['bwood', 'bpale', 'scrub', 'bpale'][k];
+  MODELS.signpost = (v0) => { const v = v0 % 12, paved = v0 >= 12, w = v % 3, k = (v/3 | 0) % 4, h = (a, b) => hh(a, b, 980 + v), s = [], c = .5, dx = [.05, -.045, .02, -.02][k], dy = [-.03, .03, .05, 0][k], H = 39, at = z => [c + dx*z/H, c + dy*z/H], bm = ['bwood', 'bpale', 'scrub', 'bpale'][k];
     s.push(rod([c, c, -1], [...at(H), H], k === 2 ? 1.5 : 1.35, k === 1 ? 'bark' : 'oak')); const [tx, ty] = at(H);
     if (k === 0) s.push(gable(tx - .13, ty - .13, tx + .13, ty + .13, H - .4, H + 3.4, 'x', 'oak')); else if (k === 3) s.push(sph(tx, ty, H + 1, 2, 'oak')); else s.push(cone(tx, ty, .085, .01, H - .6, H + 2.6, k === 1 ? 'bark' : 'oak'));
-    for (let i = 0; i < 6; i++){ const a = i*1.05 + h(i, 1)*.5, r = .12 + h(i, 2)*.05; s.push(ell(c + Math.cos(a)*r, c + Math.sin(a)*r, .4, .07 + h(i, 3)*.03, .065, 1.6 + h(i, 4)*1.6, i % 2 ? 'rstone' : 'stone')); } tuft(s, .3, .68, 5); tuft(s, .74, .62, 4); if (k & 1) tuft(s, .62, .3, 5);
+    for (let i = 0; i < 6; i++){ const a = i*1.05 + h(i, 1)*.5, r = .12 + h(i, 2)*.05; s.push(ell(c + Math.cos(a)*r, c + Math.sin(a)*r, .4, .07 + h(i, 3)*.03, .065, 1.6 + h(i, 4)*1.6, i % 2 ? 'rstone' : 'stone')); } if (!paved){ tuft(s, .3, .68, 5); tuft(s, .74, .62, 4); if (k & 1) tuft(s, .62, .3, 5); }
     const arms = [[[-.55, 34], [2.5, 27.5]], [[-1.15, 35], [2.75, 29.5], [.1, 24]], [[-.15, 34], [3.35, 28]]][w];
     arms.forEach(([a, z], i) => { const L = 14.5 + h(i, 5)*2.5, b = 2.5, tilt = (h(i, 6) - .5)*.16 + (k === 3 && i === 1 ? -.2 : 0), up = u => u*tilt, [x, y] = at(z), P = [[-3.2, -b], [L - 3.4, -b], [L, 0], [L - 3.4, b], [-3.2, b]].map(([u, q]) => [u, q + up(u)]);
       const side = Math.cos(a) - Math.sin(a) > 0 ? 1 : -1, off = side*1.7;      /* (nailed to the near side of the post) */
@@ -141,4 +141,4 @@ export function yardProps(MODELS, MAT, P){ const {polyOf, box, cyl, cone, rod, e
     if (k === 3) hut.push(gable(x0 - .1, y0 - .1, x1 + .1, y1 + .12, H - .6, H + 9, 'y', 'mstraw')); else { hut.push(pent(x0 - .07, y0 - .07, x1 + .07, y1 + .12, H + 7.4, H - .4, 'y', ['bshingle', m === 'bgrey' ? 'bwood' : 'bgrey', 'bshingle'][k], k === 2 ? {dots: ['moss', .3]} : null)); hut.push(box(x0, y0, H, x1, y0 + .1, H + 5, m)); if (k === 1) for (const x of [.3, .7]) hut.push(box(x - .05, .4, H + 3, x + .05, .5, H + 6, 'rstone')); }
     s.push(...lean(hut, f, e)); s.push(box(d0 - .02, y1 + .08, 0, d1 + .04, y1 + .2, 1.8, k & 1 ? 'grey' : 'rstone'));
     for (const [x, y] of [[x0, y1], [x1, y1], [x1, y0]]) s.push(ell(x, y, .2, .09, .08, 2, 'rstone')); tuft(s, .14, .9, 5); tuft(s, .92, .72, 6); tuft(s, .95, .3, 4); return {w: 1, h: 1, solids: s, dims: {door: D}}; };
-}
+  return {board, lean, tuft}; }

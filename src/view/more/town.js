@@ -397,19 +397,8 @@ export function townModels(MODELS, MAT, P){
   // a water butt: a great cask stood on a brick stand, a brass tap, a dipper on its lid
   add('tx_waterbutt', () => { const s = []; s.push(box(.2, .2, 0, .8, .8, 4, 'brick')); barrel(s, .5, .5, 4, .3, 14); s.push(cyl(.5, .5, .28, 18, 18.8, 'wood'), rod([.5, .78, 6.5], [.5, .86, 6.5], .5, 'brass'), rod([.4, .5, 19.5], [.75, .55, 19], .4, 'wood'), cone(.5, .92, .07, .08, 0, 3, 'oak'));
     return {w: 1, h: 1, solids: s}; });
-  // a sack truck: a two-wheeled porter's barrow tipped back, three sacks on it
-  add('tx_sacktruck', () => { const s = []; wheel(s, .12, .5, 3.6, 3.6, 'x'); wheel(s, .88, .5, 3.6, 3.6, 'x'); for (const x of [.24, .76]) s.push(rod([x, .52, 1.5], [x, .3, 20], 1, 'oak')); for (const z of [9, 19]) s.push(rod([.24, .52 - z*.012, z], [.76, .52 - z*.012, z], .9, 'oak'));
-    s.push(box(.2, .5, .8, .8, .86, 1.8, 'iron')); sack(s, .5, .68, 1.8, 'burlap', 1.25); return {w: 1, h: 1, solids: s}; });
-  // crates under a tarpaulin roped down, a corner turned back
-  add('tx_tarpcrates', () => { const s = []; crate(s, .12, .15, 0, .58, .6, 8); crate(s, .52, .2, 0, .9, .85, 6); crate(s, .18, .55, 0, .5, .88, 5); crate(s, .2, .2, 8, .52, .55, 13);
-    s.push(box(.1, .13, 13, .56, .62, 13.6, 'tarcloth'), box(.08, .11, 4, .6, .14, 13.6, 'tarcloth', {noLine: true}), box(.5, .18, 6, .92, .87, 6.6, 'tarcloth'), rod([.1, .38, 13.8], [.6, .38, 13.8], .3, 'rope', {noLine: true}), rod([.7, .18, 6.8], [.7, .88, 6.8], .3, 'rope', {noLine: true}));
-    return {w: 1, h: 1, solids: s}; });
   // bollards and chain: two cast-iron bollards with a chain swagged between them (a lane kept from carts)
   add('tx_bollards', () => { const s = []; for (const x of [.15, .85]) s.push(cyl(x, .5, .09, 0, 7, 'iron'), sph(x, .5, 7.6, 1.9, 'iron'), cyl(x, .5, .11, 0, 1, 'iron')); for (let k = 0; k < 7; k++){ const x = .2 + k*.1, z = 6 - Math.sin(k/6*Math.PI)*2.4; s.push(sph(x, .5, z, .45, 'iron', {noLine: true})); }
-    return {w: 1, h: 1, solids: s}; });
-  // a knife-grinder's barrow: a treadle wheel, the grindstone in a trough of water, a pole of knives
-  add('tx_grinderbarrow', () => { const s = []; wheel(s, .2, .5, 4, 4, 'x'); s.push(box(.25, .3, 4, .85, .7, 5.5, 'wood'), box(.45, .38, 5.5, .75, .62, 8, 'wood', {cut: [box(.5, .42, 6.5, .7, .58, 10, 'wood')]}), rod([.6, .44, 10.5], [.6, .56, 10.5], 3.2, 'stone'), rod([.6, .4, 10.5], [.6, .62, 10.5], .5, 'iron'));
-    s.push(rod([.85, .5, 5], [.98, .5, 0], .5, 'wood'), rod([.3, .35, 5.5], [.3, .35, 18], .4, 'wood'), ...[0, 1, 2].map(k => box(.28, .36, 13 + k*1.6, .4, .38, 13.6 + k*1.6, 'steel', {noLine: true})));
     return {w: 1, h: 1, solids: s}; });
   // a sandwich board: an A-frame chalked with the day's prices before a shop
   add('tx_aboard', (look) => ({w: 1, h: 1, solids: [obox([.5, .4, 7], [1, 0, 0], [0, .94, .34], [0, -.34, .94], .28*K, .3, 7.4, 'oak'), obox([.5, .6, 7], [1, 0, 0], [0, .94, -.34], [0, .34, .94], .28*K, .3, 7.4, 'oak'), obox([.5, .63, 7.4], [1, 0, 0], [0, .94, -.34], [0, .34, .94], .22*K, .1, 5.6, look % 2 ? 'black' : 'soot', {noLine: true}), obox([.5, .64, 9], [1, 0, 0], [0, .94, -.34], [0, .34, .94], .14*K, .1, .4, 'cream', {noLine: true}), obox([.5, .655, 6.5], [1, 0, 0], [0, .94, -.34], [0, .34, .94], .1*K, .1, .4, 'cream', {noLine: true})]}));

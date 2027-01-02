@@ -434,12 +434,6 @@ export function campModels(MODELS, MAT, P){
     s.push(rod([.5, .5, 16], [.5, .5, 11], .3, 'iron', NL), ell(.5, .5, 7, .26, .24, 3.6, 'soot'), cyl(.5, .5, .22, 9.6, 10.4, 'soot', NL), ell(.5, .5, 10.2, .18, .16, .3, 'cx_mud', NN), rod([.62, .4, 9.8], [.72, .3, 13], .35, 'wood', NL));
     s.push(ell(.5, .5, .5, .2, .18, .6, 'ember', NN), cone(.5, .5, .14, 0, .8, 3.8, 'fire', NN));
     return {w: 1, h: 1, solids: s}; };
-  // a chopping block: a round of trunk with its ragged bark, the axe bitten in, split logs about it
-  MODELS.cx_chopblock = (lk) => { const s = [], sd = 181 + lk;
-    s.push(cyl(.5, .5, .28, 0, 6, 'bark')); for (let k = 0; k < 7; k++){ const a = k/7*6.283; s.push(ell(.5 + Math.cos(a)*.27, .5 + Math.sin(a)*.27, 4 + hh(sd, k, 1)*2.2, .06, .06, 1.6, 'bark', NL)); }
-    s.push(cyl(.5, .5, .25, 5.6, 6.2, 'newwood', NL), rod([.45, .5, 6.2], [.7, .32, 11], .5, 'oak', NL), obox([.42, .52, 6.6], [0, 1, 0], [0, 0, 1], [1, 0, 0], .1*K, 1, .02*K, 'steel'));
-    for (let k = 0; k < 3; k++) s.push(rod([.12 + k*.1, .82, .6], [.3 + k*.08, .92, .6], .9, 'newwood', NL));
-    return {w: 1, h: 1, solids: s}; };
   // a saddle rack: a trestle with two saddles astride it, a blanket under each, a bridle hung on its end
   MODELS.cx_saddlerack = (lk) => { const s = [];
     for (const x of [.15, .85]) s.push(rod([x, .25, 0], [x, .5, 10], .6, 'oak', NL), rod([x, .75, 0], [x, .5, 10], .6, 'oak', NL));
@@ -535,12 +529,6 @@ export function campModels(MODELS, MAT, P){
   MODELS.cx_spoilheap = (lk) => { const s = [], sd = 211 + lk;
     heap(s, .05, .1, .95, .9, 6, 'cx_mud', sd, 5); heap(s, .2, .25, .8, .75, 8, 'spoil', sd + 1, 3); stones(s, .5, .5, .42, 6, 'rstone', sd + 2);
     s.push(rod([.6, .4, 4], [.8, .3, 13], .5, 'oak', NL), obox([.8, .3, 13], [.6, .8, 0], [0, 0, 1], [-.8, .6, 0], .16*K, .6, .02*K, 'iron'));
-    return {w: 1, h: 1, solids: s}; };
-  // a felled stump: sawn a little above its spreading roots, the roots ragged into the ground, a wedge in its top
-  MODELS.cx_stump = (lk) => { const s = [], sd = 221 + lk;
-    s.push(cyl(.5, .5, .3, 0, 5.2, 'bark')); for (let k = 0; k < 6; k++){ const a = k/6*6.283 + hh(sd, k, 1), e = .44 + hh(sd, k, 2)*.06; s.push(rod([.5 + Math.cos(a)*.2, .5 + Math.sin(a)*.2, 2.4], [.5 + Math.cos(a)*e, .5 + Math.sin(a)*e, 0], 1.4 + hh(sd, k, 3), 'bark', NL)); }
-    for (let k = 0; k < 5; k++){ const a = k/5*6.283; s.push(ell(.5 + Math.cos(a)*.25, .5 + Math.sin(a)*.25, 4.6 + hh(sd, k, 4)*1.2, .07, .07, 1.2, 'bark', NL)); }
-    s.push(cyl(.5, .5, .26, 4.8, 5.3, 'newwood', NL), obox([.5, .55, 6], [1, 0, 0], [0, 0, 1], [0, 1, 0], .06*K, 1.4, .02*K, 'iron'));
     return {w: 1, h: 1, solids: s}; };
   // a surgeon's chest: open, bottles in its tray, a saw and a basin by it
   MODELS.cx_medchest = (lk) => { const s = [];
