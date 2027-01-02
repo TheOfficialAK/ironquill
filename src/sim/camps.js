@@ -32,6 +32,7 @@ import { fitGain } from './run.js';      // the Steward fits by the card's numbe
 import { placeById, WALK_PX } from './world.js';
 import { stepAt } from './places.js';
 import { DAY, HOUR, dayNo, siteById, SITES, siteLevel, blocked, pathLen, STEWARD_PICK } from './realm.js';
+import { stewardRift } from './rifts.js';      // a Hollow Rift near the camp is work only when the Charter's RIFTS says so (461)
 import { injured } from './hall.js';
 import { priceScale } from './town.js';
 import { seatHour, fixCompany, pathBetween, legHours, placeName, campPt, placePt } from './company.js';
@@ -166,7 +167,7 @@ const campTop = (g, lv) => lv + ({Bold: 2, Steady: 0, Careful: -2})[(g.charter |
 export function campWork(g, lv, placeId){
   const C = placeId ? {id: campId(placeId), place: placeId} : theCamp(g); if (!C) return null;
   const top = campTop(g, lv); let best = null;
-  for (const s of SITES){ if (s.gone || blocked(g, s)) continue; const L = siteLevel(g, s); if (L > top + 1 || L < lv - STEWARD_PICK.below) continue;      /* (the Steward's own rule: never far under the party, realm.js STEWARD_PICK; iq-m5-316) */
+  for (const s of SITES){ if (s.gone || blocked(g, s) || !stewardRift(g, s).ok) continue; const L = siteLevel(g, s); if (L > top + 1 || L < lv - STEWARD_PICK.below) continue;      /* (the Steward's own rule: never far under the party, realm.js STEWARD_PICK; iq-m5-316) */
     if (!nearCamp(g, C, s.id)) continue; const st = g.realm.sites[s.id] || {};
     const sc = 10 - Math.abs(top - 1 - L)*1.2 + (!st.clears && L >= lv - STEWARD_PICK.below ? 4 : 0) - ((st.quietUntil || 0) > (g.clock || 0) ? 4 : 0) - (st.last && dayNo(g) - st.last < 1 ? 3 : 0);
     if (!best || sc > best.sc || (sc === best.sc && s.id < best.s.id)) best = {s, sc}; }
@@ -174,7 +175,7 @@ export function campWork(g, lv, placeId){
 }
 /* has the camp's country work left for the Company: a dungeon near it at its level that is not quiet, or soon will not be */
 export function campLeft(g, lv){ const C = theCamp(g); if (!C) return false; const top = campTop(g, lv), soon = (g.clock || 0) + 2*DAY;
-  return SITES.some(s => { if (s.gone || blocked(g, s)) return false; const L = siteLevel(g, s); return L <= top + 1 && L >= lv - STEWARD_PICK.below && (((g.realm.sites[s.id] || {}).quietUntil) || 0) <= soon && nearCamp(g, C, s.id); }); }
+  return SITES.some(s => { if (s.gone || blocked(g, s) || !stewardRift(g, s).ok) return false; const L = siteLevel(g, s); return L <= top + 1 && L >= lv - STEWARD_PICK.below && (((g.realm.sites[s.id] || {}).quietUntil) || 0) <= soon && nearCamp(g, C, s.id); }); }
 /* does the camp keep the Company from a journey to this place or dungeon: it stands with work left, and the way there is
    more than an outing from it (24 Dec; what must be done and only the Company can do is asked before this, sim/company.js) */
 export function campHolds(g, dest){ const C = theCamp(g); if (!C || !dest || nearCamp(g, C, dest)) return false;
