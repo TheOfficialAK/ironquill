@@ -361,7 +361,7 @@ export const SIGHTS = [
     say: ['{hero} puts both hands on the Ice Face to see how cold it is, and has to be helped off it.',
       'The Company stops to warm itself at the cutters\' fire under the Ice Face. Everybody says good day to the mammoth. {hero} says it twice.',
       'The ice talks all the while the Company is at the Ice Face. {hero} asks what it is saying, and the cutters say it is saying mind your feet.']}
-];
+].filter(S => S.id !== 'whitepools');      // (the Whitecrown Pools wait for his liking)
 export const sightById = id => SIGHTS.find(s => s.id === id) || null;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
