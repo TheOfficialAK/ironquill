@@ -4,7 +4,7 @@
    bollards, and the watch's water cart against fire. The look a placer gives keeps its meaning (a harness's metal, a form's
    colour, how many creels, iron or stone); which version stands on a cell is src/world/catalogue.js ownLooks. View only. */
 export function shopProps(MODELS, MAT, P){ const {polyOf, box, cyl, cone, rod, ell, sph, obox, pent, gable, prismN, R5, hh, K, scaleZ} = P, NL = {noLine: true}, LT = {noLine: true, noShadow: true};
-  Object.assign(MAT, {speat: {r: R5('#a87c56', '#86603f', '#68482e', '#4a301f', '#2c1b12')}, speat2: {r: R5('#c49c72', '#a07a54', '#7c5a3c', '#5a3f2a', '#362317')}, creel: {r: R5('#dcb478', '#bb8f56', '#96703e', '#6e502b', '#45311a'), tex: 'weave'}, creel2: {r: R5('#b9a684', '#978463', '#746448', '#544832', '#352d20'), tex: 'weave'},
+  Object.assign(MAT, {speat: {r: R5('#a87c56', '#86603f', '#68482e', '#4a301f', '#2c1b12')}, speat2: {r: R5('#c49c72', '#a07a54', '#7c5a3c', '#5a3f2a', '#362317')}, creel: {r: R5('#dcb478', '#bb8f56', '#96703e', '#6e502b', '#45311a'), tex: 'weave'},
     parch: {r: R5('#fff6da', '#f2e2b6', '#dcc690', '#b49c68', '#7e6a42')}, seal: {r: R5('#f07058', '#cc3a30', '#a02824', '#741a1a', '#4a1012')}, sred: {r: R5('#e07058', '#c04a3a', '#983430', '#6e2426', '#46161a'), tex: 'boards'}});
   const one = s => ({w: 1, h: 1, solids: s}), F = (x, y, z, u, v, t, m, o) => obox([x, y, z], [1, 0, 0], [0, 0, 1], [0, 1, 0], u, v, t, m, o || NL), G = (x, y, z, u, v, t, m, o) => obox([x, y, z], [0, 1, 0], [0, 0, 1], [1, 0, 0], u, v, t, m, o || NL);      /* (a thin plate on a front, +y; on a side, +x) */
   const grassy = (s, x, y, h) => { for (const d of [-1, 0, 1]) s.push(rod([x + d*.02, y - d*.02, 0], [x + d*.07, y - d*.05, h - Math.abs(d)], .45, 'grass', LT)); };
@@ -62,16 +62,6 @@ export function shopProps(MODELS, MAT, P){ const {polyOf, box, cyl, cone, rod, e
     else if (f === 1){ s.push(cone(.5, .5, .2, .14, 9, 14.4, c), cone(.5, .5, .14, .165, 14.4, 18, c), ell(.5, .5, 18.8, .175, .13, 3.2, c, NL), cyl(.5, .5, .15, 13.8, 15, 'leather', NL), sph(.5, .65, 14.4, .6, 'gold', LT)); for (const z of [11, 12.6, 16.6, 18.2, 19.8]) s.push(sph(.5, z < 14 ? .69 : .655, z, .45, 'gold', LT)); s.push(cyl(.5, .5, .205, 9, 9.9, L, NL), rod([.33, .5, 19.6], [.24, .55, 11.6], 1.7, c), cyl(.24, .55, .09, 11, 12, L, NL)); }
     else { s.push(ell(.5, .5, 17, .16, .12, 4.6, L), cone(.5, .47, .31, .19, 2.4, 20, c, {cut: [box(.38, .6, 0, .62, 1.2, 18.6, L)]}), cyl(.5, .5, .2, 18.6, 21.4, 'tx_whitefur'), cyl(.5, .48, .315, 2.4, 3.6, 'tx_whitefur', {noLine: true, cut: [box(.38, .6, 0, .62, 1.2, 18.6, L)]}), sph(.5, .71, 19.4, .9, 'gold', LT)); }
     s.push(ell(.5, .5, 21.2, .11, .09, 1.5, L), cyl(.5, .5, .055, 21.6, 24, L), cyl(.5, .5, .065, 24, 24.8, 'oak', NL)); if (f) s.push(rod([.4, .6, 21.6], [.42, .68, 13], .45, 'parch', LT));      /* (the neck, its wooden cap; the tape hung round it) */
-    return one(s); };
-
-  /* fish creels: bellied baskets of split willow, narrower at the neck, a rope to sling them by, the catch silver in the mouth;
-     two, three or four by v % 3, one of them on its side with fish slid out, a float or a coil by them (v/3) */
-  MODELS.creels = (v) => { const n = 2 + (v % 3), q = (v/3 | 0) % 3, s = [], m = i => (i + q) & 1 ? 'creel2' : 'creel', silver = (x, y, z, a, d = 0) => { const c = Math.cos(a), w = Math.sin(a), l = .1; s.push(rod([x - c*l, y - w*l, z], [x + c*l*.6, y + w*l*.6, z + d], .95, 'fish', NL), rod([x + c*l*.6, y + w*l*.6, z + d], [x + c*l*1.5, y + w*l*1.5, z + d + .9], .5, 'fish', LT), sph(x - c*l*1.15, y - w*l*1.15, z + .3, .32, 'black', LT)); };
-    const pot = (x, y, z, r, i) => { const h = 6.4; s.push(cone(x, y, r*.78, r, z, z + 3, m(i)), cone(x, y, r, r*.72, z + 3, z + h, m(i), {cut: [cyl(x, y, r*.6, z + h - 1.2, z + 40, 'soot')]}), cyl(x, y, r*.8, z + h - .6, z + h + .5, 'rope', {noLine: true, cut: [cyl(x, y, r*.58, z, z + 40, 'soot')]}), cyl(x, y, r*1.03, z + 2.6, z + 3.4, 'leather', LT));
-      for (let j = 0; j < 3; j++) silver(x + (j - 1)*r*.34, y + (j & 1 ? .03 : -.02), z + h + .2, 1.1 + j*.5 + i, 1.4 - j*.5); };
-    pot(.28, .34, 0, .2, 0); pot(.72, .32, 0, .19, 1); if (n > 3) pot(.5, .33, 6.6, .18, 2);
-    if (n > 2){ const a = [[.34, .76], [.66, .78]][q & 1], d = q & 1 ? -1 : 1; s.push(rod([a[0] - d*.14, a[1], 3], [a[0] + d*.06, a[1], 3], 3.3, m(3)), rod([a[0] + d*.06, a[1], 3], [a[0] + d*.13, a[1], 3], 2.7, 'rope'), rod([a[0] + d*.13, a[1], 3], [a[0] + d*.145, a[1], 3], 1.9, 'soot', LT)); silver(a[0] + d*.25, a[1] + .04, 1, .4); silver(a[0] + d*.3, a[1] - .09, 1, -.5); }
-    if (q === 1) s.push(sph(.86, .62, 1.8, 1.8, 'red'), rod([.86, .62, 3], [.84, .5, 4.2], .4, 'rope', LT)); else if (q === 2) for (let i = 0; i < 2; i++) s.push(cyl(.16, .7, .13 - i*.01, i*1.3, i*1.3 + 1.3, 'rope', {cut: [cyl(.16, .7, .07, .3, 9, 'soot')]}));
     return one(s); };
 
   /* peat: turves the shape of bricks, laid sloping like books on a shelf, row over row the other way, the stack drawn in to its
@@ -142,14 +132,15 @@ export function shopProps(MODELS, MAT, P){ const {polyOf, box, cyl, cone, rod, e
     return one(s); };
 
   /* the watch's water cart against fire: a great cask lying on a red-painted two-wheeled bed, leather buckets hung along it,
-     the long hooks to pull down burning thatch and a ladder tied over it, its shafts down for a man or a pony */
+     the long hook to pull down burning thatch along its side and a ladder laid over it, its shafts down for a man or a pony */
   MODELS.tx_fireengine = () => { const s = [], zc = 15.5, y = .5;
     for (const w of [.1, .9]){ s.push(rod([1, w - .035, 6.4], [1, w + .035, 6.4], 6.4, 'oak', {cut: [rod([1, w - .2, 6.4], [1, w + .2, 6.4], 5, 'oak')]}), rod([1, w - .06, 6.4], [1, w + .06, 6.4], 1.5, 'iron')); for (let k = 0; k < 4; k++){ const a = k*Math.PI/4, u = Math.cos(a)*5.4/K, h = Math.sin(a)*5.4; s.push(rod([1 - u, w, 6.4 - h], [1 + u, w, 6.4 + h], .5, 'wood', NL)); } }
     s.push(rod([1, .1, 6.4], [1, .9, 6.4], .9, 'oak'), box(.36, .2, 7.4, 1.66, .8, 9.2, 'sred')); for (const x of [.5, 1.52]) s.push(box(x - .05, .2, 9.2, x + .05, .8, 11.6, 'sred'));
     for (const [a, b, r, m] of [[.42, .6, 6, 'gtarx'], [.6, 1.42, 6.7, 'gtarx'], [1.42, 1.6, 6, 'gtarx'], [.46, .52, 6.3, 'ghoop'], [.7, .77, 7, 'ghoop'], [1.25, 1.32, 7, 'ghoop'], [1.5, 1.56, 6.3, 'ghoop']]) s.push(rod([a, y, zc], [b, y, zc], r, m, m === 'ghoop' ? NL : null));
     s.push(rod([1.6, y, zc], [1.615, y, zc], 5, 'goakx', LT), rod([1.6, .5, 11.4], [1.7, .5, 11.2], .7, 'brass', NL), cyl(.95, .5, .09, zc + 6, zc + 8, 'oak'));
     for (const x of [.46, .68, 1.3, 1.52]) s.push(cone(x, .93, .06, .085, 7.4, 12, 'leather', {cut: [cyl(x, .93, .07, 11.2, 20, 'soot')]}), cyl(x, .93, .088, 11.2, 12, 'brass', {noLine: true, cut: [cyl(x, .93, .07, 9, 20, 'soot')]}), rod([x, .9, 12], [x, .8, 14.6], .4, 'rope', LT));
-    for (const w of [.3, .46]) s.push(rod([.24, w, 23], [1.82, w, 23.6], .6, 'newwood')); for (let i = 0; i < 7; i++) s.push(rod([.36 + i*.22, .3, 23.1 + i*.07], [.36 + i*.22, .46, 23.1 + i*.07], .45, 'newwood', NL));
-    s.push(rod([.14, .66, 22], [1.86, .66, 22.8], .55, 'wood', NL), rod([1.86, .66, 22.8], [1.96, .66, 24], .6, 'iron', NL), rod([1.9, .66, 23], [1.94, .66, 20.4], .6, 'iron', NL)); for (const x of [.56, 1.44]) s.push(box(x - .025, .2, 21, x + .025, .76, 22.8, 'rope', LT));
-    for (const w of [.24, .76]) s.push(rod([.4, w, 8.4], [.02, w, 1], .8, 'sred')); s.push(rod([.05, .2, 1.6], [.05, .8, 1.6], .7, 'sred', NL)); return {w: 2, h: 1, solids: scaleZ(s, 1.06)}; };
+    /* one short ladder laid flat on two cradles along the cask, its rails well apart and its rungs to be counted; the fire hook slung low along the off side */
+    for (const x of [.5, 1.5]) s.push(box(x - .05, .2, 20.4, x + .05, .8, 22, 'oak', NL)); for (const w of [.24, .76]) s.push(box(.2, w - .035, 22, 1.84, w + .035, 23.3, 'newwood')); for (let i = 0; i < 6; i++) s.push(rod([.32 + i*.28, .24, 22.6], [.32 + i*.28, .76, 22.6], .55, 'newwood', LT));
+    s.push(rod([.14, .1, 13], [1.9, .1, 13], .55, 'wood', NL), rod([1.9, .1, 13], [1.99, .1, 14.4], .6, 'iron', NL), rod([1.94, .1, 13], [1.97, .1, 10.8], .6, 'iron', NL));
+    for (const w of [.24, .76]) s.push(rod([.4, w, 8.4], [.02, w, 1], .8, 'sred')); s.push(rod([.05, .2, 1.6], [.05, .8, 1.6], .7, 'sred', NL)); return {w: 2, h: 1, solids: scaleZ(s, 1.09)}; };
 }
