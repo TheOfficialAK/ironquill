@@ -30,6 +30,7 @@ import { addRegard } from './places.js';
 import { nearestPlace } from './beasts.js';
 import { CHASE, chaseWhy, chaseTurns, chaseFloor, chaseMaster, chaseTick, chaseDone, chaseLines } from './filmchase.js';
 import { hushWhy, hushTurns, hushFloor, hushTick, hushMaster, hushGoal, hushLines } from './filmhush.js';
+import { lampsWhy, lampsTurns, lampsFloor, lampsTick, lampsMaster, lampsDone, lampsResult, lampsLines } from './filmlamps.js';
 
 export const FILM = {wait: [3, 26], bend: 1.7, first: [4, 14], place: 60, again: 24, keep: 24, p: .62, minGrade: 2};
 export const WATER = {dais: .28, deep: 1, slope: .54, start: .02, top: 1.3, still: .62, pace: .56, floor: .46, swim: .74, hurry: .34, brisk: 1.18, flee: .5, sweep: .86, hold: 16, surge: .12, surgeT: 5, drain: 46, base: 95, walk: 2.6, each: 3.4, out: .3};
@@ -62,7 +63,8 @@ export const FILMS = {
     const from = pick(['deep', 'side', 'deep', 'behind'], last && last.from), end = pick(['climb', 'drain', 'climb', 'still'], last && last.end), who = end === 'still' ? r() < .5 : r() < .78;
     return {from, end, who: who && from !== 'behind' || (who && r() < .5), at: pick([0, 0, 25, 60, 110], last && last.at), rate: Math.round((.86 + r()*.32)*100)/100, surge: r() < .55 ? Math.round((.3 + r()*.35)*100)/100 : 0}; }},
   chase: {why: chaseWhy, turns: chaseTurns},
-  hush: {why: hushWhy, turns: hushTurns}};
+  hush: {why: hushWhy, turns: hushTurns},
+  lamps: {why: lampsWhy, turns: lampsTurns}};
 /* who is down there, by what the place is: their work, the look they are drawn in, what holds them */
 const FOLK = {
   mine: [['a miner', 'tf_miner', 'rockfall'], ['a timberman', 'tf_man_b', 'rockfall'], ['a surveyor', 'tf_scholar', 'rockfall']],
@@ -110,7 +112,7 @@ export function depthAt(run, x, y){ const F = run.flm; if (!F || !F.Z || F.floor
 export function filmPace(run, e){ const d = depthAt(run, e.x, e.y); const lo = run.flm && run.flm.ph === 'out' ? WATER.swim : WATER.floor; return d < .06 ? 1 : Math.max(lo, 1 - WATER.pace*Math.min(1, d*1.05)); }
 /* the last floor begins (sim/run.js enterFloor, before the quest's floor): where it breaks in, how long it takes */
 export function filmFloor(run, A){
-  const f = run.turning, d = run.d; run.flm = null; if (f && f.k === 'chase') return chaseFloor(run, A); if (f && f.k === 'hush') return hushFloor(run, A); if (!f || f.k !== 'water') return;
+  const f = run.turning, d = run.d; run.flm = null; if (f && f.k === 'chase') return chaseFloor(run, A); if (f && f.k === 'hush') return hushFloor(run, A); if (f && f.k === 'lamps') return lampsFloor(run, A); if (!f || f.k !== 'water') return;
   const E = d.rooms[d.exit], S = d.rooms[d.entrance];
   if (!d.lastFloor){ if (run.floorIdx === run.floors - 2) A.log(f.why === 'sea' ? 'The stones are wet, and somewhere under them the sea is moving.' : 'Water is running down the steps ahead of them, and it has not stopped.', 'warn'); return; }
   const ok = d.rooms.filter(rm => rm.type !== 'vault' && rm.type !== 'secret' && rm !== S), H0 = heights(d, d.start[0], d.start[1]).rooms;
@@ -123,18 +125,18 @@ export function filmFloor(run, A){
 const SEEP = {sea: 'With a crack like a mast going, the sea comes in.', rain: 'A wall gives somewhere below, and the river comes in after it.', fen: 'The floor heaves, and the fen comes up through it, black and cold.', thaw: 'Meltwater bursts in through the low wall, and keeps coming.', works: 'Old workings let go behind the rock, and all their water with them.'};
 function breakIn(run, A){ const F = run.flm, f = run.turning; F.t0 = run.t; F.ph = 'rise'; A.log(SEEP[f.why] || SEEP.rain, 'bad'); run.events.push({type: 'film', k: 'water', ph: 'in', x: F.src[0], y: F.src[1]}); A.told('in'); }
 /* does the party hurry now: somebody down there still, or it is past their knees */
-export const filmHurry = run => { const F = run.flm; if (F && F.k === 'chase') return F.ph === 'out'; if (F && F.k === 'hush') return false; return !!(F && F.t0 != null && F.floor === run.floorIdx && F.ph !== 'done' && (F.ph === 'out' || (run.qo && run.qo.state === 'shut') || waterLevel(run) > WATER.hurry)); };
+export const filmHurry = run => { const F = run.flm; if (F && F.k === 'chase') return F.ph === 'out'; if (F && (F.k === 'hush' || F.k === 'lamps')) return false; return !!(F && F.t0 != null && F.floor === run.floorIdx && F.ph !== 'done' && (F.ph === 'out' || (run.qo && run.qo.state === 'shut') || waterLevel(run) > WATER.hurry)); };
 export const filmBrisk = run => run.flm && run.flm.k === 'chase' ? CHASE.brisk : WATER.brisk;
 /* on the way back out, the way in is where they are going */
 export function filmGoal(run){ const F = run.flm; if (F && F.k === 'hush') return hushGoal(run); return F && F.ph === 'out' ? {x: run.d.start[0], y: run.d.start[1], why: 'film', near: 1.6} : null; }
 /* the master is down (sim/run.js hurt): true when it is not over yet, and they have to get out */
-export function filmMaster(run, A){ const F = run.flm; if (F && F.k === 'chase' && F.floor === run.floorIdx) return chaseMaster(run, A); if (F && F.k === 'hush' && F.floor === run.floorIdx) return hushMaster(run, A); if (!F || F.floor !== run.floorIdx || F.ph !== 'rise') return false; const L = waterLevel(run); if (F.end === 'still' || L < WATER.out) return false;
+export function filmMaster(run, A){ const F = run.flm; if (F && F.k === 'chase' && F.floor === run.floorIdx) return chaseMaster(run, A); if (F && F.k === 'hush' && F.floor === run.floorIdx) return hushMaster(run, A); if (F && F.k === 'lamps' && F.floor === run.floorIdx) return lampsMaster(run, A); if (!F || F.floor !== run.floorIdx || F.ph !== 'rise') return false; const L = waterLevel(run); if (F.end === 'still' || L < WATER.out) return false;
   F.ph = 'out'; F.outT = run.t; run.arena = false; run.engaging = false; run.stallT = 0; run.goal = null;      /* (the arena lets them go) */ if (F.end === 'drain'){ F.fall = run.t; F.fallL = L; A.log('Something gives way under the floor with a boom, and the water turns and begins to go down.', 'gold'); A.told('drain'); }
   else { A.log('It is done, and the water is still coming. The way out is the way they came, under it.', 'bad'); A.told('out'); }
   run.events.push({type: 'film', k: 'water', ph: 'out'}); return true; }
 /* every tick (sim/run.js stepCore) */
 export function filmTick(run, heroes, fighting, A){
-  const F = run.flm; if (!F || F.floor !== run.floorIdx) return; if (F.k === 'chase') return chaseTick(run, heroes, fighting, A); if (F.k === 'hush') return hushTick(run, heroes, fighting, A); if (F.t0 == null){ if (run.t >= F.at && !fighting) breakIn(run, A); return; }
+  const F = run.flm; if (!F || F.floor !== run.floorIdx) return; if (F.k === 'chase') return chaseTick(run, heroes, fighting, A); if (F.k === 'hush') return hushTick(run, heroes, fighting, A); if (F.k === 'lamps') return lampsTick(run, heroes, fighting, A); if (F.t0 == null){ if (run.t >= F.at && !fighting) breakIn(run, A); return; }
   if (run.tick % 10) return; const L = waterLevel(run);
   if (run.tick % 20 === 0) douse(run, F);
   if (F.surge && !F.surged && (run.t - F.t0)/F.rise > F.surge){ F.surged = true; A.log('A roar down in the dark: another stretch of wall has gone, and it comes faster.', 'bad'); run.events.push({type: 'film', k: 'water', ph: 'surge', x: F.src[0], y: F.src[1]}); A.told('surge'); }
@@ -157,25 +159,26 @@ function douse(run, F){ const d = run.d, out = F.doused || (F.doused = []), hit 
   for (const p of d.props) if (p.light && !p.off && p.light !== 'day' && hit(p.x, p.y, FIRE[p.type] || LAMP[p.light] || .2, 'p' + p.id, FIRE[p.type] || p.light === 1 || p.light === 'hearth' ? .04 : .3)){ p.off = true; const fire = p.light === 1 || p.light === 'hearth'; put(p.x, p.y, fire ? Math.round((FIRE[p.type] || .2)*21) : 14, fire); }
   for (const c of d.deco) if (c.type === 'itorch' && !c.off){ const x = c.c + (c.face === 'L' ? .5 : 1.4), y = c.r + (c.face === 'L' ? 1.4 : .5); if (hit(x, y, LAMP.torch, 'w' + c.c + ',' + c.r, .3)){ c.off = true; put(x, y, 30); } } }
 /* back at the way in, with whoever they have: it is over */
-export function filmOut(run, A){ const F = run.flm; if (F.k === 'hush'){ F.ph = 'done'; A.log('They go out past the last of them, and nobody speaks until the stair.', 'gold'); A.won(); return; } if (F.k === 'chase'){ if (chaseDone(run, A)){ F.ph = 'done'; A.won(); } return; } F.ph = 'done'; const C = run.qnpc; A.log(C && C.downed ? `They come up the last steps streaming, with ${C.name} over a shoulder.` : C ? `They come up the last steps streaming, all of them, and ${C.name} with them.` : 'They come up the last steps streaming, all of them.', 'gold'); A.won(); }
+export function filmOut(run, A){ const F = run.flm; if (F.k === 'lamps'){ F.ph = 'done'; lampsDone(run, A); A.won(); return; } if (F.k === 'hush'){ F.ph = 'done'; A.log('They go out past the last of them, and nobody speaks until the stair.', 'gold'); A.won(); return; } if (F.k === 'chase'){ if (chaseDone(run, A)){ F.ph = 'done'; A.won(); } return; } F.ph = 'done'; const C = run.qnpc; A.log(C && C.downed ? `They come up the last steps streaming, with ${C.name} over a shoulder.` : C ? `They come up the last steps streaming, all of them, and ${C.name} with them.` : 'They come up the last steps streaming, all of them.', 'gold'); A.won(); }
 export function filmResult(run){ const f = run.turning; if (!f) return undefined; const F = run.flm, C = run.qnpc, Q = run.quest && run.quest.film ? run.quest : null;
+  if (f.k === 'lamps') return lampsResult(f, F);
   if (f.k === 'hush') return {k: f.k, why: f.why, met: !!(F && F.t0 != null), turns: {end: f.end, n: f.n}, who: null, saved: false, over: F && F.t0 != null ? F.woke != null ? 'woke' : F.end : null, hits: F ? F.hits || 0 : 0, top: f.end === 'gone' || F && F.end === 'gone' ? 1 : 0};
   if (f.k === 'chase') return {k: f.k, why: f.why, met: !!(F && F.wakeT != null), turns: {from: f.from, end: f.end, form: f.form, at: f.at}, who: null, saved: false, over: F && F.over || null, hits: F ? F.hits || 0 : 0, top: 1};
   return {k: f.k, why: f.why, met: !!(F && F.t0 != null), turns: {from: f.from, end: f.end, at: f.at}, who: Q ? {name: Q.npc.name, role: Q.npc.role} : null, saved: !!(Q && run.qd.freed), hurt: !!(C && (C.downed || C.hp < .5)), swept: !!(F && F.swept), top: F && F.t0 != null ? Math.round(Math.max(F.fallL || 0, waterLevel(run))*100)/100 : 0}; }
 
 /* ---------------------------------------------------------------- what they say of it (cosmetic: the talk's own stream) */
-export const FILM_WORD = /^x\.(now|sign|water(\.(sign|in|wade|deep|surge|who|safe|gone|out|drain|sea|rain|fen|thaw|works))?|chase(\.(sign|dust|stir|wake|bar|struck|over|sleeper|idol|digging))?|hush(\.(sign|door|turn|over|sigh|wake|bar|past|fell|dawn|rise|gone|host))?)$/;
+export const FILM_WORD = /^x\.(now|sign|water(\.(sign|in|wade|deep|surge|who|safe|gone|out|drain|sea|rain|fen|thaw|works))?|chase(\.(sign|dust|stir|wake|bar|struck|over|sleeper|idol|digging))?|hush(\.(sign|door|turn|over|sigh|wake|bar|past|fell|dawn|rise|gone|host))?|lamps(\.(sign|start|hold|eyes|sink|claw|fell|air|stubs|blind|damp|foul))?)$/;
 export const filmOn = run => { const F = run.flm; return !!F && !(F.k === 'hush' && F.ph === 'past' && run.t - F.pastT > 40) && F.floor === run.floorIdx && F.t0 != null && F.ph !== 'done' && !(F.end === 'still' && F.t0 != null && run.t - F.t0 > F.rise); };
 /* the words true now, for the dungeon's own conversations (sim/deeptalk.js): the last thing that happened first */
 export function filmWords(run){ const f = run.turning, F = run.flm; if (!f || run.scene) return []; if (!F || F.floor !== run.floorIdx) return run.floorIdx === run.floors - 2 ? [f.k + '.sign'] : []; if (!filmOn(run)) return [];
-  const T = run.fmTold, W = ['now', f.k, `${f.k}.${f.why}`], C = run.qnpc, q = run.quest && run.quest.film; if (f.k === 'chase' || f.k === 'hush'){ if (T) W.push(`${f.k}.${T.k}`); return W; } if (F.swept && run.t - F.sweptT < 70) W.push(`${f.k}.gone`); else if (F.ph === 'out') W.push(`${f.k}.${F.fall != null ? 'drain' : 'out'}`); else if (T && T.k !== 'swept') W.push(`${f.k}.${T.k}`);
+  const T = run.fmTold, W = ['now', f.k, `${f.k}.${f.why}`], C = run.qnpc, q = run.quest && run.quest.film; if (f.k === 'chase' || f.k === 'hush' || f.k === 'lamps'){ if (T) W.push(`${f.k}.${T.k}`); return W; } if (F.swept && run.t - F.sweptT < 70) W.push(`${f.k}.gone`); else if (F.ph === 'out') W.push(`${f.k}.${F.fall != null ? 'drain' : 'out'}`); else if (T && T.k !== 'swept') W.push(`${f.k}.${T.k}`);
   if (q && C && C.st === 'caged') W.push(`${f.k}.who`); if (q && run.qd && run.qd.freed) W.push(`${f.k}.safe`); return W; }
 /* lately, for the hall and the towns (view/lifetalk.js): w.water, w.water.saved, .swept or .alone */
-export const FILM_SAID = /^w\.(water|chase|hush)(?:\.(saved|swept|alone))?$/;
+export const FILM_SAID = /^w\.(water|chase|hush|lamps)(?:\.(saved|swept|alone))?$/;
 export const filmSaid = (g, k, how) => { const L = ((g.realm && g.realm.films) || {}).log || [], e = L[L.length - 1]; return !!e && e.k === k && dayOf(g) - e.day <= 5 && (!how || e.o === how); };
 
 /* the dungeon's card (view/dungeoncard.js), only once it is happening: never a word before */
-export function filmLines(run){ const F = run.flm; if (F && F.k === 'chase' && F.floor === run.floorIdx) return chaseLines(run); if (F && F.k === 'hush') return hushLines(run); if (!F || F.k !== 'water' || F.floor !== run.floorIdx || F.t0 == null) return []; const L = waterLevel(run), out = [], q = run.quest && run.quest.film ? run.quest : null;
+export function filmLines(run){ const F = run.flm; if (F && F.k === 'chase' && F.floor === run.floorIdx) return chaseLines(run); if (F && F.k === 'hush') return hushLines(run); if (F && F.k === 'lamps') return lampsLines(run); if (!F || F.k !== 'water' || F.floor !== run.floorIdx || F.t0 == null) return []; const L = waterLevel(run), out = [], q = run.quest && run.quest.film ? run.quest : null;
   const at = Math.max(0, ...(run.heroes || []).filter(h => h.alive !== false).map(h => depthAt(run, h.x, h.y))), deep = at > .74 ? 'chest deep where they stand' : at > .48 ? 'waist deep where they stand' : at > .22 ? 'knee deep where they stand' : at > .05 ? 'over their boots' : L > .3 ? 'the low rooms are under it' : 'not up to them yet';      /* (what the picture shows: the depth round them, never a room off the screen) */
   out.push({text: F.ph === 'done' ? 'Out of the water' : F.fall != null ? `The water is going down: ${deep}` : F.end === 'still' && run.t - F.t0 >= F.rise ? `The water has stopped: ${deep}` : `The water is rising: ${deep}`, col: F.fall != null || F.ph === 'done' ? 'dim' : 'red', tip: 'filmWater'});
   if (F.ph === 'out' && F.fall == null) out.push({text: 'The master is down: now to get out', col: 'gold', tip: 'filmWater'});
@@ -190,6 +193,8 @@ export const FILM_TIPS = {
     forWhat: 'They have to get back out the way they came. A blow from it wounds, and the wounds go home with them; the contract pays what it always pays.', how: 'Nothing to do: the Company runs by itself. The slowest are caught first, and whoever is strong makes a better job of blocking a doorway behind them. The place bears the marks for some weeks.', page: 'turning'},
   filmHush: {title: 'Do not wake them', what: 'A hall full of the dead, on their knees and asleep, lies across the only way on. The Company covers its lamps, ties down what rattles and goes through one behind the other. Every sound counts, and heavy armour sounds the loudest.',
     forWhat: 'Nothing in the hall can be fought, and there are far too many of them. If they wake, the Company runs for the far door and some may be hurt on the way. The contract pays what it always pays.', how: 'Nothing to do: the Company stops by itself when one of them stirs, and goes on when it settles. A rogue or a ranger goes ahead, and light feet wake fewer. They come back the same way, and the hall is not as they left it.', page: 'turning'},
+  filmLamps: {title: 'The last light', what: 'The lamps along the galleries are going out, one after another, and no flame will burn low down. The Company holds one light as high as an arm will reach, and stays inside it.',
+    forWhat: 'Now and then the flame sinks, and whoever has strayed from it may be hurt, a little. Nobody is lost to it. The contract pays what it always pays.', how: 'Nothing to do: they close up round whoever carries the light. Once the master is beaten they walk out the same way, and how much light they have by then is never quite the same.', page: 'turning'},
   filmTrapped: {title: 'Trapped down here', what: 'Somebody who was working or sheltering here when it began, and cannot get out alone.', forWhat: 'Brought out, they go home, and the nearest town thinks better of the guild.',
     how: 'The Company goes to them before the master. The water may get there first: then it carries them off by the old drains, and they are found alive further down.', page: 'turning'}};
 
@@ -205,6 +210,7 @@ export function filmAfter(g, run, site){
     if (M.saved && near && near.rec) addRegard(near.rec, 2); }
   if (M.k === 'chase'){ const R = g.realm; R.feed = R.feed || []; R.feed.push({day, text: {light: `Something woke under ${run.name}, and followed the Company as far as the daylight.`, lintel: `Something woke under ${run.name}. The Company brought a doorway down on it.`, stuck: `Something woke under ${run.name}, and stuck fast in a doorway. It can be heard from the road on a still night.`}[M.over || 'light']}); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); }
   if (M.k === 'hush'){ const R = g.realm; R.feed = R.feed || []; R.feed.push({day, text: {dawn: `There is daylight now in the hall under ${run.name}. The Company walked through its sleepers twice and woke none of them.`, rise: `The dead under ${run.name} stood up and let the Company by.`, gone: `The hall under ${run.name} is empty. Whoever was kneeling there has lain down at last.`, woke: `The Company woke a hall full of the dead under ${run.name}, and got the door shut in time. They have lain down since.`}[M.over || 'dawn']}); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); }
+  if (M.k === 'lamps'){ const R = g.realm; R.feed = R.feed || []; R.feed.push({day, text: {air: `Every lamp in the workings under ${run.name} went out around the Company, and came back with the clean air. Nobody has said who lit them.`, stubs: `The Company came up out of ${run.name} by candle stubs, one in every hand.`, blind: `The Company came up out of ${run.name} without a light between them, each with a hand on the shoulder in front.`}[M.over || 'stubs']}); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); }
   return M; }
 /* what a place still shows of it, for the contract's options and the view: {k, pools, silt} from 1 to 0, or undefined */
 export function filmMark(g, site){ const F = g.realm && g.realm.films, S = F && F.sites && site && F.sites[site.id]; if (!S) return undefined; const age = dayOf(g) - S.day; if (age >= MARK.gone) return undefined;

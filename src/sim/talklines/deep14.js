@@ -3,7 +3,8 @@
    out), safe (with them now), gone, out (the way back, under water), drain. x.chase, something woken behind them: sign, dust (still
    shut up and quiet), stir (the master down, the shaking not), wake, bar (a doorway blocked behind them), struck, over; and
    why it was shut in, sleeper, idol or digging. x.hush, a hall to cross without waking it: sign, door, over, turn (one heard),
-   sigh, wake, bar, past, fell (the master down, the same way back), then dawn, rise or gone. Written in sim/deeptalk.js's form. Private. */
+   sigh, wake, bar, past, fell (the master down, the same way back), then dawn, rise or gone. x.lamps, every lamp going out
+   behind them: sign, start, hold (the last light), eyes, sink, claw, fell, then air, stubs or blind. Written in sim/deeptalk.js's form. Private. */
 export default `
 # x.sign x.water.sign
 [under] Does the floor feel soft to you? / It's stone. / That's why I asked.
@@ -251,4 +252,105 @@ All that tiptoeing. / You'd rather do it again? / No. But I'd got good at it.
 ~Should we do something for them? / Turn that helmet over. He's looking at the floor.
 There's a comb here. / Put it back. / I was going to. I was only saying there's a comb.
 [a.t.greedy] That's good mail. / Leave it. / I know. I said it was good, I didn't say it was mine.
+# lamps.sign x.lamps.sign
+Who lights all these? / Whoever works here. / There's nobody here. / Then whoever worked here this morning.
+~These are trimmed. / So? / So somebody with scissors was standing where you are.
+Two hundred and six. / What is? / Lamps, so far. / Why would you count them? / Something to do with my eyes.
+~It's warmer than I thought. / It's the lamps. / I know it's the lamps. I was being pleased about it.
+That one has a name scratched on the back. / Whose? / "Mine."
+~Leave it. / It was crooked. / It has been crooked for years. It was used to it.
+You could read down here. / You could. I left my book in the cart. / You don't own a book. / Somebody's book, then.
+[a.n.Odrin] Clay, tallow, and a very bad wick. / Is that a complaint? / It is an inventory.
+[b.n.Wren] ~You've gone quiet. / One of them flickered. / It's a flame. / They all flickered. In a row.
+[a.c.cleric] In our house you never pass a lit lamp without a word. / What word? / "Evening." It isn't holy. It's only manners.
+# lamps.sign.three x.lamps.sign three
+A: Blow that one out. / B: Why? / A: To see if somebody comes to light it. / C: Nobody blow anything out.
+A: My uncle dug somewhere like this. / B: What did he say about it? / A: "Mind your head." / C: And about the lamps? / A: He went quiet if you asked.
+# lamps.start x.lamps.start plain
+That one's gone. / So has the one behind it. / So has... / Walk. Walk now.
+~Is it a wind? / Wet your finger. / ... / There's no wind.
+They're going out in order. / What order? / Towards us.
+~Light one again! / I have. Twice. / And? / It looked at me and went out.
+Who's doing that? / Nobody's there. / I can see nobody's there. Who's doing it?
+~How many are left? / On this side? / On any side.
+It goes red first. / Then what? / Then count three.
+[a.n.Brann] Torches up. Up, over your head. / It's only a lamp or two. / Then you've only lost an arm's ache.
+[a.n.Odrin] It is the air. Bad air lies along the floor like water. / Is that better or worse than a ghost? / One can wade out of it.
+[a.n.Brynja] At home we say the mountain is closing its eyes. / What do you do when it does? / Leave quickly. Say thank you.
+# lamps.start.three x.lamps.start plain three
+A: Was it dark behind us a minute ago? / B: No. / C: It's dark behind us now. / A: I know. I'm facing it.
+A: Everyone take a lamp off the wall! / B: They're nailed. / C: Who nails a lamp? / A: Somebody who'd had one taken.
+# lamps.hold x.lamps.hold plain
+Is that the last one? / That's the last one. / Then hold it like it is.
+~Higher. / That's my arm. That's as high as it goes. / Stand on something.
+Don't breathe on it. / I have to breathe. / Breathe over there.
+~Swap? / No. / Your arm's shaking. / If we swap it dips. I'm not letting it dip.
+Put it on a pole. / Whose pole? / Whoever likes their pole least.
+~Keep a hand on my belt. / I can see you perfectly well. / Keep a hand on it for when you can't.
+How long will it burn? / It's half full. / Half full or half empty? / Ask me in an hour.
+It won't burn at my knee. / What about at your chin? / My chin it likes.
+# lamps.hold.three x.lamps.hold plain three
+A: Close in. / B: I'm standing on a foot. / A: Good. Whose? / C: Not mine. / B: ...Whose?
+A: Say your name, so I know who's here. / B: You can see me. / A: Say it. / B: ...I'm here. / C: And me.
+# lamps.eyes x.lamps.eyes plain
+Don't look round. / Now I have to. / There are some. / Some what?
+~It stops when we stop. / Does it start when we start? / Let's not find out which of us is first.
+Is that a person? / It was the right height. / Was? / It's sitting down now.
+~Ask them what they want. / You ask. / ...No.
+They don't come into the light. / They could, though? / Why are you asking me?
+~One of them waved. / No it didn't. / It moved its arm. / That isn't waving.
+Throw them something. / What do they like? / I don't know what they like! Throw them something!
+[a.n.Wren] Five on the left. / And on the right? / I stopped at five because I was happier.
+[a.n.Brynja] I see you too! / Don't TALK to them! / They were staring. It is rude.
+[a.t.bookish] There's a word for it, when the dark has somebody in it. / What's the word? / "Occupied."
+# lamps.eyes.three x.lamps.eyes plain three
+A: How many of us are there? / B: You know how many. / A: Then why did I count one more? / C: Which side? / A: Yours.
+A: Nobody goes off alone. / B: Nobody was going to. / C: I was going to ask about a bush. / A: Hold it.
+# lamps.sink x.lamps.sink plain
+It's going. / It isn't. / It's a bead. It's a red bead. / Close up. Backs in.
+~Shield it! / From what? / From whatever you're doing!
+Come on. Come on. / Are you talking to the lamp? / I'd talk to anything that would burn.
+~Hand. / Which one? / Any! Give me any hand!
+Up. Lift it up! / It IS up! / Up MORE!
+~I can't see my feet. / You don't need to see them. You need to stand on them.
+# lamps.claw x.lamps.claw plain
+Something had my arm! / Show me. / It had my ARM! / You've still got it. Hold still.
+~Was that you who grabbed me? / When? / Just now. / My hands are full.
+It was cold. / How cold? / Like a pump handle. / Come into the middle.
+~Are you hurt? / It let go. / That isn't what I asked. / It let go when the light came up. Keep the light up.
+# lamps.fell x.lamps.fell plain
+That's that. / Now look the way we came. / There's nothing there. / Yes. That's what I mean.
+~How far to the stair? / You remember it. / I remember it with lamps.
+Take a bearing. / On what? / ... / On my voice, then.
+~Every one of them out. / Every one. / We could wait for morning. / There isn't any down here.
+It'll be shorter going back. / Why? / It always is. / That's when you can see it.
+# lamps.air x.lamps.air
+Do you feel that? / Cold. / On your face? / On my face. That's sky, that is.
+~It's standing up. Look at it. / It's only a flame. / It's the handsomest flame I ever saw.
+They're lit again. / Who lit them? / Say thank you and don't ask.
+~Same lamps? / Same one I straightened. / Is it straight? / ...No. It's crooked again.
+I can see your face. / How is it? / Filthy. I'm very glad of it.
+[a.n.Odrin] A shaft, and a draught, and the good air coming down. / So that explains it. / It explains the air.
+# lamps.stubs x.lamps.stubs plain
+Is that all I get? / It's a candle. / It's a thumb. / It's a thumb more than you had.
+~Wax on my glove. / Leave it. / It's hot. / Then you know it's lit.
+Hand round it. Like that. / Like a bird. / Like a bird you don't want to drop.
+~If mine goes out? / Light it from mine. / If yours goes out? / You've got the idea.
+Who carries candles in their hat? / I do. / Since when? / Since somebody laughed at me for it.
+# lamps.stubs.three x.lamps.stubs plain three
+A: One each. / B: There's one over. / A: There shouldn't be. Who hasn't got one? / C: I have. / B: So have I. / A: ...Walk on.
+A: Count off. / B: One. / C: Two. / A: Three. / B: Don't wait for a four!
+# lamps.blind x.lamps.blind plain
+... / Are you there? / That's my shoulder you're holding. / Good.
+~Step. / How high? / Shin. / ...Thank you.
+Shut your eyes. / Why? I can't see anyway. / It's less dark that way.
+~Talk to me. / What about? / Anything. I want to know which way is you.
+Is it me or is it warmer? / It's the stair. Warm comes down it. / Say that again. / It's the stair.
+~What's that on my neck? / Me. / Breathe somewhere else. / Gladly, when there is somewhere else.
+# lamps.blind.three x.lamps.blind plain three
+A: Who's in front? / B: I am. / C: So am I. / A: ...One of you stop.
+A: Left hand on the wall. / B: It's wet. / A: Is it a wall? / B: I'm choosing to say so.
+# lamps.foul x.lamps.foul
+Breathe through your sleeve. / Your sleeve or mine? / Whichever's been washed.
+~It tastes of pennies. / Don't taste it. / It's air. I've not got another way of doing it.
 `;

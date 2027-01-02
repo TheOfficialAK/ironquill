@@ -67,4 +67,22 @@ My grandfather said there were people down there, still sat waiting. / Waiting f
 They walked through the whole lot in the dark. / Holding hands? / Would you not?
 Nobody's rung the noon bell this week. / Is it broken? / No. Nobody likes to.
 They used to dare us to shout down that stair. / Did you? / I whispered. I told them I shouted.
+# now.lamps w.lamps h.h
+[a.co b.co] You've left the candle burning again. / I know. / It's noon. / I know it's noon.
+[!a.co b.co] Is it true you came up without a lamp? / There were lamps. They just stopped being any use. / And then? / Then you find out whose shoulder is whose.
+[a.co !b.co] Walk on my other side, would you? / Why? / The window's on that side. I like to see who's there.
+[a.co b.co] I keep counting us. / So do I. / What do you get? / The right number. I count again anyway.
+[a.co b.co] Did you ever say who lit them? / No. Did you? / I left the tallow money on the ledge. Just in case.
+[a.co] Would you hold this lamp a moment? / What for? / Nothing. I only wanted to see it in somebody else's hand.
+[!a.co b.co] What was out there? / Past the light? / Yes. / I was looking at the light.
+[a.co b.co] My arm still aches from it. / You could have put it down. / No I couldn't.
+[a.co] I've sewn candle stubs into my hat. / They'll melt in summer. / Then I'll have a waxed hat and no regrets.
+# now.lamps.kitchen w.lamps s.h
+[b.co] That's the third box of candles this week. / Is it? / I'm not scolding. I put two more by your door.
+# now.lamps.staff w.lamps s.s
+The lamp on the back stair was lit when I came down. / I didn't light it. / Nor did I. They're all at it, since they got home.
+Somebody's trimmed every wick in the long passage. / Done well? / Better than you do it.
+# now.lamps.folk @town w.lamps f.f
+My father worked those galleries. He said you never took the last lamp off the wall. / Why not? / He said it wasn't yours.
+They shut the lower level after the lamps went. / Who lights them now, then? / Nobody. That's what I'm telling you.
 `;

@@ -52,7 +52,7 @@ import { talHurt, talHeals, talFight, talFightEnd, talGuild, meterOut } from './
 import { BODY, BIG, bigBody, bodyR, hyp, stepAround, friends, RANK } from './bodies.js';
 import { elInit, elementHit, elementZone, elementTick, stormPool, inPool, frostCast, heavyBlow, heavyCast, heavyMind, STORM_SK, foeAim } from './elements.js'; import { onIce, FROST_SK, CRACK_SK } from './ice.js';      // the room takes part: lightning in water
 import { fleeing, fleeLead, fleeOrder } from './filmchase.js';      /* who runs where with something at their heels */
-import { hushZone, hushStep, hushStop, hushBegin, hushed0 } from './filmhush.js';
+import { lampSight } from './filmlamps.js'; import { hushZone, hushStep, hushStop, hushBegin, hushed0 } from './filmhush.js';
 import { filmFloor, filmTick, filmPace, filmGoal, filmMaster, filmOut, filmHurry, filmBrisk, filmResult, filmOn, WATER } from './films.js';      /* a dungeon with a story of its own (29 Dec) */
 import { questInit, questIntro, questFloor, questGoal, questHold, questArrive, questBreak, questBusy, questTick, questChip, questResult } from './questrun.js';
 import { meetInit, meetFloor, meetTick, meetResult, meetFoe, meetEnd } from './meet.js';
@@ -945,7 +945,7 @@ function wxFit(run, e, key){ const v = WX(run)[key]; if (v === 1 || !e || !isH(e
 const TORCH_T = 240;                                                   // a torch burns for four minutes
 const torchLit = run => (run.torchT || 0) > run.t;
 /* how far the party sees and spots things: the weather's sight, given back by a burning torch */
-const lightOf = run => Math.min(1, WX(run).sight + (torchLit(run) ? .25 : 0) + (run.heroes.some(h => h.pwK && h.pwK.lampLight) ? .36 : 0));      // never past a clear floor's reach: the party still walks the rooms
+const lightOf = run => lampSight(run)*Math.min(1, WX(run).sight + (torchLit(run) ? .25 : 0) + (run.heroes.some(h => h.pwK && h.pwK.lampLight) ? .36 : 0));      // never past a clear floor's reach: the party still walks the rooms
 const tally = (run, k) => { run.used = run.used || {torch: 0, scroll: 0, bomb: 0, pot_mp: 0}; run.used[k] = (run.used[k] || 0) + 1; };
 /* poor light: fog or mist, a flooded floor, or the deeper half of the dungeon */
 function darkWhy(run){
@@ -954,7 +954,7 @@ function darkWhy(run){
 }
 /* out of a fight, on dark going and with no torch burning, the ranger (else the leader) lights one */
 function torchStep(run, heroes){
-  if (torchLit(run) || run.raid || run.scene) return;
+  if (torchLit(run) || run.raid || run.scene || run.flm && run.flm.hold != null) return;      /* (and no torch will burn in bad air, sim/filmlamps.js) */
   if (run.supplies.torch <= 0){ if (run.stressOn && run.torchOutF !== run.floorIdx && darkWhy(run)){ run.torchOutF = run.floorIdx; run.torchOut = true; stressEvent(run, 'torch_out'); } return; }      // the torches run out on dark going (sim/stress.js)
   const why = darkWhy(run); if (!why) return;
   const h = heroes.find(isScout) || leader(run); if (!h) return;
