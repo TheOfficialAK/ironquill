@@ -561,7 +561,7 @@ export const mirrorOf = d => d === 0 ? 1 : d === 1 ? 0 : d;
 /* the yard's things each their own (view/yardart.js): how many looks a placer means by its variant, and how many versions
    there are of each; the version by its cell, so no two side by side are alike (dx: how far a road has moved on under
    its cells). Looks only: the meaning, the turn and the cell stay */
-const OWN = {haystack: [1, 6], cookpot: [1, 4], signpost: [3, 4], weaponrack: [4, 4], beehives: [1, 4], privy: [2, 4],
+const OWN = {haystack: [1, 6], barrow: [1, 4], cookpot: [1, 4], signpost: [3, 4], weaponrack: [4, 4], beehives: [1, 4], privy: [2, 4],
   barrelstack: [3, 4], cratestack: [3, 4], crate: [3, 4], sacks: [3, 4], cargo: [4, 3], baskets: [3, 3], rainbarrel: [2, 3], flowerbed: [4, 3],      /* (and goods, view/goodsart.js) */
   milestone: [3, 4], dummy: [3, 3], target: [3, 3], kennel: [1, 4], shed: [1, 6], cellartrap: [2, 2], pump: [2, 3], anvil: [2, 3], armourstand: [3, 3], pot: [4, 3],      /* (view/streetart.js) */
   strongbox: [1, 4], showcase: [1, 4], dressform: [5, 3], creels: [3, 3], peatstack: [1, 4], tx_noticepillar: [1, 4], tx_snowman: [1, 6], bollard: [2, 3],

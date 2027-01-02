@@ -60,6 +60,14 @@ export function fountainProps(MODELS, MAT, {box, cyl, cone, ell, sph, rod, prism
   const stem = (s, c, r, z0, z1, m) => { const h = z1 - z0; s.push(cyl(c, c, r*1.3, z0, z0 + 1.6, m), cone(c, c, r*.8, r*1.15, z0 + 1.6, z0 + h*.36, m, NL), cone(c, c, r*1.15, r*.6, z0 + h*.36, z0 + h*.7, m, NL), cyl(c, c, r*.6, z0 + h*.7, z1, m), cyl(c, c, r*.95, z0 + h*.66, z0 + h*.66 + 1.5, m)); };
   /* a lion's mask with a pipe in its mouth, looking out along a */
   const mask = (s, c, q, a, z) => { const x = d => c + Math.cos(a)*d, y = d => c + Math.sin(a)*d; s.push(ell(x(q), y(q), z, .15, .15, 3.4, 'bronzed'), ell(x(q + .1), y(q + .1), z - .8, .08, .08, 2, 'bronzed', NL), rod([x(q + .1), y(q + .1), z - 1.2], [x(q + .2), y(q + .2), z - 1.4], .8, 'bronze', NL)); };
+  /* the founder king over the capital's water, a head over life: white marble, a broad bronze cloak blown to one side, his sword
+     held up hilt high and gilt, a round shield at his other side, a gilt crown: broad enough to tell from across the square */
+  const king = (s, c, z) => { const B = 'marble', G = 'gold', F = (x, y, h) => [c + (x + y)*.0313, c + (y - x)*.0313, z + h];      /* (x across the screen, y towards the eye) */
+    for (const d of [-1, 1]) s.push(rod(F(d*2.1, d*.9, 1), F(d*1.5, 0, 12), 2, B)); s.push(cone(c, c, .2, .15, z + 9, z + 16, B), ell(c, c, z + 20.5, .19, .15, 6, B), ell(...F(0, 1.2, 15.6).slice(0, 2), z + 15.6, .15, .13, .9, G, NL));
+    for (const [x, h, r] of [[-1.5, 22, 3], [-2.6, 17, 3.3], [-3.9, 12, 3.3], [-5.2, 7.4, 2.9], [-6.2, 3.6, 2.1]]) s.push(ell(...F(x, -3, h).slice(0, 2), z + h, .12, .12, r + .9, 'bronze', x < -2 ? NL : null));
+    s.push(ell(c, c, z + 25.4, .21, .17, 2, B), sph(...F(0, .4, 30.6), 3.1, B), cyl(...F(0, .4, 0).slice(0, 2), .13, z + 32, z + 33.6, G)); for (let i = 0; i < 6; i++){ const a = i/6*TAU; s.push(cone(...F(Math.cos(a)*3, .4 + Math.sin(a)*3, 0).slice(0, 2), .03, .004, z + 33.4, z + 36, G, NL)); }
+    s.push(rod(F(3.6, .6, 25), F(7, 1.4, 28.6), 1.5, B), rod(F(7, 1.4, 28.6), F(7.6, 1.6, 34), 1.35, B, NL), rod(F(5.3, 1.6, 35.6), F(9.9, 1.6, 34.8), .8, G), rod(F(7.7, 1.6, 34), F(8.9, 1.6, 50), 1.05, 'marble'));
+    s.push(rod(F(-3.6, .8, 25), F(-4.6, 3, 19), 1.5, B), rod(F(-4.2, 3.4, 16.6), F(-4.5, 5, 16.6), 5, B), rod(F(-4.5, 4.9, 16.6), F(-4.6, 5.6, 16.6), 3.5, 'bronze', NL), rod(F(-4.6, 5.4, 16.6), F(-4.7, 6.3, 16.6), 1.3, G, NL)); };
   const four = [0, 1, 2, 3].map(k => k*Math.PI/2 + Math.PI/4);
   // the grand fountain of a capital's square (6x6): a wide octagonal basin on a step, a raised inner basin with four lions'
   // masks, a pedestal and three dishes well over a man's height, a bronze figure among leaping jets (v even) or a gilt
@@ -69,7 +77,7 @@ export function fountainProps(MODELS, MAT, {box, cyl, cone, ell, sph, rod, prism
     s.push(prismN(c, c, 1.62, 2.4, 17, m, 8, {cut: [prismN(c, c, 1.4, 11, 40, m)]}), prismN(c, c, 1.68, 16, 18.4, 'stone', 8, {cut: [prismN(c, c, 1.36, 11, 40, m)]}), prismN(c, c, 1.42, 2.4, 15.6, 'basin', 8, WA));
     s.push(prismN(c, c, .44, 15, 22, 'stone'), prismN(c, c, .52, 21, 23, m)); stem(s, c, .26, 23, 38, m); dish(s, c, 1.06, 44, 8, m, 12); stem(s, c, .17, 43, 53, m); dish(s, c, .64, 59, 7, m, 10);
     const jets = [[c, c, 59, 1, .64, {f: 16, m: .92}], [c, c, 44, 1, 1.06, {f: 28.4, m: 1.34}]];
-    if (v % 2 === 0){ s.push(cyl(c, c, .24, 58, 63, 'stone')); figure(c, c, 63, 24, 0, 'bronze', s); jets.unshift([c, c, 60, 3, .3, {h: 7, r: .52, f: 1.5, n: 8}]); } else { stem(s, c, .1, 58, 64, m); s.push(ell(c, c, 68, .16, .16, 5, 'gold'), cone(c, c, .09, .02, 71, 75, 'gold')); jets.unshift([c, c, 75, 0, 0, {h: 12, r: .44, f: 16}]); }
+    if (v % 2 === 0){ s.push(cyl(c, c, .24, 58, 63, 'stone')); king(s, c, 63); jets.unshift([c, c, 60, 3, .3, {h: 7, r: .52, f: 1.5, n: 8}]); } else { stem(s, c, .1, 58, 64, m); s.push(ell(c, c, 68, .16, .16, 5, 'gold'), cone(c, c, .09, .02, 71, 75, 'gold')); jets.unshift([c, c, 75, 0, 0, {h: 12, r: .44, f: 16}]); }
     for (const a of four){ mask(s, c, 1.56, a, 14.4); jets.push([c + Math.cos(a)*1.78, c + Math.sin(a)*1.78, 13, 2, a, {f: 3.6, r: .24}]); }
     return {w: 6, h: 6, solids: s, jets}; };
   // a port's fountain (5x5): a round basin with a moulded rim, a pedestal with its masks, two dishes, a stone pine cone
