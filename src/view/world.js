@@ -1004,7 +1004,7 @@ export class WorldView {
         if (tail){ const n = 4 + c.lift; for (let i = 3; i < n; i += 3){ const w = TAIL_HALF(i, n)*2 + 4; bits.push({x: Math.round(tx + (hx - tx)*i/(n - 1)) - (w >> 1), y: by + th + i, w, h: Math.min(3, n - i), k: 't'}); } }
         bits.push({x: hx - 5, y: tipY, w: 11, h: SPEECH.near + 9, k: 'h'});      /* (the speaker's own head and the gap over it: no other bubble covers it, so its pointer never seems to point at the next bubble; two heads, or a tail by a head, may be close) */
         if (bits.some(a => taken.some(q => a.k === 'h' ? q.k === 'b' && meets(a, q, 0) : q.k === 'h' ? a.k === 'b' && meets(a, q, 0) : meets(a, q, a.k === 'b' && q.k === 'b' ? 2 : 1)))) continue;
-        if (bits.some(a => a.k !== 'h' && obst.some(q => meets(rise ? {x: a.x, y: a.y, w: a.w, h: a.h + rise} : a, q, a.k === 'b' ? 2 : 0)))) continue;
+        if (bits.some(a => a.k !== 'h' && obst.some(q => meets({x: a.x, y: a.y, w: a.w, h: a.h + rise + (a.k === 'b' ? 2 : 0)}, q, a.k === 'b' ? 2 : 0)))) continue;      /* (the strip its tail hangs in is the bubble's too, its whole width: one stood two pixels over HIDE and DIRECTOR, 463) */
         const cost = (c === st.spot ? -999 : c.cost + (P.pref ? (c.dir === P.pref ? 0 : c.dir === 0 ? 18 : 26) : 0)) + 30*lanes.filter(q => bits.some(a => a.k !== 'h' && meets(a, q, 0))).length;      // (one already showing keeps its place while it is free)
         if (!got || cost < got.cost) got = {c, bx, by, tx, tail, bits, cost}; if (c === st.spot) break; }
       if (!got){ if (st.from == null && b.src && b.src.c != null && (st.held || 0) < SPEECH.hold){ const dt = Math.max(0, Math.min(.2, now - (st.wait != null ? st.wait : now))); st.wait = now; st.held = (st.held || 0) + dt;
