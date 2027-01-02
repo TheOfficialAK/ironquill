@@ -52,7 +52,7 @@ export function rockProps(MODELS, MAT, {polyOf, ell, rod, R5, hh, K}){ const NL 
   Object.assign(MAT, {fsdrift: {r: R5('#ffffff', '#f6f9fc', '#eaf0f6', '#d8e2ec', '#c4d1e0')}});
   MODELS.drift = v => { const k = v & 3, h = (a, b) => hh(a, b, 50 + k), s = [], n = 9, bend = .16 + h(0, 1)*.16, turn = k & 1 ? -1 : 1;
     /* one long ridge lying with the wind (along y, as the ground's own crests run), full in its middle, its tail thinning out */
-    for (let i = 0; i < n; i++){ const t = i/(n - 1), m = Math.sin(Math.PI*Math.pow(t, .7)); s.push(ell(.5 + Math.sin(t*2.6 + k*1.7)*bend*.5*turn + (h(i, 2) - .5)*.04, -.15 + t*1.3, 0, .05 + m*(.15 + k*.02), .17, .5 + m*(2.5 + k*.35) + h(i, 4)*.3, 'fsdrift', LT)); }
+    for (let i = 0; i < n; i++){ const t = i/(n - 1), m = Math.sin(Math.PI*Math.pow(t, .7)); s.push(ell(.5 + Math.sin(t*2.6 + k*1.7)*bend*.5*turn + (h(i, 2) - .5)*.04, -.15 + t*1.3, 0, .05 + m*(.15 + k*.02), .17, .5 + m*(2.5 + k*.35) + h(i, 4)*.3, 'fsdrift', {noLine: true, noShadow: m < .7})); }
     return {w: 1, h: 1, solids: s}; };
   /* wind crust (1x1): the snow carved into low broken ridges along the wind */
   MODELS.windcrust = v => { const s = []; for (let i = 0; i < 6; i++){ const h = b => hh(i, b, 60 + (v & 7)); s.push(ell(.08 + i*.17, .2 + h(1)*.6, 0, .035 + h(3)*.03, .16 + h(2)*.26, .7 + h(4)*.8, 'fsdrift', LT)); } return {w: 1, h: 1, solids: s}; };
