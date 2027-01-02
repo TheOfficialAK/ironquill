@@ -565,7 +565,7 @@ const OWN = {haystack: [1, 6], cookpot: [1, 4], signpost: [3, 4], weaponrack: [4
   barrelstack: [3, 4], cratestack: [3, 4], crate: [3, 4], sacks: [3, 4], cargo: [4, 3], baskets: [3, 3], rainbarrel: [2, 3], flowerbed: [4, 3],      /* (and goods, view/goodsart.js) */
   milestone: [3, 4], dummy: [3, 3], target: [3, 3], kennel: [1, 4], shed: [1, 6], cellartrap: [2, 2], pump: [2, 3], anvil: [2, 3], armourstand: [3, 3], pot: [4, 3],      /* (view/streetart.js) */
   strongbox: [1, 4], showcase: [1, 4], dressform: [5, 3], creels: [3, 3], peatstack: [1, 4], tx_noticepillar: [1, 4], tx_snowman: [1, 6], bollard: [2, 3],
-  tradebales: [1, 3], tx_cargonet: [1, 2], tx_anchorchain: [1, 2], tx_crabpots: [1, 3], tx_netheap: [1, 3], tx_bellbuoy: [1, 3]};      /* (shop pieces and curios, view/shopart.js; the quay's, view/quayart.js) */
+  tradebales: [1, 3], tx_cargonet: [1, 2], tx_anchorchain: [1, 2], tx_crabpots: [1, 3], tx_netheap: [1, 3], tx_bellbuoy: [1, 3], serac: [1, 6], icefall: [1, 4], krummholz: [1, 6]};      /* (shop pieces and curios, view/shopart.js; the quay's, view/quayart.js) */
 const ownLook = (id, v, x, y) => { const e = OWN[id]; if (!e) return v; const h = Math.imul((x >> 2) + 31, 374761393) ^ Math.imul((y >> 2) + 17, 668265263); return faced(lookOf(v) % e[0] + e[0]*((x*2 + y*3 + (h >>> 13) % 7) % e[1]), rotOf(id, v)); };
 export function ownLooks(objs, dx){ for (const o of objs) if (OWN[o.type]) o.v = ownLook(o.type, o.v, o.x + (dx | 0) + 4096, o.y + 4096); }
 /* the light a placed thing gives, in the props' own terms ('candle', 'lamp', 'hearth', 1 for a fire), or null */

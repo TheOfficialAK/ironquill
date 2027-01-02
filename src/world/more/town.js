@@ -117,7 +117,7 @@ export const TOWN = {
     seat: SEAT.alebench},
   tx_skittles: {g: 'set', foot: [3, 1], turns: 4, cm: [35, 45], front: [0, 'free'], zones: Z, life: {use: 'play', n: 4},
     exempt: 'bowled at on a holiday; the players come with the living world'},
-  tx_quoits: {g: 'set', foot: [2, 1], turns: 4, cm: [15, 25], front: [0, 'free'], zones: Z, life: {use: 'play', n: 2},
+  tx_quoits: {g: 'set', foot: [2, 1], turns: 4, cm: [95, 125], front: [0, 'free'], zones: Z, life: {use: 'play', n: 2},
     exempt: 'pitched at on a holiday; the players come with the living world'},
   tx_stonetable: {g: 'furniture', foot: [1, 1], turns: 4, cm: [70, 85], front: [0, 'free'], zones: Z, life: {use: 'eat', n: 2},
     use: U('wipe', 0.38, 'a meal laid on it, cards played', '', 1)},
@@ -370,7 +370,7 @@ export const TOWN = {
     use: U('lift', 0.4, 'a bundle of reed shouldered and carried up the ladder', 'thatcher|labourer|porter', 1)},
   tx_carpetbeating: {g: 'street', foot: [2, 1], turns: 4, cm: [161, 175], front: [0, 'free'], zones: Z, life: {use: 'work', n: 1},
     use: U('strike', 0.5, 'the dust beaten out of the rugs', '', 1)},
-  tx_roadmending: {g: 'street', foot: [2, 1], turns: 4, cm: [118, 129], front: [0, 'free'], zones: Z, life: {use: 'work', n: 2},
+  tx_roadmending: {g: 'street', foot: [2, 1], turns: 4, cm: [135, 165], front: [0, 'free'], zones: Z, life: {use: 'work', n: 2},
     use: U('chop', 0.2, 'the setts rammed down into the sand', 'labourer|mason|porter', 1)},
   // the households' yards and the greens
   tx_bleachgreen: {g: 'decor', foot: [3, 2], turns: 4, cm: [60, 66], front: [0, 'free'], zones: Z, low: true, life: {use: 'tend', n: 2},

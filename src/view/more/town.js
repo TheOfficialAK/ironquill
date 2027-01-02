@@ -306,10 +306,6 @@ export function townModels(MODELS, MAT, P){
   add('tx_skittles', () => { const s = []; s.push(box(.0, .25, 0, 3, .75, .8, 'newwood'), box(0, .18, 0, 3, .25, 2.4, 'oak'), box(0, .75, 0, 3, .82, 2.4, 'oak'), box(2.7, .18, 0, 3, .82, 6, 'oak'));
     for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++){ const x = 2.25 + r*.13, y = .36 + c*.14; s.push(cyl(x, y, .03, .8, 4, 'pale'), sph(x, y, 4.6, .8, 'pale')); }
     s.push(cyl(.3, .5, .1, .8, 2, 'oak'), cyl(.55, .4, .1, 0, 1.2, 'oak')); return {w: 3, h: 1, solids: s}; });
-  // a quoits pitch: two clay beds with an iron pin in each, the iron rings lying about
-  add('tx_quoits', () => { const s = []; for (const x of [.4, 1.6]){ s.push(cyl(x, .5, .32, 0, .6, 'clay'), cyl(x, .5, .02, .6, 3, 'iron')); }
-    for (const [x, y] of [[.5, .55], [1.45, .4], [1.7, .62], [.9, .6]]) s.push(cyl(x, y, .09, .4, 1, 'iron', {cut: [cyl(x, y, .065, 0, 2, 'iron')]}));
-    return {w: 2, h: 1, solids: s}; });
   // a stone garden table with two stools
   add('tx_stonetable', () => ({w: 1, h: 1, solids: [cyl(.5, .5, .1, 0, 9.5, 'stone'), cyl(.5, .5, .32, 9.5, 11, 'pale'), cyl(.15, .5, .1, 0, 6.4, 'stone'), cyl(.85, .5, .1, 0, 6.4, 'stone')]}));
   // a square planter box with a clipped bay tree
@@ -1210,14 +1206,6 @@ function townModels3(MODELS, MAT, P, H){
     s.push(rod([.6, .85, 1.4], [1.5, .85, 1.4], 1.4, cloth(look, 5)), rod([.6, .85, 1.4], [.62, .85, 1.4], 1.5, cloth(look, 1), {noLine: true}));
     return {w: 2, h: 1, solids: s}; });
   // a road being mended: the setts lifted and heaped ragged, a heap of sand, the rammer leant on a barrier trestle hung
-  // with a red lamp, a pick on the sand
-  add('tx_roadmending', (look, sd) => { const s = [];
-    for (let k = 0; k < 22; k++){ const x = .12 + .7*hh(sd, k, 1), y = .12 + .7*hh(sd, k, 2), z = 2.4*hh(sd, k, 3)*(1 - Math.hypot(x - .47, y - .47)*1.6); s.push(box(x - .06, y - .045, Math.max(0, z), x + .06, y + .045, Math.max(0, z) + 1.8, k % 3 ? 'stone' : 'rstone2', {noLine: k % 2 === 1})); }
-    heap(s, 1.0, .15, 1.6, .8, 5, 'tx_sand', sd + 1, 6);
-    for (const x of [1.7, 1.95]) s.push(rod([x, .2, 0], [x, .5, 9], .5, 'wood'), rod([x, .8, 0], [x, .5, 9], .5, 'wood'));
-    s.push(rod([1.66, .5, 9], [1.98, .5, 9], .8, 'red'), rod([1.82, .5, 9], [1.82, .5, 7], .2, 'iron', {noLine: true}), cyl(1.82, .5, .04, 4.6, 7, 'lampglass', {glow: true}), cyl(1.82, .5, .05, 7, 7.6, 'red', {noLine: true}));
-    s.push(rod([1.6, .25, 0], [1.68, .38, 17], .6, 'wood'), cyl(1.6, .25, .07, 0, 3, 'oak'), rod([1.1, .6, 5.4], [1.45, .7, 6.4], .4, 'wood', {noLine: true}), rod([1.12, .52, 5.4], [1.12, .68, 5], .5, 'iron', {noLine: true}));
-    return {w: 2, h: 1, solids: s}; });
 
   /* ---------------------------------------------------------------- the households' yards and the greens */
   // linen laid out on the grass to bleach, pegged at its corners, a basket of more to lay, the watering can to wet it and a

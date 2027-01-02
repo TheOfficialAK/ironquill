@@ -603,13 +603,15 @@ function ashOver(I, col, wc, wr, X, Y){
 const WETSETT = P('#3c4656'), SHEEN = P('#9aa8bc');
 function snowOver(I, S, col, wc, wr, X, Y, i){
   if (!S.A[i]) return col;      // (no snow within a cell of here: nothing to work out)
-  const f = field(I, S.F, wc, wr), p = field(I, S.P, wc, wr), t = field(I, S.T, wc, wr); if (f + p + t < .02) return col;
+  let f = field(I, S.F, wc, wr), t = field(I, S.T, wc, wr); const p = field(I, S.P, wc, wr); if (f + p + t < .02) return col; const wild = I.land && I.land.wild; if (wild){ f += t; t = 0; }      /* (a hunting ground has no trodden way) */
   const s = I.seed, lv = S.lv, sl = S.slush, n = vn(wc*1.1, wr*1.1, s + 141), n2 = vn(wc*3.3, wr*3.3, s + 142), B = B4[(Y & 3)*4 + (X & 3)];
   const near = field(I, S.N, wc, wr), shd = field(I, I.sh, wc, wr);
   const cover = (f + t)*(.4 + .64*lv) + p*(.16 + .3*lv) + (n - .5)*(.3 + .45*(1 - lv)) + (n2 - .5)*.14 + near*(.3 + .25*lv) - shd*.22 + B*.05 - sl*.22;
   const lum = ((col & 255) + ((col >>> 8) & 255) + ((col >>> 16) & 255))/3;
   // trodden down the middle of the way: slush, greyer and darker with the wet; wheel and foot marks in it
   const tr = t*1.1 - near*.5 + (n - .5)*.25;
+  if (wild && p < .3){      /* scoured thin in a patch here and there: the frozen ground and its stones, old snow in its hollows, trodden grey at its rim */
+    const th = vn(wc*.17, wr*.17, s + 154)*.62 + vn(wc*.6, wr*.6, s + 155)*.28 + n2*.16 - near*.1; if (th > .76) return n2 < .34 ? SNOW[3] : mix(col, SLUSH[1], .3); if (th > .73 - B*.02) return mix(SNOW[4], SLUSH[0], .5); if (th > .69) return SNOW[3]; }
   if (tr > .55){ const k = Math.max(0, Math.min(3, Math.floor((.45 + (n - .5)*1.1 + (n2 - .5)*.35 + B*.4 + sl*.3)*4)));
     if (sl > .4 && h2(X, Y, s + 152) < .03) return SHEEN;      // (a wet sheen)
     return cover < .62 ? mix(sl > .2 ? scale(col, .8) : col, SLUSH[k], .5 - sl*.15) : mix(SNOW[2], SLUSH[k], .7 + sl*.2); }
@@ -879,9 +881,13 @@ export function bankLine(d){
    face is turned away, its lip catching the light, a thin bright line of wet where the water laps it. Gravel and the odd
    stone at the edge on both sides; the water darker towards its deep middle. where: 1 a water pixel, 2 a land pixel at
    the edge; side: -1 west, 1 east; e: cells from the water's edge (< 0 in the water) */
+const ICEFACE = ramp(['#b4dcef', '#3f7fae']);
 const BANK = {face: .32, wet: .07, shadow: .5, lip: .08, gravel: .16, deep: 1.6};
 function bankAt(I, col, where, side, e, wc, wr, X, Y){
-  const s = I.seed, B = B4[(Y & 3)*4 + (X & 3)];
+  const s = I.seed, B = B4[(Y & 3)*4 + (X & 3)], ice = I.land && I.land.land === 'frost' && I.land.slab && LAND.onSlab(I, wc, wr);
+  if (ice){      /* (open water in the ice: its edge is broken ice, white at the lip and blue below the water, never earth) */
+    const d = where === 1 ? -e : 0, w = BANK.face*(.45 + vn(wc*2.1, wr*2.1, s + 158)*.7); if (where !== 1) return e < .1 ? SNOW[0] : e < .24 + B*.06 ? mix(col, SNOW[1], .5) : col;
+    if (side < 0 && d < w) return d < .05 ? SNOW[1] : mix(ICEFACE[0], ICEFACE[1], Math.min(1, d/w + B*.25)); if (d < .12 + (side < 0 ? w : 0)) return mix(col, ICEFACE[1], .55); }
   if (where === 1){ const d = -e;
     if (side < 0 && d < BANK.face){ const t = d/BANK.face;      // the cut face: lit a little at its top, dark at its foot
       if (I.pave) return I.pave.lip(I, t, wc, wr, X, Y);      // (a laid floor's pool has a kerb of its own stone)

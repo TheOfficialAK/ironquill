@@ -334,13 +334,6 @@ export function townbModels(MODELS, MAT, P){
       s.push(rod([1.1, .5, 8.5], [1.2, .5, 1], 1.2, 'oak'), obox([1.25, .44, 2.2], [.9, 0, -.4], [0, .7, .7], [.4, -.7, .6], .3*K, 1.4, .5, 'iron'));
       s.push(rod([1.2, .45, 2], [1.9, .3, 12], .8, 'oak'), rod([1.2, .55, 2], [1.9, .7, 12], .8, 'oak'), rod([1.82, .32, 10.8], [1.82, .68, 10.8], .5, 'wood'));
       return {w: 2, h: 1, solids: s}; },
-    // a harrow leant up against a boulder, its tines out
-    ox_harrow: (v) => { const s = [];
-      s.push(ell(.5, .22, 0, .32, .16, 7, 'rstone', {cut: [box(-1, -1, -10, 2, 2, 0, 'stone')]}));
-      for (let k = 0; k < 4; k++){ const t = k/3, y = .62 - t*.28, z = 1.5 + t*11; s.push(obox([.5, y, z], [1, 0, 0], [0, .5, .87], [0, -.87, .5], .4*K, .5, .6, 'oak')); }
-      for (const x of [.15, .5, .85]) s.push(rod([x, .66, 0], [x, .32, 13], .9, 'oak'));
-      for (let k = 0; k < 4; k++) for (const x of [.15, .5, .85]){ const t = k/3; s.push(rod([x, .62 - t*.28 + .02, 1.5 + t*11], [x, .62 - t*.28 + .12, 1.5 + t*11 + .4], .4, 'iron', {noLine: true})); }
-      return {w: 1, h: 1, solids: s}; },
     // a scarecrow: a pole and a crosspiece, an old coat on them, a sack head, a hat
     ox_scarecrow: (v) => { const s = [], coat = ['russet', 'navy', 'olive', 'cpurple'][v & 3];
       s.push(cyl(.5, .5, .03, 0, 28, 'wood'), rod([.2, .5, 21], [.8, .5, 21], .8, 'wood'));

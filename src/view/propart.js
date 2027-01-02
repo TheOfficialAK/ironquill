@@ -21,6 +21,8 @@ import { streetProps } from './streetart.js';
 import { quayProps } from './quayart.js';
 import { shopProps } from './shopart.js';
 import { rockProps } from './rockmodels.js';
+import { rareProps } from './rareart.js';
+import { fountainProps, freeze } from './fountainart.js';
 import { hashSeed } from '../sim/rng.js';
 import { northProps } from './northprops.js';
 import { moreProps } from './more/index.js';      /* (twice the art, 15 Dec) */
@@ -280,6 +282,7 @@ function texIdx(m, x, y, z, n, i, sd){
     case 'soil': return hh(Math.floor(x*16), Math.floor(y*16), Math.floor(z)) < .2 ? i + 1 : i;
     case 'brick': { const c = Math.floor(z/3), u = (x + y)*16 + (c & 1)*3; return z % 3 < .8 || u % 6 < .8 ? i + 1 : i; }
     case 'water': { const k = hh(Math.floor(x*16/3), Math.floor(y*16), 7); return k < .08 ? 0 : k < .3 ? Math.max(1, i - 1) : i; }
+    case 'pool': { const u = (x - y)*16, w = (x + y)*8, k = soft(u/9 + 40, w/2.2 + 40, 71)*.62 + soft(u/4 + 90, w/1.1 + 90, 72)*.38; return n[2] < .7 ? i : k > .78 ? 0 : k > .62 ? Math.max(1, i - 1) : k < .3 ? Math.min(4, i + 1) : i; }      /* (still water in a stone basin: long soft glints lying across the eye) */
     case 'dapple': return hh(Math.floor(x*16/2), Math.floor(z/2), sd) < .25 ? i + 1 : i;
     case 'patch': { const u = (x - y)*16, w = Math.floor(z/5), k = hh(Math.floor((u + (w & 1)*4)/9), w, sd + 5); return z < 2.5 ? i + 1 : k < .09 ? i + 1 : i; }      // limewash and plaster laid in patches, renewed here and there, a damp foot; never salt and pepper
     case 'rough': { const k = hh(Math.floor((x + y)*16/1.5), Math.floor(z/1.5) + Math.floor((x - y)*16/1.5)*13, sd + 3); return k < .08 ? i + 1 : k > .95 ? Math.max(0, i - 1) : i; }      // weathered stone: pits and a lighter grain
@@ -471,7 +474,7 @@ export function* modelPix(md){
       const G = [x*K, y*K, .5]; for (const s2 of S){ if (s2.noShadow || s2.bb[5] <= 1 || !rayBox(s2.mb, G, LS)) continue; const H = hit(s2, G, LS); if (H && H[1] > 0 && H[0] < 1e8 && s2.bb[5] > 1){ sb[py*sw + px] = SC; any = true; break; } } }
     if (any) sh = {px: sb, w: sw, h: shh, ox: SX0, oy: SY0}; }
   const P2 = (x, y, z) => { const [u, v] = proj(x, y, z); return [Math.round(u - OX), Math.round(v - OY)]; };
-  return {out, ox: OX, oy: OY, cw: CW, ch: CH, strips, sh, glass, winRects, chim: (md.chim || []).map(([x, y, z, k]) => [...P2(x, y, z), k]), furnAt: (md.furn || []).map(([x, y, z]) => [...P2(x, y, z), x, y]), tips: md.tips && md.tips.map(([x, y, z, k]) => [...P2(x, y, z), k]), jets: (md.jets || []).map(([x, y, z, k, r]) => [...P2(x, y, z), k, r || 0]),
+  return {out, ox: OX, oy: OY, cw: CW, ch: CH, strips, sh, glass, winRects, chim: (md.chim || []).map(([x, y, z, k]) => [...P2(x, y, z), k]), furnAt: (md.furn || []).map(([x, y, z]) => [...P2(x, y, z), x, y]), tips: md.tips && md.tips.map(([x, y, z, k]) => [...P2(x, y, z), k]), jets: (md.jets || []).map(([x, y, z, k, r, o]) => [...P2(x, y, z), k, r || 0, o]),
     ridges: (md.perch || []).map(([x0, y0, z0, x1, y1, z1]) => [...P2(x0, y0, z0), ...P2(x1, y1, z1)]), px: CW*CH, w: fw, h: fh, hz, obj: true, segs};
 }
 /* a model's pixels (modelPix) laid on its canvas, its shadow on its own: the painting as it was always returned */
@@ -971,29 +974,7 @@ export const MODELS = {
   // the trophies modelled in the room's own angle (iq-m5-337b, view/trophy3d.js)
   trophyboard: v => TROPHY_MODELS.trophyboard(v), trophyroundel: v => TROPHY_MODELS.trophyroundel(v), trophyplaque: v => TROPHY_MODELS.trophyplaque(v), trophygreat: v => TROPHY_MODELS.trophygreat(v), trophycase: v => TROPHY_MODELS.trophycase(v), trophystand: v => TROPHY_MODELS.trophystand(v), shardcase: v => TROPHY_MODELS.shardcase(v), trophyplinth: v => TROPHY_MODELS.trophyplinth(v), trophyrack: v => TROPHY_MODELS.trophyrack(v), trophychest: v => TROPHY_MODELS.trophychest(v),
 
-  // the grand fountain of a capital's square (6x6, 30 Oct: grander, "a realistic sense of grandeur"): a wide octagonal
-  // basin on a step, a raised inner basin with four bronze spouts, a three-tiered centrepiece on a pedestal well over a
-  // man's height, a bronze figure (v even) or a gilt finial (v odd) at the top, jets
-  fountain_grand: (v) => { const s = [], c = 3, wm = 'pale', W = {noShadow: true, noLine: true};
-    s.push(prismN(c, c, 2.98, 0, 2.4, 'stone'), prismN(c, c, 2.84, 2.4, 12, wm, 8, {cut: [prismN(c, c, 2.56, 6, 40, wm)]}), prismN(c, c, 2.9, 11, 13.4, 'stone', 8, {cut: [prismN(c, c, 2.5, 6, 40, wm)]}), prismN(c, c, 2.58, 2.4, 9.6, 'basin', 8, W));
-    s.push(prismN(c, c, 1.5, 2.4, 17, wm, 8, {cut: [prismN(c, c, 1.28, 11, 40, wm)]}), prismN(c, c, 1.56, 16, 18.4, 'stone', 8, {cut: [prismN(c, c, 1.24, 11, 40, wm)]}), prismN(c, c, 1.3, 2.4, 15.6, 'basin', 8, W));
-    s.push(prismN(c, c, .5, 15, 24, 'stone'), prismN(c, c, .58, 23, 25.6, wm), cyl(c, c, .3, 25, 40, wm), cone(c, c, .34, 1.12, 36, 43, wm, {cut: [cyl(c, c, 1, 40.6, 60, wm)]}), cyl(c, c, 1.02, 36, 42.4, 'basin', W));
-    s.push(cyl(c, c, .2, 43, 57, wm), cone(c, c, .22, .7, 54, 58.5, wm, {cut: [cyl(c, c, .6, 57, 70, wm)]}), cyl(c, c, .62, 54, 58, 'basin', W));
-    s.push(cyl(c, c, .13, 58.5, 66, wm), cone(c, c, .14, .38, 64, 67, wm, {cut: [cyl(c, c, .3, 66, 80, wm)]}), cyl(c, c, .32, 64, 66.6, 'basin', W));
-    if (v % 2 === 0) figure(c, c, 67, 17, 3, 'bronze', s); else s.push(cyl(c, c, .09, 67, 72, 'gold'), sph(c, c, 74, 2.8, 'gold'), cone(c, c, .06, 0, 76, 80, 'gold'));
-    const sp = [0, 1, 2, 3].map(k => k*Math.PI/2 + Math.PI/4);
-    for (const a of sp){ const x = c + Math.cos(a)*1.46, y = c + Math.sin(a)*1.46; s.push(ell(x, y, 19.6, .13, .13, 3, 'bronze'), sph(c + Math.cos(a)*1.6, c + Math.sin(a)*1.6, 18.6, 2.2, 'bronze'), ell(c + Math.cos(a)*1.32, c + Math.sin(a)*1.32, 22, .07, .07, 3, 'bronze')); }
-    for (let k = 0; k < 8; k++){ const a = (k + .5)/8*Math.PI*2; s.push(sph(c + Math.cos(a)*.56, c + Math.sin(a)*.56, 22.4, 2, 'bronze')); }
-    return {w: 6, h: 6, solids: s, jets: [[c, c, v % 2 ? 80 : 86, 0], [c, c, 67, 1, .38], [c, c, 58.5, 1, .7], [c, c, 43, 1, 1.12], ...sp.map(a => [c + Math.cos(a)*1.7, c + Math.sin(a)*1.7, 18.6, 2, a])]}; },
-  // a port's fountain (5x5): a round basin with a moulded rim, a two-bowl column on a pedestal, a pine-cone finial
-  fountain: (v) => { const s = [], c = 2.5, wm = v % 2 ? 'stone' : 'pale', W = {noShadow: true, noLine: true};
-    s.push(cyl(c, c, 2.44, 0, 2.4, 'stone'), cyl(c, c, 2.3, 2.4, 11, wm, {cut: [cyl(c, c, 2.04, 6, 30, wm)]}), cyl(c, c, 2.38, 10, 12.4, 'stone', {cut: [cyl(c, c, 2.02, 6, 30, wm)]}), cyl(c, c, 2.06, 2.4, 8.6, 'basin', W));
-    s.push(prismN(c, c, .5, 2.4, 16, 'stone'), prismN(c, c, .58, 15, 17.4, wm), cyl(c, c, .26, 17, 36, wm), cone(c, c, .28, 1.02, 32, 38, wm, {cut: [cyl(c, c, .92, 36.2, 60, wm)]}), cyl(c, c, .94, 32, 37.4, 'basin', W));
-    s.push(cyl(c, c, .16, 38, 50, wm), cone(c, c, .18, .56, 47, 51, wm, {cut: [cyl(c, c, .47, 49.6, 70, wm)]}), cyl(c, c, .49, 47, 50.4, 'basin', W), cone(c, c, .13, .04, 51, 58, wm), sph(c, c, 52.5, 2.4, wm));
-    for (let k = 0; k < 4; k++){ const a = k*Math.PI/2 + Math.PI/4; s.push(sph(c + Math.cos(a)*.54, c + Math.sin(a)*.54, 18, 2.2, 'bronze')); }
-    return {w: 5, h: 5, solids: s, jets: [[c, c, 58, 0], [c, c, 51, 1, .56], [c, c, 38, 1, 1.02], ...[0, 1, 2, 3].map(k => { const a = k*Math.PI/2 + Math.PI/4; return [c + Math.cos(a)*.64, c + Math.sin(a)*.64, 18, 2, a]; })]}; },
-  fountain_small: (v) => { const s = [], c = 1; s.push(cyl(c, c, .95, 0, 7, 'stone', {cut: [cyl(c, c, .78, 4, 20, 'stone')]}), cyl(c, c, .8, 0, 5.6, 'basin', {noShadow: true, noLine: true}), cyl(c, c, .16, 0, 16, 'pale'), sph(c, c, 18, 2.6, 'pale'));
-    return {w: 2, h: 2, solids: s, jets: [[c, c, 20, 0]]}; },
+  // the fountains: view/fountainart.js
   // a market cross: stepped octagonal base, a shaft, a cross; a town's has a roof over it (a buttercross)
   cross: () => { const s = [], c = 1; s.push(prismN(c, c, .95, 0, 3, 'stone'), prismN(c, c, .72, 3, 6, 'stone'), prismN(c, c, .5, 6, 9, 'stone'), prismN(c, c, .2, 9, 14, 'stone'), box(c - .08, c - .08, 14, c + .08, c + .08, 44, 'stone'), box(c - .08, c - .3, 34, c + .08, c + .3, 38.5, 'stone'), box(c - .1, c - .1, 44, c + .1, c + .1, 46, 'stone'));
     return {w: 2, h: 2, solids: s}; },
@@ -1229,27 +1210,27 @@ export const MODELS = {
     return {w: 1, h: 1, solids: s}; },
   townfount: (v) => { const s = [], c = 1, k = v % 8, W = {noShadow: true, noLine: true};
     if (k === 0){ s.push(prismN(c, c, .96, 0, 7, 'stone', 8, {cut: [prismN(c, c, .78, 3.5, 20, 'stone')]}), prismN(c, c, .8, 0, 5.4, 'basin', 8, W), prismN(c, c, .22, 0, 18, 'stone', 8), cone(c, c, .2, .42, 18, 22, 'stone', {cut: [cyl(c, c, .34, 20.5, 30, 'stone')]}), cyl(c, c, .35, 18, 21.4, 'basin', W), cyl(c, c, .06, 22, 30, 'stone'), box(c - .04, c - .16, 27, c + .04, c + .16, 28.6, 'stone'));
-      return {w: 2, h: 2, solids: s, jets: [[c, c, 22, 1, .42]]}; }
+      return {w: 2, h: 2, solids: s, jets: [[c, c, 22, 1, .42, {f: 16.6, m: .76}]]}; }
     if (k === 1){ s.push(cyl(c, c, .96, 0, 6, 'pale', {cut: [cyl(c, c, .8, 3, 20, 'pale')]}), cyl(c, c, .82, 0, 4.6, 'basin', W), ell(c, c, 6, .4, .34, 6, 'stone'));
       s.push(ell(c - .08, c, 15, .14, .14, 6, 'bronze'), ell(c + .12, c, 21, .24, .12, 4, 'bronze'), cone(c - .22, c, .14, .02, 22, 28, 'bronze'), box(c - .34, c - .14, 26, c - .22, c + .14, 29, 'bronze'), sph(c + .3, c, 21, 2, 'bronze'));
-      return {w: 2, h: 2, solids: s, jets: [[c + .36, c, 21, 2, 0]]}; }
+      return {w: 2, h: 2, solids: s, jets: [[c + .36, c, 21, 2, 0, {f: 16.4, r: .26}]]}; }
     if (k === 2){ s.push(box(.08, .08, 0, 1.92, 1.92, 3, 'stone'), box(.14, .14, 3, 1.86, 1.86, 9, 'oak', {cut: [box(.3, .3, 5, 1.7, 1.7, 20, 'oak')]}), box(.3, .3, 3, 1.7, 1.7, 7.6, 'basin', W));
       s.push(box(.88, .88, 0, 1.12, 1.12, 26, 'oak'), ell(1, 1, 30, .16, .12, 5, 'wood'), rod([1, 1, 33], [1.3, 1, 31], .7, 'wood'), rod([1, 1, 20], [1.4, 1, 16], .5, 'wood'), box(1.3, .8, 7, 1.98, .95, 9, 'oak'));
-      return {w: 2, h: 2, solids: s, jets: [[1.4, 1, 16, 2, 0]]}; }
-    if (k === 3){ s.push(box(.1, .1, 0, 1.9, 1.9, 7, 'basalt', {cut: [box(.26, .26, 3.5, 1.74, 1.74, 20, 'basalt')]}), box(.26, .26, 0, 1.74, 1.74, 5.6, 'basin', W), box(.04, .04, 6.6, 1.96, 1.96, 8, 'iron'));
+      return {w: 2, h: 2, solids: s, jets: [[1.4, 1, 16, 2, 0, {f: 8.4, r: .16}]]}; }
+    if (k === 3){ s.push(box(.1, .1, 0, 1.9, 1.9, 7, 'basalt', {cut: [box(.26, .26, 3.5, 1.74, 1.74, 20, 'basalt')]}), box(.26, .26, 0, 1.74, 1.74, 5.6, 'basin', W), box(.04, .04, 6.6, 1.96, 1.96, 8, 'iron', {cut: [box(.24, .24, 6, 1.76, 1.76, 20, 'iron')]}));
       s.push(prismN(c, c, .2, 0, 24, 'iron', 6), prismN(c, c, .32, 24, 27, 'iron', 6), cone(c, c, .3, .04, 27, 34, 'iron'));
       for (const a of [0, 1, 2, 3]){ const t = a*Math.PI/2; s.push(rod([c + Math.cos(t)*.18, c + Math.sin(t)*.18, 17], [c + Math.cos(t)*.46, c + Math.sin(t)*.46, 15], .7, 'iron')); }
-      return {w: 2, h: 2, solids: s, jets: [0, 1, 2, 3].map(a => [c + Math.cos(a*Math.PI/2)*.5, c + Math.sin(a*Math.PI/2)*.5, 15, 2, a*Math.PI/2])}; }
+      return {w: 2, h: 2, solids: s, jets: [0, 1, 2, 3].map(a => [c + Math.cos(a*Math.PI/2)*.5, c + Math.sin(a*Math.PI/2)*.5, 15, 2, a*Math.PI/2, {f: 9.4, r: .16}])}; }
     if (k === 4){ s.push(cyl(c, c, .8, 0, 6, 'stone', {cut: [cyl(c, c, .64, 3, 20, 'stone')]}), cyl(c, c, .66, 0, 4.8, 'basin', W), cyl(c, c, .14, 0, 14, 'stone'), sph(c, c, 14, 2, 'stone'));
       for (const [x, y] of [[.08, .08], [1.92, .08], [.08, 1.92], [1.92, 1.92]]) s.push(box(x - .06, y - .06, 0, x + .06, y + .06, 32, 'oak'));
       s.push(box(.02, .02, 30, 1.98, 1.98, 33, 'oak'), cone(c, c, 1.36, .06, 32, 58, 'oak'), cyl(c, c, .05, 58, 64, 'iron'));
-      return {w: 2, h: 2, solids: s, jets: [[c, c, 16, 0]]}; }
+      return {w: 2, h: 2, solids: s, jets: [[c, c, 16, 0, 0, {h: 4, r: .36, f: 11}]]}; }
     if (k === 5){ s.push(prismN(c, c, .98, 0, 2, 'stone'), prismN(c, c, .92, 2, 8, 'marble', 8, {cut: [prismN(c, c, .76, 4.5, 20, 'marble')]}), prismN(c, c, .78, 2, 6.6, 'basin', 8, W), cyl(c, c, .16, 2, 22, 'marble'), cone(c, c, .16, .5, 20, 24, 'marble', {cut: [cyl(c, c, .42, 22.6, 40, 'marble')]}), cyl(c, c, .43, 20, 23.4, 'basin', W));
       s.push(cyl(c, c, .1, 24, 32, 'marble'), cone(c, c, .1, .28, 30, 33, 'marble', {cut: [cyl(c, c, .22, 32, 40, 'marble')]}), cyl(c, c, .06, 33, 37, 'gold'), sph(c, c, 38.5, 2, 'gold'));
-      return {w: 2, h: 2, solids: s, jets: [[c, c, 40, 0], [c, c, 33, 1, .28], [c, c, 24, 1, .5]]}; }
+      return {w: 2, h: 2, solids: s, jets: [[c, c, 40, 0, 0, {h: 10, r: .18, f: 7}], [c, c, 33, 1, .28, {f: 9.6, m: .42}], [c, c, 24, 1, .5, {f: 17.4, m: .74}]]}; }
     for (let a = 0; a < 9; a++){ const t = a/9*Math.PI*2; s.push(sph(c + Math.cos(t)*.76, c + Math.sin(t)*.76, 4, 5.4, a % 3 ? 'stone' : 'trimstone')); }
     s.push(cyl(c, c, .64, 0, 3, 'basin', W), box(1.2, .2, 0, 1.32, .32, 20, 'oak'), box(1.62, .2, 0, 1.74, .32, 20, 'oak'), box(1.2, .2, 20, 1.74, .44, 22, 'wood', {cut: [box(1.3, .26, 21, 1.64, .5, 30, 'wood')]}), rod([1.47, .44, 21], [1.47, .9, 15], 1, 'wood'), sph(.36, 1.62, 6, 2.4, 'turf'));
-    return {w: 2, h: 2, solids: s, jets: [[1.47, .92, 15, 2, Math.PI/2]]}; },
+    return {w: 2, h: 2, solids: s, jets: [[1.47, .92, 15, 2, Math.PI/2, {f: 12, r: .12}]]}; },
   towntower: (v) => { const s = [], c = 1.5, k = v % 8, fire = v < 8; let top = null;
     if (k === 0 || k === 3){ const m = k === 3 ? 'basalt' : 'stone', cm = k === 3 ? 'iron' : m, Ht = 62; s.push(box(.12, .12, 0, 2.88, 2.88, 5, m), box(.2, .2, 5, 2.8, 2.8, Ht, m, {dots: ['soot', .004]}), box(.1, .1, Ht, 2.9, 2.9, Ht + 3, cm));
       for (let i = 0; i < 4; i++) for (const [x, y] of [[.1 + i*.72, .1], [.1 + i*.72, 2.62], [.1, .1 + i*.72], [2.62, .1 + i*.72]]) s.push(box(x, y, Ht + 3, x + .28, y + .28, Ht + 9, cm));
@@ -1958,17 +1939,6 @@ export const MODELS = {
   /* the ropewalk, built a bay at a time down its length (look 0 a bay, 1 the head with its spinning wheel and hooks, 2
      the far end with the coils of finished rope): a low roof on posts open at the sides, the strands of hemp stretched
      along it at a man's waist, carried on T-stakes */
-  ropebay: (v) => { const k = v & 3, s = [], post = (v >> 2) & 1, H0 = 25, H1 = 33;
-    if (post || k){ for (const y of [.12, 2.88]) s.push(box(.42, y - .06, 0, .58, y + .06, H0, 'oak')); }
-    s.push(gable(-.01, -.12, 1.01, 3.12, H0, H1, 'x', v & 16 ? 'thatch' : 'wood'), box(-.01, 1.47, H1 - 1, 1.01, 1.53, H1 + .5, 'oak', {noLine: true}));
-    // the strands run along the open front of the bays, where they are worked and where the street sees them
-    for (const y of [2.22, 2.5, 2.78]) s.push(rod([0, y, 12], [1, y, 12.3], 1.1, 'rope'));
-    if (!k && post) s.push(box(.46, 2.46, 0, .54, 2.54, 11, 'oak'), box(.44, 2.08, 10.2, .56, 2.92, 11.4, 'oak'));      // a T-stake carrying the strands
-    if (k === 1){ s.push(box(.08, 1.9, 0, .26, 3.0, 22, 'oak'), rod([.28, 2.5, 13], [.56, 2.5, 13], 1.2, 'oak'));      // the head: its frame, the spinning wheel on its axle
-      for (let a = 0; a < 6.28; a += .52) s.push(rod([.62, 2.5 + Math.cos(a)*.36, 13 + Math.sin(a)*7], [.62, 2.5 + Math.cos(a + .52)*.36, 13 + Math.sin(a + .52)*7], .8, 'wood', {noLine: true}));
-      for (let a = 0; a < 6.28; a += 1.05) s.push(rod([.62, 2.5, 13], [.62, 2.5 + Math.cos(a)*.34, 13 + Math.sin(a)*6.6], .45, 'oak', {noLine: true})); }
-    if (k === 2) for (const [y, n] of [[.6, 3], [2.4, 3]]) for (let i = 0; i < n; i++) s.push(ell(.5, y, 1.6 + i*3, .34 - i*.04, .3 - i*.04, 1.6, 'rope'));      // coils of finished rope
-    return {w: 1, h: 3, solids: s}; },
   /* a great ship's anchor stood on its crown as the chandler's sign (iq-m5-049b): iron shank, oak stock, curved arms
      ending in broad flukes, the ring at its head; look 0 broadside along x, turned from 4 */
   anchor: (v) => { const s = [], a = 'iron';
@@ -2400,13 +2370,6 @@ export const MODELS = {
     for (const y of [.04, .96]) s.push(rod([.5, .5, H*.75], [.5, y, 2], .35, 'rope', {noLine: true}));      // shrouds down to the sides
     s.push(rod([.5, .5, H], [.56, .5, H + 6], .6, k ? 'red' : 'blue', {noLine: true}));      // a pennant
     return {w: 1, h: 1, solids: s}; },
-  deckhouse: (v) => { const k = v & 1, s = [], wall = k ? 'cream' : 'wood', roof = k ? 'wood' : 'soot', Hh = 26;
-    s.push(box(.08, .1, 0, 1.92, 1.9, Hh, wall), box(.04, .06, Hh, 1.96, 1.94, Hh + 1.4, 'oak'));
-    s.push(pent(.0, .02, 2, 1.98, Hh + 7, Hh + 1.4, 'x', roof));
-    s.push(box(1.92, .55, 0, 1.96, 1.2, 21, 'oak'), box(1.95, .68, 13, 1.97, 1.07, 18, 'lampglass', {noLine: true}));      // the door and its little window, forward
-    s.push(cyl(.5, 1.4, .07, Hh + 3, Hh + 14, 'iron'), cyl(.5, 1.4, .09, Hh + 13, Hh + 14.5, 'iron', {noLine: true}));      // the stovepipe
-    if (k) s.push(box(1.94, 1.3, 15, 2, 1.45, 19, 'gold', {noLine: true}), box(1.92, .12, 20, 1.95, .5, 23, 'red', {noLine: true}));      // the brass lamp, a painted board
-    return {w: 2, h: 2, solids: s}; },
   seal: (v) => { const k = v % 3, m = k === 2 ? 'sealpup' : 'seal', f = k === 2 ? .68 : 1, s = [], cut = {cut: [box(-1, -1, -20, 3, 2, 0, m)]};
     const X = x => 1 - (1 - x)*f;
     s.push(ell(X(.9), .5, 3.4*f, .78*f, .26*f, 3.8*f, m, cut));      // the body, fat and tapering
@@ -2804,14 +2767,6 @@ export const MODELS = {
     s.push(box(.08, .05, 19, .92, .86, 24, 'granite', {dots: ['soot', .02]}), box(.16, .05, 24, .84, .74, 29, 'granite', {dots: ['soot', .03]}), box(.24, .05, 29, .76, .6, 43, 'granite', {dots: ['soot', .02]}), box(.2, .02, 43, .8, .64, 45, 'trimstone'), box(.32, .14, 45, .68, .5, 45.3, 'soot', NN));      // the hood drawn in, the stack and its cap
     s.push(rod([.93, .99, 0], [.9, .95, 14], .45, 'iron', NN), box(.3, .8, 19, .36, .86, 21, 'iron', NL), cyl(.68, .9, .05, 19, 20.6, 'iron', NL));      // the poker, a tool and a pot on the shelf
     return {w: 1, h: 1, solids: s, furn: [[.5, .84, 6]]}; },
-  // the smith's field forge (2x1): a hearth of stacked stone at a working height, its bed of glowing coals under a small
-  // iron hood and flue, a leather bellows worked from the side, a quench tub and a rack of tongs
-  fieldforge: (v) => { const s = [];
-    s.push(box(.08, .14, 0, 1.18, .86, 13, 'stone', {dots: ['soot', .02]}), box(.06, .12, 13, 1.2, .88, 14.4, 'dark'), box(.2, .26, 14.4, 1.06, .74, 15.2, 'ember', {noLine: true, noShadow: true}));
-    s.push(box(.3, .3, 30, .96, .7, 33, 'iron'), cyl(.63, .5, .1, 33, 48, 'iron'), box(.3, .3, 22, .34, .34, 30, 'iron', {noLine: true}), box(.92, .3, 22, .96, .34, 30, 'iron', {noLine: true}));
-    s.push(ell(1.48, .5, 9, .22, .2, 4, 'leather'), rod([1.3, .5, 9], [1.16, .5, 10], .8, 'oak', {noLine: true}), rod([1.6, .5, 11], [1.78, .5, 20], .6, 'oak', {noLine: true}));
-    s.push(cyl(1.7, .2, .16, 0, 8, 'oak'), cyl(1.7, .2, .13, 7, 7.6, 'water', {noLine: true}), rod([1.84, .78, 0], [1.84, .78, 14], .5, 'iron', {noLine: true}), rod([1.9, .74, 0], [1.88, .8, 13], .5, 'iron', {noLine: true}));
-    return {w: 2, h: 1, solids: turn(s, v >= 4)}; },
   // a city's wall seen from outside it (1x1, along x): ashlar on a battered plinth, a string course, the wall-walk's
   // parapet with its merlons, the odd arrow slit; v >= 4 along y
   citywall: (v, sd) => { const s = [], H = 58, m = v % 2 ? 'stone' : 'pale';
@@ -2829,14 +2784,6 @@ export const MODELS = {
     s.push(box(1.1, .5, 0, 1.12, .9, A - 4, 'oak', {noLine: true}), box(1.88, .5, 0, 1.9, .9, A - 4, 'oak', {noLine: true}), box(1.08, .86, A - 12, 1.92, .9, A - 5, 'iron', {noLine: true}));
     s.push(box(1.3, .92, A + 2, 1.7, .95, H - 10, v % 2 ? 'blue' : 'red', {noLine: true}), box(1.3, .95, A + 8, 1.7, .96, A + 12, 'gold', {noLine: true}));
     return {w: 3, h: 1, solids: s, gate: true, dims: {clear: A - 6}}; },
-  // the gate guard's post at the forward camp (iq-m5-323, the user: "their own set of basic stuff"): a sentry box of
-  // boards (1x1, open to the front, +y) under a pent roof, a horn hung on a peg on its side; a brazier on its iron tripod
-  // with its bed of coals; a spear rack with a spare spear and a round shield hung on it
-  sentrybox: (v) => { const s = [];
-    s.push(box(.1, .1, 0, .9, .2, 44, 'wood'), box(.1, .1, 0, .2, .86, 44, 'wood'), box(.8, .1, 0, .9, .86, 44, 'wood'), box(.2, .2, 0, .8, .86, 1.5, 'oak', {noLine: true}));
-    s.push(pent(.02, .02, .98, .98, 50, 42, 'y', 'slate'), box(.84, .84, 0, .9, .9, 44, 'oak'), box(.1, .84, 0, .16, .9, 44, 'oak'));
-    s.push(rod([.9, .5, 30], [.95, .5, 30], .5, 'iron', {noLine: true}), rod([.96, .38, 31], [.96, .6, 27], 1.6, 'bone'), rod([.96, .6, 27], [.96, .64, 29], 1.2, 'gold', {noLine: true}));
-    return {w: 1, h: 1, solids: turn(s, v >= 4)}; },
   gatebrazier: (v) => { const s = [];
     for (const a of [0, 2.09, 4.19]) s.push(rod([.5 + Math.cos(a)*.3, .5 + Math.sin(a)*.3, 0], [.5 + Math.cos(a)*.14, .5 + Math.sin(a)*.14, 12], .7, 'iron'));
     s.push(cone(.5, .5, .14, .26, 11, 16, 'iron'), cone(.5, .5, .22, .14, 15.4, 17.4, 'ember', {noLine: true, noShadow: true}), cone(.5, .5, .1, .02, 17, 21, 'fire', {noLine: true, noShadow: true}));
@@ -2934,10 +2881,6 @@ export const MODELS = {
     for (let k = 0; k < 10; k++) s.push(rod(at(k/10), at((k + 1)/10), 3.4, 'leaf', {dots: ['cream', .42]}));
     for (const [t, m] of [[.3, 'red'], [.5, 'cream'], [.7, 'red']]){ const [x, y, z] = at(t); s.push(box(x - .01, y - .03, z - 16, x + .01, y + .03, z - 2, m, {noLine: true})); }
     return {w: 1, h: 2, solids: turn(s, v >= 4)}; },
-  // the sparring ring's ropes along a side (v even), with a padded post (v odd); v >= 4 along y
-  ringrope: (v) => { const s = []; for (const z of [7, 12, 17]) s.push(rod([0, .5, z], [1, .5, z], .7, 'rope', {noLine: true}));
-    if (v % 2) s.push(cyl(.5, .5, .07, 0, 20, 'oak'), ell(.5, .5, 21, .08, .08, 2.6, 'red'));
-    return {w: 1, h: 1, solids: turn(s, v >= 4)}; },
   // firewood: split logs piled by a chopping block with the axe in it (v even), a bigger pile and a sawhorse (v odd)
   firewood: (v, sd) => { const s = [], end = z => .62 + hh(z | 0, v, 5)*.05;
     if (v % 2) for (const [x, z] of [[.19, 2.7], [.49, 2.7], [.79, 2.7], [.34, 7.6], [.64, 7.6], [.49, 12.4]]) log(x, .14, end(z + x*9), z, 2.75, s);
@@ -3628,11 +3571,6 @@ Object.assign(MODELS, {
     const T = tall ? [[.38, 8, 20], [.33, 18, 30], [.27, 28, 40], [.2, 38, 50], [.12, 48, 62], [.05, 58, 70]] : [[.36, 8, 19], [.3, 17, 29], [.23, 27, 39], [.15, 37, 50], [.06, 47, 58]];
     for (const [r, z0, z1] of T) s.push(cone(c, c, r, .05, z0, z1, 'larchleaf', {dots: ['birchleaf', .2]}));
     return {w: 1, h: 1, solids: s}; },
-  // krummholz (2x1): dwarf pine flattened and combed by the wind, a mat of twisted boughs hugging the scree
-  krummholz: (v, sd) => { const s = [], h = (a, b) => hh(a, b, 710 + v);
-    for (let k = 0; k < 4; k++){ const x = .3 + k*.45, y = .5 + (h(k, 1) - .5)*.2; s.push(rod([x, y, 0], [x + .32, y + (h(k, 2) - .5)*.3, 4], 1.4, 'bark', {noLine: true})); }
-    for (let k = 0; k < 6; k++){ const x = .25 + k*.3, y = .5 + (h(k, 3) - .5)*.25; s.push(ell(x, y, 5 + h(k, 4)*4, .27, .24, 7 - Math.abs(k - 2.5)*.8, 'pine', {dots: ['larchleaf', .15]})); }
-    return {w: 2, h: 1, solids: s}; },
   // juniper (1x1): a low dark bush of the screes, its blue-black berries
   juniper: (v, sd) => { const s = []; s.push(ell(.5, .5, 5, .36, .32, 6, 'yew', {dots: ['blue', .12]}), ell(.36, .58, 9, .2, .18, 4, 'yew'), ell(.62, .42, 10, .18, .16, 3.6, 'yew', {dots: ['blue', .1]}));
     if (v & 1) s.push(ell(.5, .5, 2, .44, .4, 2.4, 'yew', {noLine: true}));
@@ -3656,25 +3594,12 @@ Object.assign(MODELS, {
       for (let k = 0; k < 4; k++){ const t = (k + .5)/4, x = .5 + .32*t, y = .5 + .2*t, zz = z + 11 - 9*t; s.push(box(x - .02, y - .015, zz - 3.2, x + .02, y + .015, zz, ['red', 'blue', 'ochre', 'cream'][k], {noLine: true, noShadow: true})); } }
     if (v & 2) s.push(ell(.5, .5, z + 1, .14, .12, 1.6, 'snow', {noLine: true}));
     return {w: 1, h: 1, solids: s}; },
-  // a serac (2x2): a tower of glacier ice split off the ice fall, leaning, its faces blue in the cracks, snow on its top
-  serac: (v) => { const s = [], t = (v & 1) ? -.12 : .12;
-    s.push(obox([1, 1, 24], [Math.cos(.3), Math.sin(.3), 0], [-Math.sin(.3), Math.cos(.3), t], [0, -t, 1], .5*K, .42*K, 24, 'ice'), obox([.72, 1.22, 14], [1, 0, 0], [0, 1, 0], [0, 0, 1], .26*K, .3*K, 14, 'ice'));
-    s.push(box(.92, .7, 0, .98, 1.3, 40, 'dice', {noLine: true, noShadow: true}), ell(1, 1, 49, .44, .36, 3, 'snow'), ell(1.3, .8, 2, .3, .24, 3, 'snow', {noLine: true}));
-    return {w: 2, h: 2, solids: s}; },
   // a crevasse (2x1): a crack in the glacier, its lips of snow overhanging the blue-black depth inside
   crevasse: (v) => { const s = [box(.06, .38, 0, 1.94, .62, 1.2, 'dice', {noLine: true, noShadow: true}), box(.2, .44, 0, 1.8, .56, .9, 'soot', {noLine: true, noShadow: true})];
     for (const y of [.3, .7]) s.push(ell(1, y, 1.2, .98, .1, 2.2, 'snow', {noLine: true}));
     return {w: 2, h: 1, solids: s}; },
   // a cornice (2x1): the snow's lip overhanging a ridge's lee, drawn as a curling wave of snow on its rock
   cornice: (v) => ({w: 2, h: 1, solids: [box(.1, .1, 0, 1.9, .8, 7, 'crag'), ell(1, .45, 9, .96, .44, 6, 'snow'), ell(1, .86, 12, .92, .2, 4, 'snow'), ell(1, 1, 9, .8, .08, 3, 'snow', {noLine: true})]}),
-  // an ice fall (2x2): blocks of ice stacked down a broken step of the glacier, blue in the gaps, icicles
-  icefall: (v) => { const s = [], h = (a, b) => hh(a, b, 720 + v);
-    // the step of the glacier: a broken mass of ice rising to the back, its blocks leaning and split, blue in the gaps
-    for (let k = 0; k < 9; k++){ const col = k % 3, row = Math.floor(k/3), x = .38 + col*.62 + (h(k, 1) - .5)*.12, y = .4 + row*.6, top = 62 - row*20 - (h(k, 2))*10, a = (h(k, 3) - .5)*.5;
-      s.push(obox([x, y, top/2], [Math.cos(a), Math.sin(a), 0], [-Math.sin(a), Math.cos(a), 0], [0, 0, 1], .3*K, .3*K, top/2, (k + row) % 3 ? 'ice' : 'dice'), ell(x, y, top, .26, .24, 2.6, 'snow', {noLine: true})); }
-    for (let k = 0; k < 5; k++) s.push(cone(.35 + k*.33, 1.92, .04, 0, 6, 18 - (k % 3)*3, 'ice', {noLine: true}));
-    s.push(ell(1, 1.75, 0, .9, .24, 3, 'snow', {noLine: true}));
-    return {w: 2, h: 2, solids: s}; },
   // ---- the great beasts' own spoor on their battlefields (iq-m5-277, sim/battlefield.js SPOOR): what each kind leaves
   // where it lies up, so no two beasts' grounds read alike. Every piece a solid with its own shadow, lit by the sun.
   // the Thornback's wallow (2x2): a churned mud hollow with standing water in its bottom, a rubbing stump plastered with
@@ -4517,7 +4442,7 @@ export function* artSteps(type, v, cond, season, pose){ v = v | 0; const season0
   const c = cond === 'burned' || cond === 'ruined' ? cond : '', cin = season === 'cinder', se = !cin && season && SEASONAL.has(type) && season !== 'summer' ? season : '';
   const nb = noBloom(type, v, season), cap = snowCapped(type, season, c);
   const k = artKey(type, v) + (c ? ':' + c : '') + (se ? '~' + se : '') + (cin ? '#c' : '') + (off ? '!u' : '') + (pose ? '%' + pose : '') + (nb ? '^g' : '') + (cap ? '*s' : ''); let A = ART.get(k);      /* (an animal's pose at its ease, iq-m5-324) */      // one painting per look and turn, however the variant says it
-  if (!A){ const lk = lookOf(v); EASE_NOW.p = pose; EASE_NOW.i = 0; let md; try { md = MODELS[type](type === 'fir' && se === 'winter' ? lk | 1 : lk, hashSeed('prop', type, lk), c, pose); } finally { EASE_NOW.p = 0; } md.seed = hashSeed(type, lk); if (c) md.solids = aged(md.solids, c, md.seed, md.w, md.h); if (nb) md.solids = unbloomed(md.solids); if (se) md.solids = seasonal(md.solids, se, md.seed); if (cin) md.solids = cindered(md.solids, CLOTHED.has(type)); if (off) md.solids = unlit(md.solids, type); if (cap) md.snowcap = true;
+  if (!A){ const lk = lookOf(v); EASE_NOW.p = pose; EASE_NOW.i = 0; let md; try { md = MODELS[type](type === 'fir' && se === 'winter' ? lk | 1 : lk, hashSeed('prop', type, lk), c, pose); } finally { EASE_NOW.p = 0; } md.seed = hashSeed(type, lk); if (c) md.solids = aged(md.solids, c, md.seed, md.w, md.h); if (nb) md.solids = unbloomed(md.solids); if (se) md.solids = seasonal(md.solids, se, md.seed); if (cin) md.solids = cindered(md.solids, CLOTHED.has(type)); if (off) md.solids = unlit(md.solids, type); if (cap){ md.snowcap = true; if (md.jets) freeze(md, {cone, ell, K}); }
     turnModel(md, rotOf(type, v)); PAINTED.k = 'art ' + k; A = yield* paintModelSteps(md); const B = ART.get(k); if (B) return B;      // (painted meanwhile by a frame that could not wait)
     A.type = type; A.gate = !!md.gate; A.cond = c; A.season = se; A.rot = rotOf(type, v); A.v = v; A.look = season0; A.pose = pose; ART.set(k, A); }
   return A; }
@@ -4647,7 +4572,7 @@ function unbloomed(S){ return S.map(q => { if (!BLOOMS.has(q.m) && !(q.dots && B
 /* snow on what stands out of doors in winter (iq-m5-336k): every surface that faces up (a wall's coping, a lamp's cap, a
    cart's bed, a well's roof, a bench, a hedge's top, a bare bough) white, broken a little; never on what is alight, nor
    on what is burned */
-const NO_CAP = new Set(['fire', 'firepit', 'campfire', 'brazier', 'bonfire', 'forge', 'furnace', 'oven', 'pond', 'fountain', 'well_water']);
+const NO_CAP = new Set(['fire', 'firepit', 'campfire', 'brazier', 'bonfire', 'forge', 'furnace', 'oven', 'pond', 'well_water']);
 function snowCapped(type, season, c){ return !!season && /(^|\s)winter(\s|$)/.test(season) && !c && !NO_CAP.has(type); }
 /* a lamp put out (iq-m5-086, the audit: "street lamps lit at noon"): the look 'unlit' (or 'cinder unlit'), its flame's
    glowing glass as cold glass by day, an oven's fire mouth dark; the same model otherwise (a material swap) */
@@ -4679,6 +4604,7 @@ const GOODART = goodsProps(MODELS, MAT, {box, cyl, cone, rod, ell, sph, obox, R5
 const {sack, keg, basket, crate2, barrel, crate} = GOODART;
 roomProps(MODELS, MAT, {box, cyl, cone, rod, ell, sph, obox, R5, hh, K});
 rockProps(MODELS, MAT, {polyOf, ell, rod, R5, hh, K});
+fountainProps(MODELS, MAT, {box, cyl, cone, ell, sph, rod, prismN, figure, R5});
 boundProps(MODELS, {box, cyl, cone, ell, rod, obox, hh, K});      /* (the yards' boundaries by country, world growth 6) */
 export const LONG_BUILD = longProps(MODELS, {box, cyl, cone, ell, rod, sph, hh, MAT, R5});
 /* a material from a colour of the guild's livery (R10b's banners, sim/livery.js guildCols): its five tones, made once */
@@ -4687,6 +4613,7 @@ export const RANGE_BUILD = rangeModels({box, cyl, cone, rod, polyOf, ell, obox, 
 export const NORTH_BUILD = northProps(MODELS, MAT, {box, cyl, cone, ell, rod, sph, gable, obox, R5, hh, K});
 /* twice the art (15 Dec): every zone's new pieces, src/view/more/ */
 export const MORE_BUILD = moreProps(MODELS, MAT, {box, cyl, cone, ell, rod, sph, gable, pent, prismN, obox, wedge, gore, R5, hh, K, easeNext, easeLive});      /* (and the herders' felt and hide dwellings, view/buildart.js paintRound) */
+rareProps(MODELS, MAT, {box, cyl, cone, ell, rod, gable, pent, obox, R5, hh, K});
 /* the street's and the yard's things: milestones, straw men and butts, kennels, sheds, pumps, anvils and their like */
 streetProps(MODELS, MAT, {polyOf, box, cyl, cone, rod, ell, sph, obox, pent, gable, prismN, wheel, mirror, R5, hh, K, sack, crateAt: GOODART.crateAt, cover: GOODART.cover, stand: GOODART.stand, pail: GOODART.pail, ...YARD});
 shopProps(MODELS, MAT, {polyOf, box, cyl, cone, rod, ell, sph, obox, pent, gable, prismN, R5, hh, K, scaleZ});

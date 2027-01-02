@@ -52,7 +52,7 @@ export const TOWNB = {
   ox_skeps: e('home', [1, 1], [120, 145], ['field', 'wood', 'weald', 'hills'], {use: 'tend', n: 1}, 'the honey taken'),
   ox_cartshed: e('set', [2, 1], [190, 225], FARM.concat(['fen']), {use: 'work', n: 1}, 'the cart run out and the horse put to'),
   ox_plough: e('vehicle', [2, 1], [75, 100], ['field', 'hills', 'wood'], {use: 'work', n: 1}, 'the plough mended at the headland'),
-  ox_harrow: e('street', [1, 1], [85, 105], ['field', 'hills', 'wood'], {use: 'work', n: 1}, 'the harrow dragged out to the ploughland'),
+  ox_harrow: e('street', [1, 1], [140, 175], ['field', 'hills', 'wood'], {use: 'work', n: 1}, 'the harrow dragged out to the ploughland'),
   ox_scarecrow: e('decor', [1, 1], [190, 225], ['field', 'hills', 'wood', 'weald'], {use: 'tend', n: 1}, 'its coat put back on after a gale'),
   ox_midden: e('street', [1, 1], [100, 135], FARM.concat(['fen']), {use: 'work', n: 1}, 'the muck forked onto the cart for the fields'),
   ox_ciderpress: e('set', [2, 1], [195, 225], ['field', 'wood', 'weald'], {use: 'work', n: 2}, 'the screw turned, the cheese built, the juice run off'),
