@@ -27,13 +27,16 @@ const MARKS = new WeakMap();      // each floor's burned places
 export function fireIngest(e, run){ if (e.type !== 'burn') return false; let L = MARKS.get(run.d); if (!L) MARKS.set(run.d, L = []); if (L.length > 40) L.shift(); L.push({x: e.x, y: e.y, t: run.t, s: Math.floor(e.x*7) + Math.floor(e.y)*131}); return true; }
 export function drawScorch(g, run, S){ const L = MARKS.get(run.d); if (!L) return; g.save(); for (const m of L){ const a = Math.min(1, (run.t - m.t)/1.2); if (a <= 0) continue; const [x, y] = S(m.x, m.y); m.c = m.c || scorch(m.s); g.globalAlpha = a; g.drawImage(m.c, Math.round(x - 23), Math.round(y - 13)); } g.restore(); }
 
+const embers = (n, wide) => keep('e' + n + ',' + wide, () => { const at = new Map(), ends = [], w = Math.ceil(wide*2) + 16, h = wide + 12, ox = w >> 1, oy = h >> 1;
+  for (let q = 0; q < 12; q++){ const an = h01(n, q, 11)*3.14, L = 3 + h01(n, q, 12)*4, cx = (h01(n, q, 13) - .5)*wide*1.9, cy = 1 + (h01(n, q, 14) - .5)*wide*.7; for (let j = -L; j <= L; j++) at.set(Math.round(cy - Math.sin(an)*j*.45 + oy)*w + Math.round(cx + Math.cos(an)*j + ox), q % 3 ? [29, 21, 19, 255] : [58, 39, 28, 255]); if (q % 2) ends.push([Math.round(cx + Math.cos(an)*L), Math.round(cy - Math.sin(an)*L*.45), q]); }
+  return {cv: mk(w, h, (x, y) => at.get(y*w + x)), ox, oy, ends}; });
 /* the fires and the steam, put into the depth order: add(key, draw) */
 export function addFires(run, S, now, add, g){
   for (const f of run.elm.fires || []){ const [n, hi, wide] = BLAZE[f.type] || [5, 13, 9], s = f.i, life = f.until - f.t0, u = run.t - f.t0, k = Math.min(1, u/.45)*Math.min(1, (f.until - run.t)/Math.min(1.4, life*.4)); if (k <= 0) continue;
     const [X, Y] = S(f.x, f.y);
     add(f.x + f.y + .02, () => { g.save(); g.globalCompositeOperation = 'lighter'; glow(g, X, Y - hi*.4, wide*2.7, '255,120,40', .26*k*(.85 + .15*Math.sin(now*11 + s))); g.globalCompositeOperation = 'source-over';
       /* what is burning: charred sticks and straw heaped at its foot, live at the ends */
-      for (let q = 0; q < 12; q++){ const an = h01(s, q, 11)*3.14, L = 3 + h01(s, q, 12)*4, cx = X + (h01(s, q, 13) - .5)*wide*1.9, cy = Y + 1 + (h01(s, q, 14) - .5)*wide*.7; for (let j = -L; j <= L; j++){ g.fillStyle = j > L - 1.5 && Math.sin(now*3 + q) > -.3 ? '#ff8a34' : q % 3 ? '#1d1513' : '#3a271c'; g.fillRect(Math.round(cx + Math.cos(an)*j), Math.round(cy - Math.sin(an)*j*.45), 1, 1); } }
+      const E = embers(s % 8, wide); g.drawImage(E.cv, Math.round(X) - E.ox, Math.round(Y) - E.oy); g.fillStyle = '#ff8a34'; for (const [u, v, q] of E.ends) if (Math.sin(now*3 + q + s) > -.3) g.fillRect(Math.round(X) + u, Math.round(Y) + v, 2, 1);
       const T = []; for (let q = 0; q < n; q++) T.push([(h01(s, q, 1) - .5)*2, (h01(s, q, 2) - .5)*2, q]); T.sort((a, b) => a[1] - b[1]);
       for (const [dx, dy, q] of T){ const own = .62 + .5*h01(s, q, 3), beat = .8 + .2*Math.sin(now*(5 + 4*h01(s, q, 4)) + q*2.1), h = hi*own*beat*k*(1 - Math.abs(dx)*.4), w = (5 + 4.5*h01(s, q, 5))*Math.min(1, k*1.4); if (h < 2) continue;
         const c = tongue((s + q) % FORMS, Math.floor(now*(9 + 4*h01(s, q, 6)) + q*1.7) % FRAMES), x = Math.round(X + dx*wide*.75), y = Math.round(Y + dy*wide*.3) + 1; g.save(); g.translate(x, y); if (h01(s, q, 7) > .5) g.scale(-1, 1); g.drawImage(c, -Math.round(w/2), -Math.round(h), Math.round(w), Math.round(h)); g.restore(); }
