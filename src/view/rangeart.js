@@ -19,11 +19,17 @@ export function rangeModels(P){ const {box, cyl, cone, rod, polyOf, ell, obox, K
   const flipXY = q => { const b = q.bb; q.bb = [b[1], b[0], b[2], b[4], b[3], b[5]];      /* (a solid mirrored across the diagonal x = y: its side street made its front) */
     if (q.k === 'poly') q.pl = q.pl.map(p => [p[1], p[0], p[2], p[3]]); else if (q.k === 'cone'){ const t = q.cx; q.cx = q.cy; q.cy = t; }
     else if (q.k === 'ell'){ q.c = [q.c[1], q.c[0], q.c[2]]; q.r = [q.r[1], q.r[0], q.r[2]]; } else if (q.k === 'rod'){ q.p = [q.p[1], q.p[0], q.p[2]]; q.a = [q.a[1], q.a[0], q.a[2]]; }
-    if (q.roof){ const R = q.roof; q.roof = Object.assign({}, R, R.cone ? {cone: [R.cone[1], R.cone[0], R.cone[2]]} : {ax: R.ax === 'x' ? 'y' : 'x'}); }      /* (its roof's courses turned with it) */
+    if (q.roof){ const R = q.roof; q.roof = Object.assign({}, R, R.cone ? {cone: [R.cone[1], R.cone[0], R.cone[2]]} : R.pyr ? {pyr: [R.pyr[1], R.pyr[0], R.pyr[2]]} : {ax: R.ax === 'x' ? 'y' : 'x'}); }      /* (its roof's courses turned with it) */
     return q; };
   const n3 = v => { const l = Math.hypot(...v); return v.map(a => a/l); };
   /* a gabled roof's solid (ridge along ax); o.h0, o.h1 a half-hip at the low or high end: the fraction of the rise its
      hipped face takes (the verge cut back over the top of the gable). Marked roof: the course painting reads it */
+  /* a square spire on its tower: a low skirt kicking out over the walls, the tall slope above it, a roll down each corner
+     and a vane (the slopes were one flat tone, with no slates at all) */
+  const pyr = (x, y, r, r1, z0, z1, m) => { const za = z0 + (z1 - z0)*r/(r - r1); return polyOf([[0, 0, -1, -z0], [0, 0, 1, z1]].concat([[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => { const q = n3([a*(za - z0), b*(za - z0), r*K]); return [q[0], q[1], q[2], q[0]*x*K + q[1]*y*K + q[2]*za]; })), [x - r, y - r, z0, x + r, y + r, z1], m, {roof: {pyr: [x, y, r], z0, z1: za, mat: m}}); };
+  const spire4 = (x, y, r, z0, z1, C) => { const r1 = r*.72, zs = z0 + r*K*.3, cap = C.roof === 'shingle' ? 'newwood' : CAP[C.roof] || 'grey', s = [pyr(x, y, r, r1, z0, zs, C.roof), pyr(x, y, r1, .04, zs - .5, z1, C.roof)];
+    for (const [a, b] of [[1, 1], [-1, 1], [1, -1]]) s.push(rod([x + a*r, y + b*r, z0 + .5], [x + a*r1, y + b*r1, zs], 1, cap, NL), rod([x + a*r1, y + b*r1, zs], [x + a*.04, y + b*.04, z1], .9, cap, NL));
+    s.push(rod([x, y, z1 - 2], [x, y, z1 + 12], .7, 'iron', NL), sph(x, y, z1 + 3, 2, 'gold', NL), rod([x - .3, y + .3, z1 + 9], [x + .3, y - .3, z1 + 9], .6, 'iron', NL)); return s; };
   const gable = (x0, y0, x1, y1, z0, z1, ax, m, o = {}) => { const pl = [[0, 0, -1, -z0]], rs = z1 - z0;
     if (ax === 'x'){ const ym = (y0 + y1)/2*K, hw = (y1 - y0)/2*K, a = n3([0, rs, hw]), b = n3([0, -rs, hw]); pl.push([1, 0, 0, x1*K], [-1, 0, 0, -x0*K], [a[0], a[1], a[2], a[1]*ym + a[2]*z1], [b[0], b[1], b[2], b[1]*ym + b[2]*z1]); }
     else { const xm = (x0 + x1)/2*K, hw = (x1 - x0)/2*K, a = n3([rs, 0, hw]), b = n3([-rs, 0, hw]); pl.push([0, 1, 0, y1*K], [0, -1, 0, -y0*K], [a[0], a[1], a[2], a[0]*xm + a[2]*z1], [b[0], b[1], b[2], b[0]*xm + b[2]*z1]); }
@@ -34,7 +40,7 @@ export function rangeModels(P){ const {box, cyl, cone, rod, polyOf, ell, obox, K
   /* a lean-to: high along its inner side (toward -dir), low on the outer (+x side when dir 'x', +y when 'y') */
   const pent = (x0, y0, x1, y1, zHi, zLo, dir, m) => { const pl = [[0, 0, -1, -(zLo - 3)], [1, 0, 0, x1*K], [-1, 0, 0, -x0*K], [0, 1, 0, y1*K], [0, -1, 0, -y0*K]];
     if (dir === 'y'){ const n = n3([0, zHi - zLo, (y1 - y0)*K]); pl.push([n[0], n[1], n[2], n[1]*y0*K + n[2]*zHi]); } else { const n = n3([zHi - zLo, 0, (x1 - x0)*K]); pl.push([n[0], n[1], n[2], n[0]*x0*K + n[2]*zHi]); }
-    return polyOf(pl, [x0, y0, zLo - 3, x1, y1, zHi], m, {roof: dir === 'y' ? {ax: 'x', a: y0, hw: y1 - y0, z0: zLo, z1: zHi, mat: m} : {ax: 'y', a: x0, hw: x1 - x0, z0: zLo, z1: zHi, mat: m}}); };      /* (its courses painted as a roof's, from its high side down) */
+    return polyOf(pl, [x0, y0, zLo - 3, x1, y1, zHi], m, {roof: Object.assign({z0: zLo, z1: zHi, mat: m, endm: X.endm || null}, dir === 'y' ? {ax: 'x', a: y0, hw: y1 - y0} : {ax: 'y', a: x0, hw: x1 - x0})}); };      /* (its courses painted as a roof's, from its high side down) */
   const pitch = (span, C) => Math.round(span*K*(C && /thatch$/.test(C.roof) ? 1.35 : 1.2));      // steep: about 50 degrees (thatch 53), low enough not to hide the street at zoom 1
   const hh = (a, b) => { let h = Math.imul(a + 7, 2654435761) ^ Math.imul(b + 3, 40503); h ^= h >>> 15; return ((h >>> 0) % 1000)/1000; };
   const nearDoor = (side, a0, a1) => X.doors.some(d => d.side === side && d.at > a0 - .45 && d.at < a1 + .45);      /* (a window never over a door) */
@@ -292,12 +298,13 @@ export function rangeModels(P){ const {box, cyl, cone, rod, polyOf, ell, obox, K
     const nw = Math.min(5.4, S*.48), al = Math.min(2.2, (S - nw)/2), nv = (S - nw)/2, top = 70, ne = o === 'A' ? L : L - nw/2, R = top + pitch(nw/2, C);
     { const [x0, y0, x1, y1] = at(0, nv, ne, nv + nw); s.push(box(x0, y0, 0, x1, y1, top, C.base)); roofOn(s, x0 - .08, y0 - .08, x1 + .08, y1 + .08, top, R, ax, Object.assign({}, C, {gend: C.base, frame: null})); }
     { const [fx, fy] = at(ne*.55, nv + nw/2), RR = top + pitch(nw/2, C); s.push(box(fx - .3, fy - .3, RR - 14, fx + .3, fy + .3, RR + 8, C.base), ...steeple(fx, fy, .42, RR + 8, RR + 34, C.roof)); }      /* (a slender fleche over the nave's middle, its ridge never one unbroken line) */
-    for (const [v0, v1, out] of [[nv - al, nv, false], [nv + nw, nv + nw + al, true]]){ const [x0, y0, x1, y1] = at(0, v0, ne, v1); s.push(box(x0, y0, 0, x1, y1, 40, C.base), out ? pent(x0, y0, x1, y1, 52, 38, ax === 'x' ? 'y' : 'x', C.roof) : gable(x0, y0, x1, y1, 38, 50, ax, C.roof)); }
+    for (const [v0, v1, out] of [[nv - al, nv, false], [nv + nw, nv + nw + al, true]]){ const [x0, y0, x1, y1] = at(0, v0, ne, v1); s.push(box(x0, y0, 0, x1, y1, 40, C.base)); if (!out){ roofOn(s, x0, y0, x1, y1, 38, 50, ax, Object.assign({}, C, {gend: C.base, dragon: false})); continue; }
+      s.push(pent(x0, y0, x1, y1, 52, 38, ax === 'x' ? 'y' : 'x', C.roof)); }      /* (each aisle's end in wall: it was the roof's own stuff, as if it had been sawn off) */
     for (const [v0, v1] of [[0, nv - al], [nv + nw + al, S]]) if (v1 - v0 > .6){ const [x0, y0, x1, y1] = at(0, v0, ne, v1); range(s, x0, y0, x1, y1, 1, ax, C); }      /* (a wide footprint's chapels and vestry either side, low) */
     for (let u = .8; u < ne - .5; u += 1.6){ const v = nv + nw + al; s.push(bx(u, v, 0, u + .26, v + .3, 34, C.base)); const [gx0, gy0, gx1, gy1] = at(u + .5, nv + nw - .01, u + .8, nv + nw + .02); s.push(box(gx0, gy0, 46, gx1, gy1, 66, 'lampglass', {noLine: true, glass: true})); }
     if (o === 'A'){ const tc = nv + nw/2, tw = Math.min(1.3, nw/2), [x0, y0, x1, y1] = at(L - 2*tw, tc - tw, L, tc + tw), cx = (x0 + x1)/2, cy = (y0 + y1)/2; s.push(box(x0, y0, 0, x1, y1, 130, C.base));
       for (const z of [84, 108]) s.push(ax === 'y' ? box(cx - .3, y1 - .02, z, cx + .3, y1 + .02, z + 16, 'dark', {noLine: true}) : box(x1 - .02, cy - .3, z, x1 + .02, cy + .3, z + 16, 'dark', {noLine: true}));
-      s.push(polyOf([[0, 0, -1, -130]].concat([[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => { const hw = (tw + .05)*K, n = n3([a*90, b*90, hw]); return [n[0], n[1], n[2], n[0]*cx*K + n[1]*cy*K + n[2]*220]; })), [x0 - .05, y0 - .05, 130, x1 + .05, y1 + .05, 220], C.roof)); }
+      s.push(...spire4(cx, cy, tw + .3, 128, 220, C)); }
     else { const [cx, cy] = ax === 'y' ? [nv + nw/2, ne] : [ne, nv + nw/2]; s.push(bx(ne, 0, 0, L, S, 1, 'stone', {noShadow: true, noLine: true}));      /* (the plot either side of the round end paved, as a shop's yard is: it lay bare and dark) */
       s.push(cyl(cx, cy, nw/2 - .02, 0, 62, C.base), ...steeple(cx, cy, nw/2 + .1, 62, 92, C.roof)); const [tx, ty] = ax === 'y' ? [nv + nw/2, ne*.4 + 1.4] : [ne*.4 + 1.4, nv + nw/2]; s.push(box(tx - 1.4, ty - 1.4, top - 4, tx + 1.4, ty + 1.4, top + 34, C.base)); tower(s, tx, ty, .01, top + 34, top + 34, C, false); }
     { const ch = S - (nv + nw + al) > .6, v = ch ? S : nv + nw + al, zt = ch ? 22 : 32, cols = ['cblue', 'cred', 'gold'];      /* (on the outermost wall: the chapels' when they stand in front of the aisle) */      /* (stained glass: tall lancets between the buttresses, each in leaded colours, its pointed head) */
@@ -404,6 +411,7 @@ export function rangeModels(P){ const {box, cyl, cone, rod, polyOf, ell, obox, K
        single cell designs or single facing direction"): a shop whose door opens on its side street (B, +x) is built with
        that side as its front and turned onto it, so its counter, awning and sign face the street it trades on, never its
        blank end. A trade whose doors face away (onto a street behind) shows its back yard, X.back */
+    X.endm = C.base;      /* (a lean-to's end is wall up to its slope, propart.js paint) */
     const tp = kind === 'shop' && TRADE.on && !!TR[x.svc] && !X.doors.some(q => q.side === 'A') && X.doors.some(q => q.side === 'B');
     X.back = kind === 'shop' && !X.doors.length;
     if (tp){ X.doors = X.doors.map(q => Object.assign({}, q, {side: q.side === 'B' ? 'A' : 'B'})); X.d = w; }

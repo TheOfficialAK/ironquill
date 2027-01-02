@@ -391,7 +391,7 @@ export const SCALE = {
   buttercross: {h: [2.4, 3.4], across: [4, 5], clear: HEAD}, cross: {h: [1.4, 2.2], across: [2, 2]}, well: {h: [1.1, 1.6], across: [1, 1]},
   townwell: {h: [.85, 1.45], across: [1, 1]}, townfount: {h: [.7, 2.2], across: [2, 2]}, towntower: {h: [2.3, 4.3], across: [3, 3]}, townstatue: {h: [1.75, 3.1], across: [2, 2]}, worksplaque: {h: [.45, .62], across: [1, 1]},      /* the guild's town works by country (iq-m5-341) */
   monument: {h: [2.15, 3.2], across: [2, 3]}, statue_small: {h: [1.3, 1.9]}, pillory: {h: [1, 1.4]}, gallows: {h: [1.6, 2.2]},
-  tollchain: {h: [.6, 1.1]}, weddingarch: {h: [1.25, 2]},
+  tollchain: {h: [.6, 1.1]}, tollbooth: {h: [1.35, 1.95], across: [2, 2]}, tollboard: {h: [1.25, 1.75], across: [2, 2]}, weddingarch: {h: [1.25, 2]},
   slagheap: {h: [.9, 1.8]}, chainwinch: {h: [.6, 1.1]},
   // the fen's and the Cinder Reach's working country (iq-m5-209): a peat stack to the chin, its bank's face to the knee (the slane stuck in it to the chest), a
   // withy fence to the chest; a spoil heap about a man's height, an old adit's mouth just over his head, a fallen

@@ -292,6 +292,7 @@ const arriving = () => { const id = hud.townPlace || 'town', c = towns.get(id);
     if ((!townView.pending && !DEPTH.skipped && !c.skipped) || performance.now() - (c._pt = c._pt || tb0) > RAID_WARM.max*1000) c.prebaked = true; return true; }      // (never behind the cover longer than a raid may be)
   return false; };
 import { FINDER_HOOKS } from './sim/finder.js';
+import { tollDown } from './view/tollart.js';
 import { rideCam, autoPlays, REEL_SET } from './view/ridenote.js';      // heroes riding out on social work watched (15 Dec); what plays by itself (only the player's own sends, by kind)
 import { asYou, asClock } from './sim/sentby.js';      // whose send: the player's own tap, or the hall clock and the Steward (15 Dec)
 let bivGo = null, viewNext = null, run = null, speed = 1, acc = 0, last = performance.now(), vclock = performance.now()/1000, dev = {}, safeTop = 0, startTop = 0, paused = false, base = {v: 0, seed: null};
@@ -719,10 +720,10 @@ function sceneCamAt(sr, d, all){
   return sceneCam.c; }
 function sceneFrame(sr){
   const d = sr.d, foes = sr.foes.filter(f => !f.hidden), all = [...sr.heroes.filter(h => !h.downed), ...foes.filter(f => f.alive), ...sr.npcs];
-  const cam = sceneCamAt(sr, d, all);
+  const cam = sceneCamAt(sr, d, all); tollDown(d.vobjs, all);
   for (const h of sr.heroes) h.nameTag = true;
   if (!d._r3) dressHedges(d.objs, null, 0), d._r3 = as3d(d.props, () => true, false, d).concat(inside3d(d.props, (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1));      // (bedrolls at a person's length, iq-m5-055) the scene's hay, fences and benches in 3D like its carts and haystacks (src/world/catalogue.js)
-  const pp = realm.partyPt ? realm.partyPt(guild) : null, sky = skyAt(null, pp ? [pp[0], pp[1], regionAt(pp[0], pp[1])] : null), buildings = d.objs.filter(o => !o.low && !o.live).concat(d._r3, d.vobjs || [], fieldDressOf(d))      /* (live: drawn by its own view, a ferry's bell rung, view/crossart.js) */.map(o => ({type: o.type, x: o.x, y: o.y, B: art(o.type, o.v, null, d.sky && !d.sky[Math.floor(o.y)*d.W + Math.floor(o.x)] ? null : SEASON.now), a: 1, birds: 0, baked: !o.from}));      /* (in the month's season out of doors: snow on what stands in winter, iq-m5-336k) */
+  const pp = realm.partyPt ? realm.partyPt(guild) : null, sky = skyAt(null, pp ? [pp[0], pp[1], regionAt(pp[0], pp[1])] : null), buildings = d.objs.filter(o => !o.low && !o.live).concat(d._r3, d.vobjs || [], fieldDressOf(d))      /* (live: drawn by its own view, a ferry's bell rung, view/crossart.js) */.map(o => ({type: o.type, x: o.x, y: o.y, B: art(o.type, o.v, null, d.sky && !d.sky[Math.floor(o.y)*d.W + Math.floor(o.x)] ? null : d.region === 'frostspine' ? (SEASON.now || '') + ' snowed' : SEASON.now), a: 1, birds: 0, baked: !o.from}));      /* (in the month's season out of doors: snow on what stands in winter, iq-m5-336k) */
   // underground (the deep seam's gallery): no sky, a dark ambient and the lamps on the props, the party's own light
   if (d.sight) return sightFrame(sr, d, foes, cam, buildings, hourF(), sky, vclock, daylight(hourF(), sky));      // a sight's own place (view/sightview.js)
   if (d.landing) return landingFrame(sr, d, foes, cam, buildings, guild, hourF(), vclock);      // the tower's stair (iq-m5-450, view/landing.js)
