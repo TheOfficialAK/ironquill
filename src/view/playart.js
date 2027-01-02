@@ -51,32 +51,38 @@ export function clothStrip(g, sx, sy, z, C, liv, gap, now, i){ const f = Math.fl
 /* the wing: a hanging at the left of the boards, from the cloth to the front edge, what comes on from the wagon's side comes from behind it */
 export function drawWing(g, sx, sy, z, liv, now){ const [A, D, B, F] = PAINT[liv]; sx = Math.round(sx); sy = Math.round(sy); for (let i = 0; i < 26; i++){ const x = sx - i, y = sy + (i >> 1) - z, q = Math.sin(i*.8 + now*.9); g.fillStyle = i % 8 < 4 ? (q > .3 ? A : D) : q > .3 ? B : '#c0b090'; g.fillRect(x, y - 40, 1, 39); g.fillStyle = F; g.fillRect(x, y - 41, 1, 2); } g.fillStyle = '#5a3a24'; g.fillRect(sx - 27, sy + 13 - z - 44, 2, 44 + z); }
 /* a footlight: a tin lantern with its back to the crowd */
-export function drawFoot(g, x, y, now, k, H){ x = Math.round(x); y = Math.round(y); const f = Math.sin(now*9 + k*2) > .2; g.fillStyle = '#3a3038'; g.fillRect(x - 2, y - 5, 5, 5); g.fillStyle = '#6a5a5a'; g.fillRect(x - 2, y - 5, 5, 1); g.fillStyle = f ? '#ffe08a' : '#ffc860'; g.fillRect(x + 1, y - 4, 1, 3); H.glow(g, x + 1, y - 7, 9, '255,196,110', .34); }
+export function drawFoot(g, x, y, now, k, H){ x = Math.round(x); y = Math.round(y); const f = Math.sin(now*9 + k*2) > .2, P = (c, a, b, w, h) => { g.fillStyle = c; g.fillRect(x + a, y + b, w, h); };
+  P('#ffb04a', -1, -8 - (f ? 1 : 0), 3, 4); P('#fff0b4', 0, -7, 1, 3); P('#8a7460', -2, -5, 5, 1); P('#6a5444', -2, -4, 5, 3); P('#4c3a30', -1, -1, 3, 1); P('#b89a78', -2, -4, 1, 2); H.glow(g, x, y - 8, 12, '255,196,110', .42); }
 
 /* ---- a player dressed as somebody: drawn after them (the rig's `hold`) ---- */
 const HAIRS = {golden: ['#ffd84a', '#d8a020'], flaxen: ['#fff0a0', '#d8bc50'], brown: ['#a0683a', '#6a4022'], white: ['#ffffff', '#c4cce0'], black: ['#4a4260', '#241c34'], dark: ['#6a4a38', '#3a261c'], red: ['#ff7a30', '#b8421c'], auburn: ['#c85a30', '#803418'], grey: ['#c4c4d0', '#86869a']};
 const ARMS = {knight: 'sword', paladin: 'mace', berserker: 'axe', ranger: 'bow', rogue: 'knives', mage: 'staff', warlock: 'staff', cleric: 'mace', bard: 'lute'};
 /* what the players make of a hero: their hair in wool, their trade in paper, and it is all too big */
 export function partOf(name, cls){ const L = lookOf(name, cls) || {}; return {name, cls, hair: HAIRS[L.col] || HAIRS.brown, long: /long|tied|braid|plait/.test(L.hair || '') || !!L.braids, spiky: /spik|short|crop/.test(L.hair || ''), bald: /bald|shav/.test(L.hair || ''), beard: L.beard, arm: ARMS[cls] || 'sword', robe: /mage|warlock|cleric/.test(cls), hat: /mage|warlock/.test(cls)}; }
-const OUT = '#2a1c26';
+const OUT = '#2a1c26', mixDark = f => '#' + [1, 3, 5].map(k => Math.round(parseInt(f.slice(k, k + 2), 16)*.5 + 12).toString(16).padStart(2, '0')).join('');
 export function wear(p, o = {}){ return (g, x, y, e, now, H) => { const fc = e.facing || 1, hy = y - (31 - headDrop()) - 1, r = (a, b, w, h, f) => { g.fillStyle = f; g.fillRect(x + (fc > 0 ? a : -a - w + 1), hy + b, w, h); }, A = e.anim, wag = Math.round(Math.sin(now*7 + (e.x + e.y)*3)*(A && A.moved ? 1 : .4));
   if (e.downed) return;
   if (p){ const [a, b] = p.hair;
-    // paper over the shirt: a breastplate of pasteboard tied on with string, or an old curtain for a robe
-    const back = e._away; if (!back){ if (p.robe){ r(-4, 13, 9, 9, '#7a4a9a'); r(-4, 13, 2, 9, '#9a68b8'); r(-3, 15, 1, 1, '#f8e060'); r(2, 17, 1, 1, '#f8e060'); r(0, 20, 1, 1, '#f8e060'); } else { r(-4, 13, 9, 7, OUT); r(-3, 13, 7, 6, '#d8d4c8'); r(-3, 13, 2, 6, '#f8f6ea'); r(-3, 16, 7, 1, '#a8a49c'); r(1, 14, 1, 1, '#c84838'); r(0, 15, 3, 1, '#c84838'); r(1, 16, 1, 1, '#c84838'); } }
-    // the wig, half as big again as the head
-    r(-6, -1, 13, 5, OUT); r(-5, -3, 11, 3, OUT); r(-5, -2, 11, 5, a); r(-5, 1, 3, 4, b); r(4, 0, 2, 3, b); r(-3, -2, 4, 1, '#fff'); 
-    if (p.spiky) for (const [q, h] of [[-5, 3], [-2, 5], [1, 4], [4, 3]]){ r(q, -2 - h, 2, h, a); r(q, -2 - h, 1, 1, OUT); }
-    if (p.long){ r(-6, 3, 3, 11 + wag, OUT); r(-6, 3, 2, 10 + wag, a); r(-5, 8, 1, 1, b); r(-5, 11, 1, 1, b); r(5, 3, 2, 8 - wag, b); if (!back) r(-6, 12 + wag, 2, 1, '#c84838'); }
-    if (p.beard && !back){ r(-1, 7, 7, 6, OUT); r(0, 7, 5, 5, a); r(1, 12, 3, 3, a); r(4, 8, 1, 4, b); }
-    if (p.hat){ r(-7, -3, 15, 2, '#3a2c6a'); for (let k = 0; k < 6; k++) r(-3 + (k >> 1), -9 + k + 0, 1, 1, OUT); for (let k = 0; k < 9; k++) r(-4 + (8 - k >> 1), -12 + k, 9 - (8 - k), 1, '#5a48a0'); r(0, -7, 2, 2, '#f8e060'); }
-    else if (/knight|paladin/.test(p.cls) && !back){ r(-5, -4, 11, 3, '#8a8a96'); r(-5, -4, 11, 1, '#d8d8e4'); r(6, -4, 3, 1, '#8a8a96'); }      /* (a saucepan) */ }
+    const back = e._away, c = mixDark(b), row = (y0, w, f, dx = 0) => r(-(w >> 1) + dx, y0, w, 1, f), dab = L => { for (const [q, v, f] of L) r(q, v, 1, 1, f); };
+    // over the shirt: a breastplate of pasteboard tied on with string and a sun daubed on it, or an old curtain for a robe
+    if (!back){ if (p.robe){ row(12, 7, '#9a68b8'); for (let k = 13; k < 23; k++) row(k, k < 17 ? 9 : 11, k > 21 ? '#55306e' : '#7a4a9a'); for (let k = 13; k < 22; k++){ r(-4, k, 2, 1, '#9a68b8'); r(3, k, 1, 1, '#5e3880'); } dab([[-2, 15, '#f8e060'], [2, 17, '#f8e060'], [-1, 20, '#f8e060'], [3, 20, '#e0b850']]); }
+      else { row(12, 5, '#8a8078'); row(13, 9, '#f4f0e2'); for (let k = 14; k < 18; k++) row(k, 9, '#d8d2c0'); row(18, 7, '#c0b8a4'); row(19, 5, '#8a8078'); for (let k = 13; k < 18; k++){ r(-4, k, 2, 1, '#f4f0e2'); r(4, k, 1, 1, '#a49c8a'); } r(-1, 14, 3, 3, '#e8a838'); dab([[0, 13, '#e8a838'], [-2, 15, '#e8a838'], [2, 15, '#c88428'], [0, 17, '#c88428'], [0, 15, '#f8d870'], [-5, 14, '#b89868'], [5, 13, '#b89868']]); } }
+    // the wig: a mop of wool pulled down over their own hair, half as big again as the head, its fringe cut with sheep shears
+    const pan = /knight|paladin/.test(p.cls), T = [[-4, 7], [-3, 11], [-2, 13], [-1, 13], [0, 15], [1, 15], [2, 15], [3, 15]], low = back ? 9 : 3;
+    for (const [v, w] of T) row(v, w, c); for (let v = 4; v <= low; v++) row(v, v > 7 ? 11 : 13, c); row(-3, 7, a); for (let v = -2; v <= low - (back ? 1 : 0); v++) row(v, v < 0 ? 11 : v > 7 ? 9 : 13 - (v > 3 ? 2 : 0), a);
+    for (let v = -2; v <= low; v++) for (let q = -6; q < 7; q++){ const k = (q*5 + v*7 + 70) % 9; if (Math.abs(q) > (v < 0 || v > 3 ? 4 : 5)) continue; if (k === 0 || k === 4 && q > 1 || q > 3 && k % 2) r(q, v, 1, 1, b); else if (k === 2 && v < 2 && q < 2) r(q, v, 1, 1, '#fff6d8'); }
+    if (!back){ row(4, 11, a); dab([[-3, 4, b], [0, 4, b], [3, 4, b], [-4, 5, a], [-3, 5, a], [-1, 5, b], [1, 5, a], [4, 5, b]]); for (const [q, n] of [[-6, p.long ? 12 : 5], [5, p.long ? 9 : 4]]){ const w = q < 0 ? wag : -wag; for (let k = 0; k < n; k++){ const v = 4 + k, d = k > 5 ? w : 0; r(q + d, v, 2, 1, (k + (q > 0)) % 3 ? a : b); r(q < 0 ? q - 1 + d : q + 2 + d, v, 1, 1, c); } if (p.long){ r(q + w, 4 + n, 2, 2, '#d8483a'); r(q + w, 6 + n, 1, 1, a); } } }
+    else if (p.long){ for (let k = 0; k < 9; k++){ const d = k > 4 ? wag : 0; row(9 + k, k < 6 ? 5 : 3, c, d); row(9 + k, k < 6 ? 3 : 1, k % 3 ? a : b, d); } r(-1 + wag, 18, 3, 1, '#d8483a'); }
+    if (p.spiky && !pan) for (const [q, h] of [[-5, 2], [-2, 4], [1, 3], [4, 2]]){ r(q - 1, -2 - h, 3, h, c); r(q, -2 - h, 1, h + 1, a); r(q, -3 - h, 1, 1, c); }
+    if (p.beard && !back){ row(8, 5, a, 1); row(9, 7, a, 1); row(10, 7, a, 1); row(11, 5, a, 1); row(12, 3, b, 1 + wag); row(13, 1, c, 1 + wag); dab([[-2, 9, c], [5, 9, b], [5, 10, c], [-2, 10, c], [0, 10, b], [3, 11, b], [1, 9, b]]); }
+    if (p.hat){ row(-3, 15, '#2a1f50'); row(-4, 17, '#4a3a86'); for (let k = 0; k < 9; k++){ const w = 11 - k*1.2 | 1, d = k > 5 ? 1 + (k > 7) + wag : 0; row(-5 - k, w, '#5a48a0', d); r(-(w >> 1) + d, -5 - k, 1, 1, '#7c6ac4'); r((w >> 1) + d, -5 - k, 1, 1, '#3a2c6a'); } dab([[-1, -7, '#f8e060'], [0, -7, '#f8e060'], [0, -8, '#f8e060'], [2, -10, '#f8e060'], [-3, -5, '#e0b850']]); }
+    else if (pan){ row(-6, 9, '#c8c8d4'); row(-5, 11, '#e4e4ee'); row(-4, 13, '#a4a4b0'); row(-3, 13, '#84848e'); row(-2, 13, '#54545e'); dab([[-4, -5, '#fff'], [-3, -5, '#fff']]); r(7, -4, 6, 1, '#54545e'); r(7, -5, 5, 1, '#84848e'); r(12, -5, 1, 2, '#2e2e36'); } }
   const q = o.arm || p && p.arm, up = A && (A.work === 'cheer' || A.work === 'raise' || A.work === 'invoke' || A.work === 'fling'), hx = up ? 6 : 7, hb = up ? 4 : 15;
   if (q === 'sword'){ for (let k = 0; k < 13; k++) r(hx + (k >> 1), hb - k, 2, 1, k % 5 ? '#e0b878' : '#b8884a'); r(hx - 1, hb, 5, 1, '#8a5a30'); }
-  else if (q === 'axe'){ r(hx, hb - 12, 1, 15, '#8a5a30'); r(hx + 1, hb - 12, 5, 6, '#c8c4bc'); r(hx + 5, hb - 13, 1, 8, '#f8f6ea'); }
-  else if (q === 'mace'){ r(hx, hb - 9, 1, 12, '#8a5a30'); r(hx - 2, hb - 13, 5, 5, '#d8a83c'); r(hx - 2, hb - 13, 2, 2, '#f8e08a'); }
+  else if (q === 'axe'){ r(hx, hb - 12, 1, 15, '#8a5a30'); r(hx + 1, hb - 11, 2, 4, '#8a8a92'); r(hx + 3, hb - 12, 2, 6, '#b8b4b0'); r(hx + 5, hb - 13, 1, 8, '#dcd8d0'); r(hx + 6, hb - 12, 1, 6, '#f8f6ea'); r(hx - 1, hb - 11, 1, 3, '#6a6a74'); }
+  else if (q === 'mace'){ r(hx, hb - 9, 1, 12, '#8a5a30'); r(hx - 1, hb - 14, 3, 6, '#d8a83c'); r(hx - 2, hb - 13, 5, 4, '#d8a83c'); r(hx + 2, hb - 12, 1, 3, '#94681c'); r(hx - 1, hb - 13, 2, 2, '#f8e08a'); }
   else if (q === 'bow'){ for (let k = -7; k <= 7; k++) r(hx + 3 - Math.round(k*k/16), hb - 4 + k, 1, 1, '#8a5a30'); r(hx, hb - 11, 1, 15, '#f0ead8'); }
-  else if (q === 'staff'){ r(hx, hb - 16, 1, 22, '#8a5a30'); r(hx - 2, hb - 19, 5, 4, '#f8e060'); r(hx - 1, hb - 18, 1, 1, '#fff'); }
+  else if (q === 'staff'){ r(hx, hb - 16, 1, 22, '#8a5a30'); r(hx, hb - 21, 1, 6, '#f8e060'); r(hx - 2, hb - 19, 5, 1, '#f8e060'); r(hx - 1, hb - 20, 3, 3, '#f8e060'); r(hx - 2, hb - 16, 1, 1, '#e0b038'); r(hx + 2, hb - 16, 1, 1, '#e0b038'); r(hx, hb - 19, 1, 1, '#fff'); }
   else if (q === 'knives'){ r(hx, hb - 6, 1, 6, '#f8f6ea'); r(-8, hb - 5, 1, 6, '#f8f6ea'); }
   else if (q === 'lute' || q === 'fish'){ if (q === 'fish'){ r(hx, hb - 5, 10, 4, '#7aa8c0'); r(hx, hb - 3, 10, 1, '#d8ecf0'); r(hx + 9, hb - 6, 2, 6, '#5a88a0'); r(hx + 1, hb - 4, 1, 1, '#201828'); } else { r(2, 14, 7, 6, '#b0703a'); r(8, 11, 5, 2, '#6a4022'); } }
   else if (q === 'ladle'){ r(hx, hb - 11, 1, 13, '#6a6a78'); r(hx - 2, hb - 14, 5, 4, '#a8a8b8'); r(hx - 2, hb - 14, 5, 1, '#e0e0ec'); }
@@ -88,5 +94,5 @@ export function wear(p, o = {}){ return (g, x, y, e, now, H) => { const fc = e.f
   else if (q === 'plank'){ g.fillStyle = '#6a4326'; g.fillRect(x - 17, y - 22, 34, 4); g.fillStyle = '#b8844c'; g.fillRect(x - 17, y - 22, 34, 2); }
   else if (q === 'bough'){ for (const s of [-1, 1]){ r(s*8, 6, 1, 13, '#6a4326'); r(s*8 - 3, 1, 7, 7, '#3e7a3a'); r(s*8 - 2, -1, 4, 3, '#64a04c'); r(s*8 - 3, 3, 2, 2, '#64a04c'); } }
   else if (q === 'lamp'){ r(hx, hb - 8, 1, 4, '#3a3038'); r(hx - 1, hb - 5, 4, 5, '#ffd27a'); H.glow(g, x + fc*hx, hy + hb - 3, 12, '255,196,110', .6); }
-  if (o.villain && !e._away){ r(-6, -2, 13, 2, '#1c1624'); r(-3, -7, 8, 5, '#1c1624'); r(-3, -3, 8, 1, '#c84838'); r(1, 6, 6, 1, '#1c1624'); r(0, 7, 1, 1, '#1c1624'); r(7, 7, 1, 1, '#1c1624'); }
+  if (o.villain && !e._away){ r(-8, 2, 17, 1, '#141020'); r(-7, 1, 15, 1, '#3a3048'); r(-4, -5, 9, 6, '#241c30'); r(-3, -6, 6, 1, '#241c30'); r(-4, -5, 2, 5, '#3a3048'); r(-4, 0, 9, 1, '#c84838'); r(1, 8, 5, 1, '#1c1624'); r(0, 9, 1, 1, '#1c1624'); r(6, 9, 1, 1, '#1c1624'); r(-1, 10, 1, 1, '#1c1624'); }
   if (o.crown){ r(-3, -3, 8, 2, '#f2c55e'); for (const k of [-3, 0, 3]) r(k, -5, 2, 2, '#f2c55e'); } }; }
