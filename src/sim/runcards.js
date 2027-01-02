@@ -28,8 +28,17 @@ const keyOf = r => r.kind === 'squad' ? 'sq:' + r.squad : 'h:' + ((r.who || [])[
 export function pruneRuns(g){ const S = g && g.realm && g.realm.runs; if (!S || !Array.isArray(S.list)) return 0;
   const n0 = S.list.length, seen = new Map(), keep = []; let all = 0;
   for (let i = S.list.length - 1; i >= 0; i--){ const r = S.list[i]; if (!r || typeof r !== 'object') continue; const k = keyOf(r), c = seen.get(k) || 0;
-    if (c >= RUNCARD.per || all >= RUNCARD.max) continue; seen.set(k, c + 1); all++; keep.push(r); }
+    if (c >= RUNCARD.per || all >= RUNCARD.max){ if (AWAY && AWAY.g === g && r.id > AWAY.n0) AWAY.cut.push(short(r)); continue; } seen.set(k, c + 1); all++; keep.push(r); }
   S.list = keep.reverse(); return n0 - S.list.length; }
+/* what is kept of a card let go while he is away, so that Since you left still tells of every run (view/awaypage.js): the page
+   reads these beside the cards themselves. Marked as he goes, taken into the report as he comes back (main.js); never in the save meanwhile */
+let AWAY = null;
+const short = r => { const b = bestOf(r.haul); return {id: r.id, kind: r.kind, squad: r.squad, squadName: r.squadName, guild: r.guild, siteName: r.siteName, day: r.day, won: r.won, fell: r.fell, floor: r.floor, rescue: r.rescue ? {} : null, gold: r.gold,
+  who: r.kind === 'squad' ? [] : [{n: ((r.who || [])[0] || {}).n}], haul: b ? [{it: {name: b.name, rar: b.rar, slot: b.slot}}] : [], wounds: r.wounds || [], fallen: r.fallen || [], cut: true}; };
+const RAR = {com: 0, unc: 1, rar: 2, epi: 3, exa: 4, leg: 5, anc: 6};
+export const bestOf = haul => { let b = null; for (const h of haul || []) if (h && h.it && (!b || (RAR[h.it.rar] || 0) > (RAR[b.rar] || 0))) b = h.it; return b; };
+export function markRuns(g){ AWAY = {g, n0: runsN(g), cut: []}; }
+export function runsCut(g){ const A = AWAY; AWAY = null; return A && A.g === g ? A.cut.sort((a, b) => a.id - b.id) : []; }
 /* a record written (the caller has filled it); returns its id */
 function noteRun(g, rec){ if (RUNCARD.off) return null; const S = fixRuns(g); if (!S) return null; rec.id = ++S.n; rec.v = RUNCARD.v; rec.day = dayNo(g); rec.at = g.clock || 0; S.list.push(rec); pruneRuns(g); return rec.id; }
 export const runById = (g, id) => (((g && g.realm && g.realm.runs) || {}).list || []).find(r => r.id === id) || null;
@@ -83,7 +92,7 @@ export const tagFeed = (lines, id) => { if (id == null) return; for (const f of 
 /* the tips the card's lines carry (view/tips.js adds them) */
 export const RUN_TIPS = {
   runCard: {title: 'A run\'s card', what: 'The summary of a squad\'s contract, a lent hero\'s day or a Party Finder run: who went, their XP, where and when, how it went, the gold, THE HAUL, the wounds, a named monster and the standing gained.', forWhat: 'Seeing what came of the guild\'s work away from the Company, as the Company\'s own card shows its contracts.',
-    how: 'Tap the run\'s line in the realm feed, LAST RUNS by a squad on the Muster board, LAST RUN on a hero\'s page, or OPEN in Since you left. The last four of each squad and hero are kept. Runs before this build have none.', page: 'beyond'},
+    how: 'Tap the run\'s line in the realm feed, LAST RUNS by a squad on the Muster board, LAST RUN on a hero\'s page, or a squad in Since you left: tap THE SQUADS there first. The last four of each squad and hero are kept. Runs before this build have none.', page: 'beyond'},
   finderShare: {title: 'A share of the haul', what: 'What a Party Finder run pays: the gold the run found, shared by heads among everyone who went, and the fee the other guild offered when it asked. A Rival or a raiding guild may short the share.', forWhat: 'Gold for the guild\'s coffers from another guild\'s run.',
     how: 'It comes home with the hero when the run is done. A guild that thinks well of us shares fairly; a run beaten back pays less of the share and part of the fee. Read it on the run\'s card.', page: 'finder'},
   carriedOut: {title: 'Carried out', what: 'Every one of the party fell inside, so someone carried them out: another guild\'s party working the same halls, another squad on the same contract, or bearers paid from the nearest village.', forWhat: 'Nobody is left in the dark; it costs a fee, part of the haul and some hours.',

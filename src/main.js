@@ -24,7 +24,7 @@ import { tapHit } from './view/tapslop.js';
 import { whole } from './sim/numfmt.js';
 import { markTravel, travellers } from './view/travelkit.js';
 import { HAUL } from './sim/haul.js';
-import { runsN, runsSince } from './sim/runcards.js';      // the run cards written while away, gathered in Since you left (iq-m5-290)
+import { runsN, runsSince, markRuns, runsCut } from './sim/runcards.js';      // the run cards written while away, gathered in Since you left (iq-m5-290)
 import { crossStage } from './view/crossart.js';
 import { withSceneLap } from './view/waterlap.js';      // the lap at a road scene's soft banks (iq-m5-209)
 import { rideFrame } from './view/sceneride.js';      // the Company's coach in a road scene (iq-m5-196)
@@ -674,8 +674,7 @@ function goneNext(F){ const c = F.reel.take(); if (!c) return false; const now =
   forcedScene = {e: {scene: {o: c.o, time: c.time}}, start: now - c.from, seen: now, place: null, beyond: true, frame: F}; sceneRun = c.run; sceneRun.key = sceneKeyOf(c.o); sceneRun.unseen = sceneRun.tick; sceneSeen = c.o.seed;
   sceneWV.forget(); sceneWV.cam = null; sceneWV.dead = new Map(); hud.sceneFade = null; hud.sceneBack = {k: 'away'}; hud.modal = null; hud.watchScene = true; hud.anim.mode = 0; return true; }
 /* its camera: near, on those in the fight, as the director's in a dungeon (view/director.js fitFight), gliding with them; his own zoom put back after */
-function goneCam(sr, d, F){ const t = performance.now()/1000, c = sceneCam.c, A = fitFight({inFight: true, heroes: sr.heroes.filter(h => h.x != null), foes: sr.foes.filter(f => f.alive && !f.hidden).map(f => ({alive: true, aware: true, x: f.x, y: f.y}))}, dev.W/dev.ws, dev.H/dev.ws), L = d.map === 'delve' && A.x == null ? sr.heroes.filter(h => h.alive && h.x != null) : [];
-  if (L.length){ A.x = L.reduce((k, h) => k + h.x, 0)/L.length; A.y = L.reduce((k, h) => k + h.y, 0)/L.length; A.z = Math.max(1.5, A.z); }      /* (inside a hall, before the fight and after it, near enough to see them and not the dark round the room) */
+function goneCam(sr, F){ const t = performance.now()/1000, c = sceneCam.c, A = fitFight({inFight: true, heroes: sr.heroes.filter(h => h.x != null), foes: sr.foes.filter(f => f.alive && !f.hidden).map(f => ({alive: true, aware: true, x: f.x, y: f.y}))}, dev.W/dev.ws, dev.H/dev.ws);
   if (F.zoom0 == null) F.zoom0 = zoomT.scene; const cut = F.camOf !== sr, dt = cut ? 0 : Math.min(.1, t - F.camT); F.camT = t;
   if (F.z == null || Math.abs(zoomT.scene - F.z) < .01){ if (cut || t - F.zT > DIRECT.refit){ F.zT = t; F.z = zoomT.scene = quarterZ('scene', Math.floor(Math.max(1, A.z)*4)/4); focus.scene = null; if (cut) zoomC.scene = F.z; } }      /* (a zoom of his own stands) */
   F.camOf = sr; if (A.x == null) return c; const k = cut ? 1 : Math.min(1, dt*1.6); c[0] += (A.x - c[0])*k; c[1] += (A.y - c[1])*k; return c; }
@@ -734,7 +733,7 @@ function sceneCamAt(sr, d, all){
   if (sceneCam.key !== d){ sceneCam.key = d; sceneCam.c = d.sight && d.sight.cam ? d.sight.cam.slice() : sceneFrameAt(sr, d, all); sceneCam.hand = 0; sceneCam.n = 0; sceneCam.hall = false; sceneCam.met = false; sceneCam.at = sr.scene && sr.scene.open || lookOf(sr) ? performance.now() : 0; return sceneCam.c; }
   if (performance.now() < sceneCam.hand || restHeld(sr)) return sceneCam.c;
   if (d.sight && !sceneCam.met){ if (companyIn(sr, sceneCam.c)) sceneCam.met = true; else if (sr.t < SCENE_CAM.seen) return sceneCam.c; }      // (a sight is looked at first, as it is, and the Company comes into it from wherever it comes)
-  if (forcedScene && forcedScene.frame && forcedScene.frame.kind === 'gone') return goneCam(sr, d, forcedScene.frame);
+  if (forcedScene && forcedScene.frame && forcedScene.frame.kind === 'gone') return goneCam(sr, forcedScene.frame);
   const co = sr.heroes.filter(h => !h.downed && h.x != null); if (!co.length) return sceneCam.c;
   const k = (dev.ws || 1)*(zoomC.scene || 1), sw = (dev.W || 400)/k, sh = (dev.H || 800)/k, c = sceneCam.c;
   const mx = co.reduce((a, h) => a + h.x, 0)/co.length, my = co.reduce((a, h) => a + h.y, 0)/co.length;      // (the Company's middle: one hero wandering off alone never moves it)
@@ -756,7 +755,6 @@ function sceneFrame(sr){
   // underground (the deep seam's gallery): no sky, a dark ambient and the lamps on the props, the party's own light
   if (d.sight) return sightFrame(sr, d, foes, cam, buildings, hourF(), sky, vclock, daylight(hourF(), sky));      // a sight's own place (view/sightview.js)
   if (d.landing) return landingFrame(sr, d, foes, cam, buildings, guild, hourF(), vclock);      // the tower's stair (iq-m5-450, view/landing.js)
-  if (d.map === 'delve') return delveFrame(sr, d, foes, cam);      // a dungeon's own room, for a contract shown again (457, sim/delvemap.js)
   const RF = F => restFrame(sr, guild, F, cam, performance.now() < sceneCam.hand, vclock) || F, rest = F => { const Q = RF(F); if (Q !== F && Q.cam !== cam && Q.cam) sceneCam.c = Q.cam; return Q; };      // a rest on an epic journey: its own ground, people and hours (iq-m5-452, view/epicrest.js)
   if (d.under) return rest(Object.assign(Object.create(sr), {heroes: [...sr.heroes, ...sr.npcs], foes, home: false, bars: true, cam, buildings, sky: {k: 'clear', sev: 0}, ambient: 'rgb(70,62,82)'}));
   const XS = crossStage(sr, sky, vclock) || {};      // a river's ferry, its rope and the ferryman's pole (view/crossart.js, iq-m5-146)
@@ -769,11 +767,6 @@ function sceneFrame(sr){
   const FR = Object.assign(Object.create(sr), {heroes: [...sr.heroes, ...sr.npcs], foes, home: true, bars: true, cam, buildings, sky, ambient: daylight(hourF(), sky), stage: XS.stage || null, stageGround: withSceneLap(d, XS.stageGround)});
   if (d.ground){ const cam0 = FR.cam; groundFrame(FR, sr, guild, performance.now()/1000); if (performance.now() < sceneCam.hand || (FR.cam !== cam0 && !companyIn(sr, FR.cam))) FR.cam = cam0; else if (FR.cam !== cam0) sceneCam.c = FR.cam.slice(); }      /* (410: the ground's own frame only while the Company is in it; else the scene's camera keeps them in view, the archery on a narrow phone) */      // the Guild Tourney's ground: its crowd, banners, barrier, walkers, horses and the joust (view/tourneyground.js); the camera on the riders or the butts unless dragged
   return rest(FR); }
-/* a room of a dungeon as a scene's ground: its walls, floor, furniture, doors and light by the place, as a contract there has them */
-function delveFrame(sr, d, foes, cam){ const st = siteById(d.where.id), R = Object.assign(Object.create(sr), {where: d.where, site: d.where.id, heroes: [...sr.heroes, ...sr.npcs], foes, home: false, bars: true, cam}), LK = floorLook(R, d), open = !!(LK && LK.open), sk = open ? skyAt(null, st ? [st.x, st.y, regionAt(st.x, st.y)] : null) : null, fl = (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1;
-  if (!d._d3){ lairBedding(d.props, d.where.set); const P = propsOf(d, R); d._d3 = dungeonPieces(d.props, fl, {lie: giantOf(R) > 1 ? d.props.filter(p => !GIANT_SCALE.beds.includes(p.type)) : d.props, open, dress: P}); if (!open) d._d3 = d._d3.concat(reskin(d, d.where.set, P, d._d3, fl)); }
-  const DR = doorBuildings(R, vclock); R.chestTook = DR.chest; R.buildings = d._d3.map(q => ({x: q.x, y: q.y, B: art(q.type, q.v, q.cond), a: 1, birds: 0})).concat(dressBuildings(R) || [], DR.out);
-  R.ambient = open ? daylight(hourF(), sk).replace(/\d+/g, v => Math.round(+v*.74)) : LK && LK.air || undefined; R.sky = sk || {k: 'clear', sev: 0}; return R; }
 /* THE GUILD TOURNEY's picture (the owner, 15 Dec: "no 2D ... all in the same instance design as a map or camp would"): the
    tourney ground itself, drawn by a world view of its own into a kept canvas at twice the sheet's size (shown at half, so
    the ring, the King's stand and the lists all fit). While a bout of ours is on, it plays live as fought (the joust ridden
@@ -936,7 +929,7 @@ function beginAway(secs){
   const from = guild.clock || 0, total = lived*PACE;
   catchUp = {left: total, total, real, from, end: from + total, day0: dayNo(guild), log: [], lv0: Object.fromEntries(Object.entries(guild.heroes).map(([n, h]) => [n, h.lv])),
     gold0: guild.gold, books0: tally(guild), renown0: guild.realm.renown, rank0: guild.realm.rank, feed0: guild.realm.feed.length, rooms0: JSON.stringify(guild.rooms), heroes0: Object.keys(guild.heroes), runs0: runsN(guild), mark: goneMark(guild), raid0: Math.max(0, ...raidReplays(guild).map(e => e.at))};      /* (the run cards written while away, iq-m5-290) */
-  climbAwayStart(guild);      // away mid-climb: the Company rides the lift down at the next landing and gets on with its life (R10, the user's word of 1 Dec)
+  markRuns(guild); climbAwayStart(guild);      // away mid-climb: the Company rides the lift down at the next landing and gets on with its life (R10, the user's word of 1 Dec)
   if (globalThis.__IQ_AWAY) globalThis.__IQ_AWAY.begin = {real, lived, from, end: catchUp.end, t: performance.now()};      // the policing (tools/police/away.mjs)
 }
 function awayStep(){
@@ -959,7 +952,7 @@ function finishAway(){
   const lv = Object.entries(guild.heroes).filter(([n, h]) => C.lv0[n] != null && h.lv > C.lv0[n]).map(([n, h]) => [n, C.lv0[n], h.lv]);
   const gone = C.heroes0.filter(n => !guild.heroes[n]), livedS = ((guild.clock || 0) - C.from)/PACE;
   guild.realm.report = {hours: (C.real || C.total/PACE)/3600, lived: livedS/3600, days: dayNo(guild) - C.day0, log: C.log, levels: lv, gold: guild.gold - C.gold0, books: since(guild, C.books0), renown: guild.realm.renown - C.renown0,
-    rank: guild.realm.rank !== C.rank0 ? guild.realm.rank : null, rooms: C.rooms0 !== JSON.stringify(guild.rooms), feed: guild.realm.feed.slice(C.feed0), gone, at: Date.now(), inside: !!(live() && (C.frozen || C.end - guild.clock < DT)), night: ((guild.realm.night || {}).last || {}).end > C.from ? guild.realm.night.last.id : null, door: !!(C.door && trip() && trip().phase === 'delve'), runs: runsSince(guild, C.runs0).map(r => r.id), mark: C.mark,
+    rank: guild.realm.rank !== C.rank0 ? guild.realm.rank : null, rooms: C.rooms0 !== JSON.stringify(guild.rooms), feed: guild.realm.feed.slice(C.feed0), gone, at: Date.now(), inside: !!(live() && (C.frozen || C.end - guild.clock < DT)), night: ((guild.realm.night || {}).last || {}).end > C.from ? guild.realm.night.last.id : null, door: !!(C.door && trip() && trip().phase === 'delve'), runs: runsSince(guild, C.runs0).map(r => r.id), cut: runsCut(guild), mark: C.mark,
     raids: raidReplays(guild).filter(e => e.at > C.raid0).flatMap(e => guild.realm.feed.filter(f => f.replay === e.at && !/at the gate!$/.test(f.text)).map(f => [f.text, !!f.good, e.at]))};      /* (a raid on the hall that ended meanwhile, in the feed's own words) */
   if (globalThis.__IQ_AWAY) globalThis.__IQ_AWAY.end = {clock: guild.clock, lived: livedS, t: performance.now()};
   // the scenes start at the present, never fast-forwarding where you can see it: a contract waiting at its door begins
