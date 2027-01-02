@@ -4,11 +4,11 @@
 import { T } from '../sim/dungeon.js';
 import { onIce, heldInIce, jag } from '../sim/ice.js';
 import { shoreOf, sunk, collar } from './films.js';
-export const ICEART = {grow: .55, melt: 3.4, steps: 7, plate: 1.05, edge: 3};
+export const ICEART = {grow: .55, melt: 3.4, steps: 7, plate: 1.05, edge: 5};
 const h01 = (a, b = 0, c = 0) => { let h = Math.imul(a + 1, 374761393) ^ Math.imul(b + 11, 668265263) ^ Math.imul(c + 7, 1274126177); h = Math.imul(h ^ (h >>> 13), 1103515245); return ((h ^ (h >>> 16)) >>> 0)/4294967296; };
 const vn = (x, y, q) => { const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, e = t => t*t*(3 - 2*t), a = h01(i, j, q), b = h01(i + 1, j, q), c = h01(i, j + 1, q), d = h01(i + 1, j + 1, q); return a + (b - a)*e(u) + (c - a)*e(v) + (a - b - c + d)*e(u)*e(v); };
 /* deep to frosted, then the rim and the broken face under it */
-const TONE = [[62, 104, 126], [92, 138, 160], [128, 174, 194], [168, 208, 222], [206, 232, 240], [238, 249, 252]], FACE = [44, 78, 98], ALPHA = [.62, .7, .78, .86, .92, .96];
+const TONE = [[70, 112, 136], [132, 176, 196], [156, 196, 212], [182, 216, 228], [206, 232, 240], [238, 249, 252]], FACE = [40, 74, 98], HOLE = [9, 26, 38], ALPHA = [.84, .9, .92, .94, .95, .97];
 const PICS = new Map();
 
 /* what each pixel of a stretch is: when it freezes, how near a seam, how near its rim, its tone (0: none of it) */
@@ -27,20 +27,21 @@ function fields(S, run, W0){
     const seam = d2 - d1 + (vn(X*9, Y*9, q + 7) - .5)*.09, an = id*6.28, al = (X - px)*Math.cos(an) + (Y - py)*Math.sin(an), ac = -(X - px)*Math.sin(an) + (Y - py)*Math.cos(an);
     // frost feathered along each plate: a spine and barbs off it, thinning out over the clear ice
     const barb = Math.abs(((ac*7 + Math.abs(al)*4.5 + id*3) % 1 + 1) % 1 - .5), frost = vn(X*1.3 + 9, Y*1.3, q + 9)*.75 + id*.35;
-    let t = 1 + (frost > .5 ? 1 : 0) + (frost > .74 ? 1 : 0); if (barb < .11 && frost > .42) t++; if (Math.abs(ac) < .03 && frost > .35) t++; if (seam < .035) t = 0; else if (seam < .075) t = Math.max(t, 4); if (rim < .05) t = 5; else if (rim < .13) t = Math.max(t, 3); if (h01(u >> 1, v, q + 11) > .992) t = 5;
+    let t = 1 + (frost > .5 ? 1 : 0) + (frost > .74 ? 1 : 0); if (barb < .09 && frost > .62) t++; if (seam < .03) t = 0; else if (seam < .06) t = Math.max(t, 3); if (rim < .05) t = 5; else if (rim < .11) t = Math.max(t, 4); if (h01(u >> 1, v, q + 11) > .992) t = 5;
     const D = Math.hypot(X - S.x, Y - S.y)/far; F.when[k] = Math.min(1, D*.86 + .14*vn(X*4, Y*4, q + 13)); F.seam[k] = seam; F.tone[k] = Math.min(5, t) + 1; }
   return F; }
 /* a hole broken in it: open water with a few floes left turning in it, and long cracks running out from its edge */
 function breakAt(F, H){ const {w, h, ox, oy, tone, seam, rim} = F, n = h - ICEART.edge, R = H.r*2.6, c0 = Math.max(0, Math.floor((H.x - H.y - R)*16 - ox)), c1 = Math.min(w, Math.ceil((H.x - H.y + R)*16 - ox)), r0 = Math.max(0, Math.floor((H.x + H.y - R)*8 - oy)), r1 = Math.min(n, Math.ceil((H.x + H.y + R)*8 - oy)), rays = 6 + H.n % 3;
   for (let v = r0; v < r1; v++) for (let u = c0; u < c1; u++){ const k = v*w + u; if (!tone[k]) continue; const sx = u + ox + .5, sy = v + oy + .5, X = (sx/16 + sy/8)/2 - H.x, Y = (sy/8 - sx/16)/2 - H.y, D = Math.hypot(X, Y), an = Math.atan2(Y, X), edge = H.r*jag(H.n, an) + .16*(vn(X*5 + 9, Y*5 + 9, H.n) - .5);
-    if (D < edge){ const Q = .42, gx = Math.floor((X + 20)/Q), gy = Math.floor((Y + 20)/Q), a = (gx + .3 + .4*h01(gx, gy, H.n))*Q - 20, b = (gy + .3 + .4*h01(gy, gx, H.n))*Q - 20, f = Math.max(Math.abs(X - a)*1.1 + Math.abs(Y - b)*.5, Math.abs(Y - b)); if (h01(gx, gy, H.n + 5) < .3 && f < .1 + .1*h01(gy, gx, 3)){ tone[k] = f > .13 ? 6 : 4; seam[k] = .4; rim[k] = .2; } else tone[k] = 0; continue; }
+    if (D < edge){ const Q = .5, gx = Math.floor((X + 20)/Q), gy = Math.floor((Y + 20)/Q), a = (gx + .3 + .4*h01(gx, gy, H.n))*Q - 20, b = (gy + .3 + .4*h01(gy, gx, H.n))*Q - 20, f = Math.max(Math.abs(X - a)*1.1 + Math.abs(Y - b)*.5, Math.abs(Y - b)); if (h01(gx, gy, H.n + 5) < .42 && f < .12 + .1*h01(gy, gx, 3)){ tone[k] = f > .15 ? 6 : 4; seam[k] = .4; rim[k] = .2; } else tone[k] = 9; continue; }
     if (D < edge + .1){ tone[k] = 6; continue; }
-    const s = ((an/6.283 + 1)*rays + .35*Math.sin(D*4 + H.n) + .16*Math.sin(D*11)) % 1, wide = (.05 + .02*h01(H.n, Math.floor((an/6.283 + 1)*rays)))/Math.max(.5, D/H.r), far = H.r*(1.5 + h01(Math.floor((an/6.283 + 1)*rays + .35*Math.sin(D*4 + H.n)), H.n, 7)); if (D < far){ const q = Math.abs(s - .5); if (q < wide){ tone[k] = 1; seam[k] = Math.min(seam[k], .06); } else if (q < wide*2.2) tone[k] = 6; } } }
+    const s = ((an/6.283 + 1)*rays + .35*Math.sin(D*4 + H.n) + .16*Math.sin(D*11)) % 1, wide = (.05 + .02*h01(H.n, Math.floor((an/6.283 + 1)*rays)))/Math.max(.5, D/H.r), far = H.r*(1.5 + h01(Math.floor((an/6.283 + 1)*rays + .35*Math.sin(D*4 + H.n)), H.n, 7)); if (D < far){ const q = Math.abs(s - .5); if (q < wide){ tone[k] = 1; seam[k] = Math.min(seam[k], .06); } else if (q < wide*1.9) tone[k] = 4; } } }
 /* the picture at g (grown, 0 to 1) and m (thawed, 0 to 1) */
-function paint(P, g, m){ const F = P.F, {w, h, when, seam, rim, tone} = F, n = h - ICEART.edge; if (!P.cv){ P.cv = document.createElement('canvas'); P.cv.width = w; P.cv.height = h; } const c = P.cv.getContext('2d'), I = c.createImageData(w, h), D = I.data, on = k => tone[k] && when[k] <= g && (!m || seam[k] > m*.5 && rim[k] > m*.55);
-  for (let v = 0; v < h; v++) for (let u = 0; u < w; u++){ const k = v*w + u, o = k*4; if (v < n && on(k)){ let t = tone[k] - 1; if (m && t < 5 && (!on(k - 1) || !on(k + 1) || v && !on(k - w))) t = 4; if (g < 1 && when[k] > g - .13) t = 5; const C = TONE[t]; D[o] = C[0]; D[o + 1] = C[1]; D[o + 2] = C[2]; D[o + 3] = Math.round(255*ALPHA[t]*(1 - m*.45)); continue; }
+function paint(P, g, m){ const F = P.F, {w, h, when, seam, rim, tone} = F, n = h - ICEART.edge; if (!P.cv){ P.cv = document.createElement('canvas'); P.cv.width = w; P.cv.height = h; } const c = P.cv.getContext('2d'), I = c.createImageData(w, h), D = I.data, on = k => tone[k] && tone[k] < 9 && when[k] <= g && (!m || seam[k] > m*.5 && rim[k] > m*.55);
+  for (let v = 0; v < h; v++) for (let u = 0; u < w; u++){ const k = v*w + u, o = k*4; if (v < n && on(k)){ let t = tone[k] - 1; if (m && t < 4 && (!on(k - 1) || v && !on(k - w))) t = 4; if (g < 1 && when[k] > g - .13) t = 5; const C = TONE[t]; D[o] = C[0]; D[o + 1] = C[1]; D[o + 2] = C[2]; D[o + 3] = Math.round(255*ALPHA[t]*(1 - m*.45)); continue; }
     // the thickness of it, seen under its near edge
-    for (let e = 1; e <= ICEART.edge - (m ? 1 : 0); e++) if (v >= e && v - e < n && on(k - e*w)){ const a = e === 1 ? .85 : e === 2 ? .7 : .35, q = e === 1 ? 26 : 0; D[o] = FACE[0] + q; D[o + 1] = FACE[1] + q*1.3; D[o + 2] = FACE[2] + q*1.4; D[o + 3] = Math.round(255*a*(1 - m*.5)); break; } }
+    for (let e = 1; e <= ICEART.edge - (m ? 1 : 0); e++) if (v >= e && v - e < n && on(k - e*w)){ const a = e < 3 ? .95 : e < 5 ? .8 : .4, q = e === 1 ? 50 : e === 2 ? 24 : 0; D[o] = FACE[0] + q; D[o + 1] = FACE[1] + q*1.3; D[o + 2] = FACE[2] + q*1.4; D[o + 3] = Math.round(255*a*(1 - m*.5)); break; }
+    if (v < n && tone[k] === 9 && !D[o + 3]){ D[o] = HOLE[0]; D[o + 1] = HOLE[1]; D[o + 2] = HOLE[2]; D[o + 3] = Math.round(215*(1 - m)); } }
   c.putImageData(I, 0, 0); }
 /* every stretch in sight, on the water and under everyone; S0 a spot's place on the screen with no height */
 export function drawIce(g, run, S0, W0, now){ const E = run.elm; if (!E || !E.sheets || !E.sheets.length){ if (PICS.size) PICS.clear(); return; }
