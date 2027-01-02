@@ -8209,3 +8209,14 @@ The user, 28 Dec: "remove bonds entirely its a pointless stat to effect anything
 - **The Steward** lets them in and gives them supper; nothing for the player to decide, no popup.
 - **View only:** nothing in the save, no gold, renown, mood numbers or pace. The wagon and costumes are painted a slice at a time while they unpack.
 - **Check:** `tools/police/plays464.mjs` (the deeds, words and costumes; an evening at the hall from the drum to the last bow; rain; three fairs) and its canary.
+
+## A river in flood (2 Jan 2027, the sixth of moods and sights; the first part of the user's pick 22)
+- **What makes one** (`sim/flood.js`): five days of the realm's own rain and storms on top of the season's water (the thaw most, the frost none); about two and a half a year over both rivers, a month apart at least, from rank E. Read from the seed, the weather and the clock: nothing in the save, no dice.
+- **How it goes:** out of its banks at the head of the Grey (Coldwater, Greywater) or the Sallow (Cinderhold, Highmoor, Sallowbar, Reedmarsh, The Halfspan) and down it place by place, a rider ahead of it; at each it rises over most of a day, stands about a day, drains in a day and a half and leaves mud that takes the best part of a week to clear.
+- **In a town** (`view/floodtown.js`, `floodfolk.js`): brown water with the sky in it lies over the low streets by the ground's own height, walls, trees and people stand in it and are mirrored; the town builds a line of sacks, carries out old and young, rows to upper windows, ties its beasts on high ground, feeds whoever needs it; then the mud, shovels, barrows and washing. By night a watch with lamps. Passers-by keep to the dry ground.
+- **On the realm map** (`view/realmflood.js`): the river spreads over the fields where the crest is, under trees and bridges, and leaves silt.
+- **What it can do:** slow the roads that cross that stretch (`floodRoadK` 1.6 on foot and by coach; a journey already begun keeps its hours, and journeys planned meanwhile go round where that is quicker), and give heroes who stay there something to help with (`attend.js bailing`: the town's regard, nothing else).
+- **What it never does:** a death or a lasting wound, the guild's hall, gold, gear, stores, prices, renown, experience; the Company is never stranded and nothing asks for an answer.
+- **The Steward** marks the flooded crossings and plans round them, said once in the feed.
+- **Talk:** `talklines/flood.js` (by what each is at; private); heroes who went speak of it after (`town:flood`).
+- **Check:** `tools/police/flood465.mjs` (five hundred weeks of weather, the crest at Greywater and the ground after) and its canary.

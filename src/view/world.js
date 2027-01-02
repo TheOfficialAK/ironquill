@@ -1492,6 +1492,7 @@ export class WorldView {
         const [c1, q1] = mk(), [c2, q2] = mk(); for (const b of BL) shadeB(q1, b); if (L && SLon){ q2.drawImage(L.c, dx - SM, dy - SM); q2.fillStyle = 'rgba(20,16,34,.2)'; for (const b of BL) if (!still(b)) shadeB(q2, b); } else for (const b of BL) shadeB(q2, b);
         const A = q1.getImageData(0, 0, W, H).data, Bd = q2.getImageData(0, 0, W, H).data; let bad = 0, lit = 0; for (let i = 0; i < A.length; i += 4){ if (A[i + 3]) lit++; for (let k = 0; k < 4; k++) if (Math.abs(A[i + k] - Bd[i + k]) > 2){ bad++; break; } }
         globalThis.__IQ_SHLRES = {bad, lit, n: BL.length, layer: !!(L && SLon), dx, dy}; } }
+    if (run.stageLate) for (const f of run.stageLate) f(g, now, HELP);      // water over the streets: laid over the shadows, which would lie on it like paint (view/floodtown.js)
     // marked ground: the warning fills up as the hit gets closer; ash keeps burning
     gmark('marks');      // (the floor's marks, auras, the lights gathered)
     const ell = (cx, cy, r) => { const [x, y] = S(cx, cy); g.beginPath(); g.ellipse(x, y, r*22.6, r*11.3, 0, 0, 7); };

@@ -54,7 +54,7 @@ import { GRAID_TIPS, GR } from '../sim/guildraid.js';
 import { ADAPT_TIPS } from '../sim/adapt.js';
 import { STAT_TIPS } from '../sim/herostats.js';
 import { LOYAL_TIPS } from '../sim/loyalty.js';
-import { YEAR_TIPS } from '../sim/year.js';
+import { YEAR_TIPS } from '../sim/year.js'; import { FLOOD_TIPS } from '../sim/flood.js';
 import { THEME_TIPS } from '../sim/themes.js';
 import { COMM_TIPS } from '../sim/commissions.js';
 import { SUB_TIPS } from '../sim/subclasses.js';
@@ -1024,7 +1024,7 @@ addTips(THEFT_TIPS);      // stolen pieces won back (413)
 addTips(NAMING_TIPS); addTips(LOOK_TIPS);      // names and looks (iq-m5-304)
 addTips(HERO_TYPE_TIPS());      // the five types of hero (iq-m5-302)
 addTips(ladderTips());      // the unlock ladder (iq-m5-077)
-addTips(heatTips()); addTips(COMM_TIPS); addTips(RIFT_TIPS); addTips(RED_TIPS); addTips(MIS_TIPS); addTips(MYTHIC_TIPS); addTips(GRAID_TIPS); addTips(ADAPT_TIPS); addTips(STAT_TIPS); addTips(LOYAL_TIPS); addTips(YEAR_TIPS); addTips(THEME_TIPS);      // (Hollow Rifts, the mythic grades, M6.5)      // the Heat dial and the commissions (iq-m5-203)
+addTips(heatTips()); addTips(COMM_TIPS); addTips(RIFT_TIPS); addTips(RED_TIPS); addTips(MIS_TIPS); addTips(MYTHIC_TIPS); addTips(GRAID_TIPS); addTips(ADAPT_TIPS); addTips(STAT_TIPS); addTips(LOYAL_TIPS); addTips(YEAR_TIPS); addTips(FLOOD_TIPS); addTips(THEME_TIPS);      // (Hollow Rifts, the mythic grades, M6.5)      // the Heat dial and the commissions (iq-m5-203)
 addTips(FOE_TIPS);      // the epic quests' foes' tricks (E4)
 for (const [k, G] of Object.entries(GREAT_BEASTS)) addTips({['great:' + k]: {title: G.name, what: G.what, forWhat: G.words, how: 'Met only at the end of its epic, at its lair: a GO IN or FALL BACK card first. Felled, it is a trophy and enters the Bestiary.', page: 'bestiary'}});      // the great beasts (E4)
 addTips(puzzleTips()); addTips(qdTips()); addTips(QUEST_TIPS);      // the quest rework (iq-m5-111)      // quest dungeons (iq-m5-058)

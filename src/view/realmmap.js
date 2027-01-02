@@ -77,7 +77,7 @@ import * as A from './realmart.js';
 import { MASS, massSteps, drawWind } from './realm/mass.js';      // the woods' canopies and the ranges as whole masses, the wind over the crowns (15 Dec)
 import { SIGHTS, sightPos, sightNow } from '../sim/sights.js';      // sights by the roads (iq-m5-309)
 import { dress209, hedgeOdds } from './realmdress209.js';      // the fen's and the Cinder Reach's working country, the Heartland's hedges lighter (iq-m5-209)
-import { RLAP, drawRealmLap, drawLandingBoats } from './realmlap.js';
+import { RLAP, drawRealmLap, drawLandingBoats } from './realmlap.js'; import { drawRealmFlood, crestPt } from './realmflood.js';
 import { drawWake, drawCrew, paceK, legPace, isDown, WAKE_K } from './wakeart.js';      // boats as fast as they go (iq-m5-335g)      // the water lapping at the banks, the moored boats bobbing (iq-m5-209)
 import { STEP_C } from './rigdata.js';
 import * as NA from './northart.js';
@@ -1671,6 +1671,7 @@ export class RealmMap {
         const d = (i + .5 - ci)**2 + (j + .5 - cj)**2; if (d < bd){ bd = d; best = [i, j]; } }
       const cap = Math.max(CHUNK_KEEP, vis.length + CHUNK_SPARE), room = Wd.chunks.size < cap || [...Wd.chunks.keys()].some(k => !near.has(k));
       if (best && room && near.size < cap){ Wd.keep = near; try { const nb = Wd.chunk(best[0], best[1], t0 + 8); if (nb && onChip) toChip(nb, onChip); } finally { Wd.keep = null; } } }
+    drawRealmFlood(c, Wd, g, ox, oy, vw, vh, now);      /* (the Grey or the Sallow over its banks) */
     drawRealmLap(c, Wd, got, ox, oy, vw, vh, z, now, CH); drawLandingBoats(c, Wd, ox, oy, vw, vh, now, false);      // the water lapping at the banks, the landings' boats behind their jetties (iq-m5-209)
     if (LY) c.drawImage(LY.s, ox - LY.ox + LY.m, oy - LY.oy + LY.m, vw, vh, 0, 0, vw, vh);
     else for (const ch of got) if (ch) c.drawImage(ch.s, ch.sx - ox, ch.sy - oy);
@@ -1936,6 +1937,7 @@ export class RealmMap {
     this._rivShown = 0;
     // the great beasts (iq-m5-277, the addition 28; view/beastmap.js): the beast, its shadow and trail, the farms it burned,
     // the roads it shuts and the travellers fleeing it; tapped for its card
+    { const q = crestPt(g); if (q){ const [x, y] = S(q.x, q.y); if (x > -60 && x < vw + 60 && y > -20 && y < vh + 20) this.labels.push({unit: true, x, y: y + 14, text: `${q.name.toUpperCase()} IN FLOOD`, col: '#d8c49a'}); } }
     drawTowerOnMap(c, S, g, t, vw, vh, {label: (x, y, text) => this.labels.push({unit: true, x, y, text, col: '#e8d8ff'})});
     drawBeastsOnMap(this, c, S, g, t, vw, vh, {hit: (x, y, u) => unitHit(this, x, y, u), walker: (look, x, y, fl, fr) => putSprite(c, A.person(look, 'walk', 'r', fr), x, y, fl, 6), label: (x, y, text) => this.labels.push({unit: true, x, y, text, col: '#ff9a8a'}),
       camp: (wx, wy, dx, dy, id) => roadCamp(c, S, wx, wy, dx, dy, ['ranger|||' + id % 6, 'spear|||' + (id + 1) % 6, 'ranger|||' + (id + 3) % 6], t, id*2.7, lit ? lamps : null, 0, false)});      // the hunters' watch-fire by its shut road (iq-m5-450)

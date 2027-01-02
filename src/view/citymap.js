@@ -11,6 +11,7 @@
    sim/life.js) going about their day; the Company walks to whatever it is doing (lifeNow). Cosmetic only: reads the
    guild, never changes it; the layout is seeded by the place so it never changes.
    Interface (main.js): new CityMap(placeId); .place; sync(g, away); tick(g, dt); view(g); pan(sx, sy); cam; L. */
+import { floodView, wayDry, wadeAt } from './floodtown.js';
 import { Chatter, bubbleOn, TALKY, CHAT, remark, stillHeard, idleLife } from './chatter.js';      /* several talks at once (24 Dec) */
 import { isTrue, keepTrue } from '../sim/talktruth.js';      /* a line is true when it shows */
 import { EVERY, guildLine, ctxOf } from '../sim/everyday.js';
@@ -24,7 +25,7 @@ import { CHAPTER_PEOPLE } from '../sim/chapter.js';
 import { heroChat, heroExchange, folkMood, followOn } from '../sim/chitchat.js';
 import { raidedNow } from '../sim/changes.js';
 import { T } from '../sim/dungeon.js';
-import { findPath, WALK } from '../sim/path.js';
+import { findPath } from '../sim/path.js';
 import { rng, hashSeed } from '../sim/rng.js';
 import { outskirts209 } from './outskirts209.js';      // the fen's peat and withies, the Reach's old workings round their towns (iq-m5-209)
 import { townDress } from './more/town.js';      // twice the art (15 Dec): the towns' new pieces, placed view-only after the layout
@@ -3413,7 +3414,7 @@ export class CityMap {
         return i >= 0 && i < d.W*d.H && d.tiles[i] === T.FLOOR && !d.block[i] ? [tx, ty] : [w.x, w.y]; } return this.street(w.x, w.y, 4) || [w.x, w.y]; }      // round the coop, pecking
       if (w.animal === 'dog' && rnd < .5){ const ppl = [...this.walkers.values()].filter(q => q.person && Math.abs(q.x - w.x) + Math.abs(q.y - w.y) < 10); const q = ppl.length && pick(ppl); if (q) return [q.x + .6, q.y + .4]; }
       return this.street(w.x, w.y, w.animal === 'cat' ? 7 : 12); }
-    if (w.cart){ if (shelter || night) return this.L.gate.slice(); const W0 = this.L.d.W; for (let t = 0; t < 8; t++){ const i = this.wide[Math.floor(Math.random()*this.wide.length)], x = i % W0 + .5, y = Math.floor(i / W0) + .5; if (Math.abs(x - w.x) + Math.abs(y - w.y) > 10) return [x, y]; } return null; }
+    if (w.cart){ if (shelter || night || this._flood) return this.L.gate.slice(); const W0 = this.L.d.W; for (let t = 0; t < 8; t++){ const i = this.wide[Math.floor(Math.random()*this.wide.length)], x = i % W0 + .5, y = Math.floor(i / W0) + .5; if (Math.abs(x - w.x) + Math.abs(y - w.y) > 10) return [x, y]; } return null; }
     if (w.moot) return this.mootHand(w, o); if (w.airs != null) return this.garthKeeper(w, o); if (w.fence != null) return this.fenceWatch(w, o); if (w.dead) return this.coldWatcher(w);
     if (w.worker){ w.anim.work = null; if (shelter || night) return this.near(r0(taverns) || null); const sp = w.worker.spots; return sp[Math.floor(rnd*sp.length)].slice(); }      // at the work site by day
     if (w.docker){ if (shelter || night){ w.anim.work = null; return this.near(r0(taverns) || null); } const B = w.docker, cells = B.cells && B.cells.length ? B.cells : null; w.load = !w.load; w.anim.work = w.load ? 'sack' : rnd < .5 ? 'rummage' : null;      // (iq-m5-116)
@@ -3446,7 +3447,7 @@ export class CityMap {
      from the gate instead, or from a door out of sight when the gate is on the screen */
   byRoad(w, to){ if (this.onScreen(w.x, w.y) || !this.onScreen(to[0], to[1])) return null; const far = q => q && !this.onScreen(q[0], q[1]), H = this.homes, k = hsh(this.place, w.id, 'road');
     const C = [this.L.gate]; for (let i = 0; i < H.length && C.length < 3; i++){ const b = H[(k + i) % H.length]; if (b.out && b.out.length && far(b.out[0])) C.push(b.out[0]); }
-    for (const q of C) if (far(q)){ const p = findPath(this.L.d, q[0], q[1], to[0], to[1], WALK); if (p){ w.x = w.px = q[0]; w.y = w.py = q[1]; return p; } } return null; }
+    for (const q of C) if (far(q)){ const p = findPath(this.L.d, q[0], q[1], to[0], to[1], wayDry(this)); if (p){ w.x = w.px = q[0]; w.y = w.py = q[1]; return p; } } return null; }
   goIn(w){ if (w.door === undefined){ const k = hsh(this.place, w.id, 'door'), far = b => Math.abs(b.x - w.x) + Math.abs(b.y - w.y), H = this.homes.filter(b => b.out && b.out.length).sort((a, b) => far(a) - far(b)).slice(0, 16), b = H.length ? H[k % H.length] : null; w.door = b ? b.out[k % b.out.length].slice() : null; }
     w.trade = null; w.anim.work = null; if (!w.door) return null; if (w.away) return null;
     if (w.snapIn){ w.x = w.px = w.door[0]; w.y = w.py = w.door[1]; return null; }
@@ -3602,8 +3603,9 @@ export class CityMap {
       if (w.upNow){ w.upNow = false; w.doing = null; }      /* (the card's words change with the next thing, never for the half second of getting up: one sitting down again read A, B, A, 430) */
       let tgt = this.goal(w, o); if (!w.seatGo && !w.fnext && !w.foot) tgt = this.maybeSit(w, o, tgt) || tgt; w.away = !!w.upstairs || !tgt && (w.crowd || w.outOfTown || (w.pub && w.gone) || w.bgone);
       if (!tgt){ w.wait = 4; if (w.own != null) w.snapIn = false; continue; }
+      if (this._flood && w.own == null && !w.hero && !w.fnext && wadeAt(this, tgt[0], tgt[1]) > .25){ if (w.seatGo) unseat(w, SB); w.wait = .6 + Math.random(); continue; }      /* (nobody strolls into the flood: somewhere dry instead, view/floodtown.js) */
       // near the camera, walk the streets; far off, they are simply there by the time anyone looks
-      if (!w.snapIn && paths < 7 && (this.inWin(w.x, w.y, 10) || this.inWin(tgt[0], tgt[1], 10)) && Math.abs(tgt[0] - w.x) + Math.abs(tgt[1] - w.y) > .8){ paths++; const p = w.cart ? this.cartPath(w.x, w.y, tgt[0], tgt[1]) : findPath(this.L.d, w.x, w.y, tgt[0], tgt[1], WALK) || (w.own != null && !w.closing ? this.byRoad(w, tgt) : null); if (p){ w.path = p; w._lost = 0; } else if (w.own != null && (this.onScreen(w.x, w.y) || this.onScreen(tgt[0], tgt[1]))){ w.trade = null; if (w.closing) w.closing = w.closing === 'gone' ? 'up' : null; if (w.seatGo) unseat(w, SB); w.wait = Math.min(30, 2 << (w._lost = Math.min(4, w._lost + 1))); continue; } else { w.x = w.px = tgt[0]; w.y = w.py = tgt[1]; this.arrive(w); } }      /* (one with no way there comes in by the road if nobody sees them go, else thinks again, longer each time; never put down there in sight, iq-m5-436) */
+      if (!w.snapIn && paths < 7 && (this.inWin(w.x, w.y, 10) || this.inWin(tgt[0], tgt[1], 10)) && Math.abs(tgt[0] - w.x) + Math.abs(tgt[1] - w.y) > .8){ paths++; const p = w.cart ? this.cartPath(w.x, w.y, tgt[0], tgt[1]) : findPath(this.L.d, w.x, w.y, tgt[0], tgt[1], wayDry(this)) || (w.own != null && !w.closing ? this.byRoad(w, tgt) : null); if (p){ w.path = p; w._lost = 0; } else if (w.own != null && (this.onScreen(w.x, w.y) || this.onScreen(tgt[0], tgt[1]))){ w.trade = null; if (w.closing) w.closing = w.closing === 'gone' ? 'up' : null; if (w.seatGo) unseat(w, SB); w.wait = Math.min(30, 2 << (w._lost = Math.min(4, w._lost + 1))); continue; } else { w.x = w.px = tgt[0]; w.y = w.py = tgt[1]; this.arrive(w); } }      /* (one with no way there comes in by the road if nobody sees them go, else thinks again, longer each time; never put down there in sight, iq-m5-436) */
       else if (w.own != null && !w.snapIn && paths >= 7 && (this.inWin(w.x, w.y, 10) || this.onScreen(tgt[0], tgt[1]))){ w.trade = null; if (w.closing) w.closing = w.closing === 'gone' ? 'up' : null; if (w.seatGo) unseat(w, SB); w.wait = .2; continue; }      /* (too many set out in one step: a moment later; a keeper on the way home still going) */
       else if (w.animal === 'horse'){ w.x = w.px = tgt[0]; w.y = w.py = tgt[1]; }
       else { w.x = w.px = tgt[0]; w.y = w.py = tgt[1]; this.arrive(w); }
@@ -3889,6 +3891,7 @@ export class CityMap {
         if (!night && whaling) for (let i = 0; i < 5; i++){ const ph = i*1.7 + o.x*.3; showDraws.draws.push({x: o.x + 1, y: o.y + 1, dk: 50, draw: (gg, x, y, now) => gull(gg, x + Math.cos(now*.4 + ph)*(30 + i*9), y - 46 - i*7 + Math.sin(now*.4 + ph)*14, now + ph, true)}); } }
       if (!night) for (const o of COAST.perch){ if (!this.inWin(o.x, o.y, 2)) continue; showDraws.draws.push({x: o.x + .5, y: o.y + .5, dk: 4, draw: (gg, x, y, now) => gull(gg, x + o.dx, y - o.z, now + o.ph, false)}); } }
     const SV = this.stage.view(), PB = g && boardsView(this, g); if (PB) SV.stage = SV.stage.concat(PB); if (showDraws.objs.length) for (const o of showDraws.objs) buildings.push(o); if (showDraws.draws.length) SV.stage = SV.stage.concat(showDraws.draws); if (g){ const LS = townStage(this, g).concat(seasonTown(this, g)); if (LS.length) SV.stage = SV.stage.concat(LS); } { const BK = this.buskStage(); if (BK.length) SV.stage = SV.stage.concat(BK); } for (const o of SV.objs){ if (!this.inWinRect(o.x, o.y, o.w, o.h, 2)) continue; buildings.push({x: o.x, y: o.y, B: art(o.type, o.v), a: 1, birds: 0}); }
+    if (g) floodView(this, g, SV);      // a river over its banks (view/floodtown.js)
     let liftG = null; if (this.foot) SV.stage = SV.stage.concat(this.foot.view(buildings));
     const thin = thinOn(g); THIN.n = 0;      // (TOWN CROWDS: FEWER, iq-m5-406)
     const heroes = []; for (const w of this.walkers.values()) if (!w.away && this.inWin(w.x, w.y, w.cart ? 3 : 1) && !this.inside(w)){ if (thin && thinned(w, this)){ THIN.n++; continue; } heroes.push(w); }
@@ -3903,7 +3906,7 @@ export class CityMap {
       const lift = b && b.painted ? Math.round(b.spec.hz*.9 + 14) : 0, sx = (x - y)*16, sy = (x + y)*8 - lift;
       if (placed.some(([px, py]) => Math.abs(px - sx) < 96 && Math.abs(py - sy) < 22)) continue;        // labels that would sit on each other: the first wins
       placed.push([sx, sy]); tags.push({id: rm.id, name: rm.name, tier: -1, x, y, lift, service: rm.service}); }
-    return {d, explored: L.explored, visible: L.visible, heroes, foes: [], zones: [], shots: [], drops: [], busy: null, bubbles: this.bubbles, sayTrue: L => !g || !L.src || keepTrue([L.src], g, SAY_AT).length > 0, gateOpen: true, home: true, still: TOWN_STILL.on, cam: this.cam, tags, town: true, follow: this.followId, place: this.place, raided: raidedNow(g, this.place), burnAge: this.burnAge, burning, buildings, stage: SV.stage, stageGround: this.lapGround(SV.ground), stageLights: SV.lights};
+    return {d, explored: L.explored, visible: L.visible, heroes, foes: [], zones: [], shots: [], drops: [], busy: null, bubbles: this.bubbles, sayTrue: L => !g || !L.src || keepTrue([L.src], g, SAY_AT).length > 0, gateOpen: true, home: true, still: TOWN_STILL.on, cam: this.cam, tags, town: true, follow: this.followId, place: this.place, raided: raidedNow(g, this.place), burnAge: this.burnAge, burning, buildings, stage: SV.stage, stageGround: this.lapGround(SV.ground), stageLate: SV.groundLate, stageLights: SV.lights};
   }
   /* the ground layer's own: a happening's (flood water, soot) and the water lapping at the built edges with the boats'
      lines (iq-m5-195, view/waterlap.js) */

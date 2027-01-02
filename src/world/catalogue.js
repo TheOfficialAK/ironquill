@@ -117,7 +117,7 @@ set('pitprop', {aff: ['pithead', 'mine', 'gallery'], light: {k: 'lamp', z: 22, s
 set('stand', {aff: ['tiltyard', 'arena'], foot: [3, 2]}); set('grandstand', {aff: ['tiltyard'], foot: [5, 3], solo: true});      /* (the tourney's lists, iq-m5-404) */ set('heraldboard', {aff: ['tiltyard'], foot: [2, 1], solo: true}); set('kingstand', {aff: ['tiltyard'], foot: [6, 4], solo: true}); set('heraldbox', {aff: ['tiltyard'], foot: [3, 2], solo: true});      /* (the tourney ground's King's stand and herald's box, iq-m5-408) */ set('headframe', {aff: ['pithead', 'mine'], foot: [3, 3], solo: true});
 // the second batch (iq-m5-047): a ship's hull on the stocks (or afloat once launched), a rowing boat drawn up on the shore
 // (the regatta's and the lifeboat), a charcoal clamp smoking by the burners' bothy, a barrow on the downs behind the mill
-M('vehicle', 'hull skiff'); M('set', 'clamp'); M('nature', 'barrowmound');
+M('vehicle', 'hull skiff floodboat'); M('set', 'clamp'); M('nature', 'barrowmound');
 set('hull', {aff: ['shipwrights', 'shipyard', 'docks'], foot: [4, 2], solo: true}); set('skiff', {aff: ['boathouse', 'lifeboathouse', 'docks', 'water'], foot: [2, 1]});
 set('clamp', {aff: ['bothy'], foot: [2, 2], light: {k: 'hearth', z: 16, sched: 'always'}}); set('barrowmound', {aff: ['watchhut'], foot: [3, 2]});      // (a clamp's vent glows a little through the night)
 // round 6 (31 Oct): a town's bridge, built a cell at a time down each side of its deck (view/citymap.js bridges); the
@@ -139,7 +139,7 @@ set('boatshed', {aff: ['docks', 'water'], foot: [3, 3], solo: true}); set('plint
 // bridge's stub at each bank, and the ferry boat itself (drawn where the 'ferry' beat has it, view/crossart.js)
 M('nature', 'reeds'); set('reeds', {aff: ['water', 'fen'], wet: true, b: 'soft'});      // (the bank's reeds in 3D, drawn for f_reeds outdoors)
 M('set', 'landing bridgestub', {b: 'walk', bank: true}); set('landing', {aff: ['ferry', 'river'], foot: [2, 2]}); set('bridgestub', {aff: ['bridge', 'river'], foot: [2, 2]});      // (bank: half on the bank, half out over the water; walked onto, never in the way)
-M('vehicle', 'ferryboat'); set('ferryboat', {aff: ['ferry', 'water'], foot: [3, 2], afloat: true}); set('skiff', {afloat: true}); set('hull', {afloat: true});
+M('vehicle', 'ferryboat'); set('ferryboat', {aff: ['ferry', 'water'], foot: [3, 2], afloat: true}); set('skiff', {afloat: true}); set('floodboat', {aff: ['water'], foot: [3, 1], wet: true, afloat: true}); set('hull', {afloat: true});
 // the crossings' proposals of iq-m5-146, built (iq-m5-216; the user: yes to all four): the ferryman's hut by a landing and
 // the bell on its frame the Company rings to call him over (the near one drawn rung by view/crossart.js), a ford's depth
 // post standing in the water by the stones and a wayside cross on the bank, and the washed-out bridge mended a week on
@@ -473,7 +473,7 @@ const FRONT = {
   pitprop: [0, 'free'], gamepole: [0, 'wall'], tiltrail: [0, 'free'], stand: [0, 'centre'], heraldboard: [0, 'lane'], kingstand: [0, 'centre'], heraldbox: [0, 'centre'], headframe: [0, 'free'], minehead: [0, 'free'],
   // the second batch (iq-m5-047): a hull and a boat face their bow to the water (turned by the placer or the set piece), a
   // barrow its door to the watch hut; a clamp is round
-  hull: [1, 'free'], skiff: [1, 'free'], barrowmound: [0, 'free'], clamp: [0, 'free'],
+  hull: [1, 'free'], skiff: [1, 'free'], floodboat: [1, 'free'], barrowmound: [0, 'free'], clamp: [0, 'free'],
   // round 6: a bridge's sides run with its deck (set by the bridge, each piece built for its place); the bell faces the
   // street it is shown to, the hides are hung along the yard
   landing: [1, 'free'], bridgestub: [1, 'free'], ferryboat: [1, 'free'],      // (iq-m5-146: set by the crossing, out over the water)

@@ -33,6 +33,7 @@ import { awayNames } from './company.js';
 import { dayNo, HOUR, DAY } from './realm.js';
 import { hashSeed } from './rng.js';
 import { voiceWish } from './wishes.js';
+import { floodAt } from './flood.js'; import { hookNow } from './talkhook.js';
 
 /* the gains of each kind, for each hero who goes (on top of the act's own story in sim/life.js):
    act: the life engine's act they do there; stress: let out; fear: a temple's care for an old fear; regard: the town's, a little more; deal: the town's dealers cheaper for the guild for a few days
@@ -77,6 +78,8 @@ export function liveAt(g, L, place, H){
   const out = [];
   for (const q of L.happen || []){ if (q.place !== place || q.at !== 'town' || !ATTEND[q.ev]) continue; const h1 = q.h0 + (q.dur || 1);
     if (H >= q.h0 && H < h1) out.push({key: happenKey(q), ev: q.ev, place, h0: q.h0, h1, svc: q.svc || null, title: (PIECES['town:' + q.ev] || {}).title || q.ev, q}); }
+  const F = floodAt(g, place, H*HOUR);      // the river in the streets (sim/flood.js): once a flood for each hero, by day
+  if (F && (F.stage === 'rising' || F.stage === 'high' || F.stage === 'falling') && F.lvl > .2 && H%24 >= 6 && H%24 < 20) out.push({key: `${place}:${F.day}:river:flood`, ev: 'flood', place, h0: H - H%24 + 6, h1: H - H%24 + 20, svc: null, title: 'the flood'});
   const rec = L.places && L.places[place];
   if (rec && rec.fest >= H){ const [a, b] = rec.festAt || [rec.fest - 12, rec.fest - 2]; if (H >= a && H < b) out.push({key: `${place}:${a}:life:festival`, ev: 'festival', place, h0: a, h1: b, svc: null, title: rec.festName || 'a festival'}); }
   if (rec && rec.funeral && H >= rec.funeral.h0 && H < rec.funeral.h1) out.push({key: `${place}:${rec.funeral.h0}:life:funeral`, ev: 'funeral', place, h0: rec.funeral.h0, h1: rec.funeral.h1, svc: 'cemetery', title: `the burial of ${rec.funeral.name}`});
@@ -143,7 +146,7 @@ export function attendHour(g, L, H, fin, feed){
     const went = rec.fin.filter(n => g.heroes[n]); if (!went.length){ if (watched(L, key)){ rec.line = 'Nobody of the Company was free to go.'; L.watch[key].told = true; feed(nobodyLine(rec.title, rec.place)); } continue; }
     // the lantern festival: one of them makes a wish, and it is a real one (sim/wishes.js)
     if ((ATTEND[rec.ev] || {}).wish){ const n = went[hashSeed('lanternwish', (g.realm && g.realm.seed) || 0, key) % went.length], w = voiceWish(g, n, dayNo(g)); if (w) rec.gain.wish = {hero: n, text: w}; }
-    rec.line = settledLine(g, rec, went); feed(`At ${theTitle(rec.title)} in ${placeName(rec.place)}, ${rec.line}`, true); }
+    rec.line = settledLine(g, rec, went); if (key.endsWith(':river:flood')) hookNow(g, 'town:flood', {who: went}); feed(`At ${theTitle(rec.title)} in ${placeName(rec.place)}, ${rec.line}`, true); }
   // one you watched that nobody could go to: said once, when it is over
   for (const [key, w] of Object.entries(L.watch)){ if (w.told || A[key]) continue; const q = (L.happen || []).find(z => z.place === w.place && happenKey(z) === key);
     if (!q){ if (H - Math.floor((w.at || 0)/HOUR) > 48) w.told = true; continue; } if (H < q.h0 + (q.dur || 1)) continue; w.told = true;

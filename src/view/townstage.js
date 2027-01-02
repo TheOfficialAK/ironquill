@@ -32,7 +32,7 @@ import { T } from '../sim/dungeon.js';
 import { faced, footOf, rotToward, frontOf, DIRS } from '../world/catalogue.js';
 import { thirdBatch, FESTOON3 } from './townstage3.js';
 import { northBatch } from './townstage4.js'; import { shortGuild } from './outtags.js'; import { tagColOf } from '../sim/parties.js';
-import { beastNear, fallenNear, movedOn } from './beastlife.js';
+import { beastNear, fallenNear, movedOn } from './beastlife.js'; import { floodRecord, floodTown } from './floodfolk.js';
 import { massBegin, massStep, massEnd, settled, wetBy, bankBy, crowdAt, drawIn } from './eventcrowd.js';
 
 const rnd = Math.random, pick = a => a[Math.floor(rnd()*a.length)], clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -98,6 +98,8 @@ export class TownStage {
     const F = beastNear(g, this.c.place) ? null : fallenNear(g, this.c.place), bev = beastNear(g, this.c.place) ? 'beastwatch' : F || movedOn(g, this.c.place) ? 'beastfell' : null;
     this.c.wary = bev === 'beastwatch'; if (bev === 'beastwatch') out.push({ev: bev, at: 'town', place: this.c.place, h0: Math.floor((h - 6)/24)*24 + 6, dur: 24, v: 0, kind: 'ambient', quiet: true});
     else if (bev && hd >= 8 && hd < 18) out.push({ev: bev, at: 'town', place: this.c.place, h0: Math.floor(h/24)*24 + 8, dur: 10, v: 0, kind: 'ambient', quiet: true, fell: F ? {by: F.gone.by} : null});
+    // the river in the streets (sim/flood.js), and the clearing up after it
+    const FL = floodRecord(g, this.c.place); if (FL) out.push(FL);
     // the noble houses' Guild Ball and the Harvest Fair (sim/houses.js gathering) in Greywater's square (iq-m5-143): played as
     // great days in the square, with a WATCH chip of their own
     if (this.c.place === 'town'){ let E = null; try { E = gathering(g); } catch (e) {} if (E) out.push({ev: E.kind, at: 'gather', place: 'town', h0: E.from/HOUR, dur: (E.to + 1 - E.from)/HOUR, v: E.day || 0, house: E.host || null, text: E.kind === 'ball' ? 'The Guild Ball in the square tonight.' : 'The Harvest Fair fills the square.'}); }
@@ -1115,20 +1117,7 @@ for (const [k, o] of Object.entries(FESTOON)){ const f = CROWD[k]; if (!f) conti
 /* ------------------------------------------------------------------ the town's weather and troubles */
 STAGE.ambient = {
   begin(S, A, g){ const [x, y] = A.spot, c = S.c, d = c.L.d, ev = A.ev; A.focus = [x, y]; A.ready = true;
-    if (ev === 'flood'){      // the river over its banks: the low streets under water, people wading with sacks, a boat down the lane
-      const seen = new Map(), q = []; for (let i = 0; i < d.W*d.H; i++) if (d.tiles[i] === T.WATER){ const X = i % d.W, Y = (i / d.W) | 0; if (Math.abs(X - x) + Math.abs(Y - y) < 40){ seen.set(i, 0); q.push(i); } }
-      for (let k = 0; k < q.length; k++){ const i = q[k], X = i % d.W, Y = (i / d.W) | 0, dd = seen.get(i); if (dd >= 6) continue; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const j = (Y + dy)*d.W + X + dx; if (X + dx < 0 || Y + dy < 0 || X + dx >= d.W || Y + dy >= d.H || seen.has(j)) continue; if (d.tiles[j] === T.FLOOR && d.sky[j] && c.owner[j] < 0){ seen.set(j, dd + 1); q.push(j); } } }
-      A.wet = [...seen].filter(([i, dd]) => dd > 0).map(([i, dd]) => [i % d.W, (i / d.W) | 0, dd]);
-      if (A.wet.length){ const m = A.wet[Math.floor(A.wet.length/2)]; A.focus = [m[0] + .5, m[1] + .5]; }
-      A.ground.push((g2, now, H) => { const lvl = fireAt(A.k, 0, .2, .65, .95); if (lvl <= 0) return;
-        for (const [X, Y, dd] of A.wet){ if (dd > 1 + lvl*5) continue; const [sx, sy] = H.S(X, Y); if (sx < -40 || sy < -40 || sx > g2.canvas.width + 40 || sy > g2.canvas.height + 40) continue; const a = .78*Math.min(1, lvl*1.6)*(dd <= 1 + lvl*3.4 ? 1 : .55);
-          g2.fillStyle = `rgba(62,92,114,${a.toFixed(2)})`; g2.beginPath(); g2.moveTo(sx, sy); g2.lineTo(sx + 16, sy + 8); g2.lineTo(sx, sy + 16); g2.lineTo(sx - 16, sy + 8); g2.closePath(); g2.fill();
-          if ((X*7 + Y*3) % 3 === 0){ const t = (now*.6 + X*.3) % 1; g2.strokeStyle = `rgba(210,230,240,${(.35*(1 - t)).toFixed(2)})`; g2.lineWidth = 1; g2.beginPath(); g2.ellipse(sx, sy + 8, 2 + t*7, 1 + t*3.5, 0, 0, 7); g2.stroke(); } } });
-      const hot = A.wet.filter(w => w[2] <= 2); A.crowd = S.pull(A, 5, A.focus[0], A.focus[1], {R: 24}); A.crowd.forEach(w => { w.hold = holdSack; });
-      A.tick = (dt) => { for (const w of A.crowd) if (w.cast === A.key && (!w.path || !w.path.length) && rnd() < dt*.25 && hot.length){ const p = pick(hot); S.go(w, p[0] + .5, p[1] + .5, .8); } };
-      A.dyn = list => { if (A.k < .15 || A.k > .9) return; for (const w of A.crowd || []){ if (w.cast !== A.key) continue; const i = Math.floor(w.y)*d.W + Math.floor(w.x); if (!A.wetSet) A.wetSet = new Set(A.wet.map(([X, Y]) => Y*d.W + X)); if (!A.wetSet.has(i)) continue;
-        list.push({x: w.x, y: w.y, dk: .02, draw: (g2, sx, sy, now) => { g2.strokeStyle = 'rgba(220,236,246,.55)'; g2.lineWidth = 1; const t = (now*1.2 + w.x) % 1; g2.beginPath(); g2.ellipse(Math.round(sx), Math.round(sy) - 1, 5 + t*3, 2 + t*1.5, 0, 0, 7); g2.stroke(); }}); } };
-      A.talk = [[() => pick(A.crowd), ['My cellar\'s full!', 'Sandbags! More sandbags!', 'It\'s up to my knees!', 'Get the flour upstairs!', 'Mind the boat!'], 1]]; }
+    if (ev === 'flood') floodTown(S, A, g);      // the river over its banks (view/floodfolk.js; the water itself view/floodtown.js)
     else if (ev === 'storm'){      // roofs torn: slates gone, slates in the street, carpenters up ladders
       const near = c.closed.filter(b => b.out && b.out.length && b.spec && b.spec.kind === 'house').map(b => [b, Math.abs(b.x + b.w/2 - x) + Math.abs(b.y + b.h/2 - y)]).sort((p, q) => p[1] - q[1]).slice(0, 3).map(p => p[0]);
       A.roofs = near; A.crowd = []; if (near[0]) A.focus = [near[0].x + near[0].w/2, near[0].y + near[0].h + .5];

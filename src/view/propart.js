@@ -2111,6 +2111,10 @@ export const MODELS = {
     s.push(box(.2, .2, 3, 1.8, .8, 4, 'wood', {noLine: true}), box(.66, .14, 5, .82, .86, 6.5, 'oak'), box(1.22, .14, 5, 1.38, .86, 6.5, 'oak'), rod([1.92, .5, 8], [2.02, .5, 13], 1, 'oak'));
     for (const x of [.74, 1.3]) for (const sd of [-1, 1]) s.push(rod([x, .5 + sd*.34, 8.5], [x - .3, .5 + sd*1.05, 2], .55, 'oak', {noLine: true}), obox([x - .32, .5 + sd*1.08, 1.6], [.42, sd*.9, 0], [-sd*.9, .42, 0], [0, 0, 1], .1*K, .03*K, .6, 'oak', {noLine: true}));
     return {w: 2, h: 1, solids: s}; },
+  /* the boat that goes house to house in a flood: broad, open and tarred below, two thwarts, a coil of rope in the bow, no oars out */
+  floodboat: () => { const s = []; s.push(ell(1.3, .5, 9, 1.27, .47, 9, 'wood', {cut: [box(-1, -1, 9, 4, 2, 40, 'wood'), ell(1.3, .5, 10.4, 1.14, .385, 8, 'plank')]}), ell(1.3, .5, 9, 1.285, .48, 9, 'cream', {noLine: true, cut: [box(-1, -1, 9, 4, 2, 40, 'wood'), box(-1, -1, -5, 4, 2, 7.2, 'wood'), ell(1.3, .5, 10.4, 1.15, .39, 8, 'wood')]}));
+    for (const x of [.72, 1.34]) s.push(box(x - .1, .13, 5.4, x + .1, .87, 7, 'oak')); s.push(cyl(2.12, .5, .14, 4.4, 6.6, 'straw', {noLine: true}), rod([.5, .12, 9.4], [1.1, .1, 9.4], .5, 'oak', {noLine: true}));
+    return {w: 3, h: 1, solids: s.map(o => o)}; },
   /* the waterside (iq-m5-143, the user, 7 Nov: "Gullhaven's jetty and Reedmarsh look poorly and unrealistically built"):
      a fisher's net hung to dry on its rack (two posts, a pole, the mesh with its cork floats and its lead line), a stack of
      wicker creels, an open boathouse of timber and thatch with a boat drawn up inside on its slip, a fen punt with its pole */
