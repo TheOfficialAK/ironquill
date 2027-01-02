@@ -8,6 +8,7 @@ import { TREE, WILD, wildAt } from '../sim/treescars.js';
 import { hashSeed } from '../sim/rng.js';
 import { faced } from '../world/catalogue.js';
 import { seasonOf } from '../world/rules.js';
+import { groundSnowLv } from './ground.js';
 import { art, artReady, artSteps } from './propart.js';
 import { spr } from '../gfx/draw.js';
 import { lit } from '../gfx/depth.js';
@@ -18,8 +19,10 @@ import { dressSprite } from './scarmarks.js';
 export const WILDSCARS = {climb: 1.6, burn: 11, fall: 1.05, budget: 3};
 const trunkOf = t => /birch/.test(t) ? 'fx_fallenbirch' : /pine|spruce/.test(t) ? 'fx_fallenpine' : 'fx_fallenoak';
 const rotOf = (dx, dy) => dx > 0 ? 0 : dy < 0 ? 1 : dx < 0 ? 2 : 3, PAINTING = new Map();
+/* a pine brought down where snow lies has it along its back, whatever the month (the peaks) */
+export const trunkSe = (type, d, se) => type === 'fx_fallenpine' && d && groundSnowLv(d) > .15 ? 'winter' : se;
 /* a trunk's picture painted a slice a frame, null until it is done */
-function pic(type, v){ const se = seasonOf(); if (artReady(type, v, null, se)) return art(type, v, null, se); const k = type + v + (se || ''); let it = PAINTING.get(k); if (!it) PAINTING.set(k, it = artSteps(type, v, null, se)); const t0 = performance.now();
+function pic(type, v, d){ const se = trunkSe(type, d, seasonOf()); if (artReady(type, v, null, se)) return art(type, v, null, se); const k = type + v + (se || ''); let it = PAINTING.get(k); if (!it) PAINTING.set(k, it = artSteps(type, v, null, se)); const t0 = performance.now();
   while (performance.now() - t0 < WILDSCARS.budget) if (it.next().done){ PAINTING.delete(k); break; } return artReady(type, v, null, se) ? art(type, v, null, se) : null; }
 /* the trunk on the ground beside its stump, as a thing on the map; an oak torn out by its roots and a birch snapped off carry
    their own foot, and lie from where they stood */
@@ -28,7 +31,7 @@ function trunkAt(type, x, y, dx, dy, h){ const n = type === 'fx_fallenpine' ? 4 
 /* the scene's broken trees as they are this moment: marks each and gives back the trunks that lie there now */
 export function wildFrame(run){ const L = run.wild; if (!L) return []; const out = [];
   for (const s of L){ const age = Math.max(0, run.t - s.t), p = s.p, W = p.wild || (p.wild = {k: s.k, m: s.m, h: hashSeed('wild', s.x, s.y), ang: s.k === 'fell' ? Math.atan2(2*(s.dx - s.dy), -(s.dx + s.dy)) : 0}); W.age = age;
-    if (s.k !== 'fell') continue; const q = trunkAt(trunkOf(p.type), s.x, s.y, s.dx, s.dy, W.h), B = pic(q.type, q.v); if (B && age >= WILDSCARS.fall && (W.own = OWN.has(q.type)) !== null) out.push({type: q.type, x: q.x, y: q.y, B, a: 1, birds: 0}); }
+    if (s.k !== 'fell') continue; const q = trunkAt(trunkOf(p.type), s.x, s.y, s.dx, s.dy, W.h), B = pic(q.type, q.v, run.d); if (B && age >= WILDSCARS.fall && (W.own = OWN.has(q.type)) !== null) out.push({type: q.type, x: q.x, y: q.y, B, a: 1, birds: 0}); }
   return out; }
 
 /* (a redrawn tree is lit from the left as it was painted, never turned over: gfx/leafart.js, gfx/firart.js) */
@@ -38,6 +41,10 @@ const COLD = new Map();
 function drawCold(g, n, x, y){ const L = lit(n, false); if (!L) return spr(g, n, x, y); let c = COLD.get(n);
   if (!c){ c = document.createElement('canvas'); c.width = L.c.width; c.height = L.c.height; const q = c.getContext('2d'); q.drawImage(L.c, 0, 0); const I = q.getImageData(0, 0, c.width, c.height), a = I.data; for (let i = 0; i < a.length; i += 4) if (a[i + 3] && a[i] - a[i + 2] > 45){ a[i] = 27; a[i + 1] = 21; a[i + 2] = 18; } q.putImageData(I, 0, 0); COLD.set(n, c); }
   const X = Math.round(x - L.ax), Y = Math.round(y - L.ay); if (L.sh) g.drawImage(L.sh, X - L.sp, Y - L.sp); g.drawImage(c, X, Y); }
+/* a tongue of fire on a burning tree: round at its foot and torn at its tip (a brazier's flame is cut flat where its bowl stands); painted once, four of each of two sizes */
+const TONGUE = [];
+function tongue(g, i, big, x, y){ if (!TONGUE.length) for (let k = 0; k < 8; k++){ const H = k > 3 ? 17 : 11, R = H*.2, c = document.createElement('canvas'), q = c.getContext('2d'); c.width = 13; c.height = H; for (let b = 0; b < H; b++){ const f = b/(H - 1), mid = 6 + Math.sin(f*3.4 + k*1.7)*f*2.4, w = R*Math.sqrt(Math.min(1, f*5 + .12))*(1 - f*f)*1.35 + .35 + (hashSeed('tongue', k, b) % 7)/12; for (const [m, col] of [[1, '#d9601f'], [.72, '#f79a34'], [.45, '#fbd15e'], [.2, '#fff0b4']]){ if (m < .5 && f > .72 || m < .3 && f > .5) continue; const l = Math.round(mid - w*m), r = Math.round(mid + w*m); q.fillStyle = col; q.fillRect(l, H - 1 - b, Math.max(1, r - l), 1); } } TONGUE.push(c); }
+  const c = TONGUE[i % 4 + (big ? 4 : 0)]; g.drawImage(c, Math.round(x) - 6, Math.round(y) - c.height + 1); }
 /* one broken tree, in its own place in the depth order: sn the picture it had, x, y its foot on the screen; smoke the view's own thin smoke */
 export function drawWild(g, p, sn, x, y, now, smoke, look = n => n){ const W = p.wild, flip = turned(sn, p.flip), h = W.h || 0, u = i => ((h >>> i*3) % 97)/97;
   if (W.days != null) W.sn = sn; if (W.days != null) return drawAfter(g, p, x, y, now, smoke, look);
@@ -47,14 +54,14 @@ export function drawWild(g, p, sn, x, y, now, smoke, look = n => n){ const W = p
   const c = Math.min(1, W.age/WILDSCARS.climb), left = Math.max(0, 1 - Math.max(0, W.age - WILDSCARS.climb)/(WILDSCARS.burn - WILDSCARS.climb)), black = W.age > WILDSCARS.climb*1.4;
   spr(g, black ? look('f_charred') : sn, x, y, black ? false : flip); if (left <= 0){ smoke(x, y - 34, u(1), W.age < 60 ? 1 : 5); return; }
   glow(g, x, y - 26, 34, '255,138,58', .22*c*(.35 + .65*left)*(.85 + .15*Math.sin(now*9 + h % 7)));      /* (its light on what is round it) */
-  const n = Math.ceil(8*left); for (let i = 0; i < n; i++){ const f = i/8, up = 6 + f*46; if (up > 8 + c*50) continue; const w = 5 + 13*Math.sin(Math.min(1, f*1.25)*Math.PI*.8), fr = Math.floor(now*(8 + i % 3) + u(i)*9) % 3; spr(g, 'bflame' + fr, x + Math.round((u(i + 1)*2 - 1)*w), y - Math.round(up) + 4, !!(i & 1), .8 + .5*u(i + 2)); }
+  glow(g, x, y - 2, 20, '255,138,58', .2*c*left); const n = Math.ceil(11*left); for (let i = 0; i < n; i++){ const f = (i*.38) % 1, up = 5 + f*44; if (up > 8 + c*50) continue; const w = 2 + 15*f*(1.5 - f), fr = Math.floor(now*(8 + i % 3) + u(i)*9); tongue(g, fr + i, u(i + 2) < .3 + .5*left, x + (u(i + 1)*2 - 1)*w, y - up + 4); }
   for (let i = 0; i < 7; i++){ const t = (now*(.5 + u(i)*.4) + u(i + 2)) % 1; g.globalAlpha = (1 - t)*left; g.fillStyle = t < .4 ? '#ffd27a' : '#e0702a'; g.fillRect(Math.round(x + (u(i)*2 - 1)*14 + Math.sin(now*3 + i)*4*t), Math.round(y - 28 - t*46), 1, 1); } g.globalAlpha = 1;
   smoke(x + 3, y - 50, u(2), 0); }
 /* one lightning struck: the trunk split from the crown to the foot and the halves fallen a little apart, charred along the split, a few flames licking there and soon out */
 function drawSplit(g, p, sn, x, y, now, open, hot, smoke, u, look){ const D = dressSprite(sn, turned(sn, p.flip), 3, p.wild.days >= 1, p.wild.h), L = D && D.sh; if (!D){ spr(g, look('f_charred'), x, y); return; } const e = 1 - (1 - open)**3, W2 = Math.round(D.ax);
   if (L && L.sh) g.drawImage(L.sh, Math.round(x - L.ax) - L.sp, Math.round(y - L.ay) - L.sp);
-  for (const q of [-1, 1]){ g.save(); g.translate(Math.round(x), Math.round(y) - 3); g.rotate(q*.13*e); const a = q < 0 ? 0 : W2, w = q < 0 ? W2 : D.cv.width - W2; g.drawImage(D.cv, a, 0, w, D.cv.height, a - W2, 3 - D.ay, w, D.cv.height); g.restore(); }
-  if (hot > 0){ glow(g, x, y - 22, 26, '255,150,70', .2*hot*(.85 + .15*Math.sin(now*9))); for (let i = 0; i < Math.ceil(4*hot); i++) spr(g, 'bflame' + Math.floor(now*(8 + i % 3) + u(i)*9) % 3, x + Math.round((u(i + 1)*2 - 1)*3), y - 9 - i*8, !!(i & 1), .7 + .4*u(i)); }
+  for (const q of [-1, 1]){ g.save(); g.translate(Math.round(x), Math.round(y) - 3); g.rotate(q*.075*e); const a = q < 0 ? 0 : W2, w = q < 0 ? W2 : D.cv.width - W2; g.drawImage(D.cv, a, 0, w, D.cv.height, a - W2, 3 - D.ay, w, D.cv.height); g.restore(); }
+  if (hot > 0){ glow(g, x, y - 22, 26, '255,150,70', .2*hot*(.85 + .15*Math.sin(now*9))); for (let i = 0; i < Math.ceil(4*hot); i++) tongue(g, Math.floor(now*(8 + i % 3) + u(i)*9), false, x + (u(i + 1)*2 - 1)*3, y - 8 - i*8); }
   if (smoke) smoke(x, y - 34, u(1), 1); }
 /* the weeks after: black and still smoking for a day or two, then cut back; every stump puts out shoots, small, then a young tree */
 function drawAfter(g, p, x, y, now, smoke, look){ const W = p.wild, d = W.days, u = (W.h % 97)/97;

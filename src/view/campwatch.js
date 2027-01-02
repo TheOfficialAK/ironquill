@@ -17,7 +17,7 @@ import { campWatch, routineOpts } from '../sim/campnight.js';
 import { landOf } from './openland.js';      // the country's own ground, for a word about it
 import { as3d, inside3d } from '../world/catalogue.js';
 import { art } from './propart.js';
-import { wildCamp, wildFrame } from './wildscars.js';      // trees a fight broke
+import { trunkSe, wildCamp, wildFrame } from './wildscars.js';      // trees a fight broke
 import { dayNo } from '../sim/realm.js';
 import { guildPole, liveryCloth } from './bannerart.js';
 import { campDress, CAMP_DRESS, CAMP_POOL } from './more/camp.js';      // twice the art (15 Dec): the camps' new pieces
@@ -87,7 +87,7 @@ export class CampWatch {
   dress(g){ const d = this.run.d;
     if (!d._r3) d._r3 = as3d(d.props, () => true).concat(inside3d(d.props, (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1, {blocked: (x, y) => !!d.block[y*d.W + x]}));
     if (!d._wild) d._wild = wildCamp(g, this.W && this.W.rec, this.W && this.W.slot, d, dayNo(g));
-    this.allB = d.objs.filter(o => !o.low).concat(d._r3, d._wild).map(o => ({x: o.x, y: o.y, B: o.type === 'bannerpole' ? guildPole(art('bannerpole', o.v), heraldryOf(g), guildCols(g)) : art(o.type, o.v), a: 1, birds: 0, baked: !o.from, type: o.type, ref: o}));
+    this.allB = d.objs.filter(o => !o.low).concat(d._r3, d._wild).map(o => ({x: o.x, y: o.y, B: o.type === 'bannerpole' ? guildPole(art('bannerpole', o.v), heraldryOf(g), guildCols(g)) : art(o.type, o.v, null, trunkSe(o.type, d, null)), a: 1, birds: 0, baked: !o.from, type: o.type, ref: o}));
     // twice the art (15 Dec): what a night's camp leaves standing at the clearing's edge and, when another guild has made
     // camp across the road, its tent, banner and gear in its colours (view only: placed on copies, the scene's grid untouched)
     const S0 = this.W && this.W.slot, rc = S0 && S0.id === 'rivalcamp' ? ((S0.o && S0.o.vars) || {}).rivalCols || ['#8a2a2a', '#d8b040'] : null, ck = (rc ? rc.join('') : '-');

@@ -33,7 +33,7 @@ import { isTrue } from '../sim/talktruth.js';
 import { hashSeed, rng } from '../sim/rng.js';
 import { folkLook, northLook } from './folklook.js';
 import { meetWay, wait, meetStep, meetAfter } from './roadmeet.js';
-import { stepShown } from './entrance.js'; import { quietGround, quietBegin } from './quietroad.js';
+import { trunkSe } from './wildscars.js'; import { stepShown } from './entrance.js'; import { quietGround, quietBegin } from './quietroad.js';
 
 /* a walker's most over the pace of the file, how far ahead the camera looks, a drag's hold (s), the mean seconds between
    two talks and between two travellers met, and the most of them about at once */
@@ -87,7 +87,7 @@ export class RoadWalk {
   /* the 3D things along it, painted as a scene's are */
   build(d){ d._r3 = as3d(d.props, () => true).concat(inside3d(d.props, (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1)); this.things = d.objs.filter(o => !o.low && !o.live).concat(d._r3, d.vobjs, d.dress); this.built = new Map(); }
   /* what is within sight, painted only as they come to it */
-  near(x){ const out = []; for (const o of this.things){ if (Math.abs(o.x - x) > 30) continue; let b = this.built.get(o); if (!b || b.se !== SEASON.now || b.v !== o.v || o.guild && b.flag !== this.flag){ b = {type: o.type, v: o.v, x: o.x, y: o.y, B: art(o.type, o.v, null, SEASON.now), a: 1, birds: 0, baked: !o.from, se: SEASON.now, flag: this.flag}; if (o.guild) b.B = guildPole(b.B, this.hdry, this.cols); this.built.set(o, b); } b.a = 1; out.push(b); }
+  near(x){ const out = []; for (const o of this.things){ if (Math.abs(o.x - x) > 30) continue; let b = this.built.get(o); if (!b || b.se !== SEASON.now || b.v !== o.v || o.guild && b.flag !== this.flag){ b = {type: o.type, v: o.v, x: o.x, y: o.y, B: art(o.type, o.v, null, trunkSe(o.type, this.R.d, SEASON.now)), a: 1, birds: 0, baked: !o.from, se: SEASON.now, flag: this.flag}; if (o.guild) b.B = guildPole(b.B, this.hdry, this.cols); this.built.set(o, b); } b.a = 1; out.push(b); }
     if (this.built.size > 400) for (const [o] of this.built) if (Math.abs(o.x - x) > 70) this.built.delete(o); return out; }
   /* who is about at a set beside the road: what came of something settled here before (roadstrip.js MARKS), or what the
      season, the times and the guild's works have brought (roadchange.js SETS) */
