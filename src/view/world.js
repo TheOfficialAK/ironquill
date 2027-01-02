@@ -2066,7 +2066,7 @@ export class WorldView {
     gmark('glows');
     if (!misty) unseen();
     drawVastDark(g, d, exp, ox, oy);
-    drawFarFires(g, d, exp, ox, oy, now, W, H, KSK ? farWindows : null); if (KSK && !d.vast) homesLit(g, d, ox, oy, now, W, H);
+    drawFarFires(g, d, exp, ox, oy, now, W, H, KSK ? farWindows : null); if (KSK && !d.vast) homesLit(g, d, ox, oy, now, W, H, exp);
     drawRedRift(g, run, d, vis, isFloor, S, now, W, H);      // a Red Rift: the red air, the floor's fissures and the swollen foes' haze, after the light (view/redrift.js)
 
     // ---------------- emissive on top

@@ -7,7 +7,7 @@ import { MODELS, art, artReady, artSteps } from './propart.js';
 import { seenCells } from './lairlife.js';
 import { lightSpec } from '../world/catalogue.js';
 import { dungeonDress } from './dundress.js';
-import { drawGulf, drawRoof } from './karngulf.js';
+import { drawGulf, drawRoof, gulfSeen } from './karngulf.js';
 export const KSTREET = {on: true, budget: 5};
 const PLANS = new WeakMap(), PAINTING = new Map();
 /* (a floor with no street of its own, sim/vast.js, has its streets in its larger rooms: the stair's turns and the courts) */
@@ -18,6 +18,11 @@ export function planStreet(d, where){ let P = PLANS.get(d); if (P) return P; PLA
   /* its open sides have no wall: the street ends at its kerb, over the gulf (view/karngulf.js), unless a room stands just behind */
   if (d.vast && d.vast.kind === 'row'){ const R = d.rooms.find(q => q.id === d.vast.hall), v = (x, y) => x >= d.W || y >= d.H || d.tiles[y*d.W + x] === T.VOID, off = (x, y, dx, dy) => { for (let k = 0; k < 3; k++) if (!v(x + dx*k, y + dy*k)) return; P.skip[y*d.W + x] = 1; P.skip.any = true; };
     if (R){ for (let y = R.y; y <= R.y + R.h; y++) if (R.x + R.w < d.W && y < d.H) off(R.x + R.w, y, 1, 0); for (let x = R.x; x < R.x + R.w; x++) if (R.y + R.h < d.H) off(x, R.y + R.h, 0, 1); } }
+  /* on a floor with no street of its own the same gulf lies past the larger landings, wherever the dark out there is
+     empty: three of them at the most, never near enough to run into one another */
+  if (!d.vast){ const v = (x, y) => x < 0 || y < 0 || x >= d.W || y >= d.H || d.tiles[y*d.W + x] === T.VOID, free = R => { let n = 0, k = 0; for (let q = 1; q < 9; q++){ for (let x = R.x; x < R.x + R.w; x++) n += v(x, R.y + R.h + q - 1), k++; for (let y = R.y; y < R.y + R.h; y++) n += v(R.x + R.w + q - 1, y), k++; } return n/k; };
+    d.gulfs = []; for (const R of d.rooms.filter(q => STREET(q, true) && free(q) > .8).sort((a, b) => b.w*b.h - a.w*a.h)) if (d.gulfs.length < 3 && d.gulfs.every(q => Math.abs(q.x - R.x) + Math.abs(q.y - R.y) > 44)) d.gulfs.push(R);
+    for (const R of d.gulfs){ const off = (x, y, dx, dy) => { for (let k = 0; k < 3; k++) if (!v(x + dx*k, y + dy*k)) return; P.skip[y*d.W + x] = 1; P.skip.any = true; }; for (let y = R.y; y <= R.y + R.h; y++) if (R.x + R.w < d.W && y < d.H) off(R.x + R.w, y, 1, 0); for (let x = R.x; x < R.x + R.w; x++) if (R.y + R.h < d.H) off(x, R.y + R.h, 0, 1); } }
   /* (nor so high a one where a floor lies close behind it: it would stand before the people there) */
   const behind = (x, y) => { for (let k = 1; k < 13; k++) if (at(x - k, y - k) !== T.VOID) return true; return false; };
   const W = d.W, at = (x, y) => x < 0 || y < 0 || x >= W || y >= d.H ? T.VOID : d.tiles[y*W + x]; let v = (d.seed >>> 0) % 97;
@@ -52,7 +57,9 @@ export function farWindows(g, d, exp, seen, at, darkAt, now, W, H){ const P = PL
   g.restore(); const GL = d.vast.galleries; if (GL && d.split && [1, 2].some(s => d.split.rooms[s].some(r => seen.has(r)))) drawGulf(g, d, exp, at, now, W, H, i => STREET(d.rooms.find(q => q.id === (d.roomOf[i + 1] >= 0 ? d.roomOf[i + 1] : d.roomOf[i + d.W])) || {}) ? 13 : 4); else if (d.vast.kind === 'row' && seen.has(d.vast.hall)) drawRoof(g, d, exp, at, now, W, H), drawGulf(g, d, exp, at, now, W, H, i => STREET(d.rooms.find(q => q.id === (d.roomOf[i + 1] >= 0 ? d.roomOf[i + 1] : d.roomOf[i + d.W])) || {}) ? 13 : 4); }
 /* a floor with no street of its own: the forge's light and a little of their own on the homes seen, or the wall of them
    is lost in the dark on a phone by day (view/world.js, after the light) */
-export function homesLit(g, d, ox, oy, now, W, H){ const P = PLANS.get(d); if (!P || d.vast || !P.fronts.length) return; g.save(); g.globalCompositeOperation = 'lighter'; const red = .5 + .1*Math.sin(now*.7) + .04*Math.sin(now*1.9 + 1);
+export function homesLit(g, d, ox, oy, now, W, H, exp){ const P = PLANS.get(d); if (!P || d.vast || !P.fronts.length) return;
+  if (d.gulfs.length){ if (!P.at || now - P.at > .4 || now < P.at){ P.at = now; let n = 0; for (let i = 0; i < exp.length; i++) if (exp[i]) n++; for (const R of d.gulfs) for (let y = R.y; y < R.y + R.h && !R.gulfOn; y++) for (let x = R.x; x < R.x + R.w; x++) if (exp[y*d.W + x]){ R.gulfOn = true; break; } gulfSeen(d, n); } drawGulf(g, d, exp, (c, r) => [ox + (c - r)*TW, oy + (c + r)*TW/2], now, W, H, i => P.skip[i] || STREET(d.rooms.find(q => q.id === (d.roomOf[i + 1] >= 0 ? d.roomOf[i + 1] : d.roomOf[i + d.W])) || {}, true) ? 13 : 4); }
+  g.save(); g.globalCompositeOperation = 'lighter'; const red = .5 + .1*Math.sin(now*.7) + .04*Math.sin(now*1.9 + 1);
   for (const F of P.fronts){ if (!F.on) continue; const id = 'kx_front' + F.w, v = faced(F.v, F.side ? 1 : 0); if (!artReady(id, v)) continue; const B = art(id, v), X = Math.round((F.x - F.y)*TW + ox + B.ox), Y = Math.round((F.x + F.y)*TW/2 + oy + B.oy); if (X > W || Y > H || X + B.cv.width < 0 || Y + B.cv.height < 0) continue;
     const sx = Math.max(0, Math.round((F.side ? 8 - F.w*TW : -8) - B.ox)), sw = Math.min(B.cv.width - sx, F.w*TW); g.globalAlpha = red; g.drawImage(redOf(B), sx, 0, sw, B.cv.height, X + sx, Y, sw, B.cv.height); g.globalAlpha = .2; g.drawImage(B.cv, sx, 0, sw, B.cv.height, X + sx, Y, sw, B.cv.height); }
   g.restore(); }

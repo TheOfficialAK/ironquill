@@ -393,12 +393,12 @@ export function newRun(opts){
   for (const p of party) if (p.formNew){ const h = run.heroes.find(q => q.name === p.name); if (h && h.formId) logLine(run, formChronicle(h.name, h.formId), 'gold'); }      // the first contract in the form (iq-m5-319)
   { const TH = run.heroes.filter(h => h.titles && h.titles.length && h.ally == null); if (TH.length) logLine(run, titlesChronicle(TH), 'gold'); }      // the titles worn into the fight (sim/fametitles.js)
   if (run.rival) logLine(run, ({help: `${run.rival.name}'s party is working these halls too. They offer to take the boss on together, for a share.`, race: `${run.rival.name} came in by the same door. It's a race for the vault.`, rescue: `Cries from below: a ${run.rival.name} party is trapped somewhere down there.`})[run.rival.kind], 'warn');
-  if (run.plan && run.log){ const W = {pot_hp: 'healing', pot_mp: 'mana', bandage: 'bandages', bread: 'bread', torch: 'torches', rope: 'rope', antidote: 'remedies', bomb: 'fire pots', scroll: 'a scroll'}; logLine(run, 'The Steward packed ' + PLAN_ORDER.filter(k => run.supplies[k] > 0).map(k => k === 'scroll' ? W[k] : `${run.supplies[k]} ${W[k]}`).join(', ') + '.'); }      /* the packing told once at the start, the reasons on the belt's sheet (15 Dec) */
+  if (run.plan && run.log){ const W = {pot_hp: 'healing', pot_mp: 'mana', bandage: 'bandages', bread: 'bread', torch: 'torches', rope: 'rope', antidote: 'remedies', bomb: 'fire pots', scroll: 'a scroll'}, ONE = {bandage: 'bandage', torch: 'torch', antidote: 'remedy', bomb: 'fire pot'}; logLine(run, 'The Steward packed ' + PLAN_ORDER.filter(k => run.supplies[k] > 0).map(k => k === 'scroll' ? W[k] : `${run.supplies[k]} ${run.supplies[k] === 1 && ONE[k] || W[k]}`).join(', ') + '.'); }      /* the packing told once at the start, the reasons on the belt's sheet (15 Dec) */
   return run;
 }
 /* the guild's own gear for this hero if the guild has kitted them out before, a starter kit otherwise */
 function kitFor(opts, p, gr, level){
-  const kit = starterKit(gr, p.cls, level);                      // always rolled, so the dice that follow stay the same either way
+  const kit = starterKit(opts.kits ? rng(hashSeed(opts.kits, p.name) >>> 0) : gr, p.cls, level);      /* (opts.kits: a trial's own seed, so each keeps one kit from floor to floor, view/trial.js) */                      // always rolled, so the dice that follow stay the same either way
   const mine = opts.guild && opts.guild.heroes && opts.guild.heroes[p.name] && opts.guild.heroes[p.name].gear;
   if (!mine) return kit;
   const g = JSON.parse(JSON.stringify(mine)); for (const sl of SLOTS) if (!g[sl]) g[sl] = kit[sl];

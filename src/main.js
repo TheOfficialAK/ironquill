@@ -471,7 +471,7 @@ function startRun(){
 /* a stretch of an epic's grand dungeon (sim/epic.js epicDeepOpts): a contract like any other, saved as its seed and ticks */
 function startEpicDeep(){
   const T = trip(), opts = epicDeepOpts(guild); if (!opts) return; const gs = startOf(guild, null, T.party);
-  run = keepChron(newRun(TRIAL.on ? Object.assign({seed: T.seed, heard: [], know: {}, growth: {}}, opts, {party: trialParty(guild, partyEntry)}) : Object.assign({seed: T.seed, heard, know, growth, guild: gs}, opts)));
+  run = keepChron(newRun(TRIAL.on ? Object.assign({seed: T.seed, heard: [], know: {}, growth: {}}, opts, {party: trialParty(guild, partyEntry), kits: 7919}) : Object.assign({seed: T.seed, heard, know, growth, guild: gs}, opts)));
   run.site = null; run.epic = opts.epic; run.ropts = opts; run.guildStart = gs; run.knowAtStart = Object.assign({}, know); run.growthAtStart = Object.assign({}, growth);
   view.cam = null; hud.toast = null; hud.showResult = null; hud.arrived = {name: opts.name, t: 0}; hud.watchScene = false; hud.sceneHeld = false; if (epicWatched) hud.modal = null;
   save();
@@ -836,7 +836,7 @@ const raidBehind = () => monBehind(guild) && !monPrep(guild, RAID_CATCH.ms, true
 const PREP_MS = (dt, fast) => Math.min(WARPREP.max, Math.max(WARPREP.ms, dt*1000*(fast ? WARPREP.fast : WARPREP.share)));      /* (what such work may take of a frame) */
 /* THE GREAT HALL tried (view/trial.js): this page's own copy of the guild sends the Company into it, and the end is seen */
 function beginTrial(){ if (TRIAL.kind === 'down') return beginDown(); const site = siteById(TRIAL.site), party = trialParty(guild, partyEntry), opts = Object.assign(contractOpts(guild, site), {from: TRIAL.from, party, quest: null, allies: null, clock0: DAY*6.5/24}); delete opts.guild;
-  run = keepChron(newRun(Object.assign({seed: 7927 + 7919*(TRIAL.n++ % 5), heard: [], know: {}, growth: {}}, opts))); run.ropts = opts; run.site = site.id; TRIAL.over = null; TRIAL.begun = true; setSetting(guild, 'meter', 1);
+  run = keepChron(newRun(Object.assign({seed: 7927 + 7919*(TRIAL.n++ % 5), heard: [], know: {}, growth: {}, kits: 7919}, opts))); run.ropts = opts; run.site = site.id; TRIAL.over = null; TRIAL.begun = true; setSetting(guild, 'meter', 1);
   guild.realm.trip = {phase: 'delve', seed: run.seed, site: site.id, party: party.map(p => p.name)}; hud.modal = null; hud.showResult = null; speed = 1; acc = 0; }
 /* the first legendary dungeon's first part tried: the epic engine itself on this page's own copy of the guild, floor by floor to its first camp */
 function beginDown(){ const g = guild, party = trialParty(g, partyEntry), names = party.map(p => p.name), B = trialSecond(g, names, isHealer, isTank);
