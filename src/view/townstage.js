@@ -221,6 +221,7 @@ export class TownStage {
     return {stage, ground, lights, objs, units}; }
   /* a 3D thing for the set piece (view/propart.js): a stall, the gallows, a tent, a hitching rail. Its cells are kept clear while it stands */
   prop(A, type, x, y, v, w, h){ const c = this.c, d = c.L.d; for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) if (!this.free(xx + .5, yy + .5) || !this.outdoor(xx + .5, yy + .5)) return null;
+    const G = c.boards && c.boards.ground; if (G && x < G.x + G.w && x + w > G.x && y < G.y + G.h && y + h > G.y) return null;      /* (nothing set up against the players' stage, view/players.js) */
     for (const o of A.objs) if (x < o.x + o.w + 1 && o.x < x + w + 1 && y < o.y + o.h + 1 && o.y < y + h + 1) return null;
     for (const w2 of c.walkers.values()) if (w2.x >= x && w2.x < x + w && w2.y >= y && w2.y < y + h && !w2.cast) w2.path = null;
     const o = {type, v: v | 0, x, y, w, h}; for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) d.block[yy*d.W + xx] = 1; A.objs.push(o); return o; }

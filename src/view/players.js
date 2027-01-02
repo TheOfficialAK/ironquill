@@ -233,17 +233,31 @@ function rowsOf(P, ok){ const out = []; for (let j = 0; j < 5; j++) for (let i =
 
 /* ---- the same at a fair (view/townstage3.js, the mummers): their boards already up among the tents, and the fair's own
    people for a crowd. S the town's stage, A the happening, n how many come to see; false when there is no room or no tale ---- */
+/* SHIFT: what two people can carry out of the way. PITCH: a trader's stall asked to pitch elsewhere, a lone young tree, only
+   at a fair with no other ground. touches: does a thing stand on the ground a stage at (x, y) keeps clear */
+export const SHIFT = new Set(['handcart', 'cargo', 'washstand', 'f_stump', 'f_barrels', 'f_standard', 'haystack']), PITCH = /^(stall|reeds|f_(pine|tree|bush).*)$/;
+export const ROOM = {l: 2, r: 6, b: 3, f: 6}, touches = (o, x, y) => o.x < x + ROOM.r && o.x + (o.w || 1) > x - ROOM.l && o.y < y + ROOM.f && o.y + (o.h || 1) > y - ROOM.b;
 export function fairBoards(c, g){ if (c.boards !== undefined) return c.boards; c.boards = null; const S = c.stage, B = (c.bySvc.mummerscart || [])[0], near = B && (B.out && B.out[0] || [B.x, B.y]); if (!near) return null;
-  const d = c.L.d, seed = hashSeed(c.place, 'boards') & 0xffff, ok = (x, y) => S.free(x + .5, y + .5) && S.outdoor(x + .5, y + .5); let best = null, bs = 1e9;
-  for (let y = Math.floor(near[1]) - 15; y < near[1] + 15; y++) for (let x = Math.floor(near[0]) - 17; x < near[0] + 15; x++){ let bad = 0, m = 0; for (let j = -3; j < 3 && !bad; j++) for (let i = -1; i < 5; i++) if (!ok(x + i, y + j)){ m += 2; bad = j >= 0 && j < 2 && i >= 0 && i < 4; } if (bad) continue; for (let j = 3; j < 8; j++) for (let i = -1; i < 6; i++) if (!ok(x + i, y + j)) m += j < 7 && i < 5 ? 5 : 2;      /* (nothing stood between the boards and those who watch) */ if (!ok(x, y - 3) || !ok(x + 1, y - 3) || !ok(x + 2, y - 3) || m > 60) continue; const s = Math.hypot(x + 2 - near[0], y + 2 - near[1]) + m*1.4; if (s < bs){ bs = s; best = [x, y]; } }
+  /* clear ground all round (ROOM: cells left, right, behind and in front of the boards): no stall, tent, cart or tree
+     within a couple of steps, and a way through for those who come. As near as may be to the players' tent and the fair's
+     heart; a small thing in the way (SHIFT) is carried off before the boards go up, but only where that is much nearer */
+  const d = c.L.d, seed = hashSeed(c.place, 'boards') & 0xffff, W1 = d.W + 1, sum = new Int32Array(W1*(d.H + 1)), sq = c.L.square || [d.W/2, d.H/2], stood = (c.L.objs || []).concat(c.L.r3 || [], c.closed, d.props || []), own = new Set(); let best = null, bs = 1e9;
+  let goes; for (const give of [false, true]){ if (best) break; goes = o => SHIFT.has(o.type) || give && PITCH.test(o.type || '');
+    own.clear(); for (const o of stood) if (goes(o)) for (let j = 0; j < (o.h || 1); j++) for (let i = 0; i < (o.w || 1); i++) own.add((Math.floor(o.y) + j)*d.W + Math.floor(o.x) + i);
+    for (let y = 0; y < d.H; y++) for (let x = 0; x < d.W; x++) sum[(y + 1)*W1 + x + 1] = (own.has(y*d.W + x) || S.free(x, y) && S.outdoor(x, y) ? 0 : 1) + sum[y*W1 + x + 1] + sum[(y + 1)*W1 + x] - sum[y*W1 + x];
+    const light = stood.filter(goes), fixed = stood.filter(o => !goes(o) && !/^f_(weeds|reeds|rubble|flower|tuft|grass)/.test(o.type || ''));
+    for (let y = ROOM.b + 1; y + ROOM.f < d.H; y++) for (let x = ROOM.l + 1; x + ROOM.r < d.W; x++){ const x0 = x - ROOM.l, y0 = y - ROOM.b, x2 = x + ROOM.r, y2 = y + ROOM.f; if (sum[y2*W1 + x2] - sum[y0*W1 + x2] - sum[y2*W1 + x0] + sum[y0*W1 + x0]) continue;
+      const s = (Math.hypot(x + 2 - near[0], y + 2 - near[1]) + Math.hypot(x + 2 - sq[0], y + 2 - sq[1]))/2; if (s >= bs || fixed.some(o => touches(o, x, y))) continue; const k = s + 4*light.filter(o => touches(o, x, y)).length; if (k < bs){ bs = k; best = [x, y]; } } }
   if (!best) return null; const [X, Y] = best;
+  for (const L of [c.L.objs, c.L.r3, d.props]) if (L) for (let i = L.length - 1; i >= 0; i--){ const o = L[i]; if (!goes(o) || !touches(o, X, Y)) continue; L.splice(i, 1); for (let j = 0; j < (o.h || 1); j++) for (let k = 0; k < (o.w || 1); k++) d.block[(Math.floor(o.y) + j)*d.W + Math.floor(o.x) + k] = 0; }
+  c._objsOf = c.all3 = null;
   for (const [x, y, w, h] of [[X, Y, 4, 2], [X, Y - 3, 3, 1]]) for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++){ const q = j*d.W + i; if (!d.block[q])d.block[q] = 1; }
   for (const w of c.walkers.values()) if (w.x > X - .4 && w.x < X + 4.4 && w.y > Y - 3.2 && w.y < Y + 2.6) w.y = w.py = Y + 3 + Math.random()*2;      /* (nobody has looked yet) */
   /* carts keep off the players' ground, and one standing on it pulls out first */
   const L = c.L, wide = c.wide || [], near2 = (x, y) => x >= X - 2 && x < X + 7 && y >= Y - 4 && y < Y + 9, open = wide.filter(i => !near2(i % d.W, Math.floor(i/d.W)));
   if (open.length > 60){ for (const w of c.walkers.values()) if (w.cart && (near2(w.x, w.y) || (w.path || []).some(p => near2(p[0], p[1])))){ let b = null, bd = 1e9; if (near2(w.x, w.y)) for (const i of open){ const x = i % d.W + .5, y = Math.floor(i/d.W) + .5, q = Math.abs(x - w.x) + Math.abs(y - w.y); if (q < bd){ bd = q; b = [x, y]; } } w.path = b ? c.cartPath(w.x, w.y, b[0], b[1]) : null; }
     for (const i of wide) if (near2(i % d.W, Math.floor(i/d.W))) L.wide[i] = 0; c.wide = open; c._lane = null; }
-  return (c.boards = {X, Y, seed, P: null}); }
+  return (c.boards = {X, Y, seed, P: null, ground: {x: X - ROOM.l, y: Y - ROOM.b, w: ROOM.l + ROOM.r, h: ROOM.b + ROOM.f}}); }
 /* what stands there between plays: the boards and the cloth, and the lamps out */
 export function boardsView(c, g){ const B = fairBoards(c, g); if (!B || B.on || !c.inWin(B.X + 2, B.Y, 6)) return null; if (!B.P){ B.P = new Play(B.X, B.Y, B.seed, taleFor(g, B.seed), {g}, [1.7, -2]); B.P.built = B.P.up = 1; for (const w of B.P.men) w.off = true; } const out = [], k = duskOf((g.clock || 0)/75 % 24); wagonHere(B.P, B.X, B.Y - 3, out, [], k); B.P.draws(out, false); return out; }
 /* a play given on them */
