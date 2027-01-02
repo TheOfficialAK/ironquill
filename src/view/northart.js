@@ -7,7 +7,6 @@
    - crater: a glassed bowl with its raised rim, its floor dark glass catching a highlight, scree on the lip;
    - tussock: the Hoarfast's tundra tussocks and heath, cotton-grass heads in summer, rimed in winter;
    - cairn: a stacked waymark cairn with its ribbons, on the high ways;
-   - icecliff: a stretch of the ice sheet's front, blue banded ice with crevasses and a snow cap, meltwater at its foot;
    - floe: a slab of sea ice adrift, its lit top and its blue underwater edge;
    - seal: a seal hauled out on a skerry;
    - stoneship: a standing stone with its runes (Steinholt's field);
@@ -78,17 +77,6 @@ export function cairn(v){
     const tx = ax, ty = ay - 11; for (let k = 0; k < 3; k++){ const col = NPAL.ribbon[(v + k) % 4]; for (let i = 0; i < 3; i++) px(g, tx + 1 + i, ty + k + (i > 1 ? 1 : 0), col); }
     outline(c, OUT); return S(c, ax, ay); });
 }
-export function icecliff(v){
-  return memo(`ice${v}`, () => { const r = rnd(v*433 + 7), W = 40, H = 26, c = cv(W, H), g = c.getContext('2d'), ax = 20, ay = H - 4, P = NPAL.ice;
-    const top = []; for (let i = 0; i <= 8; i++) top.push([i*W/8, 6 + (r() - .5)*4]);
-    poly(g, [[0, ay], [W, ay - 4], ...top.slice().reverse().map(([x, y]) => [x, y + (x/W)*-4 + 4])], P[2]);
-    poly(g, [[0, ay], [W*.55, ay - 2], [W*.55, 9], ...top.slice(0, 5).reverse()], P[3]);      // the face to the light
-    for (let k = 0; k < 4; k++){ const y = 10 + k*3.5; for (let x = 1; x < W - 1; x++) if (r() < .7) px(g, x, y + Math.sin(x*.4 + k)*.8 + (x/W)*-3, k & 1 ? P[1] : P[4]); }      // the ice's bands
-    for (let k = 0; k < 4; k++){ const x = 4 + r()*(W - 8); for (let y = 8; y < ay - 2; y++) if (r() < .85) px(g, x + Math.sin(y*.5)*.6, y, P[0]); }      // crevasses down the face
-    for (const [x, y] of top){ px(g, x, y - 1, P[5]); px(g, x + 1, y - 1, P[5]); px(g, x, y, P[4]); }      // the snow cap
-    for (let x = 0; x < W; x++) if (r() < .5) px(g, x, ay + 1 - (x/W)*4, '#2a4a6a');      // meltwater at the foot
-    outline(c, '#1a2a40'); return S(c, ax, ay); });
-}
 export function floe(v){
   return memo(`floe${v}`, () => { const r = rnd(v*29 + 5), W = 12 + Math.floor(r()*10), H = 8, c = cv(W, H), g = c.getContext('2d'), ax = Math.floor(W/2), ay = 5, P = NPAL.ice;
     const pts = []; for (let i = 0; i < 9; i++){ const a = i/9*Math.PI*2; pts.push([ax + Math.cos(a)*(W/2 - 1)*(.75 + r()*.3), ay + Math.sin(a)*2.4*(.7 + r()*.4)]); }
@@ -122,7 +110,6 @@ export function shieling(v, snow){
    - scrub: the Shatter's hardy rust-brush and grey thorn, low and clumped
    - scree: a fan of broken red stone and glass at a slope's foot
    - nunatak: a black rock peak standing out of the ice sheet, snow in its ledges
-   - pressure: a pressure ridge of the ice, blocks heaved up along a line
    - seastack: a stack of the Skerry Coast standing in the sea, birds' white on its ledges, surf at its foot
    - stake: one stake of a palisade, its point sharpened (boomtown's raw planks paler)
    - lavvu: a herder's tent of hides on its poles, smoke from its top
@@ -165,11 +152,6 @@ export function nunatak(v){
     for (let k = 0; k < 14; k++){ const t = .2 + r()*.7, x = 2 + (pk[0] - 2)*t + r()*4, y = ay - (ay - pk[1])*t; px(g, x, y, NPAL.ice[5]); px(g, x + 1, y, NPAL.ice[4]); }      // snow in its ledges
     for (let x = 0; x < W; x++) if (r() < .7) px(g, x, ay + (x > ax ? -1 : 0), NPAL.ice[4]);      // the ice lapping its foot
     outline(c, '#141420'); return S(c, ax, ay); });
-}
-export function pressure(v){
-  return memo(`pres${v}`, () => { const r = rnd(v*67 + 23), W = 30, H = 10, c = cv(W, H), g = c.getContext('2d'), ax = 15, ay = 7, P = NPAL.ice;
-    for (let k = 0; k < 9; k++){ const x = 2 + k*3.2 + r(), h = 2 + r()*4; poly(g, [[x - 2, ay + 1 - k*.3], [x, ay - h - k*.3], [x + 2, ay - k*.3]], r() < .5 ? P[4] : P[3]); px(g, x - 1, ay - h + 1 - k*.3, P[5]); }
-    outline(c, '#2a4060'); return S(c, ax, ay); });
 }
 export function seastack(v){
   return memo(`stack${v}`, () => { const r = rnd(v*149 + 31), W = 16, H = 26 + Math.floor(r()*8), c = cv(W, H), g = c.getContext('2d'), ax = 8, ay = H - 3, P = NPAL.stone;
