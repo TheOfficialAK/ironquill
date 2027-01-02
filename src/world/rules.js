@@ -387,7 +387,7 @@ import { LONG_IDS } from '../view/longprops.js';      /* (furniture that spans c
 import { sizeOf, exempt as sizeExempt, HERO_CM } from './sizes.js';      /* each piece's size in life against a hero (iq-m5-403) */
 export const SCALE = {
   // the square's centrepieces, by the place's size
-  fountain_grand: {h: [2.4, 3.4], across: [5, 7]}, fountain: {h: [1.6, 2.4], across: [4, 5]}, fountain_small: {h: [.6, 1.2], across: [2, 2]},
+  fountain_grand: {h: [2.4, 4], across: [5, 7]}, fountain: {h: [1.6, 2.4], across: [4, 5]}, fountain_small: {h: [.6, 1.2], across: [2, 2]},
   buttercross: {h: [2.4, 3.4], across: [4, 5], clear: HEAD}, cross: {h: [1.4, 2.2], across: [2, 2]}, well: {h: [1.1, 1.6], across: [1, 1]},
   townwell: {h: [.85, 1.45], across: [1, 1]}, townfount: {h: [.7, 2.2], across: [2, 2]}, towntower: {h: [2.3, 4.3], across: [3, 3]}, townstatue: {h: [1.75, 3.1], across: [2, 2]}, worksplaque: {h: [.45, .62], across: [1, 1]},      /* the guild's town works by country (iq-m5-341) */
   monument: {h: [2.15, 3.2], across: [2, 3]}, statue_small: {h: [1.3, 1.9]}, pillory: {h: [1, 1.4]}, gallows: {h: [1.6, 2.2]},

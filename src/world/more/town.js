@@ -197,7 +197,7 @@ export const TOWN = {
     use: U('stir', 0.3, 'the tar stirred and mopped onto a seam', 'sailor|shipwright|docker', 1)},
   tx_treadcrane: {g: 'set', foot: [2, 2], turns: 4, cm: [295, 340], front: [0, 'free'], zones: Z, solo: true, space: 6, life: {use: 'work', n: 3},
     exempt: 'walked in to lift the cargo; its walkers come with the living world'},
-  tx_cargonet: {g: 'street', foot: [2, 1], turns: 4, cm: [135, 160], front: [0, 'free'], zones: Z, life: {use: 'work', n: 2},
+  tx_cargonet: {g: 'street', foot: [2, 1], turns: 4, cm: [125, 160], front: [0, 'free'], zones: Z, life: {use: 'work', n: 2},
     use: U('lift', 0.45, 'bales loaded into the net for the crane', 'docker|sailor|porter|harbourmaster', 1)},
   tx_quaybarrels: {g: 'street', foot: [3, 1], turns: 4, cm: [75, 90], front: [0, 'free'], zones: Z, life: {use: 'work', n: 2},
     use: U('lift', 0.45, 'barrels rolled off the quay, their tallies chalked', 'docker|porter|customs|cooper', 1)},
