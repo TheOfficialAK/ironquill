@@ -221,7 +221,7 @@ export const PERF = {
   lasthearth: W('at', 'refuge', 'warm', 'by the fire of {b} with travellers off the pass', 'on the way to {b}', {at: ['f_hearth', 'f_bench', 'f_bedroll']}),
   moontide: W('stand', 'driftstore docks', 'rummage', 'beachcombing by lantern below {b}', 'on the way down to the sands by {b}', {}),
   eggs: W('gate', '', null, 'down the cliffs on a rope, egging', 'on the way up to the cliff top', {}),
-  mummers: W('sit', 'mummerscart stage', 'sit', 'watching the mummers at {b}', 'on the way to the mummers at {b}', {at: ['f_bench', 'bench', 'stagewagon']}),
+  mummers: W('sit', 'mummerscart stage', 'sit', 'watching the mummers at {b}', 'on the way to the mummers at {b}', {at: ['f_bench', 'bench']}),
   beastshow: W('at', 'beastwagon', 'look', 'looking at the caged beast at {b}', 'on the way to the beast show at {b}', {at: ['cagewagon', 'f_bench']}),
   signon: W('at', 'masterwagon', 'talk', 'signing on with the caravan master at {b}', 'on the way to {b} to sign on', {at: ['f_table', 'wagon', 'f_standard'], keeper: 'talk'}),
   fartales: W('sit', 'masterwagon', 'sipsit', 'hearing tales by the caravan\'s fire at {b}', 'on the way to the caravan\'s fire at {b}', {at: ['campfire', 'f_bench', 'f_stool', 'logseat', 'f_table']}),

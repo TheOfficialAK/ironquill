@@ -59,6 +59,7 @@ import { placeWork, planWorks, worksKey, WORK_KINDS } from '../world/works.js';
 import { GROW, SIDES, coreOf, growSides, noteGrowth } from '../world/grow.js';
 import { warmGround, bankLine, setGroundSnow } from './ground.js';
 import { snowNow } from './snowlie.js';
+import { fairBoards, boardsView } from './players.js';
 import { TownStage, holdLantern } from './townstage.js';
 import { mootPitches } from '../sim/moot.js';
 import { FootLife, whoIsHere, companyUp } from './footlife.js';
@@ -538,7 +539,7 @@ function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
     else if (b.svc === 'baskethouse'){ nearPut('withyfence', ox + d0[3]*2, oy + d0[2]*2, 0, {face: 'lane'}, 2); nearPut('reedstack', ox - d0[3]*2, oy - d0[2]*2, 0, null, 2); nearPut('baskets', ox + d0[3]*4, oy + d0[2]*4, 1, null, 3); }
     else if (b.svc === 'mootlodge'){ nearPut('stonebench', ox + (d0[3] ? 2 : 0), oy + (d0[2] ? 2 : 0), 0, {face: 'lane'}, 2); nearPut('flowerbed', ox - d0[3]*2, oy - d0[2]*2, b.x % 4, null, 2); }
     else if (b.svc === 'eggerhut'){ nearPut('creels', ox + d0[3]*2, oy + d0[2]*2, 2, null, 2); nearPut('stonebench', ox - d0[3]*2, oy - d0[2]*2, 0, {face: 'lane'}, 2); }
-    else if (b.svc === 'mummerscart'){ nearPut('stagewagon', ox + d0[2]*2 + d0[3]*2, oy + d0[3]*2 + d0[2]*2, b.x % 4, {face: 'centre'}, 4); for (let i = 0; i < 2; i++) nearPut('bench', ox + d0[2]*4 + d0[3]*(i*2), oy + d0[3]*4 + d0[2]*(i*2), 0, {face: 'centre'}, 3); }
+    else if (b.svc === 'mummerscart'){ for (let i = 0; i < 2; i++) nearPut('bench', ox + d0[2]*4 + d0[3]*(i*2), oy + d0[3]*4 + d0[2]*(i*2), 0, {face: 'centre'}, 3); }
     else if (b.svc === 'beastwagon'){ nearPut('cagewagon', ox + d0[2]*2 + d0[3]*2, oy + d0[3]*2 + d0[2]*2, b.x % 4 | (b.y % 4) << 2, {face: 'centre'}, 4); nearPut('haystack', ox - d0[3]*2, oy - d0[2]*2, 0, null, 2); }
     else if (b.svc === 'masterwagon'){ nearPut('wagon', ox + d0[3]*2, oy + d0[2]*2, 0, {face: 'lane'}, 3); nearPut('wagon', ox - d0[3]*3, oy - d0[2]*3, 1, {face: 'lane'}, 3); nearPut('bannerpole', ox, oy, 2, null, 2); }
     else if (b.svc === 'commandtent'){ nearPut('bannerpole', ox, oy, hashSeed(b.x, b.y) % 4, null, 2); nearPut('dummy', ox + d0[2]*3 + d0[3]*2, oy + d0[3]*3 + d0[2]*2, 0, {face: 'centre'}, 3); nearPut('dummy', ox + d0[2]*3 - d0[3]*2, oy + d0[3]*3 - d0[2]*2, 1, {face: 'centre'}, 3); nearPut('weaponrack', ox - d0[3]*3, oy - d0[2]*3, 0, null, 3); }
@@ -3556,6 +3557,7 @@ export class CityMap {
   nextLamp(w){ if (!this.dusk) return null; let best = null, bd = 1e9; for (const p of this.lamps){ if (p.lit === this.day) continue; const dd = Math.abs(p.x - w.x) + Math.abs(p.y - w.y) + (p.claim && p.claim !== w.id ? 40 : 0); if (dd < bd){ bd = dd; best = p; } } if (best) best.claim = w.id; return best; }
   tick(g, dt){
     if (WD.on) watchMap(this, dt, 'town');      // the stillness watchdog, only while a check has it on (sim/watchdog.js, iq-m5-232)
+    if (this.boards === undefined) fairBoards(this, g);      /* a fair's players, their stage up all the while it stands (view/players.js) */
     this.clock += dt; const hour = ((g.clock || 0) % DAY) / (DAY/24), night = hour < 6 || hour >= 21, evening = hour >= 18 && hour < 23, dusk = hour >= 17.5 && hour < 21;
     const wx = weatherAt(g), shelter = wx.shelter, wet = wx.k === 'rain' || wx.k === 'storm', pace = shelter ? .75 : wet ? 1.15 : 1;
     const taverns = [...(this.bySvc.tavern || []), ...(this.bySvc.inn || []), ...(this.bySvc.longhouse || [])];
@@ -3886,16 +3888,18 @@ export class CityMap {
         else if (whaling && COAST.whale) art('whalecarcass', 0);
         if (!night && whaling) for (let i = 0; i < 5; i++){ const ph = i*1.7 + o.x*.3; showDraws.draws.push({x: o.x + 1, y: o.y + 1, dk: 50, draw: (gg, x, y, now) => gull(gg, x + Math.cos(now*.4 + ph)*(30 + i*9), y - 46 - i*7 + Math.sin(now*.4 + ph)*14, now + ph, true)}); } }
       if (!night) for (const o of COAST.perch){ if (!this.inWin(o.x, o.y, 2)) continue; showDraws.draws.push({x: o.x + .5, y: o.y + .5, dk: 4, draw: (gg, x, y, now) => gull(gg, x + o.dx, y - o.z, now + o.ph, false)}); } }
-    const SV = this.stage.view(); if (showDraws.objs.length) for (const o of showDraws.objs) buildings.push(o); if (showDraws.draws.length) SV.stage = SV.stage.concat(showDraws.draws); if (g){ const LS = townStage(this, g).concat(seasonTown(this, g)); if (LS.length) SV.stage = SV.stage.concat(LS); } { const BK = this.buskStage(); if (BK.length) SV.stage = SV.stage.concat(BK); } for (const o of SV.objs){ if (!this.inWinRect(o.x, o.y, o.w, o.h, 2)) continue; buildings.push({x: o.x, y: o.y, B: art(o.type, o.v), a: 1, birds: 0}); }
+    const SV = this.stage.view(), PB = g && boardsView(this, g); if (PB) SV.stage = SV.stage.concat(PB); if (showDraws.objs.length) for (const o of showDraws.objs) buildings.push(o); if (showDraws.draws.length) SV.stage = SV.stage.concat(showDraws.draws); if (g){ const LS = townStage(this, g).concat(seasonTown(this, g)); if (LS.length) SV.stage = SV.stage.concat(LS); } { const BK = this.buskStage(); if (BK.length) SV.stage = SV.stage.concat(BK); } for (const o of SV.objs){ if (!this.inWinRect(o.x, o.y, o.w, o.h, 2)) continue; buildings.push({x: o.x, y: o.y, B: art(o.type, o.v), a: 1, birds: 0}); }
     let liftG = null; if (this.foot) SV.stage = SV.stage.concat(this.foot.view(buildings));
     const thin = thinOn(g); THIN.n = 0;      // (TOWN CROWDS: FEWER, iq-m5-406)
     const heroes = []; for (const w of this.walkers.values()) if (!w.away && this.inWin(w.x, w.y, w.cart ? 3 : 1) && !this.inside(w)){ if (thin && thinned(w, this)){ THIN.n++; continue; } heroes.push(w); }
+    heroes.push(...SV.units);      /* a play's people, upon their boards (view/players.js) */
     if (LB){ LB.view(buildings, liftG = [], heroes); if (liftG.length) SV.ground = liftG.concat(SV.ground || []); }      /* the lifting bridge and its barge (view/liftbridge.js) */
     outTags(this, heroes, w => w.rival && !w.cast ? {guild: w.rival, cols: w.banner} : null);      // other guilds' people (view/outtags.js); those in a happening keep its own tags
     heroes.push(...squiresFor(this, heroes, g));      // each hero's squire a step behind (round 6; view only)
     const tags = []; const placed = [];
     const byId = this.byId || (this.byId = (() => { const m = new Map(); for (const q of this.closed) if (!m.has(q.id)) m.set(q.id, q); return m; })());
-    for (const rm of d.rooms){ const b = byId.get(rm.id), x = rm.x + rm.w/2, y = b ? rm.y + rm.h/2 : rm.y; if (!this.inWin(x, y, -4)) continue;
+    for (const rm of d.rooms){ const b = byId.get(rm.id), x = rm.x + rm.w/2, PL = this.boards, over = PL && !b && Math.abs((x - rm.y) - (PL.X - PL.Y + 1)) < 7 && x + rm.y > PL.X + PL.Y - 8 && x + rm.y < PL.X + PL.Y + 8, y = b ? rm.y + rm.h/2 : over ? rm.y + rm.h : rm.y; if (!this.inWin(x, y, -4)) continue;      /* (a fair's name never written across its players' stage) */
+     
       const lift = b && b.painted ? Math.round(b.spec.hz*.9 + 14) : 0, sx = (x - y)*16, sy = (x + y)*8 - lift;
       if (placed.some(([px, py]) => Math.abs(px - sx) < 96 && Math.abs(py - sy) < 22)) continue;        // labels that would sit on each other: the first wins
       placed.push([sx, sy]); tags.push({id: rm.id, name: rm.name, tier: -1, x, y, lift, service: rm.service}); }

@@ -3,7 +3,7 @@
    the first time the Company goes to it that day, the events director a feast as it starts). Each is staged by kind:
    the great nights as crowds round something worth seeing (Furnace Night's glowing channel and its fire-path walkers,
    the holmgang's ring of hazel poles with the hold round it, the drovers' herd coming in to the pens, the beachcombers'
-   lanterns strung along the shore at the moon tide, the mummers' wagon stage with its painted dragon, the beast in its
+   lanterns strung along the shore at the moon tide, the mummers' stage and the guild's own deeds on it (view/players.js), the beast in its
    cage wagon and, now and then, its escape), the work as people at it (the militia and a house's men drilling in ranks,
    the hedgers along a hedge with their billhooks, a ladder chain passing reed up to a roof, ropes over the cliff edge,
    settlers raising a frame and digging a well), and the quiet ones as one or two people at the building (a lamp late
@@ -58,8 +58,10 @@ function beast(g, X, Y, kind, f, now){ const C = {wolf: ['#a8a4a8', '#7a7680', '
   const blink = Math.sin(now*1.3) > .97; if (!blink){ g.fillStyle = '#ffd25a'; g.fillRect(hx + (f > 0 ? 3 : 1), Y - 11 - big*2, 1, 1); } }
 const COWS = [['#b07a4a', '#8a5432', '#4a2e1a'], ['#e8e2d6', '#c8beb0', '#6a5e54'], ['#5a4038', '#3e2a24', '#22161a'], ['#c8a070', '#a07a4c', '#5a3e22']];
 
+import { hashSeed } from '../sim/rng.js';
+import { fairPlay } from './players.js';
 export function thirdBatch(CROWD, K){
-  const { gather, placeProp, inside, doorOf, nearWater, waterRun, stringDraw, stageDraw, notesDraw, fireAt, tongue, plume, pick, rnd, clamp, FRONT, MEN,
+  const { gather, placeProp, inside, doorOf, nearWater, waterRun, stringDraw, notesDraw, fireAt, tongue, plume, pick, rnd, clamp, FRONT, MEN,
     holdLantern, holdSpear, holdHammer, holdShovel, holdSack, holdStick, holdSword, holdBanner, holdDrum, holdFiddle, holdCup, holdBell, rider, houseOf, rotToward, faced, footOf } = K;
   const mk = (S, A, look, from, o) => { const w = S.spawn(A, look, from.slice(), Object.assign({extra: true}, o || {})); w.exit = from.slice(); return w; };
   const at = (S, A, x, y) => doorOf(A) || [x, y];
@@ -310,21 +312,9 @@ export function thirdBatch(CROWD, K){
     A.talk = [[() => pick(A.crowd), ['Lower! Lower!', 'Hold that rope.', 'Gulls! Mind your head!', 'Got one?', 'Do not look down!', 'Haul away!'], 2]];
     A.tick = dt => { for (const w of A.crowd) swingNow(S, w, dt, .5); }; A.centre = edge.slice(); A.ready = true; };
   // ---- every fair
-  // the mummers: the wagon drawn up, its stage let down, the guild played by mummers in paper armour, and a painted dragon
-  CROWD.mummers = (S, A, g, x, y) => { const d = at(S, A, x, y), c0 = S.clear(d[0] + 2, d[1] + 2, 6) || S.near(d[0] + 2, d[1] + 2, 4, true) || d; A.focus = c0.slice();
-    const wg = placeProp(S, A, 'wagon', 0, Math.floor(c0[0]) - 2, Math.floor(c0[1]) - 3, 2, 1, 2), sx0 = Math.floor(c0[0]) - 1, sy0 = Math.floor(c0[1]) - 2; A.draws.push(stageDraw(sx0, sy0, 3, 2, 8)); void wg;
-    A.players = []; const looks = ['tf_man_a', 'tf_bard', 'tf_woman_b'], holds = [holdSword, holdBanner(['#3a6ea8', '#f2c55e']), holdDrum];
-    for (let i = 0; i < 3; i++){ const w = mk(S, A, looks[i], d); w.hold = holds[i]; w.stageAt = [sx0 + .6 + i*.9, sy0 + .9]; S.go(w, w.stageAt[0], w.stageAt[1], 1.2); A.players.push(w); } A.waitFor = A.players[0];
-    fill(S, A, 12, c0[0] + .5, c0[1] + 2, 2.6, FRONT); for (const w of A.crowd) w.look = [c0[0], c0[1] - 1];
-    // the painted dragon: a long green body of cloth on hoops, a red-mouthed head on a pole, two pairs of legs beneath
-    A.draws.push({x: sx0 + 1.5, y: sy0 + 2.2, dk: .5, draw: (g2, sx, sy, now) => { const on = A.k > .25 && A.k < .85; if (!on) return; const off = Math.round(Math.sin(A.t*.5)*16), X = Math.round(sx) + off, Y = Math.round(sy) - 16, f = Math.sin(A.t*.5 + 1.57) > 0 ? 1 : -1;
-      for (let k = 0; k < 4; k++){ const bx = X - f*k*6, by = Y - 14 + Math.round(Math.sin(now*4 + k)*1.5); g2.fillStyle = '#3e7a3a'; g2.fillRect(bx - 4, by, 8, 8); g2.fillStyle = '#5ea24e'; g2.fillRect(bx - 4, by, 8, 2); g2.fillStyle = '#f2c55e'; g2.fillRect(bx - 1, by - 2, 2, 2); }
-      g2.fillStyle = '#4a3a2a'; for (const k of [0, 3]){ g2.fillRect(X - f*k*6 - 2, Y - 6, 1, 6); g2.fillRect(X - f*k*6 + 1, Y - 6, 1, 6); }
-      const hx = X + f*6, hy = Y - 20 + Math.round(Math.sin(now*2)*2); g2.fillStyle = '#3e7a3a'; g2.fillRect(hx - 4, hy, 9, 6); g2.fillStyle = '#5ea24e'; g2.fillRect(hx - 4, hy, 9, 2); g2.fillStyle = '#c8302a'; g2.fillRect(hx + (f > 0 ? 3 : -4), hy + 3, 3, 2); g2.fillStyle = '#ffe08a'; g2.fillRect(hx + (f > 0 ? 1 : -1), hy + 1, 1, 1);
-      g2.fillStyle = '#e8dcc0'; g2.fillRect(hx + (f > 0 ? 4 : -4), hy + 3, 1, 1); g2.fillStyle = '#5ea24e'; g2.fillRect(X - f*24 - 2, Y - 10, 3, 2); }});
-    A.talk = [[() => pick(A.players), ['Behold! The heroes of the guild!', 'Have at thee, foul worm!', 'For the guild and the realm!', 'Hark, the dragon wakes!', 'Fear not, good people!'], 2], [() => pick(A.crowd), ['Look at the dragon!', 'Boo! Hiss!', 'Bravo!', 'Behind you!', 'That is not how it went!'], 3]];
-    A.tick = dt => { for (const w of A.players) if (S.there(w, .9)){ w.lift = 8; w.facing = Math.sin(A.t*.5) > 0 ? -1 : 1; } if (A.k > .25 && A.k < .85) swingNow(S, A.players[0], dt, .9); };
-    A.centre = c0.slice(); A.ready = true; };
+  // the mummers: the wagon drawn up, its stage let down, the guild played by mummers in paper armour, and a beast of wicker and cloth
+  CROWD.mummers = (S, A, g, x, y) => { const d = at(S, A, x, y); A.crowd = [];
+    if (!fairPlay(S, A, g, hashSeed(A.key, 'play') & 0xffff, 15, n => fill(S, A, n, ...(S.c.boards ? [S.c.boards.X + 2, S.c.boards.Y + 4] : d), 4, FRONT))) A.dead = true; };
   // the beast show: the cage wagon, the beast behind its bars pacing, the showman calling; now and then it gets loose and
   // the keepers chase it down the lane and back, the crowd scattering
   CROWD.beastshow = (S, A, g, x, y) => { const d = at(S, A, x, y), c0 = S.clear(d[0] + 2, d[1] + 2, 6) || S.near(d[0] + 2, d[1] + 2, 4, true) || d; A.focus = c0.slice(); const look = ['mq_beast_wolf', 'mq_beast_bear', 'mq_beast_boar'][(A.q.v || 0) % 3];
@@ -551,4 +541,4 @@ export function thirdBatch(CROWD, K){
     'burnerstale', 'cairns', 'passlog', 'lasthearth', 'moontide', 'eggs', 'mummers', 'beastshow', 'signon', 'fartales', 'sortie', 'housedrill', 'firstyear', 'fitting', 'challenge', 'fellguide', 'mulestring', 'felllamp', 'felling', 'firstloaf', 'wealdmoot', 'dressstone', 'bounds', 'bridgevigil', 'kellford', 'saltpan', 'firstsalt', 'crossmarket', 'merepunt', 'shearing', 'sheepwash', 'withycut', 'basketweave'];
 }
 /* how the third batch's great nights are dressed (view/townstage.js FESTOON): bunting or lanterns round them */
-export const FESTOON3 = {furnace: {R: 6, band: false, lanterns: true, poles: 4}, hedgelay: {R: 5, band: false}, drovers: {R: 5, lanterns: true}, mummers: {R: 5, band: false}};
+export const FESTOON3 = {furnace: {R: 6, band: false, lanterns: true, poles: 4}, hedgelay: {R: 5, band: false}, drovers: {R: 5, lanterns: true}};

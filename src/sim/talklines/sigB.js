@@ -696,13 +696,13 @@ export const KINDS = {
  "sig:fair-mummers": {
   say: {
    gruff: ["Watched mummers play our deeds. We never fought a dragon. Never.", "The fellow playing one of us wore a beard to his belt. Cheek."],
-   dry: ["Turns out we're taller, louder and far worse at sword fights.", "The painted dragon died beautifully. Better than some of us would."],
+   dry: ["Turns out we're taller, louder and far worse at sword fights.", "The beast died beautifully. Better than some of us would."],
    grand: ["Our deeds upon the stage! Mangled, yes, but our fame has spread!", "triumphant|The crowd cheered our names. Wrongly said, but cheered."],
    warm: ["The children loved it. They're all playing at being us now.", "The player who played one of us was a dear. Gave me the mask after."],
    eager: ["They made a play about us! About us! With a dragon!", "lively|I shouted the lines before the actor did! The crowd roared!"],
    nervous: ["They showed us losing to the dragon first. Is that how folk see us?", "Everyone kept looking at us during the play. I wanted to hide."],
    blunt: ["None of it happened like that. Good fun, though.", "Means the realm knows our name. That's useful."],
-   poetic: ["Our road made into a story, painted and loud and half untrue.", "The canvas dragon's eyes caught the lantern light. Quite lovely."],
+   poetic: ["Our road made into a story, painted and loud and half untrue.", "The beast's painted eyes caught the lantern light. Quite lovely."],
    devout: ["They gave the saints a scene, at least. A very short one.", "To be remembered at all is a gift. Even in a silly play."],
    sly: ["Free fame. The mummers carry our name to every fair. Splendid.", "Tipped the players to put in a better bit about us next fair."],
    cheerful: ["One actor tripped over the dragon's tail. Entirely accurate.", "merry|Best play I've ever seen. Worst history."],
@@ -717,14 +717,14 @@ export const KINDS = {
    eager: [["Will the mummers play us again next fair?", "With more dragons, if I'm any judge."]],
    nervous: [["Do folk think we really fought a dragon?", "Half the fair does now. Best not argue."]],
    blunt: [["Why'd they put a dragon in it?", "Sells better than a cave full of rats."]],
-   poetic: [["What was the best moment of the play?", "When the canvas dragon fell, and the lanterns dipped."]],
+   poetic: [["What was the best moment of the play?", "When the beast fell, and the whole crowd went quiet."]],
    devout: [["Did the mummers get anything right?", "That we stand together. That much is true."]],
    sly: [["Did your tip buy us a better scene?", "Next fair, it's one of us who slays the dragon."]],
    cheerful: [["Who played the worst version of us?", "The dragon. It was also playing our cook."]],
    stoic: [["Truthful, the play?", "No. Kind, though."]],
    fierce: [["Did the actor do you justice?", "Nobody does me justice. But they tried, ha!"]]
   },
-  folk: ["The mummers played the guild's deeds tonight. Loud and wrong, and grand.", "The guild watched themselves fight a painted dragon. Laughed like children."]
+  folk: ["The mummers played the guild's deeds tonight. Loud and wrong, and grand.", "The guild watched themselves fight a beast with four boots. Laughed like children."]
  },
  "sig:fair-beast-show": {
   say: {

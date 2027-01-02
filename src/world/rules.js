@@ -473,7 +473,7 @@ export const SCALE = {
   // poles to a man's chest, the cooling channel barely off the ground, a cairn to the waist, the cage wagon's roof and the
   // stage's frame over a man's head, a smack's mast twice a man, a drovers' pen and its beasts to the waist, the sluice's
   // wheel over a man's head, a stack of reed to the waist
-  cutwheel: {h: [.5, .9]}, icehole: {h: [.2, .6]}, hazelring: {h: [.7, 1.1], across: [3, 3]}, slagrun: {h: [.03, .2]}, cagewagon: {h: [1.1, 1.7], across: [2, 2]}, stagewagon: {h: [1.4, 2.1], across: [2, 2]},
+  cutwheel: {h: [.5, .9]}, icehole: {h: [.2, .6]}, hazelring: {h: [.7, 1.1], across: [3, 3]}, slagrun: {h: [.03, .2]}, cagewagon: {h: [1.1, 1.7], across: [2, 2]},
   smack: {h: [1.5, 2.4], across: [3, 3]}, cattlepen: {h: [.5, 1], across: [2, 2]}, sluicegate: {h: [1, 1.7]}, reedstack: {h: [.35, .8], across: [2, 2]},
   stack: {h: [3.2, 3.9]}, strongtower: {h: [2.6, 3.2], across: [2, 2]}, shipgoods: {h: [1.4, 1.8], clear: [1.02, 1.4]}, ropebay: {h: [1, 1.3]}, tanvat: {h: [.45, .65]}, castpit: {h: [.5, .8]}, firepit: {h: [.3, .6]}, anchor: {h: [1.4, 1.9]},
   // what a person lies on (iq-m5-055, the user: "the beds' sizes are not proportionate to the size of the persons"): long

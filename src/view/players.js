@@ -36,7 +36,7 @@ export function talesOf(g){ const out = [], R = g.realm || {}, here = n => !!g.h
   if (comp.length > 1) out.push({k: 'start', day: 1, foe: 'the empty hall', as: 'ghost', land: 'hall', who: comp});
   const seen = new Set(); return out.filter(t => t.who.length > 1 && !seen.has(t.k + t.foe) && seen.add(t.k + t.foe)).sort((a, b) => b.day - a.day); }
 /* the one they give this time: news first, else round the ones they know, never the same twice running */
-export function taleFor(g, seed, n = 0){ const L = talesOf(g), day = (g.clock || 0)/DAY | 0; if (!L.length) return null; const t = Object.assign({}, day - L[0].day < PLAYS.span + 2 ? L[0] : L[((seed % 97) + n) % L.length]);
+export function taleFor(g, seed, n = 0, deed){ const L = talesOf(g), day = (g.clock || 0)/DAY | 0; if (!L.length) return null; const t = Object.assign({}, L.find(q => deed && q.foe === deed) || (day - L[0].day < PLAYS.span + 2 ? L[0] : L[((seed % 97) + n) % L.length]));
   t.seed = seed; const W = t.who.slice(), k = seed % W.length; t.who = [...W.slice(k), ...W.slice(0, k)].slice(0, 4); return t; }
 
 /* ---- a performance ---- */
@@ -201,7 +201,7 @@ export class Troupe {
     let best = null, bs = -1; for (const w of m.walkers.values()){ if (this.crowd.has(w.name) || w.animal || w.emeritus || w.downed || w.upstairs || w.leave || w.leaving || w.loftMove || w.onLoft || !w.job || w.job.mis || w.job.meal || w.job.phase !== 'free' || !g.heroes[w.name] && !w.staff) continue; const h = g.heroes[w.name]; if (h && (h.injuredUntil || 0) > (g.clock || 0)) continue; const s = Math.random()*2 + (T.who.includes(w.name) ? 3 : 0) + (h && (hasTrait(h, 'cheerful') || hasTrait(h, 'curious')) ? 1 : 0) - (h && hasTrait(h, 'grumpy') ? 1 : 0) - Math.hypot(w.x - P.x, w.y - P.y)*.05; if (s > bs){ bs = s; best = w; } }
     if (!best) return; if (!m.mis.send(m, best, spot.at, {pose: 'look', dur: 400, mis: this}, {x: P.x + 2, y: P.y})) { spot.who = '?'; return; } spot.who = best.name || best.id; this.crowd.set(best.name && m.walkers.get(best.name) === best ? best.name : best.id, {spot, here: false, pose: null, pt: 0}); }
   /* where they stand: the front ones sat on the ground, the rows a little ragged, and a way left open */
-  rows(m){ const P = this.P, d = m.L.d, out = []; for (let j = 0; j < 5; j++){ const n = 7 + (j & 1); for (let i = 0; i < n; i++){ const x = P.x + 2.1 + (i - (n - 1)/2)*1.02 + rnd(-.2, .2), y = P.y + 3.75 + j*1.02 - Math.max(0, Math.abs(i - (n - 1)/2) - 1.4)**1.5*.3 + rnd(-.16, .16), q = Math.floor(y)*d.W + Math.floor(x); if (!d.block[q] && d.tiles[q] > 0) out.push({at: [x, y], sit: j === 0 || j === 1 && Math.random() < .35, who: null, o: j + Math.random()*1.7}); } } return out.sort((a, b) => a.o - b.o); }
+  rows(m){ const d = m.L.d; return rowsOf(this.P, (x, y) => { const q = Math.floor(y)*d.W + Math.floor(x); return !d.block[q] && d.tiles[q] > 0; }); }
   watch(m, g, dt, P){ for (const [id, c] of this.crowd){ const w = m.walkers.get(id); if (!w || !w.job || w.job.mis !== this){ if (w){ w.seeBack = false; } if (c.spot) c.spot.who = null; this.crowd.delete(id); continue; } if (!c.here){ if (!w.path || !w.path.length){ const off = Math.hypot(w.x - c.spot.at[0], w.y - c.spot.at[1]); if (off < 1.3){ c.here = true; c.spot.at = [w.x, w.y]; } else if (!(c.tries = (c.tries || 0) + 1) || c.tries > 3 || !m.mis.send(m, w, c.spot.at, {pose: 'look', dur: 400, mis: this}, {x: P.x + 2, y: P.y})){ w.job = null; continue; } else continue; } else continue; } w.seeBack = true; w.job.dur = 400;
       if ((c.pt -= dt) <= 0) c.pose = null; w.job.pose = c.pose || (c.spot.sit ? 'sit' : 'look'); w.anim.work = w.job.pose; w.facing = P.x + 2 - w.x - (P.y + 1 - w.y) > 0 ? 1 : -1; } }
   /* and off again, not all at once; some stay to say how it really went */
@@ -213,9 +213,44 @@ export class Troupe {
 
   /* ---- drawn: their people among everybody else's, the rest as pieces of the scene ---- */
   view(heroes, stage, lights, hour){ const P = this.P; if (!this.k || !P) return; if (this.k === 'road'){ if (this.wag) heroes.push(this.wag); return; }
-    heroes.push(...P.units()); const S = this.site, d = hour, dusk = Math.max(0, Math.min(1, d < 12 ? (7 - d)/1.2 : (d - 17.4)/1.4)); if (this.nag) heroes.push(this.nag);
-    if (playReady('pp_wagon', P.liv, 0)) stage.push({x: S.wx + 1.5, y: S.wy + .5, dk: .35, draw: (g, sx, sy) => { const A = playArt('pp_wagon', P.liv, 0); if (A.sh) g.drawImage(A.sh.cv, Math.round(sx - A.shx), Math.round(sy - A.shy)); g.drawImage(A.cv, Math.round(sx - A.ax), Math.round(sy - A.ay)); }});
-    P.draws(stage, dusk > .05); P.glow(lights, dusk); if (dusk > .05) lights.push({x: S.wx + 2.9, y: S.wy + 1.1, z: 22, r: 60, c: '255,190,104', a: .45*dusk, flick: .08}); }
+    heroes.push(...P.units()); const S = this.site, dusk = duskOf(hour); if (this.nag) heroes.push(this.nag);
+    wagonHere(P, S.wx, S.wy, stage, lights, dusk); P.draws(stage, dusk > .05); P.glow(lights, dusk); }
 }
+const duskOf = d => Math.max(0, Math.min(1, d < 12 ? (7 - d)/1.2 : (d - 17.4)/1.4));
+/* their wagon stood by the boards, its lantern lit from dusk */
+function wagonHere(P, wx, wy, stage, lights, dusk){ if (playReady('pp_wagon', P.liv, 0)) stage.push({x: wx + 1.5, y: wy + .5, dk: .35, draw: (g, sx, sy) => { const A = playArt('pp_wagon', P.liv, 0); if (A.sh) g.drawImage(A.sh.cv, Math.round(sx - A.shx), Math.round(sy - A.shy)); g.drawImage(A.cv, Math.round(sx - A.ax), Math.round(sy - A.ay)); }});
+  if (dusk > .05) lights.push({x: wx + 2.9, y: wy + 1.1, z: 22, r: 60, c: '255,190,104', a: .45*dusk, flick: .08}); }
+/* where people stand for a play: the front ones sat on the ground, the rows a little ragged, and a way left open */
+function rowsOf(P, ok){ const out = []; for (let j = 0; j < 5; j++){ const n = 7 + (j & 1); for (let i = 0; i < n; i++){ const x = P.x + 2.1 + (i - (n - 1)/2)*1.02 + rnd(-.2, .2), y = P.y + 3.75 + j*1.02 - Math.max(0, Math.abs(i - (n - 1)/2) - 1.4)**1.5*.3 + rnd(-.16, .16); if (ok(x, y)) out.push({at: [x, y], sit: j === 0 || j === 1 && Math.random() < .35, who: null, o: j + Math.random()*1.7}); } } return out.sort((a, b) => a.o - b.o); }
+
+/* ---- the same at a fair (view/townstage3.js, the mummers): their boards already up among the tents, and the fair's own
+   people for a crowd. S the town's stage, A the happening, n how many come to see; false when there is no room or no tale ---- */
+export function fairBoards(c, g){ if (c.boards !== undefined) return c.boards; c.boards = null; const S = c.stage, B = (c.bySvc.mummerscart || [])[0], near = B && (B.out && B.out[0] || [B.x, B.y]); if (!near) return null;
+  const d = c.L.d, seed = hashSeed(c.place, 'boards') & 0xffff, ok = (x, y) => S.free(x + .5, y + .5) && S.outdoor(x + .5, y + .5); let best = null, bs = 1e9;
+  for (let y = Math.floor(near[1]) - 15; y < near[1] + 15; y++) for (let x = Math.floor(near[0]) - 17; x < near[0] + 15; x++){ let bad = 0, m = 0; for (let j = -3; j < 3 && !bad; j++) for (let i = -1; i < 5; i++) if (!ok(x + i, y + j)){ m += 2; bad = j >= 0 && j < 2 && i >= 0 && i < 4; } if (bad) continue; for (let j = 3; j < 8; j++) for (let i = -1; i < 6; i++) if (!ok(x + i, y + j)) m += 2; if (!ok(x, y - 3) || !ok(x + 1, y - 3) || !ok(x + 2, y - 3) || m > 34) continue; const s = Math.hypot(x + 2 - near[0], y + 2 - near[1]) + m*1.4; if (s < bs){ bs = s; best = [x, y]; } }
+  if (!best) return null; const [X, Y] = best;
+  for (const [x, y, w, h] of [[X, Y, 4, 2], [X, Y - 3, 3, 1]]) for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++){ const q = j*d.W + i; if (!d.block[q])d.block[q] = 1; }
+  for (const w of c.walkers.values()) if (w.x > X - .4 && w.x < X + 4.4 && w.y > Y - 3.2 && w.y < Y + 2.6) w.y = w.py = Y + 3 + Math.random()*2;      /* (nobody has looked yet) */
+  /* carts keep off the players' ground, and one standing on it pulls out first */
+  const L = c.L, wide = c.wide || [], near2 = (x, y) => x >= X - 2 && x < X + 7 && y >= Y - 4 && y < Y + 9, open = wide.filter(i => !near2(i % d.W, Math.floor(i/d.W)));
+  if (open.length > 60){ for (const w of c.walkers.values()) if (w.cart && (near2(w.x, w.y) || (w.path || []).some(p => near2(p[0], p[1])))){ let b = null, bd = 1e9; if (near2(w.x, w.y)) for (const i of open){ const x = i % d.W + .5, y = Math.floor(i/d.W) + .5, q = Math.abs(x - w.x) + Math.abs(y - w.y); if (q < bd){ bd = q; b = [x, y]; } } w.path = b ? c.cartPath(w.x, w.y, b[0], b[1]) : null; }
+    for (const i of wide) if (near2(i % d.W, Math.floor(i/d.W))) L.wide[i] = 0; c.wide = open; c._lane = null; }
+  return (c.boards = {X, Y, seed, P: null}); }
+/* what stands there between plays: the boards and the cloth, and the lamps out */
+export function boardsView(c, g){ const B = fairBoards(c, g); if (!B || B.on || !c.inWin(B.X + 2, B.Y, 6)) return null; if (!B.P){ B.P = new Play(B.X, B.Y, B.seed, taleFor(g, B.seed), {g}, [1.7, -2]); B.P.built = B.P.up = 1; for (const w of B.P.men) w.off = true; } const out = [], k = duskOf((g.clock || 0)/75 % 24); wagonHere(B.P, B.X, B.Y - 3, out, [], k); B.P.draws(out, false); return out; }
+/* a play given on them */
+export function fairPlay(S, A, g, seed, n, fill){ const c = S.c, B = fairBoards(c, g), told = (((g.realm || {}).wayfare || {}).mum || {})[c.place], tale = B && taleFor(g, seed, seed >> 5 & 7, told && told.deed); if (!tale) return false; const {X, Y} = B, seats = new Map();
+  const word = (w, bank, t = 0) => { const L = PLAY_SAY[bank]; if (L && !S.c.bubbles.some(b => b.id === w.id)) S.c.bubbles.push({id: w.id, text: fillGuild(pick(L)), t: -t, carry: true}); }, here = () => [...seats].filter(([, c]) => c.here);
+  const env = {g, say(w, text){ S.c.bubbles = S.c.bubbles.filter(b => b.id !== w.id); S.c.bubbles.push({id: w.id, text, t: 0, carry: true}); },
+    react(kinds, share, wait){ for (const [w, c] of here()) if (Math.random() < share){ const k = pick(kinds); if (k === 'clap' || k === 'cheerup'){ c.pose = k === 'clap' ? 'clap' : 'cheer'; c.pt = rnd(1.6, 3.4); } else put(w, k, wait + Math.random()*.8); } },
+    named(){}, shout(bank){ let k = 0; for (const [w, c] of here()) if (k < 3 && Math.random() < .35){ k++; word(w, bank, k*.35); c.pose = 'point'; c.pt = 2; } }};
+  const P = B.P = B.on = new Play(X, Y, B.seed, tale, env, [1.7, -2]), spots = rowsOf(P, (x, y) => S.free(x, y)); P.built = P.up = 1; A.focus = A.centre = [X + 2, Y + 2.2]; A.play = P; A.ready = true;
+  for (const w of fill(Math.min(n, spots.length))){ const c = spots[seats.size]; if (!c) break; w.look = [X + 2, Y + 1]; S.go(w, c.at[0], c.at[1], rnd(1.1, 1.7)); seats.set(w, {sit: c.sit, here: false, pose: null, pt: 0}); }
+  A.tick = dt => { P.tick(dt); let m = 0; for (const [w, c] of seats){ if (w.cast !== A.key){ seats.delete(w); continue; } if (!c.here && S.there(w, .9)) c.here = true; if (!c.here) continue; m++; if ((c.pt -= dt) <= 0) c.pose = null; w.seeBack = true; w.anim.work = c.pose || (c.sit ? 'sit' : 'look'); w.facing = X + 2 - w.x - (Y + 1 - w.y) > 0 ? 1 : -1; }
+    if (!P.on && !P.done && P.ready && (m > seats.size*.6 || A.t > 30)) P.start();
+    /* over, and they drift off by ones and twos, some of them still telling each other how it really went */
+    if (P.done && seats.size && (A.st = (A.st == null ? 2 : A.st) - dt) <= 0){ A.st = rnd(.6, 3.5); const w = pick([...seats.keys()]); seats.delete(w); if (Math.random() < .5) word(w, 'after'); w.seeBack = false; w.anim.work = null; A.all.delete(w); S.release(A, w); } };
+  A.units = () => P.units(); A.dyn = (stage, lights) => { const k = duskOf((A.g.clock || 0)/75 % 24); wagonHere(P, X, Y - 3, stage, lights, k); P.draws(stage, k > .05); P.glow(lights, k); };
+  A.end = () => { B.on = null; for (const w of P.all()) w.off = true; for (const w of seats.keys()){ w.seeBack = false; w.anim.work = null; } }; return true; }
 /* round the outside of the boards, never through them */
 Play.prototype.lane = function(w, at){ const u = w.x - this.x, v = w.y - this.y, side = v < 0 !== at[1] < 0; const P = []; if (side){ const e = u + at[0] < 4 ? -.95 : 5; P.push([e, v < 0 ? -.8 : 2.8], [e, at[1] < 0 ? -.8 : 2.8]); } P.push(at); return P.map(([a, b]) => [this.x + a, this.y + b]); };

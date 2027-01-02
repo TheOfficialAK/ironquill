@@ -225,7 +225,7 @@ M('street', 'icehole', {b: 'soft'}); set('icehole', {aff: ['icehut', 'water'], w
 M('set', 'hazelring', {b: 'walk'}); set('hazelring', {aff: ['lawhouse'], foot: [3, 3], solo: true});
 M('street', 'slagrun', {b: 'walk'}); set('slagrun', {aff: ['furnacehouse']});
 M('street', 'cairn'); set('cairn', {aff: ['cartyard', 'road']});
-M('vehicle', 'cagewagon stagewagon'); set('cagewagon', {aff: ['beastwagon', 'fair'], foot: [2, 1], solo: true}); set('stagewagon', {aff: ['mummerscart', 'fair', 'stage'], foot: [2, 1], solo: true});
+M('vehicle', 'cagewagon'); set('cagewagon', {aff: ['beastwagon', 'fair'], foot: [2, 1], solo: true});
 M('vehicle', 'smack'); set('smack', {aff: ['smackhouse', 'docks', 'water'], foot: [3, 1], afloat: true, wet: true});
 M('set', 'cattlepen'); set('cattlepen', {aff: ['droveyard'], foot: [2, 2]});
 M('street', 'sluicegate'); set('sluicegate', {aff: ['sluicehouse', 'water'], wet: true});
@@ -497,7 +497,7 @@ const FRONT = {
   // a dungeon room's standing dressing (iq-m5-209): backs to the wall, or round, turned by view/dundress.js
   hoardpile: [0, 'free'], hoardmound: [0, 'free'], coinheap: [0, 'free'], reservecoffer: [0, 'wall'], chestpile: [0, 'wall'], lockcage: [0, 'wall'], treasurestand: [0, 'wall'], raidspoils: [0, 'wall'], ingotstack: [0, 'free'], goldrack: [0, 'wall'], vaultrack: [0, 'wall'], vaultarmour: [0, 'wall'], vaultplinth: [0, 'free'], vaultdoor: [0, 'wall'],      // the treasure room's (iq-m5-311)
   boneshelf: [0, 'wall'], coalbin: [0, 'wall'], culvert: [0, 'wall'], hullribs: [0, 'wall'], bier: [0, 'free'], coffin: [0, 'free'], rimeurn: [0, 'free'], ropecoil: [0, 'free'], nest: [0, 'free'],
-  cutwheel: [0, 'wall'], icehole: [0, 'free'], hazelring: [0, 'free'], slagrun: [0, 'free'], cagewagon: [0, 'centre'], stagewagon: [0, 'centre'], smack: [1, 'free'], cattlepen: [0, 'free'], sluicegate: [0, 'free'], reedstack: [0, 'free']};
+  cutwheel: [0, 'wall'], icehole: [0, 'free'], hazelring: [0, 'free'], slagrun: [0, 'free'], cagewagon: [0, 'centre'], smack: [1, 'free'], cattlepen: [0, 'free'], sluicegate: [0, 'free'], reedstack: [0, 'free']};
 /* the north's own props (M6.7, iq-m5-352, view/northprops.js): each its group, footprint and facings; a lamp, a fire
    basket, the long hearth, the try-works and the glass oven give light; what faces a lane turns to it */
 for (const [g, L] of Object.entries(NORTH_PROPS)) for (const [id, [w, h, turns]] of Object.entries(L)){ M(g, id); set(id, Object.assign({foot: [w, h]}, turns >= 2 ? {turn: 4} : {}));
