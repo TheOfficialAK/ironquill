@@ -173,4 +173,4 @@ export function goodsProps(MODELS, MAT, P){ const {box, cyl, cone, rod, ell, sph
   MODELS.cratepallet = () => { const s = []; for (const y of [.1, .92, 1.74]) s.push(box(.04, y, 0, 1.96, y + .16, 2, 'gfr3')); for (let i = 0; i < 7; i++) s.push(box(.04 + i*.28, .05, 2, .26 + i*.28, 1.95, 3, i % 3 ? 'gfr' : 'gfr2', NL));
     crateAt(s, .52, .52, 3, 0, .41, .41, 12, {w: 2, br: 1}); crateAt(s, 1.46, .5, 3, .06, .4, .38, 12, {br: 1}); crateAt(s, .5, 1.46, 3, -.05, .39, .4, 12, {w: 1, br: 1}); crateAt(s, 1.46, 1.46, 3, 0, .4, .4, 10, {mark: 1});
     crateAt(s, .54, .56, 15, .12, .35, .34, 10, {rope: 1}); crateAt(s, 1.44, .54, 15, -.1, .35, .32, 9, {w: 1, mark: 0}); crateAt(s, .6, .6, 25.6, -.2, .26, .25, 7.5, {w: 2, br: 2}); sackAt(s, 1.36, 1.44, 13, .24, {lie: 'x', m: 'glinen', stripe: 1}); coil(s, 1.42, .52, 24.4, .2, 2); sackAt(s, .46, 1.44, 15, .2, {m: 'gbrown', lx: .03}); return {w: 2, h: 2, solids: s}; };
-  return {sack, keg, basket, crate2, barrel, crate, crateAt, cover, stand, pail}; }
+  return {sack, keg, basket, crate2, barrel, crate, crateAt, cover, stand, pail, sackAt, basketAt, cask, coil, bale, fill}; }
