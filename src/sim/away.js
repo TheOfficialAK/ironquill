@@ -10,6 +10,7 @@ import { mechAway } from './bossmech.js';
 import { phaseAway } from './phases.js';
 import { findK, HEAT_AWAY } from './heat.js';
 import { STRESS } from './stress.js';
+import { roomAway } from './roomread.js';      // lightning and frost where there is water, as in a watched fight
 import { seats } from './classes.js';
 import { fitGain, WX_FIT, BIG_PIECE } from './run.js';      // the card's numbers (iq-m5-170); a fitting's share of a weather's bite (iq-m5-216)
 import { qdSummary } from './questdungeons.js';
@@ -171,6 +172,7 @@ export function resolveContract(gs, opts, seed, know){
   const items = [], haul = [], stats = {caches: 0, searches: 0, nat20: 0, flawless: 0, elites: 0, lts: 0, boss: 0, rooms: 0, xp: 0, levels: 0};
   let setGot = null, gold = 0, slain = 0, t = 0, won = false, floor = 0, w = 0, met = [], doorBack = false, fellBack = false;
   const wxA = wxAway(party, opts.weather, !!((gs.mods && gs.mods.tonic) || (opts.guild && opts.guild.mods && opts.guild.mods.tonic)));      // a fen tonic in the fog, the fittings against the weather below (iq-m5-216)
+  wxA.fight += roomAway(gs.party.map(p => Object.assign({}, gs.heroes[p.name], {cls: p.cls, lv: p.lv})), opts, opts.guild);
   const AW = opts.allies && opts.allies.length ? opts.allies.reduce((w, A, i) => w + ((A.heroes || []).length/4)*Math.pow(PT.dim, i + 1), 0) : 0;      /* (sim/parties.js, iq-m5-330b) */
   const gs2 = powerAt(L) / 720, sv = !!opts.survey, BIGK = 1 + BIG_AWAY*(opts.big || 0) + (GRAND_AWAY[opts.grand || 0] || 0), DK = deepAway(opts), DKT = (DK > 1 ? DEEP_AWAY.time(opts.grade) : 1)*(laidLarge(opts) ? LARGE_AWAY.time : 1);      // (a larger dungeon for a Company of five or six: more rooms, more to fight and find, longer; iq-m5-093)      // a cartographer's survey (sim/scholars.js; round 6): the first traps of each floor known, the lair read surer
   const HN = opts.heat && opts.heat.n || 0, HK = {find: findK(HN)*((GRADES[opts.grade] || {}).find || 1), fight: Math.pow(HEAT_AWAY.fight, HN)};      // the Heat dial (sim/heat.js, iq-m5-203): finer finds, a harder fight on every floor

@@ -4,7 +4,7 @@ export function passable(d, x, y, opened){
   if (x < 0 || y < 0 || x >= d.W || y >= d.H) return false;
   const i = y*d.W + x, t = d.tiles[i];
   if (d.block && d.block[i]) return false;
-  return t === T.FLOOR || t === T.STAIRS || (t === T.GATE && opened);
+  return t === T.FLOOR || t === T.STAIRS || (t === T.GATE && opened) || t === T.WATER && !!d.ice && d.ice[i] === 1;      /* (frozen over a while: sim/ice.js) */
 }
 let PATH_POOL = null;
 function newPool(N){ return {N, gen: 0, busy: false, gS: new Uint32Array(N), gV: new Float32Array(N), came: new Int32Array(N), cS: new Uint32Array(N), hf: new Float64Array(1024), hi: new Int32Array(1024)}; }
@@ -74,9 +74,11 @@ function search(d, sx, sy, tx, ty, opts, fk){
   return len && fk ? CAPPED : null;      /* (out of room with the grass costed: tried again plainly; never found at all: null) */
   } finally { P.busy = false; }
 }
+const BLIND = 2.6*2.6;      /* (at arm's length one sees in steam: sim/fire.js FIRE.blind) */
 /* grid line of sight through walkable and water cells */
 export function los(d, x0, y0, x1, y1){
   const dx = x1 - x0, dy = y1 - y0, n = Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) * 2);
+  if (d.steam && d.steam.length && dx*dx + dy*dy > BLIND) for (const s of d.steam){ const u = Math.max(0, Math.min(1, ((s.x - x0)*dx + (s.y - y0)*dy)/(dx*dx + dy*dy))); if (Math.hypot(x0 + dx*u - s.x, y0 + dy*u - s.y) < s.r*.8) return false; }      // (steam off the water, sim/fire.js: nobody sees through it)
   for (let i = 1; i < n; i++){ const x = Math.floor(x0 + dx*i/n), y = Math.floor(y0 + dy*i/n), j = y*d.W + x, t = d.tiles[j];
     if (t === T.VOID || t === T.GATE || t === T.SEAL) return false; }      // (a puzzle's barrier and a chasm block a fight's line too, iq-m5-057: no stand-off across them)
   return true;

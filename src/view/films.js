@@ -7,6 +7,7 @@
 // It lies still, painted once a stretch of floor for each level, and moves only where something stirs it.
 import { hashSeed } from '../sim/rng.js';
 import { waterLevel } from '../sim/films.js';
+import { onIce } from '../sim/ice.js';
 import { EL } from './puzzleart.js';
 import { lit } from '../gfx/depth.js';
 
@@ -59,21 +60,37 @@ const sheetAt = (g, c, r, x, y) => { const N = WET.per; g.drawImage(SHEET.cv, ((
 
 /* this frame's water, or null: its level and what the pieces and the people ask of it */
 export function filmFrame(run, now){
-  const F = run.flm; if (!F || F.k !== 'water' || F.floor !== run.floorIdx || !run.d) return null; const M = tableOf(run), L = waterLevel(run); sheetStep(M.hue);
+  const F = run.flm; if (!F || F.k !== 'water' || F.floor !== run.floorIdx || !run.d) return null; const L = waterLevel(run), rise = F.ph === 'rise' || F.ph === 'out';
+  return frameOf(run, now, tableOf(run), L, rise, L > 0 && rise && F.fall == null && !(F.end === 'still' && run.t - F.t0 >= F.rise), F.t0 == null ? Math.max(0, 1 - (F.at - run.t)/70) : 1); }
+function frameOf(run, now, M, L, rise, pours, seep){ const F = M.F; sheetStep(M.hue);
   const depth = (x, y) => { if (L <= 0) return 0; const z = zAt(M, x, y); return z < 0 ? 0 : Math.max(0, Math.min(1.05, L - z)); };
   M.top = Math.max(M.top || 0, L); M.full = SHEET.row >= WET.frames;
   // what stirs it now: the break while it pours, whoever wades, strikes, is struck or falls, and a moment after each
-  const W = M.wake || (M.wake = new WeakMap()), on = L > 0, stirs = [], pours = on && (F.ph === 'rise' || F.ph === 'out') && F.fall == null && !(F.end === 'still' && run.t - F.t0 >= F.rise);
+  const W = M.wake || (M.wake = new WeakMap()), on = L > 0, stirs = [];
   const wakeOf = e => { const t = e && W.get(e); return t == null ? 0 : Math.max(0, Math.min(1, 1 - (now - t)/WET.wake)); };
-  if (on) for (const A of [run.heroes, run.foes, run.qnpc ? [run.qnpc] : [], run.strangers || []]) for (const e of A){ if (Math.hypot(e.x - e.px, e.y - e.py) > .002 || e.anim && (e.anim.atk > 0 || e.anim.hit > 0)) W.set(e, now); const k = wakeOf(e); if (k > 0) stirs.push(e.x, e.y, k); }
+  if (on) for (const A of [run.heroes, run.foes, run.qnpc ? [run.qnpc] : [], run.strangers || []]) for (const e of A){ if (run.elm && onIce(run, e)){ W.delete(e); continue; } if (Math.hypot(e.x - e.px, e.y - e.py) > .002 || e.anim && (e.anim.atk > 0 || e.anim.hit > 0)) W.set(e, now); const k = wakeOf(e); if (k > 0) stirs.push(e.x, e.y, k); }
   const rush = (x, y, R) => pours ? Math.max(0, 1 - Math.hypot(x - F.src[0], y - F.src[1])/R) : 0;
   const stir = (x, y) => { let k = rush(x, y, WET.rush); for (let i = 0; i < stirs.length; i += 3){ const q = stirs[i + 2]*(1.9 - Math.hypot(stirs[i] - x, stirs[i + 1] - y)); if (q > k) k = q; } return Math.min(1, k); };
-  return {M, L, run, now, on, stir, rush, wakeOf, seep: F.t0 == null ? Math.max(0, 1 - (F.at - run.t)/70) : 1, depth, px: (x, y) => depth(x, y)*WET.px, hue: M.hue}; }
+  return {M, L, run, now, on, stir, rush, wakeOf, seep, rise, depth, px: (x, y) => depth(x, y)*WET.px, hue: M.hue}; }
+
+/* an ordinary flooded room or the tide's (view/weather.js poolOf: wet, the cells it lies on), drawn as the same water lying still:
+   knee deep in the middle, shelving to a crooked shore, a dais clear of it */
+export const POOL = {level: .42, murk: 2.4, shelf: [.2, .1, .03], bank: [.52, .68], rough: 3.4, dais: .42};
+const POOLS = new WeakMap();
+export function poolFrame(run, now, P, hue){ const d = run.d; let M = POOLS.get(d); if (!M || M.P !== P){ const old = M, N = d.W*d.H, Z = new Float32Array(N).fill(-1), D = new Int8Array(N).fill(-1), seed = (run.seed >>> 0) % 65521;
+    for (const w of [1, 0]){ let q = []; for (let i = 0; i < N; i++) if (walkish(d.tiles[i]) && P.wet[i] !== w) q.push(i); const S = new Set(q); for (let k = 1; k <= 3; k++){ const n = []; for (const i of q) for (const j of [i + 1, i - 1, i + d.W, i - d.W]) if (j >= 0 && j < N && walkish(d.tiles[j]) && P.wet[j] === w && !S.has(j)){ S.add(j); D[j] = k; n.push(j); } q = n; } }
+    for (let i = 0; i < N; i++){ if (!walkish(d.tiles[i])) continue; const c = i % d.W, r = (i/d.W) | 0, k = D[i]; Z[i] = P.wet[i] ? (POOL.shelf[k - 1] || 0) + .07*(vn(c + .5, r + .5, 3.1, seed + 9) + .5) : k > 0 ? POOL.bank[Math.min(1, k - 1)] : .8; if (d.elev && d.elev[i]) Z[i] += POOL.dais; }
+    M = {P, F: {src: [0, 0]}, W: d.W, H: d.H, Z, lat: new Map(), shape: new Map(), key: -1, seed, hue: HUE[hue], rough: POOL.rough, murk: POOL.murk, ooze: [], caught: [], drift: [], top: 0, chunks: old && old.chunks, ready: !!old, wake: old && old.wake}; if (M.chunks) for (const q of M.chunks.values()) q.st = q.sig = null; POOLS.set(d, M);
+    for (const rm of d.rooms) if (P.F.has(rm.id)) for (let k = 0; k < Math.min(4, Math.round(rm.w*rm.h/30)); k++) M.drift.push({x: rm.x + 1 + h01(k, rm.id, seed)*(rm.w - 2), y: rm.y + 1 + h01(rm.id, k, seed + 5)*(rm.h - 2), k: Math.floor(h01(k*3, rm.id, seed + 9)*6), to: [rm.x + 1, rm.y + 1], p: h01(k, k + rm.id, 3)*6.28, w: 0}); }
+  return frameOf(run, now, M, POOL.level, false, false, 0); }
+
+/* whether a spot of floor lies under the water's still edge (view/iceart.js) */
+export const shoreOf = W0 => { const {M} = W0, lv = Math.round(W0.L*WET.step)/WET.step; return (X, Y) => zAt(M, X, Y) + WET.amp*(M.rough || 1)*(1.5*vn(X, Y, 1.5, M.seed) + .8*vn(X, Y, .5, M.seed + 1)) < lv; };
 
 /* ---- the shore: marching squares on a fine lattice of the floor's heights, kept a cell until the level has moved a step */
 const FULL = {full: 1};
 function lattice(M, c, r){ const k = r*M.W + c; let f = M.lat.get(k); if (f) return f; const n = WET.sub; f = new Float32Array((n + 1)*(n + 1));
-  for (let b = 0; b <= n; b++) for (let a = 0; a <= n; a++){ const X = c + a/n, Y = r + b/n; f[b*(n + 1) + a] = zAt(M, X, Y) + WET.amp*(1.5*vn(X, Y, 1.5, M.seed) + .8*vn(X, Y, .5, M.seed + 1)); }
+  for (let b = 0; b <= n; b++) for (let a = 0; a <= n; a++){ const X = c + a/n, Y = r + b/n; f[b*(n + 1) + a] = zAt(M, X, Y) + WET.amp*(M.rough || 1)*(1.5*vn(X, Y, 1.5, M.seed) + .8*vn(X, Y, .5, M.seed + 1)); }
   M.lat.set(k, f); return f; }
 function shapeAt(M, c, r, lv, b){ const key = (r*M.W + c)*8 + b; if (M.shape.has(key)) return M.shape.get(key); const f = lattice(M, c, r), n = WET.sub; let lo = 1e9, hi = -1e9; for (const z of f){ if (z < lo) lo = z; if (z > hi) hi = z; }
   let out; if (hi < lv) out = FULL; else if (lo >= lv) out = null; else { const P = (u, v) => [(u - v)*16, (u + v)*8], polys = [], lines = [], cut = (a, va, q, vq) => { const t = va/(va - vq); return [a[0] + (q[0] - a[0])*t, a[1] + (q[1] - a[1])*t]; };
@@ -104,7 +121,7 @@ function paintWater(g, W0, wet, lv, X, Y){
   WET.bands.forEach(([z, a, dk], b) => { if (lv - z <= 0) return; g.fillStyle = ink(dk ? dark : body, a); g.beginPath();
     for (const [c, r] of wet){ const q = shapeAt(M, c, r, lv - z, b), [x, y] = at(c, r); if (!q) continue; if (q === FULL) trace(g, x, y, [0, 0, 16, 8, 0, 16, -16, 8]); else for (const P of q.polys) trace(g, x, y, P); } g.fill('nonzero'); });
   // (darker away from the walls, in soft uneven patches)
-  for (const [c, r] of wet){ const i = r*M.W + c, dp = lv - M.Z[i], k = D[i]; if (k < 2 || dp < .14) continue; const [x, y] = at(c, r), n = vn(c + .5, r + .5, 2.6, M.seed + 3); g.fillStyle = ink(dark, Math.min(.2, dp*.3)*(k - 1)/3*(1 + n)); g.beginPath(); g.ellipse(x + n*9, y + 8, 24, 12, 0, 0, 7); g.fill(); }
+  for (const [c, r] of wet){ const i = r*M.W + c, dp = lv - M.Z[i], k = D[i]; if (k < 2 || dp < .14) continue; const [x, y] = at(c, r), n = vn(c + .5, r + .5, 2.6, M.seed + 3); g.fillStyle = ink(dark, Math.min(.2, dp*.3)*(k - 1)/3*(1 + n)*(M.murk || 1)); g.beginPath(); g.ellipse(x + n*9, y + 8, 24, 12, 0, 0, 7); g.fill(); }
   // (the walls it stands against, dark in it)
   for (const [c, r] of wet){ const i = r*M.W + c, dp = lv - M.Z[i]; if (dp < .1) continue; const [x, y] = at(c, r), h = dp*WET.px, a = Math.min(1, dp*1.8); for (const [q, on] of [[1, r > 0 && !walkish(T[i - M.W])], [-1, c > 0 && !walkish(T[i - 1])]]) if (on){ const e = endsOf(T, M.W, c, r, q > 0 ? 'r' : 'c'), J = (u, n) => Math.round(Math.sin(u*2.3 + n)*1.4); for (const [n, w] of [[9, .4], [17, .3], [25, .2]]) strip(g, x, y, q, h, h, h - n - J(c + r + 1, n), h - n - J(c + r, n), '5,10,14', a*w, e); } } dots(g);
   const a0 = g.globalAlpha; if (M.full) for (const [c, r] of wet){ if (M.shape.get((r*M.W + c)*8) !== FULL) continue; g.globalAlpha = a0*Math.min(1, .6 + (lv - M.Z[r*M.W + c])*.8); sheetAt(g, c, r, ...at(c, r)); } g.globalAlpha = a0;
@@ -126,7 +143,7 @@ export function drawFilmGround(g, W0, cells, isFloor){
     if (q.any && q.cv) g.drawImage(q.cv, X - n*16, Y - 28); }
   M.ready = true; if (C.size > WET.keep) for (const [k, q] of C) if (!on.has(k)){ C.delete(k); if (C.size <= WET.keep) break; }
   // where it is stirred: light sliding and breaking over it, foam where it pours from one level to the next, a race of it down each stair near the break
-  const rise = run.flm.ph === 'rise' || run.flm.ph === 'out';
+  const rise = W0.rise;
   for (const [c, r, x, y] of wet){ const z = M.Z[r*M.W + c], dp = lv - z; if (dp <= .02) continue; const ph = h01(c, r, M.seed), k0 = W0.stir(c + .5, r + .5), pour = rise ? W0.rush(c + .5, r + .5, WET.pour) : 0, h = dp*WET.px;
     if (k0 < .05 && pour < .05){ if (ph < .05){ const a = Math.sin(now*.19 + ph*125); if (a > .55) dot(ink(light, (a - .55)*.8), Math.round(x - 5 + ph*90 + a*3), Math.round(y + 8 - h), 4, 1); } continue; }      /* (still: a glint now and then, turning over slowly) */
     const gx = zAt(M, c + 1.5, r + .5) - zAt(M, c - .5, r + .5), gy = zAt(M, c + .5, r + 1.5) - zAt(M, c + .5, r - .5), sl = Math.hypot(gx, gy), v = .3 + sl*9; let ux = 1, uy = .5; if (sl > .004){ ux = (gx - gy)/sl; uy = (gx + gy)/sl*.5; }
@@ -138,7 +155,7 @@ export function drawFilmGround(g, W0, cells, isFloor){
 /* over the dark, once the light is laid: each lamp still burning by the water broken up in it, and the glints round it */
 export function drawFilmGlow(g, W0, S, lamps, hid){ if (!W0.on) return; const {now} = W0; g.save(); g.globalCompositeOperation = 'lighter';
   for (const [X, Y, x, y, k, id] of lamps){ const dp = W0.depth(X, Y); if (dp < .1) continue; const a = Math.min(1, dp*3)*k, q = W0.stir(X, Y); for (let i = 0; i < 14; i++){ const w = Math.sin(i*1.9 + id + now*.16)*(1 - q) + Math.sin(now*(2.1 + (i % 3)*.5) + i*1.9 + id)*q, Yi = y + 4 + i*3 - W0.px(X, Y); if (!walkish(W0.run.d.tiles[Math.floor(Y + (i + 1.4)*.19)*W0.M.W + Math.floor(X + (i + 1.4)*.19)])) break; if (hid(X + Y + .3, x, Yi)) continue; const n = 8 - i*.42 + w*2.2; dot(ink(EMBER[Math.min(8, i)], a*(.6 - i*.038)*(.7 + .3*w)), Math.round(x - n/2 + Math.sin(i*1.3 + id + now*1.3*q)*(1 + i*.35)), Math.round(Yi), Math.max(1, Math.round(n)), 1); }
-    for (let i = 0; i < 7; i++){ const U = X + (h01(i, 3, id) - .5)*4.4, V = Y + (h01(5, i, id + 3) - .5)*4.4, dq = W0.depth(U, V); if (dq < .1 || !walkish(W0.run.d.tiles[Math.floor(V)*W0.M.W + Math.floor(U)])) continue; const [sx, sy] = S(U, V); dot(ink('255,216,160', .26 + .14*Math.sin(now*.21 + i*2 + id)), Math.round(sx), Math.round(sy - dq*WET.px), 2 + (i & 1)*2, 1); } }
+    for (let i = 0; i < 7; i++){ const U = X + (h01(i, 3, id) - .5)*4.4, V = Y + (h01(5, i, id + 3) - .5)*4.4, dq = W0.depth(U, V); if (dq < .1 || !walkish(W0.run.d.tiles[Math.floor(V)*W0.M.W + Math.floor(U)])) continue; const [sx, sy] = S(U, V); dot(ink('255,216,160', .26 + .14*Math.sin(now*.21 + i*2 + id)), Math.round(sx), Math.round(sy - W0.px(U, V)), 2 + (i & 1)*2, 1); } }
   dots(g); g.restore(); }
 
 /* the water up one stretch of wall, painted once for each pixel it climbs: the wet stone above it, the water's own colour, its
@@ -147,7 +164,7 @@ const FH = 38;
 function facePic(W0, c, r, s, h0, h1, t0, t1){ const {M} = W0, [, light, silt] = W0.hue, k = (r*M.W + c)*2 + (s > 0 ? 1 : 0), F = M.faces || (M.faces = new Map()), sig = h0 + h1*64 + t0*4096 + t1*262144; let q = F.get(k); if (q && q.sig === sig) return q.cv;
   if (!q){ if (F.size > 400) F.clear(); F.set(k, q = {cv: null, sig: 0}); } if (!q.cv){ q.cv = document.createElement('canvas'); q.cv.width = 16; q.cv.height = FH + 9; } q.sig = sig; const g = q.cv.getContext('2d'), x = s > 0 ? 0 : 16, y = FH; g.clearRect(0, 0, 16, FH + 9);
   const j0 = h01(c, r, 5)*2, j1 = h01(c + (s > 0 ? 1 : 0), r + (s > 0 ? 0 : 1), 5)*2; g.fillStyle = 'rgba(8,13,16,.5)'; poly(g, x, y, [0, 0, 16*s, 8, 16*s, 8 - t1 - WET.stain - j1, 0, -t0 - WET.stain - j0]);
-  if (h0 > 0 || h1 > 0){ g.fillStyle = sheer(W0.hue, (h0 + h1)/2/WET.px); poly(g, x, y, [0, 0, 16*s, 8, 16*s, 8 - h1, 0, -h0]);      /* (the very water of the floor before it, so the one runs into the other) */
+  if (h0 > 0 || h1 > 0){ g.fillStyle = sheer(W0.hue, (h0 + h1)/2/WET.px); poly(g, x, y, [0, 0, 16*s, 8, 16*s, 8 - h1, 0, -h0]); if (M.murk){ g.fillStyle = ink(W0.hue[3], .3); poly(g, x, y, [0, 0, 16*s, 8, 16*s, 8 - h1*.6, 0, -h0*.6]); }      /* (the very water of the floor before it, so the one runs into the other) */
     for (let i = 0; i < 4; i++){ const u = h01(c*3 + i, r, 61), t = h01(c, r*3 + i, 62), v = u*(h0 + h1)/2; if (v > 3) dot(ink(light, t > .25 && t < .75 ? .32 : .16), Math.round(x + s*(2 + t*10) - 3), Math.round(y + 1 + t*5 - v), 5, 1); }
     for (let i = 0; i < 16; i += 4){ const n = i/16; dot(ink(light, h01(c + i, r, 6) > .5 ? .6 : .38), Math.round(x + (s > 0 ? i : -i - 4)), Math.round(y + n*8 - (h0 + (h1 - h0)*n)), 4, 1); } dots(g); }
   else { g.fillStyle = ink(silt, .4); poly(g, x, y, [0, -t0, 16*s, 8 - t1, 16*s, 7 - t1, 0, -t0 - 1]); } return q.cv; }
@@ -213,7 +230,7 @@ export function sunk(g, cy, sway, dy, fn, dp = .3, mir = 0, now = 0, q0 = 0){
     g.globalAlpha = A*under; lay(im, sx, sy + k, sw, sh - k, x + sway, y + up, W, H - up); g.globalAlpha = A; if (up > 0) lay(im, sx, sy, sw, k, x, y, W, up); };
   try { fn(); } finally { delete g.drawImage; if (g.drawImage !== own) g.drawImage = own; } }
 /* the broken light round whatever stands in it, lying still, and the rings going out from it while it is stirred (k) */
-function collar(g, x, y, w, now, ph, light, go, k = 0){
+export function collar(g, x, y, w, now, ph, light, go, k = 0){
   if (k > .04) for (const e of [0, .5]){ const u = (now*(go ? 1.1 : .7) + ph + e) % 1; ring(x, y + 1, w + u*(go ? 13 : 9), (u < .4 ? .38 : u < .75 ? .22 : .1)*k, light); }
   for (let i = 0; i < 7; i++){ const a = -.45 + (i + .5)/7*4.04, t = .6 + .4*Math.sin((k > .04 ? now*(go ? 7 : 2.6) : 0) + i*1.7 + ph), X = Math.cos(a)*w, Y = Math.sin(a)*w*.42; dot(ink(light, t > .7 ? .8 : .45), Math.round(x + X - 1.5), Math.round(y + Y), 3, 1); }
   if (go){ /* (a wake: two lines opening behind, foam pushed up before) */ let vx = (go[0] - go[1])*2, vy = go[0] + go[1]; const n = Math.hypot(vx, vy) || 1; vx /= n; vy /= n;

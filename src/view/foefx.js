@@ -167,7 +167,7 @@ export const FOE_FX = {
 function serrated(g, x, y, rx, ry, c, a, now, k){ const n = 28, sp = now*(4 + 10*k); g.beginPath();
   for (let i = 0; i <= n; i++){ const an = i/n*TAU + sp*.05, r = i % 2 ? 1 : 1.07; i ? g.lineTo(x + Math.cos(an)*rx*r, y + Math.sin(an)*ry*r) : g.moveTo(x + Math.cos(an)*rx*r, y + Math.sin(an)*ry*r); }
   g.strokeStyle = rgba(c, a); g.lineWidth = 1.5; g.stroke(); }
-export function drawDanger(g, z, S, now, run){
+export function drawDanger(g, z, S, now, run){ if (z.blaze) return;      /* (a fire in the room draws itself: view/firefx.js) */
   if (z.ash === true && z.rot){ const fl = .55 + Math.sin(now*3 + z.id)*.1, [x, y] = S(z.x, z.y); ell(g, x, y, z.r*22.6, z.r*11.3, '70,80,40', .42*fl, 1, true); ell(g, x, y, z.r*22.6, z.r*11.3, '170,190,90', .45*fl, 1);      // the Blight's rot on the ground (E4): grey-green, spores rising
     g.save(); for (let i = 0; i < 4; i++){ const ph = (now*.4 + i/4 + z.id*.3) % 1; part(g, 'mote', x + Math.sin(i*2.3 + z.id)*z.r*14, y + Math.cos(i*1.7)*z.r*5 - ph*12, 1, ELEM.poison.ramp, 1 - ph, 0); } g.restore(); return; }
   if (z.ash === true){ const fl = .55 + Math.sin(now*9 + z.id)*.1, [x, y] = S(z.x, z.y); ell(g, x, y, z.r*22.6, z.r*11.3, '120,30,10', .45*fl, 1, true); ell(g, x, y, z.r*22.6, z.r*11.3, '255,120,40', .5*fl, 1);
