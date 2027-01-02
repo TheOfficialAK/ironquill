@@ -9,6 +9,7 @@
    reads them: no cell is blocked and nobody walks there. */
 import { hashSeed } from '../sim/rng.js';
 import { footOf, faced } from './catalogue.js';
+import { roadY } from './streams.js';
 import { FIELD } from './more/field.js';
 
 export const SCENEDRESS209 = {on: true, max: 7, ring: [2, 8]};
@@ -22,7 +23,7 @@ function workingCountry(d, taken){
   const W = d.W, H = d.H, sd = (W*31 + H*7 + (d.map || '').length) | 0, out = [], [R0, R1] = SCENEDRESS209.ring;
   const inMap = (c, r) => c >= 0 && r >= 0 && c < W && r < H;
   // the way the road runs on out at the scene's two ends (along x, about the middle row), and a stream at its top and foot
-  const onWay = (c, r) => (c < 0 || c >= W) && Math.abs(r - H/2) < 6 || (r < 0 || r >= H) && Math.abs(c - W/2) < 7;
+  const slant = d.line && d.line.x0 != null, onWay = (c, r) => (c < 0 || c >= W) && Math.abs(r - (slant ? roadY(d.line, c) : H/2)) < 6 || (r < 0 || r >= H) && Math.abs(c - W/2) < 7;
   const fits = (type, c, r, v, m) => { const [w, h] = footOf(type, v); for (let y = r - m; y < r + h + m; y++) for (let x = c - m; x < c + w + m; x++){ if (inMap(x, y) || taken.has(x*4096 + y) || onWay(x, y)) return false;
       const away = Math.max(-x, -y, x - W + 1, y - H + 1); if (away < R0 || away > R1) return false; } return true; };
   const put = (type, c, r, v, m = 1) => { if (!fits(type, c, r, v, m)) return false;      // (m: the clear cells kept round it; a group's own pieces stand close, m 0)

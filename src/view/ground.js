@@ -146,7 +146,7 @@ const CJI = ramp(['#262224', '#302a2a', '#3c3634', '#4a4440']);
 const FLC = [['#9a9284', '#827a6e', '#686256'], ['#948e86', '#7c766e', '#625e58'], ['#a0968a', '#867e72', '#6c645a'], ['#8e8880', '#76706a', '#5c5852']].map(ramp);
 const MORC = P('#3a3532'), MORC_D = P('#2c2826');
 const DIRTC = ramp(['#2a2626', '#353030', '#403a38', '#4c4542', '#58504a', '#645a52', '#70665c', '#7c7266']), CLINK = ramp(['#7a4c34', '#5e6270', '#8a8c96', '#1c1818']);
-const TAR = P('#3a3634'), ASH = ramp(['#6a6662', '#76726e', '#84807a', '#928e88']);
+const CHALK = P('#e6e2d2'), TAR = P('#3a3634'), ASH = ramp(['#6a6662', '#76726e', '#84807a', '#928e88']);
 /* snow lying in the Frostspine's towns (iq-m5-086, Hrimgard: never white tiles stamped over the ground): white in its
    lights, cooling to blue in its hollows and against the walls, trodden to grey-brown slush down the streets */
 const SNOW = ramp(['#fbfdff', '#eef3fa', '#dfe7f2', '#cbd6e8', '#b2c0d8']), SLUSH = ramp(['#c2c0bc', '#a6a29c', '#8a847c', '#6e665e']);
@@ -170,17 +170,21 @@ const landW = d => d.estate && d.raid && d.raid.zoneX != null ? Math.min(d.W, d.
 /* the first column past a guild's own grounds: the bare rock from there to the vault level is country above, never a wall */
 const ENDS = new WeakMap();
 export function landEnd(d){ let e = ENDS.get(d); if (e === undefined){ e = landW(d); if (d.estate && e < d.W) while (e > 0 && !Array.from({length: d.H}, (_, r) => d.tiles[r*d.W + e - 1]).some(t => t !== TILE.WALL && t !== TILE.VOID)) e--; ENDS.set(d, e); } return e; }
+/* past the edge of a road scene by the sea: what the nearest cell of the edge is, its line in and out, so the shore runs on
+   and the sea lies only on its own side (-1: the country's own ground) */
+export function shoreOut(d, c, r){ if (!(d.coast && d.kind === 'scene')) return -1; const w = k => Math.round((vn(c*.33, r*.33, k) - .5)*5), x = Math.max(0, Math.min(d.W - 1, c + (r >= 0 && r < d.H ? 0 : w(431)))), y = Math.max(0, Math.min(d.H - 1, r + (c >= 0 && c < d.W ? 0 : w(433)))), i = y*d.W + x;
+  return d.tiles[i] === TILE.WATER ? M_WATER : d.tiles[i] === TILE.FLOOR && d.fk[i] === M_SAND && !d.snow && !d.ash && d.rock !== 'ash' && !(d.road && d.road[i]) ? M_SAND : -1; }
 function padded(d, seed){ const P = padOf(d), O = d.outland ? townOut(d, seed, P) : null, W0 = landW(d), H0 = d.H, W = W0 + 2*P, H = H0 + 2*P, N = W*H, src = new Int32Array(N).fill(-1), T0 = d.tiles, K0 = d.fk;
   const fordS = d.ford ? new Set(d.ford) : null, LnR = d.line || (d.estate ? wayOut(d) : null);
   const soft = i => T0[i] === TILE.WATER ? M_WATER : T0[i] === TILE.FLOOR && SOFT[K0[i]] && !(d.sky && !d.sky[i]) ? K0[i] : -1, plain = i => { const m = soft(i); return m >= 0 && !(m === M_WATER && d.stream) && !(d.road && d.road[i]) && !(fordS && fordS.has(i)) && !(O && (d.outland.street[i] || m === M_WATER && !O.fen)) ? m : -1; };      // (a town's streets and rivers are carried on by townOut, never turned back on themselves)
   // the country's own ground: what the map's edge is mostly made of (the open sea round a ship, a road scene's verge)
   const cnt = [0, 0, 0, 0, 0, 0, 0]; if (!d.estate) for (let y = 0; y < H0; y++) for (let x = 0; x < W0; x++){ const m = plain(y*d.W + x); if (m >= 0) cnt[m] += x && y && x < W0 - 1 && y < H0 - 1 ? .02 : 1; }
-  let base = d.sea ? M_WATER : d.base || M_GRASS; if (!d.sea && !d.base) for (let m = 3; m < 6; m++) if (cnt[m] > cnt[base]) base = m;
+  let base = d.sea ? M_WATER : d.base || M_GRASS; if (!d.sea && !d.base) for (let m = 3; m < 6; m++) if (cnt[m] > cnt[base] && !(d.coast && m === M_SAND)) base = m;
   const tiles = new T0.constructor(N).fill(d.under ? TILE.VOID : base === M_WATER ? TILE.WATER : TILE.FLOOR), fk = new Uint8Array(N).fill(base === M_WATER ? M_GRASS : base), snow = new Uint8Array(N).fill(1);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const c = x - P, r = y - P, i = y*W + x;
     if (c >= 0 && r >= 0 && c < W0 && r < H0){ src[i] = r*d.W + c; tiles[i] = T0[src[i]]; fk[i] = K0[src[i]]; continue; }
     if (d.marginLand && d.marginLand.some(([c0, r0, c1, r1]) => c >= c0 && c < c1 && r >= r0 && r < r1)){ tiles[i] = TILE.FLOOR; fk[i] = M_COBBLE; continue; }      // (a town's paving past a quay)
-    const away = Math.max(-c, -r, c - W0 + 1, r - H0 + 1), on = O ? O.at(c, r, away) : -1;
+    const away = Math.max(-c, -r, c - W0 + 1, r - H0 + 1), on = O ? O.at(c, r, away) : shoreOut(d, c, r);
     if (on >= 0){ if (on === M_WATER){ tiles[i] = TILE.WATER; fk[i] = M_GRASS; } else { tiles[i] = TILE.FLOOR; fk[i] = on; snow[i] = on === M_SAND ? 2 : 3; } continue; }
     if (base !== M_WATER && away < P - 3 && away <= 1 + vn(c*.31, r*.31, seed + 401)*5.5){ const mc = c < 0 ? -c - 1 : c >= W0 ? 2*W0 - 1 - c : c, mr = r < 0 ? -r - 1 : r >= H0 ? 2*H0 - 1 - r : r, j = mr*d.W + mc, m = mc >= 0 && mr >= 0 && mc < W0 && mr < H0 ? (d.under ? T0[j] === TILE.FLOOR ? K0[j] : -1 : plain(j)) : -1;
       if (m >= 0){ src[i] = j; tiles[i] = m === M_WATER ? TILE.WATER : TILE.FLOOR; fk[i] = m === M_WATER ? M_GRASS : m; } }
@@ -195,7 +199,7 @@ function padded(d, seed){ const P = padOf(d), O = d.outland ? townOut(d, seed, P
   const near = A => { const L = []; for (const o of A || []){ if (!(TREE.test(o.type) || BUSH.test(o.type) || o.type === 'ashvent') || o.x >= W0) continue; const {type, x, y, w, h} = o; L.push({type, x: x + P, y: y + P, w, h});
       for (const [x1, y1] of [[-x - 1, y], [2*W0 - 1 - x, y], [x, -y - 1], [x, 2*H0 - 1 - y]]){ const c = Math.floor(x1) + P, r = Math.floor(y1) + P; if ((x1 < 0 || x1 >= W0 || y1 < 0 || y1 >= H0) && c >= 0 && r >= 0 && c < W && r < H && src[r*W + c] >= 0) L.push({type, x: c, y: r, w: 1, h: 1}); } }
     return L; };
-  return {W, H, tiles, fk, base, line: LnR, out: snow, pad, kind: d.kind, stream: d.stream, cinder: d.cinder, ash: pad(d.ash, 0), props: near(d.props), objs: near(d.objs), sky: pad(d.sky, 1), road: d.road ? inside(pad(d.road, 0)) : null,
+  return {W, H, tiles, fk, base, line: LnR, out: snow, pad, kind: d.kind, stream: d.stream, cinder: d.cinder, chalk: d.chalk, ash: pad(d.ash, 0), props: near(d.props), objs: near(d.objs), sky: pad(d.sky, 1), road: d.road ? inside(pad(d.road, 0)) : null,
     ford: d.ford ? d.ford.map(i => (Math.floor(i/d.W) + P)*W + i % d.W + P) : null, walks: d.walks, P, north: d.north, hole: O && O.hole, waterside: d.waterside && {...d.waterside, span: pad(d.waterside.span, 0)}};
   function inside(A){ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (x < P || y < P || x >= P + W0 || y >= P + H0) A[y*W + x] = 0; return A; } }
 /* what a town's streets, rivers and shore do past the edge of its map (427, the user: "town edges"; the land stopped at a
@@ -246,7 +250,7 @@ function info(d0, deep){
   const flo = i => { const t = tiles[i]; return t === TILE.FLOOR || t === TILE.STAIRS || t === TILE.GATE || t === TILE.SEAL; };      // (a puzzle's barrier stands on floor, iq-m5-057)
   // how far each cell is from a wall (8-way, in cells, up to 4) and how many of its 8 neighbours are wall: damp, grime, moss
   const wd = new Float32Array(N), wn = new Uint8Array(N);
-  for (let i = 0; i < N; i++) wd[i] = flo(i) || tiles[i] === TILE.WATER ? 4 : 0;
+  for (let i = 0; i < N; i++) wd[i] = flo(i) || tiles[i] === TILE.WATER || P && !d0.outland && tiles[i] === TILE.VOID ? 4 : 0;      // (the empty rim of a map with country round it is no wall)
   for (let pass = 0; pass < 2; pass++){
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const i = y*W + x; let v = wd[i]; if (!v) continue;
       if (x > 0) v = Math.min(v, wd[i - 1] + 1); if (y > 0) v = Math.min(v, wd[i - W] + 1); if (x > 0 && y > 0) v = Math.min(v, wd[i - W - 1] + 1.41); if (x < W - 1 && y > 0) v = Math.min(v, wd[i - W + 1] + 1.41); wd[i] = v; }
@@ -299,7 +303,7 @@ function info(d0, deep){
         if (wet(i)){ const x = i % W, y = (i / W) | 0; for (let k = 0; k < 8 && !softN[i]; k++){ const xx = x + [-1, 1, 0, 0, -1, 1, -1, 1][k], yy = y + [0, 0, -1, 1, -1, -1, 1, 1][k]; if (xx >= 0 && yy >= 0 && xx < W && yy < H && soft(yy*W + xx)) softN[i] = fkk[yy*W + xx] + 1; } } } } }
   if (P && mid) for (let i = 0; i < N; i++) mid[i] -= P;
   const SO = d0.snow || (LK && LK.snow) || null;
-  I = {pave: LK && LK.pave || null, land: LAND && d0.kind === 'scene' && !deep ? LAND.planLand(d0, d, isTree) : null, ws, softN, wdist, dryOf, d: d0, V: d, P, cut: P ? landW(d0) : 1e9, W, H, tiles, sky: d.sky || null, cobF: cobField(d, flo), fk: d.fk || (LK && LK.fk) || null, cinder: !!d.cinder, north: d.north || null, ashF, snowOwn: SO, axis, mid, half, tint: LK && LK.tint ? LK.tint[3] : 0, tintC: LK && LK.tint ? pack(LK.tint[0], LK.tint[1], LK.tint[2]) : 0, stream: d.stream || null, wd, wn, sh, ford, road: d.road || null, line: deep ? null : d.line || null, plaza: d0.plaza || null, ground: d.line ? d.line.ground : M_GRASS, seed, dungeon: !d0.fk, scene: d0.kind === 'scene', ragged: !!(d0.raid && d0.fk), walks: walksOf(d)};
+  I = {pave: LK && LK.pave || null, land: LAND && d0.kind === 'scene' && !deep ? LAND.planLand(d0, d, isTree) : null, ws, softN, wdist, dryOf, d: d0, V: d, P, cut: P ? landW(d0) : 1e9, W, H, tiles, sky: d.sky || null, cobF: cobField(d, flo), fk: d.fk || (LK && LK.fk) || null, cinder: !!d.cinder, chalk: !!d.chalk, north: d.north || null, ashF, snowOwn: SO, axis, mid, half, tint: LK && LK.tint ? LK.tint[3] : 0, tintC: LK && LK.tint ? pack(LK.tint[0], LK.tint[1], LK.tint[2]) : 0, stream: d.stream || null, wd, wn, sh, ford, road: d.road || null, line: deep ? null : d.line || null, plaza: d0.plaza || null, ground: d.line ? d.line.ground : M_GRASS, seed, dungeon: !d0.fk, scene: d0.kind === 'scene', ragged: !!(d0.raid && d0.fk), walks: walksOf(d)};
   store.set(d0, I); return I;
 }
 /* the material of cell i (-1: no floor) */
@@ -357,10 +361,12 @@ function flagEdge(I, wc, wr, X, Y){
 let ROADS = 0, ROADHW = 0;
 function roadAt(L, wc, wr, s){
   if (L.lane){ if (wr < L.y - 2){ ROADS = 9; ROADHW = 0; return; } ROADS = wc - wayX(L, wr); ROADHW = L.hw*Math.min(1, (wr - L.y + 2)/2) + (vn(wr*.55, 3.7, s + 71) - .5)*.5 + (vn(wr*2.3, 9.1, s + 72) - .5)*.18; return; }      // (the lane out of a guild's gate: wayOut)
-  const a = (wc - .5)*L.f + L.ph, k = flatK(L, wc), cy = L.y0 + Math.sin(a)*L.amp*k, slope = Math.cos(a)*L.amp*L.f*k;      // (straight and square to a river near its crossing, iq-m5-146)
+  if (L.turn){ const c0 = wc, r0 = wr; if (L.turn === 1){ wc = L.W0 - r0; wr = c0; } else if (L.turn === 2){ wc = L.W0 - c0; wr = L.H0 - r0; } else { wc = r0; wr = L.H0 - c0; } }      // (a scene turned a quarter or more, sim/scene.js turnArea: read back as it was laid)
+  const a = (wc - .5)*L.f + L.ph, k = flatK(L, wc), cy = L.y0 + Math.sin(a)*L.amp*k + (L.m ? L.m*(wc - L.x0) : 0), slope = Math.cos(a)*L.amp*L.f*k + (L.m || 0);      // (straight and square to a river near its crossing, iq-m5-146)
   let sd = (wr - cy)/Math.sqrt(1 + slope*slope), along = wc;
   if (L.cross != null){ const b = wr*.3 + L.ph*1.7, cx = L.cross + Math.sin(b)*.22, s2 = (wc - cx)/Math.sqrt(1 + (Math.cos(b)*.066)**2); if (Math.abs(s2) < Math.abs(sd)){ sd = s2; along = wr + 500; } }
   ROADS = sd; ROADHW = L.hw + (vn(along*.55, 3.7, s + 71) - .5)*.34 + (vn(along*2.3, 9.1, s + 72) - .5)*.14;
+  if (L.x1 != null) ROADHW *= Math.max(0, Math.min(1, (L.x1 - wc + (vn(wr*.9, 5.3, s + 73) - .5)*2.4)/4));      // (a road that peters out: thinner over its last few paces, then only grass)
 }
 
 /* footpaths trodden across grass at any angle (the Guild Tourney's ground, iq-m5-408: sim/arenamap.js d.walks, each
@@ -624,7 +630,7 @@ function snowOver(I, S, col, wc, wr, X, Y, i){
 /* the snow's fields of a map, made once (soft over their neighbours like the ash): from its own (d.snow, an epic
    dungeon's look) or its winter lay (view/snowlie.js snowLay) */
 function snowFields(I){ if (I.snowFs) return I.snowFs; const d = I.d, W = I.W, H = I.H, N = W*H, V = I.V, S0 = I.snowOwn || snowLay(d), SNW = I.P ? V.pad(S0, 1) : S0, BK = I.P ? V.pad(d.block, 0) : d.block;
-  if (I.P) for (let i = 0; i < N; i++) if (V.out[i] > 1 && SNW[i]) SNW[i] = V.out[i];      // (the road out trodden, as inside)
+  if (I.P) for (let i = 0; i < N; i++) if (I.tiles[i] === TILE.VOID && !d.outland) SNW[i] = 1; else if (V.out[i] > 1 && SNW[i]) SNW[i] = V.out[i];      // (the road out trodden, as inside; a map's empty rim is the country's ground too, or a bare strip ran straight through the snow, 462)
   const F = new Float32Array(N), T = new Float32Array(N), Pv = new Float32Array(N), K = new Float32Array(N);
   for (let i = 0; i < N; i++){ const v = SNW[i]; F[i] = v === 1 ? 1 : 0; T[i] = v === 2 ? 1 : 0; Pv[i] = v === 3 ? 1 : 0; }
   // what stands on the ground (hedges, fences, walls, buildings' feet: d.block) banks the snow against it
@@ -641,6 +647,8 @@ function snowFields(I){ if (I.snowFs) return I.snowFs; const d = I.d, W = I.W, H
 const SNOWST = new WeakMap(), OWN_KEY = 41;
 export function setGroundSnow(d, st){ if (!d) return; if (st) SNOWST.set(d, st); else SNOWST.delete(d); }
 const ownSnow = d => !!(d.snow || (LOOKS.get(d) || {}).snow);
+/* how much snow lies on this map's ground now, 0 to 1 */
+export function groundSnowLv(d){ const st = SNOWST.get(d); return st ? st.lv : ownSnow(d) ? 1 : 0; }
 export function groundSnowKey(d){ const st = SNOWST.get(d); return st ? st.key : ownSnow(d) ? OWN_KEY : 0; }
 function curSnow(I){ const st = SNOWST.get(I.d) || (I.snowOwn ? {lv: 1, slush: 0, key: OWN_KEY} : null); if (!st) return null; const Fs = snowFields(I); return {lv: st.lv, slush: st.slush, key: st.key, F: Fs.F, T: Fs.T, P: Fs.P, N: Fs.N, A: Fs.A}; }
 function water(I, wc, wr, X, Y, shallow){
@@ -973,6 +981,7 @@ function paintCell(I, c, r, buf, w, h, bx, by, X0, Y0){
       else if ((arW && fu < 2/16) || (arN && fv < 2/16)) col = scale(col, .9); }
     if (bank && col) col = bankAt(I, col, bank, bankS, bankE, wc, wr, X, Y);
     if (m === M_FORD && nearStream && Ln){ const t = (Math.abs(ROADS) - (ROADHW - .4))/.55; if (t > 0 && t + B4[(Y & 3)*4 + (X & 3)]*.9 > .45) col = water(I, wc, wr, X, Y, false); }      // the ford's shallows run off into the deep at its sides, never a hard edge
+    if (I.chalk && (m === M_SAND || m === M_COBBLE || m === M_STONE) && col && (!I.sky || I.sky[i])) col = m === M_SAND ? mix(col, CHALK, .5 + vn(X*.03, Y*.06, 611)*.2) : mix(col, CHALK, .1 + vn(X*.02, Y*.04, 612)*.24);      // the White Downs: chalk paths, chalk dust over the setts
     if (I.cinder && m === M_PLANK && col && (!I.sky || I.sky[i])) col = mix(scale(col, .7), TAR, .28);      // the Cinder Reach's bridge decks, weathered dark and tarred (iq-m5-085)
     if (I.cur && col && !slabbed && m !== M_WATER && m !== M_FORD && (!I.sky || I.sky[i])) { col = snowOver(I, I.cur, col, wc, wr, X, Y, i); if (I.land && I.land.land === 'frost') col = LAND.frost(I, col, wc, wr, X, Y); else if (I.pave && I.pave.F.over) col = I.pave.F.over(I, col, wc, wr, X, Y); }      // (never snow indoors, iq-m5-086; never on water)
     if (RELIEF.on && (m === M_GRASS || m === M_SAND) && !slabbed && col) col = scale(col, 1 + L(F_RL));

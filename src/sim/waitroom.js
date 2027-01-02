@@ -146,12 +146,13 @@ export function companyWhy(g, L){
   return null; }
 /* JOIN WITH THE COMPANY: for a hunt, the hunt becomes the Company's (the host's party waits at the beast's village and
    fights beside it); for a joint run, the site is the Company's next stop and the host's party works it beside it */
-export function joinWithCompany(g, n){
+export function joinWithCompany(g, n, by){
   const L = listOf(g).find(z => z.n === n); if (!L) return 'That listing has gone.'; const why = companyWhy(g, L); if (why) return why;
   const q = rivalById(g, L.host); if (!q) return 'That guild is no more.';
   if (L.k === 'hunt'){ const b = beastById(g, L.beast); if (!b || b.gone) return 'The beast is gone.';
     const B = fixBeasts(g); b.hunted = true; b.claim = 0; L.ours.company = true; L.state = 'ours';
     B.hunt = markOwn({id: b.id, squads: false, by: 'you', at: g.clock || 0, host: q.id, hostName: q.name, room: L.n, allies: [{id: q.id, name: q.name, heroes: L.heroes.slice()}], start0: L.sets});      /* (own: 1 only by the player's own tap, never the Steward's call, sim/sentby.js) */
+    if (by !== 'steward') R_(g).next = {place: b.near, set: g.clock || 0};      /* (your yes replaces an earlier pick, as SEND THE COMPANY does: 461) */
     listOf(g).splice(listOf(g).indexOf(L), 1);
     feed(g, `The Company joins ${poss(q.name)} hunt for ${beastName(b)}; it makes for ${placeName(b.near)} once it has rested.`, {rival: q.id, col: col(q), good: true}); return null; }
   if (L.k === 'climb' && partiesIn(L) >= CLIMB_ROOM.most) return 'A climb holds three parties at most.';
@@ -259,7 +260,7 @@ export function roomStewardWould(g, L){
    no once a listing with its reason; deterministic, no dice */
 export function stewardRoomHour(g){ if (callsMode(g) !== 'steward') return null; const T = R_(g).together; if (!T || !T.room.length) return null;
   for (const L of T.room.slice().sort((a, b) => a.sets - b.sets || a.n - b.n)){ const S = roomStewardWould(g, L); if (!S) continue;
-    if (S.yes){ const why = joinWithCompany(g, L.n); const said = noteSaid(g, T, {n: L.n, k: L.k, name: L.name, yes: !why, why: why ? why.replace(/\.$/, '').toLowerCase() : S.why, day: dayNo(g), at: g.clock || 0, room: true});
+    if (S.yes){ const why = joinWithCompany(g, L.n, 'steward'); const said = noteSaid(g, T, {n: L.n, k: L.k, name: L.name, yes: !why, why: why ? why.replace(/\.$/, '').toLowerCase() : S.why, day: dayNo(g), at: g.clock || 0, room: true});
       feed(g, `The Steward answers for you: the Company ${said.yes ? 'joins' : 'cannot join'} ${poss(L.name)} ${kindWord(L)}, as ${said.why}.`, {rival: L.host, col: L.col, room: L.n, call: true, good: said.yes}); return said; }
     if (!L.saidNo){ L.saidNo = true; noteSaid(g, T, {n: L.n, k: L.k, name: L.name, yes: false, why: S.why, day: dayNo(g), at: g.clock || 0, room: true}); } }
   return null; }

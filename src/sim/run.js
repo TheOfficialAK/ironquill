@@ -3,6 +3,7 @@
    it has seen enough to go down. The others walk their own line behind, stop to look at things, break off to search
    what interests them, put on anything better they find, and talk. Nothing here waits for the player. */
 import {VAST, troopWaits} from './vast.js';
+import { placeTalkInit, placeTalkStep, placeTalkOut, placeTalkHolds, placeTalking } from './placetalk.js';      /* people talking at the places (461) */
 import { stewardSub } from './subclasses.js';
 import { STORY_LOG } from './talkrun.js';
 import * as NF from './numfmt.js';
@@ -44,6 +45,7 @@ import { HEAT_LOG, HEAT_T } from './heattalk.js';      // the chronicle's Heat l
 import { POWERS, PWR, powerFit, ROLL_PAGE, rollPages } from './powers.js';      // legendary and ancestral powers (iq-m5-199)
 import { ladderInit, ladderPre, ladderFloor, ladderTick, ladderBusy, eliteAura, hitK, thornsBack, ladderMark, ladderHeal, ladderDown, ladderLtDown, twistBegin, twistDone, ladderResult } from './delve.js';      // the unlock ladder in the dungeon (iq-m5-077)
 import { buildArea, sceneSpec, sceneTitle, sceneDress } from './scene.js';
+import { layOf, setOpen, openStep, prowl, outStep } from './staging.js';      // how a road scene begins, moves and ends
 import { the, The } from './words.js';
 import { bossOdds, bossKit, doorCall, fallbackChance, MOVES as BOSS_MOVES } from './away.js';
 import { PUZZLES, PZ, STASH, pzKey, puzzleBegin, puzzleStep, wingCall, WING_GO, WING_SKIP, placeWhere } from './puzzles.js';
@@ -54,6 +56,7 @@ import { SPLIT_TALK } from './splittalk.js';
 import { BODY, BIG, bigBody, bodyR, hyp, stepAround, friends, RANK } from './bodies.js';
 import { questInit, questIntro, questFloor, questGoal, questHold, questArrive, questBreak, questBusy, questTick, questChip, questResult } from './questrun.js';
 import { meetInit, meetFloor, meetTick, meetResult, meetFoe, meetEnd } from './meet.js';
+import { DOWNS } from './downs.js';
 import { HIGH } from './highdungeons.js';
 import { leaderOf, heroPlan, planTarget, holdTarget, guardTarget, tauntNow, foeTarget, foePlans, flankPoint as tacFlank, alliesOf, bindFoes, callKind, speaks, styleOf, CALLS, TAC, groundGoal, spotCtx, foeGround, passTarget, foeRole, weightRatio, skillOrder, skillGate, skillDone, masterCall, calledOf, guardOf, placeAdd, tacAudit, bigSkill, sharpOf, inLane as tacInLane } from './tactics.js';      // the fight plan for both sides (iq-m5-167, the battle AI's build 1)
 import { taleFoe, TALE } from './tales.js';      // rumours that are sometimes wrong (iq-m5-188)
@@ -316,7 +319,7 @@ export function newRun(opts){
   // boss strength by grade (tuned so a party that knows the bosses wins about 4 in 5); test runs without a site keep the M1 tuning
   run.gfind = opts.level ? GRADES[Math.max(1, Math.min(10, run.grade))].find || 1 : 1;      // legendary and ancestral finds more often at Grades IX and X (M6.5, m2 A)
   run.bossF = opts.bossF != null ? opts.bossF : opts.level ? GRADES[Math.max(1, Math.min(10, run.grade))].bossF : 1;
-  { const Gr = opts.level ? GRADES[Math.max(1, Math.min(10, run.grade))] : {}; run.foeK = (Gr.foeK || 1)*(opts.where && opts.where.band && !opts.where.warden ? TOWER_FOE : 1); run.xpK = (Gr.xpK || 1)*(opts.where && opts.where.wits ? HIGH.xp : 1); }      /* the top grades' floors harder and paying more XP (the road to 100 shortened, 30 Nov) */
+  { const Gr = opts.level ? GRADES[Math.max(1, Math.min(10, run.grade))] : {}; run.foeK = (Gr.foeK || 1)*(opts.where && opts.where.band && !opts.where.warden ? TOWER_FOE : 1); run.xpK = (Gr.xpK || 1)*(opts.where && opts.where.wits ? HIGH.xp : opts.where && opts.where.land ? DOWNS.xp : 1); }      /* the top grades' floors harder and paying more XP (the road to 100 shortened, 30 Nov) */
   run.red = opts.level && opts.red ? Object.assign({}, opts.red) : null;      /* a Red Rift inside (sim/redrift.js, 15 Dec): harder by stats, paying more */
   if (run.red){ const P = RED.pay(run.red.k); run.gs *= P; run.xpK *= P; run.gfind *= RED.find(run.red.k); }
   run.pages = rollPages(opts.guild);      // the Armourer's Roll's filled pages (iq-m5-199)
@@ -2087,6 +2090,7 @@ function hurt(run, src, tgt, amount, kind){
   if (NORTH_TRAITS.has((tgt.k || {}).trait) || NORTH_TRAITS.has(((src || {}).k || {}).trait)) amount *= northHurt(run, src, tgt, kind);
   if (KARN_TRAITS.has(((src || {}).k || {}).trait) || KARN_TRAITS.has((tgt.k || {}).trait)) amount *= karnHurt(run, src, tgt, kind);
   if (tgt.kmCrack) amount *= karnCrack(tgt); if (src && (src.kmK || run.kmGaffer)) amount *= karnBlow(run, src);
+  if (tgt.k && tgt.k.trait === 'chalk' && (tgt.loose = (tgt.loose || 0) + 1) <= FT.chalk.n) amount *= FT.chalk.k;      // the Chalkborn (the White Downs): the first blows only knock the loose chalk off
   if (BASE_TRAITS.has(((src || {}).k || {}).trait)) amount *= baseHurt(run, src, tgt, kind);      // a cultist's zeal, a demon's fel brand (sim/basefoes.js)      // glass, plates, the tide, the Gaunt's cold (sim/northfoes.js, M6.8)
   if (run.where && run.where.unique) amount *= uniqueHurt(run, src, tgt);      // the Cathedral's choir, Moonhollow's dark moon (M6.11c)
   if (run.lad) amount *= hitK(run, src, tgt);      // a shrine's blessing or chill, false-hallowed light (iq-m5-077)
@@ -3304,7 +3308,7 @@ const MINION = {undead: {fam: 'undead', look: 'mites', role: 'skirmisher'}, cult
    split: a wisp-mother breaks into two wisps when she falls; an ice wraith's bite chills.
    web: a weaver's shot holds a hero's feet for a breath (a chill).
    lurk: a lurker may lie still under the water; its first bite lands half again as hard. */
-const FT = {rime: EF.hide, regen: .008, sun: .004, burn: 4, slam: {cd: 11, r: 1.5, t: 1.3, pct: .1}, shout: {cd: 13, r: 2.2, chill: 1.6}, breath: {len: 3.6, w: 1.3}, wake: .5, lurk: .45, hex: 2.6, web: 1.4};
+const FT = {chalk: {n: 3, k: .5}, rime: EF.hide, regen: .008, sun: .004, burn: 4, slam: {cd: 11, r: 1.5, t: 1.3, pct: .1}, shout: {cd: 13, r: 2.2, chill: 1.6}, breath: {len: 3.6, w: 1.3}, wake: .5, lurk: .45, hex: 2.6, web: 1.4};
 /* a sleeping barrow-wight lies in a wall-niche: the nearest floor cell against a wall within two paces (else where it is) */
 function niche(run, f){
   const d = run.d, x0 = Math.floor(f.x), y0 = Math.floor(f.y); let best = null;
@@ -4804,7 +4808,7 @@ function monSetup(run, o, L){
    dead: one mass that turns aside for nobody but what stands in its way, all of it on the same room
    nest: keeps from the fighters and settles in the rooms farthest from them
    brute: straight for a room and through it in half the time, slow to turn from the smashing */
-const MON_WAY = {kept: 'pack', poured: 'brute', stoked: 'brute', petitioner: 'dead', folded: 'pack', wicker: 'nest', donor: 'brute', hauler: 'brute', wrecker: 'pack', beast: 'pack', crag: 'pack', gaunt: 'pack', moon: 'pack', moonlost: 'pack', lightless: 'pack',
+const MON_WAY = {kept: 'pack', poured: 'brute', stoked: 'brute', petitioner: 'dead', folded: 'pack', wicker: 'nest', donor: 'brute', hauler: 'brute', wrecker: 'pack', chalkborn: 'brute', beast: 'pack', crag: 'pack', gaunt: 'pack', moon: 'pack', moonlost: 'pack', lightless: 'pack',
   undead: 'dead', barrow: 'dead', drowned: 'dead', wraith: 'dead', bound: 'dead', hollowborn: 'dead', hallowed: 'dead',
   brood: 'nest', fungal: 'nest', blight: 'nest', beetle: 'nest', lurker: 'nest', rootbound: 'nest',
   troll: 'brute', giant: 'brute', construct: 'brute', watchstone: 'brute', clockwrought: 'brute', storm: 'brute', rimeborn: 'brute'};
@@ -5378,7 +5382,9 @@ const NPC_NAME = {tf_merchant: 'Pedlar', tf_priest: 'Priest', tf_nun: 'Sister', 
   tf_smith: 'Craftsman', tf_beggar: 'Deserter', tf_man_a: 'Traveller', tf_man_b: 'Traveller', tf_man_c: 'Traveller', tf_man_d: 'Traveller', tf_woman_a: 'Farmwife', tf_woman_b: 'Traveller', tf_woman_c: 'Traveller',
   tf_woman_d: 'Bride', tf_child_a: 'Child', tf_child_b: 'Child', tf_sailor: 'Ferryman', tf_porter: 'Porter', hurt: 'Wounded knight', shade: 'The shade', fox: 'Fox', deer: 'Hind', hare: 'Hare', cat: 'Cat', boar: 'Boar', wolf: 'Wolf', bats: 'Bats', bear: 'She-bear', dog: 'Stray dog', horse: 'Horse'};
 const NPC_LOOK = {fox: ['a_dog'], deer: ['mq_fey_stag'], hare: ['a_cat'], cat: ['a_cat'], boar: ['mq_beast_boar'], wolf: ['mq_beast_wolf'], bats: ['ms_beast_bats'], bear: ['mq_beast_bear'], dog: ['a_dog'], horse: ['a_horse'], shade: ['mb_undead_ghoul', 'mh_undead_ghoul'], hurt: ['tf_guard_b']};
-function sceneSpot(run, name, i){ const S = run.d.spots; if (name === 'cover') return S.cover[(i || 0) % Math.max(1, S.cover.length)] || S.mid; return S[name] || S.mid; }
+const fireAt = d => d.props.filter(q => q.type === 'campfire').map(q => [q.x, q.y]).sort((a, b) => Math.hypot(a[0] - d.spots.mid[0], a[1] - d.spots.mid[1]) - Math.hypot(b[0] - d.spots.mid[0], b[1] - d.spots.mid[1]))[0] || d.spots.mid;
+function sceneSpot(run, name, i){ const S = run.d.spots; if (Array.isArray(name)){ const m = name[2] === 'fire' ? fireAt(run.d) : S.mid; return [Math.max(.6, Math.min(run.d.W - .6, m[0] + name[0])), Math.max(.6, Math.min(run.d.H - .6, m[1] + name[1]))]; }      /* ([dx, dy]: so far from the middle; [dx, dy, 'fire']: from the fire that burns there) */
+  if (name === 'cover') return S.cover[(i || 0) % Math.max(1, S.cover.length)] || S.mid; return S[name] || S.mid; }
 const around = (p, i) => i ? [p[0] + Math.cos(i*2.4)*1.15, p[1] + Math.sin(i*2.4)*1.15] : [p[0], p[1]];
 /* people stand at sensible distances (the user, 31 Oct: "people stand at sensible distances", no huddles): where one of a
    group stands round a spot, the first on it and the rest about a pace and a half from anyone else, on open ground; taken
@@ -5430,7 +5436,7 @@ function splitBeat(run, S, b){ const P = b.filter(Array.isArray), secs = b.find(
   for (const [k, H] of groupsOf(standing(run), P.length).entries()){ const [spot, pose] = P[k], p = sceneSpot(run, spot), pts = S.splitPts && S.splitPts[k] || ((S.splitPts || (S.splitPts = []))[k] = H.map((h, i) => standAt(run, p, i + 1, S.splitTaken || (S.splitTaken = run.npcs.filter(w => w.alive).map(w => w.goal || [w.x, w.y])))));
     H.forEach((h, i) => { const q = pts[i] || p; if (Math.hypot(q[0] - h.x, q[1] - h.y) > .3 && !(h.anim.work && h.splitAt === S.bi) && S.walkT < 14){ all = false; h.anim.work = 0; moveToward(run, h, q[0], q[1], CLASSES[h.cls].speed*WALK*carryK(h), {near: .2}); return; }
       if (h.splitAt !== S.bi){ h.splitAt = S.bi; const dx = p[0] - h.x - (p[1] - h.y); if (Math.abs(dx) > .1) h.facing = dx > 0 ? 1 : -1; } h.anim.work = pose || 0; }); }
-  if (!all) return false; S.splitT = (S.splitT || 0) + DT; if (S.splitT < secs) return false;
+  if (!all) return false; S.splitT = (S.splitT || 0) + DT; if (S.splitT < secs || placeTalking(run)) return false;
   S.splitT = S.walkT = 0; S.splitPts = S.splitTaken = null; for (const h of run.heroes) h.anim.work = 0; return true; }
 /* a foe who knelt gets up again (the Company went down after all) */
 function z_up(f){ f.yielded = false; f.bound = false; f.anim.work = 0; }
@@ -5439,7 +5445,7 @@ function z_up(f){ f.yielded = false; f.bound = false; f.anim.work = 0; }
 export const RIDE = {first: .45, step: .38, settle: .35};
 export const alightTime = n => RIDE.first + RIDE.step*Math.max(0, n - 1) + RIDE.settle;
 export function newScene(o){
-  const seed = o.seed >>> 0, S = o.spec || sceneSpec(o.id) || {beats: {any: []}}, d = o.area || buildArea(o.areaSeed != null ? o.areaSeed >>> 0 : seed, o.map || S.map || 'road', o.land); d.vobjs = sceneDress(o.id, d);      // (what the scene brings for the eye: a toll's chain, a wedding's arch; view only, iq-m5-116)
+  const seed = o.seed >>> 0, S = o.spec || sceneSpec(o.id) || {beats: {any: []}}, d = o.area || buildArea(o.areaSeed != null ? o.areaSeed >>> 0 : seed, o.map || S.map || 'road', o.land, o.stage && o.stage.lay ? Object.assign(layOf(o.stage.lay, seed), {turn: o.stage.turn || 0}) : null); d.vobjs = sceneDress(o.id, d);      // (what the scene brings for the eye: a toll's chain, a wedding's arch; view only, iq-m5-116)
   const bk = o.branch != null && S.beats[o.branch] ? o.branch : S.beats[o.luck > 0 ? 'ok' : 'bad'] ? (o.luck > 0 ? 'ok' : 'bad') : 'any';
   const beats0 = closeBeats(S, bk, (o.branch != null && S.beats[o.branch]) || S.beats[o.luck > 0 ? 'ok' : 'bad'] || S.beats.any || []);      // every scene ends properly (iq-m5-064): its closing beats
   // met by coach (iq-m5-196, the user's point 4): the coach pulls up and the Company climbs down one by one before anything
@@ -5473,7 +5479,7 @@ export function newScene(o){
     h.skills = fightSkills(Object.assign({}, p, {cls: p.cls, lv: h.lv})).map((q, j) => Object.assign(skillOf(q.id), {rank: q.rank, rm: rankMul(q.rank), cdT: 2 + j*1.5}));
     h.buffs = []; h.dots = []; if (p.emeritus) emDress(run, h, p); h.mood = p.mood != null ? p.mood : restingMood(h); refresh(run, h); if (p.banner) h.banner = p.banner.slice(0, 2);      /* (banner: another guild's hero on the party's side of a tourney event, in their own colours, 15 Dec) */
     h.hp = Math.max(1, Math.round(h.maxHp*Math.min(1, (o.hpStart || {})[p.name] != null ? o.hpStart[p.name] : 1)));
-    h.x = h.px = st[0] + .3 - Math.floor(i/2)*1.1; h.y = h.py = st[1] + (i % 2 ? .55 : -.55); h.slot = i;
+    h.x = h.px = st[0] + .3 - Math.floor(i/2)*1.1; h.y = h.py = st[1] + (i % 2 ? .55 : -.55); h.slot = i; if (d.spots.file && d.spots.file.length){ const c = d.spots.file[i % d.spots.file.length]; h.x = h.px = c[0]; h.y = h.py = c[1]; }      /* (file: a passage's own cells, where the way in is no open road, sim/delvemap.js) */
     run.heroes.push(h); if (h.fk) run.formOn = true;      /* (a higher form in a scene, iq-m5-319) */
     if (p.ally != null) talGuild(run, h.id, p.ally);      /* (another guild's hunter, for the fight's meter alone: sim/meter.js) */
   });
@@ -5502,9 +5508,12 @@ export function newScene(o){
     const w = {id: run.nextId++, team: 2, npc: true, name: q.name || (q.look === 'rival' ? (o.vars || {}).rival || 'Rival' : NPC_NAME[q.look] || ''), cls: q.cls || 'knight', gear: q.gear || {}, x, y, px: x, py: y, alive: true, downed: q.look === 'hurt', hp: 1, maxHp: 1, facing: x > run.heroes[0].x ? -1 : 1,
       anim: {atk: 0, hit: 0, cast: 0, walk: 0, work: 0}, path: null, pathT: 0, goal: null};
     if (q.look === 'rival'){ w.cls = OLD_FOUR[i % 4]; w.gear = starterKit(rng(hashSeed(seed, 'npc', i)), w.cls, run.level); w.banner = (o.vars || {}).rivalCols || null; }
+    else if (q.look === 'hurt'){ w.gear = starterKit(rng(hashSeed(seed, 'npc', i)), w.cls, run.level); w.propped = true; }      /* (a wounded knight: in armour of their own, down on a knee; lying flat in the town guard's coat they read as a bed) */
     else w.layers = NPC_LOOK[q.look] || [q.look];
     if (q.busy) w.busy = q.busy; if (q.home) w.home = true; if (q.bearer) w.bearer = true; if (q.pair) w.pair = true;      /* (pair: two of them carry a litter between them) */      // one come to carry the fallen out (a rescue's bearers, iq-m5-289)
+    if (q.hidden){ w.hidden = true; w.x = w.px = w.y = w.py = .6; } if (q.cart != null) w.cartV = q.cart; if (q.pose){ w.pose = q.pose; run.scene.poses = true; }      /* (kept out of sight until they come; a cart; already sat there) */
     if (q.look === 'bear') w.big = 1.4; if (q.look === 'shade') w.ghost = true; if (q.tint) w.tint = q.tint; if (q.big) w.big = q.big; if (q.ghost) w.ghost = true;
+    if (q.stays) w.stays = true;      // (they live or work there: never walked home with the Company)
     run.npcs.push(w); });
   let cv = 0;
   for (const g of o.foes || []){ const F = g.spec || SCENE_FOE[g.kind]; if (!F) continue;      // (g.spec: a giant beyond a dungeon, built from its master, iq-m5-277)
@@ -5540,7 +5549,8 @@ export function newScene(o){
     f.maxHp = f.hp = Math.round(f.hp*(hero && hero.cls === 'cleric' ? DUEL_HEALER : 1));      // (a cleric's blows are fewer than its strength says: its bout as long as a fighter's, iq-m5-116)
     if (o.duelK){ f.maxHp = f.hp = Math.round(f.hp*o.duelK); f.scale *= Math.sqrt(o.duelK); } }      // a champion higher on the King's Lists is a little harder
   if (o.foeK) for (const f of run.foes){ f.maxHp = f.hp = Math.round(f.hp*o.foeK); f.scale = (f.scale || 1)*Math.sqrt(o.foeK); }
-  run.scene.total = run.foes.length;
+  if (o.stage){ run.scene.outBy = o.stage.out || null; setOpen(run, o.stage, stageApi(run)); if (run.scene.outBy && !run.scene.back){ const B = run.scene.beats, z = B[B.length - 1]; if (z && z[0] === 'walk' && (z[1] === 'end' || o.id === 'beyond_cultraid')){ if (z[1] !== 'end') run.scene.backLost = true; run.scene.beats = B.slice(0, -1); } } }      // how it is staged (sim/staging.js); a scene without it plays as it always did
+  run.scene.total = run.foes.length; placeTalkInit(run, o);
   logLine(run, o.logTitle || (o.id.startsWith('sight_') ? run.scene.title.toLowerCase().replace(/\b[a-z]/g, c => c.toUpperCase()) : run.scene.title.charAt(0) + run.scene.title.slice(1).toLowerCase()) + '.');      // (o.logTitle: a title with a name in it, kept as written: iq-m5-189)
   return run;
 }
@@ -5568,7 +5578,7 @@ function sceneSay(run, e, text){ if (!e) return 0; if (Array.isArray(text)) text
 /* walk the Company (in a loose knot) toward a spot; true when they are there. Where people already stand at the spot,
    the Company stops a couple of paces short, facing them, instead of walking into them */
 function sceneWalk(run, p, speed){ let there = true;
-  { const H = standing(run), cx = H.reduce((a, h) => a + h.x, 0)/Math.max(1, H.length), cy = H.reduce((a, h) => a + h.y, 0)/Math.max(1, H.length);
+  if (!run.knotIn){ const H = standing(run), cx = H.reduce((a, h) => a + h.x, 0)/Math.max(1, H.length), cy = H.reduce((a, h) => a + h.y, 0)/Math.max(1, H.length);
     const busy = [...run.npcs.filter(w => w.alive && !w.leaving).map(w => w.goal || [w.x, w.y]), ...run.foes.filter(f => f.alive && !f.hidden && !f.fleeing).map(f => [f.x, f.y])].filter(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 2.4);
     const dd = Math.hypot(cx - p[0], cy - p[1]); if (busy.length && dd > .5){ const k = Math.min(2.9, dd)/dd; p = [p[0] + (cx - p[0])*k, p[1] + (cy - p[1])*k]; } }
   const H0 = standing(run).filter(h => !h.sleep && !(run.camp && run.camp.stay && run.camp.stay.includes(h.name))), pts = knotPts(run, p, H0);
@@ -5582,7 +5592,7 @@ function untangle(run){ const H = standing(run);
     if (others.some(q => Math.hypot(q[0] - h.x, q[1] - h.y) < 1)) h.nudge = standAt(run, [h.x, h.y], 1, others); } }
 function nudgeStep(run, after){ for (const h of run.heroes){ if (!h.nudge || h.downed || (after && h.helping)) continue; if (Math.hypot(h.nudge[0] - h.x, h.nudge[1] - h.y) < .25 || (run.scene.phase !== 'beats' && run.scene.phase !== 'after')){ h.nudge = null; continue; } moveToward(run, h, h.nudge[0], h.nudge[1], CLASSES[h.cls].speed*WALK, {near: .15}); } }
 function npcStep(run){ for (const w of run.npcs){ if (!w.goal || w.downed) continue; const [tx, ty] = w.goal;
-  if (Math.hypot(tx - w.x, ty - w.y) > .35){ moveToward(run, w, tx, ty, (w.big ? 1.6 : 1.3)*carryK(w), {near: .3}); w.facing = tx - w.x - (ty - w.y) > 0 ? 1 : -1; }
+  if (Math.hypot(tx - w.x, ty - w.y) > .35){ moveToward(run, w, tx, ty, (w.pace || (w.big ? 1.6 : 1.3))*carryK(w), {near: .3}); w.facing = tx - w.x - (ty - w.y) > 0 ? 1 : -1; }
   else { w.goal = null; if (w.leaving) w.alive = false; } }
   run.npcs = run.npcs.filter(w => w.alive); }
 /* the camp's own beats (iq-m5-100, sim/campnight.js): ['wake', who] someone stirs and gets up beside their bed; ['sleep',
@@ -5601,9 +5611,38 @@ function campBeat(run, S, b){ const [k, w, sp] = b; if (!['wake', 'sleep', 'home
   return true; }
 const covered = b => b.type === 'tent' || b.shelter === 'leanto';      // (asleep under canvas: out of sight, view/campwatch.js)
 const bedPt = (run, h) => { const b = (run.d.spots.beds || [])[h.bedI != null ? h.bedI : -1]; return !b ? null : b.type === 'tent' ? b.door : b.cell ? [b.cell[0] + .5, b.cell[1] + .5] : [b.cx, b.cy]; };
+const PT_API = run => run.scene.pt.api || (run.scene.pt.api = {dt: DT, bubble: (e, t, s) => bubble(run, e, t, s), log: t => logLine(run, t)});
+/* what sim/staging.js needs of a scene */
+const stageApi = run => ({DT, say: (e, L) => sceneSay(run, e, L), spot: k => sceneSpot(run, k), who: w => sceneWho(run, w), scout: h => isScout(h), move: (e, x, y, v) => moveToward(run, e, x, y, (e.team === 0 ? CLASSES[e.cls].speed*WALK : e.npc ? 1.3 : ((e.k && e.k.speed) || 2)*.75)*(v || 1), {near: .2})});
+/* Beats any scene may use to begin, move and end in a way of its own (the user, 28 Dec: "people walk from left to right to
+   start the event, always the same movements in a different skin"). A spot may be a name or [dx, dy] from the middle.
+     ['come', i, from, to, pace]  someone kept out of sight (hidden in the scene's npcs) comes on from there; goes on at once
+     ['there']                    waits until everyone who is on their way has arrived (9 s at most)
+     ['pose', who, action|null]   sits, plays, smokes or mends until told otherwise or they walk; who: 'all', 'folk' or one
+     ['turn', who, whom]          turns to someone
+     ['off', i, to, pace]         leaves by that way and is gone once there
+     ['walk', spot, pace, [who, line]]  the Company walks, a line said as they go
+     ['spread', shape]            how the Company stands from here on: SHAPES, or null for the way it came */
+const PX = L => L.map(([sx, sy]) => [(sx/16 + sy/8)/2, (sy/8 - sx/16)/2]);      /* (across and down on the screen, in the ground's cells: far enough apart that no name lies over another) */
+export const SHAPES = {round: PX([[-52, 0], [52, 8], [-24, 30], [24, 34], [-66, -28], [72, -22]]), file: PX([[30, 12], [-14, -16], [-58, -26], [-104, -58], [-144, -66], [70, 40]]), loose: PX([[-28, -14], [30, -24], [0, 22], [58, 12], [-64, 18], [22, 50]]), ahead: PX([[8, -8], [-42, 10], [44, 24], [0, 40], [-84, -12], [-46, 50]])};
+const castOf = run => run.scene.cast || (run.scene.cast = run.npcs.slice());      /* (by the number they had at the start: those who have left are taken off run.npcs) */
+const whoAll = (run, w) => w === 'all' ? standing(run) : w === 'folk' ? run.npcs.filter(q => q.alive && !q.hidden) : typeof w === 'number' ? [castOf(run)[w]].filter(Boolean) : [sceneWho(run, w)].filter(Boolean);
+function wayBeat(run, S, b){ const [k, a, c, e, pace] = b, near = p => { const x = Math.floor(p[0]), y = Math.floor(p[1]); return passable(run.d, x, y) && !solidAt(run, p[0], p[1]); };
+  if (k === 'come'){ const w = castOf(run)[a]; if (w){ const to = standAt(run, sceneSpot(run, e, a), a + 1, othersAt(run, w)); let at = sceneSpot(run, c, a);
+      if (!near(at) || !findPath(run.d, Math.floor(at[0]), Math.floor(at[1]), Math.floor(to[0]), Math.floor(to[1]))) at = sceneSpot(run, [at[0] < run.d.spots.mid[0] ? -11 : 11, .2 + a*.5]);      /* (no way across from there: along the road instead) */
+      w.x = w.px = at[0]; w.y = w.py = at[1]; w.hidden = false; w.goal = to; w.pace = pace || 0; w.facing = to[0] - at[0] - (to[1] - at[1]) > 0 ? 1 : -1; } return true; }
+  if (k === 'there'){ S.thereT = (S.thereT || 0) + DT; if (S.thereT < 9 && run.npcs.some(w => w.goal && !w.leaving && !w.hidden)) return false; S.thereT = 0; for (const w of run.npcs) if (!w.leaving) w.goal = null; return true; }
+  if (k === 'pose'){ S.poses = true; for (const w of whoAll(run, a)) w.pose = c || null; return true; }
+  if (k === 'turn'){ const t = sceneWho(run, c); for (const w of whoAll(run, a)) if (w !== t) w.facing = t.x - t.y > w.x - w.y ? 1 : -1; return true; }
+  if (k === 'spread'){ if (run.knot0 === undefined) run.knot0 = run.knot || null; const K = SHAPES[a]; run.knot = K ? K.slice(0, run.heroes.length).sort((p, q) => (q[0] - q[1]) - (p[0] - p[1])) : run.knot0 || undefined; run.knotIn = a === 'round'; return true; }
+  if (k === 'off'){ const w = castOf(run)[a]; if (w){ w.pose = null; w.goal = sceneSpot(run, c, a); w.pace = e || 0; w.leaving = true; } return true; }
+  return null; }
+/* a pose kept while they stay where they are; dropped as they walk */
+function keepPoses(run, S){ for (const w of [...run.heroes, ...run.npcs]) if (w.pose){ if (w.goal || S.phase === 'leave' || S.beats[S.bi] && S.beats[S.bi][0] === 'walk' && w.team === 0){ w.pose = null; w.anim.work = 0; } else if (!w.anim.work) w.anim.work = w.pose; } }
 function beatStep(run){
   const S = run.scene, b = S.beats[S.bi];
-  if (!b){ if (run.camp){ S.endT = 1; return; } S.phase = 'leave'; return; }
+  if (!b){ if (run.camp){ S.endT = 1; return; } if (S.pt && placeTalkOut(run, S.out === 'stay')) return; S.phase = 'leave'; return; }
+  if (S.pt && placeTalkHolds(run, b)) return;
   if (S.wait > 0){ S.wait -= DT; if (S.wait <= 0) S.bi++; return; }
   // a beat that plays only when the fight or the bout went one way (the places' own scenes)
   if (b[0] === 'if'){ const won = S.duelWon != null ? !!S.duelWon : !S.lost && run.slain > 0, yes = b[1] === 'held' ? !S.lost : b[1] === 'fell' ? !!S.lost : b[1] === 'slew' ? !!(run.bt && run.bt.hpF <= 0) : b[1] === 'escaped' ? !!(run.bt && run.bt.hpF > 0 && !S.lost) : b[1] === 'yield' ? !!sceneWho(run, 'yield') : (b[1] === 'won') === won;
@@ -5615,7 +5654,9 @@ function beatStep(run){
     a.facing = t.x > a.x ? 1 : -1; S.goT = 0; S.bi++; return; }
   const [k, a1, a2, a3] = b;
   if (run.camp && campBeat(run, S, b)) return;
-  if (k === 'walk'){ S.walkT = (S.walkT || 0) + DT; if (sceneWalk(run, sceneSpot(run, a1)) || S.walkT > 14){ S.walkT = 0; S.bi++; untangle(run); } return; }
+  if (k === 'open'){ if (openStep(run, stageApi(run))){ S.bi++; untangle(run); } return; }
+  { const w = wayBeat(run, S, b); if (w != null){ if (w) S.bi++; return; } }
+  if (k === 'walk'){ if (a3 && !S.walkT) sceneSay(run, sceneWho(run, a3[0]), a3[1]); S.walkT = (S.walkT || 0) + DT; if (sceneWalk(run, sceneSpot(run, a1), a2) || S.walkT > (run.knotIn ? 22 : 14)){ S.walkT = 0; S.bi++; untangle(run); } return; }
   if (k === 'split'){ if (splitBeat(run, S, b)) S.bi++; return; }
   if (k === 'busy'){ const w = run.npcs[a1]; if (w){ w.busy = a2 || null; if (!a2) w.anim.work = 0; } S.bi++; return; }      // what one of the scene's people goes on doing while the rest goes on round them
   if (k === 'say'){ S.wait = sceneSay(run, sceneWho(run, a1), a2) || .1; return; }
@@ -5628,7 +5669,7 @@ function beatStep(run){
   if (k === 'ferry'){ if (ferryBeat(run, S, a1 === 'back' ? -1 : 1)) S.bi++; return; }      // ['ferry', 'back']: the crossing home, far landing to near (Gull Rock's evening tide, iq-m5-216)
   if (k === 'bell'){ if (bellBeat(run, S, a1)) S.bi++; return; }      // the ferry's bell rung, the ferryman fetched (iq-m5-216)
   if (k === 'fetch'){ if (fetchBeat(run, S)) S.bi++; return; }
-  if (k === 'npc'){ const w = run.npcs[a1]; if (w) w.goal = standAt(run, sceneSpot(run, a2, a1), a1 + 1, othersAt(run, w)); S.bi++; return; }
+  if (k === 'npc'){ const w = run.npcs[a1]; if (w && a3) w.pace = a3; if (w) w.goal = standAt(run, sceneSpot(run, a2, a1), a1 + 1, othersAt(run, w)); S.bi++; return; }
   if (k === 'npcs' || k === 'rouse' || k === 'takeup' || k === 'bear'){ if (carryBeat(run, S, b)) S.bi++; return; }      // a carry-out's beats (iq-m5-289)
   if (k === 'flee'){ const w = run.npcs[a1]; if (w){ w.goal = [run.d.W - 1, 1]; w.leaving = true; } S.bi++; return; }
   if (k === 'wait'){ S.wait = a1; return; }
@@ -5938,8 +5979,10 @@ function sceneCore(run){
   if (S.endT > 0){ S.endT -= DT; if (S.endT <= 0) finishScene(run); return; }
   for (const h of run.heroes){ if (h.dance > 0){ h.dance -= DT; if (run.tick % 8 === 0) h.facing = -h.facing; } if (S.wait <= 0 && h.anim.work && S.phase === 'beats' && S.beats[S.bi] && S.beats[S.bi][0] !== 'act' && S.beats[S.bi][0] !== 'split') h.anim.work = 0; }
   for (const e of [...run.npcs, ...run.foes]) if (e.anim.work && !e.yielded && S.wait <= 0 && S.phase === 'beats' && !(S.beats[S.bi] && S.beats[S.bi][0] === 'act')) e.anim.work = 0;      // (the people of the scene stop waving once the beat is over)
+  if (S.poses) keepPoses(run, S);
   for (const e of [...run.npcs, ...run.foes]) if (e.busy) e.anim.work = e.alive && !e.downed && !e.goal && !e.aware && S.phase !== 'fight' ? e.busy : 0;      // (and those with something to do go on doing it, whoever is looking)
-  if (S.phase === 'beats'){ beatStep(run); if (!(S.beats[S.bi] && ['walk', 'ferry', 'bell', 'fetch'].includes(S.beats[S.bi][0]))) nudgeStep(run); }
+  if (S.pt) placeTalkStep(run, PT_API(run));      /* (the talk round the scene, sim/placetalk.js) */
+  if (S.phase === 'beats'){ beatStep(run); if (S.open) prowl(run, stageApi(run)); if (!(S.beats[S.bi] && ['walk', 'open', 'ferry', 'bell', 'fetch'].includes(S.beats[S.bi][0]))) nudgeStep(run); }
   else if (S.phase === 'fight' || S.phase === 'duel'){
     const D = S.duel, live = run.foes.filter(f => f.alive && !f.fleeing && !f.yielded && !(f.hh && f.downed)), H = standing(run);
     run.inFight = live.length > 0;
@@ -5990,7 +6033,7 @@ function sceneCore(run){
     skillFx(run);
   }
   else if (S.phase === 'after') afterStep(run);      // the fight's ending: the foe gone, the fallen helped up (iq-m5-330c)
-  else if (S.phase === 'leave'){ S.leaveT = (S.leaveT || 0) + DT; if (S.carrying) carryLeave(run, S); if (S.line && !(S.back || (S.lost && S.backLost))) S.line = null; if (S.out === 'stay' && !S.lost || sceneWalk(run, sceneSpot(run, S.back || (S.lost && S.backLost) ? 'start' : S.lost ? 'end' : S.out || 'end')) || S.leaveT > (S.carrying ? 32 : 16)){ S.endT = 1; } }      // a Company that will not or cannot pass (a toll it will not pay, or the toll men's beating) turns back the way it came (iq-m5-136, the user's point 12)
+  else if (S.phase === 'leave'){ S.leaveT = (S.leaveT || 0) + DT; if (S.carrying) carryLeave(run, S); if (S.line && !(S.back || (S.lost && S.backLost))) S.line = null; if (S.out === 'stay' && !S.lost || (S.outBy && !S.back && !S.lost && !S.carrying ? outStep(run, S.outBy, stageApi(run)) : sceneWalk(run, sceneSpot(run, S.back || (S.lost && S.backLost) ? 'start' : S.lost ? 'end' : S.out || 'end'))) || S.leaveT > (S.carrying ? 32 : 16)){ S.endT = 1; } }      // a Company that will not or cannot pass (a toll it will not pay, or the toll men's beating) turns back the way it came (iq-m5-136, the user's point 12)
   for (const f of run.foes) if (f.fleeing && f.alive && S.phase !== 'fight') sceneFoe(run, f);
   run.foes = run.foes.filter(f => f.alive || !f.fled);
   npcStep(run);
@@ -6004,7 +6047,7 @@ function holdLine(run, L){ for (const h of run.heroes){ if (h.carried) continue;
 function finishScene(run){
   const S = run.scene, hp = {}; let min = 1;
   for (const h of run.heroes){ const f = Math.round(h.hp/h.maxHp*100)/100; hp[h.name] = f; min = Math.min(min, f); }
-  run.result = {meter: meterOut(run), id: S.id, hp, min, ...(run.emOut ? {emOut: true} : {}), downed: [...S.downed], lost: !!S.lost, duelWon: S.duelWon, slain: run.slain, fled: S.fled || 0, fought: !!S.fight, time: Math.round(run.t*10)/10,
+  run.result = {meter: meterOut(run), id: S.id, hp, min, ...(run.emOut ? {emOut: true} : {}), downed: [...S.downed], lost: !!S.lost, duelWon: S.duelWon, slain: run.slain, fled: S.fled || 0, fought: !!S.fight, time: Math.round(run.t*10)/10, ...(S.pt && S.pt.said.length ? {said: S.pt.said} : {}),
     beasts: run.foes.filter(f => !f.alive && !f.fled && f.m).map(f => ({key: monKey(f.m), fam: f.m.fam, role: f.m.role})), bt: beastOut(run), fellBack: !!S.fellBack,
     ...(S.buttT != null || S.straw != null ? {butt: S.buttT != null && S.fight ? Math.round((S.buttT - S.fight.start)*100)/100 : null, straw: S.buttT != null ? 0 : S.straw} : {})};      /* (the archery, 15 Dec: seconds from the herald's word to the butt down, and the straw left when it stood) */      // for the Bestiary (the places' own scenes); a great beast's hunt (iq-m5-277)
   run.events.push({type: 'end', result: run.result});
@@ -6012,9 +6055,9 @@ function finishScene(run){
 /* a scene played out a slice at a time (the Guild Tourney's day fought ahead in the live frames, sim/tourneyprep.js): the
    very steps resolveScene takes, in the same order, so it settles on the same end however it is sliced. step(ms) plays on
    for about ms of the frame (Infinity: to the end) and says whether it has ended; run.result once it has */
-export function sceneSteps(o){ const run = newScene(o), most = Math.max(4000, Math.ceil(((run.scene && run.scene.cap) || SCENE_CAP)/DT) + 400); let n = 0;      // (most: a scene with a longer limit, Gull Rock's, iq-m5-216)
+export function sceneSteps(o, each){ const run = newScene(o), most = Math.max(4000, Math.ceil(((run.scene && run.scene.cap) || SCENE_CAP)/DT) + 400); let n = 0;      // (most: a scene with a longer limit, Gull Rock's, iq-m5-216)
   return {run, step(ms){ const t0 = ms === Infinity ? 0 : performance.now();
-    while (!run.result && n < most){ n++; sceneStep(run); if (ms !== Infinity && performance.now() - t0 >= ms) break; }
+    while (!run.result && n < most){ n++; sceneStep(run); if (each) each(run); if (ms !== Infinity && performance.now() - t0 >= ms) break; }
     if (!run.result && n >= most) finishScene(run); return !!run.result; }}; }
 /* play a scene out in one go (when the Company sets out): what it settles on */
 export function resolveScene(o){ const S = sceneSteps(o); S.step(Infinity); return S.run; }

@@ -30,14 +30,14 @@ async function land(){
 
 export async function data(){
   const out = [], S = await imp(AT), L = await land(), {R, W, RL} = L, TI = await imp('src/view/tips.js'), HB = await imp('src/view/handbook.js'), CU = await imp('src/sim/curios.js');
-  const RU = await imp('src/world/rules.js'), fs = await import('fs'), art = fs.readFileSync(new URL('../../src/view/realmart.js', import.meta.url), 'utf8'), TOWNS = (await imp('src/world/towns.js')).TOWNS, PL = await imp('src/sim/places.js'), LG = await imp('src/sim/legends.js');
+  const RU = await imp('src/world/rules.js'), fs = await import('fs'), art = fs.readFileSync(new URL('../../src/view/realmart.js', import.meta.url), 'utf8') + fs.readFileSync(new URL('../../src/view/downsightart.js', import.meta.url), 'utf8'), NL = await imp('src/sim/newlands.js'), TOWNS = (await imp('src/world/towns.js')).TOWNS, PL = await imp('src/sim/places.js'), LG = await imp('src/sim/legends.js');
   if (!HB.HANDBOOK.some(p => p.id === 'sights')) out.push(F('error', 'handbook', 'The handbook has no page on sights and hamlets.', 'src/view/handbook.js'));
   { const t = TI.tipOf('sights'); if (!t || !t.how || HB.pageFor('sights') !== 'sights') out.push(F('error', 'tips', 'The tip on sights is missing, has no HOW or no handbook page.', AT)); }
   const ids = new Set();
   for (const s of S.SIGHTS){ const at = `${AT} (${s.id})`; if (ids.has(s.id)) out.push(F('error', 'sights', `Two sights are called ${s.id}.`, at)); ids.add(s.id);
     // the road it overlooks: real, joined to the hall, and the sight a short walk off its line
-    if (!s.road.every(n => R.NODES[n]) || !R.ROADS.some(r => r.includes(s.road[0]) && r.includes(s.road[1]))) { out.push(F('error', 'sights', `${s.name}: its road ${s.road.join(' to ')} is not a road.`, at)); continue; }
-    if (!R.routeNodes('hall', s.road[0]).length) out.push(F('error', 'sights', `${s.name} cannot be reached by road from the hall.`, at));
+    if (!s.road.every(n => R.NODES[n]) || ![...R.ROADS, ...NL.LAND_ROADS.map(q => q[0])].some(r => r.includes(s.road[0]) && r.includes(s.road[1]))) { out.push(F('error', 'sights', `${s.name}: its road ${s.road.join(' to ')} is not a road.`, at)); continue; }
+    if (!s.land && !R.routeNodes('hall', s.road[0]).length) out.push(F('error', 'sights', `${s.name} cannot be reached by road from the hall.`, at));
     const line = RL.roadLine(s.road[0], s.road[1]); let d = Infinity; for (let i = 1; i < line.length; i++) d = Math.min(d, segD(s.x, s.y, ...line[i - 1], ...line[i]));
     if (2*d/W.WALK_PX > S.SIGHT.detour) out.push(F('error', 'sights', `${s.name} stands ${d.toFixed(0)} map pixels off its road: the walk there and back is more than ${S.SIGHT.detour} hours.`, at));
     if (RL.roadDist(s.x, s.y) < 8) out.push(F('error', 'world', `${s.name} stands on a road.`, at));
@@ -45,9 +45,9 @@ export async function data(){
     for (const P of W.PLACES) if (!P.dyn && R.NODES[P.node] && Math.hypot(R.NODES[P.node][0] - s.x, R.NODES[P.node][1] - s.y) < RU.townR(P, TOWNS[P.id] || {}) + 40) out.push(F('error', 'world', `${s.name} stands in ${P.name} or among its houses on the map.`, at));
     for (const q of R.SITES) if (!q.dyn && Math.hypot(q.x - s.x, q.y - s.y) < 50) out.push(F('error', 'world', `${s.name} stands on top of ${q.name}.`, at));
     for (const o of S.SIGHTS) if (o !== s && Math.hypot(o.x - s.x, o.y - s.y) < 60) out.push(F('error', 'world', `${s.name} stands on top of ${o.name}.`, at));
-    if (!new RegExp(`\\n  ${s.kind}\\(\\{`).test(art)) out.push(F('error', 'world', `${s.name}'s kind (${s.kind}) has no picture on the realm map.`, 'src/view/realmart.js SIGHT_ART'));
+    if (!new RegExp(`\\n {2,4}${s.kind}\\(\\{`).test(art)) out.push(F('error', 'world', `${s.name}'s kind (${s.kind}) has no picture on the realm map.`, 'src/view/realmart.js SIGHT_ART'));
     const t = TI.tipOf('sight:' + s.id); if (!t || !t.how || HB.pageFor('sight:' + s.id) !== 'sights') out.push(F('error', 'tips', `${s.name} has no tip, no HOW or no handbook page.`, AT));
-    if (!W.placeById(s.near)) out.push(F('error', 'sights', `${s.name} is reckoned to a place that is not one (${s.near}).`, at));
+    if (!W.placeById(s.near) && !W.LAND_PLACES.some(P => P.id === s.near)) out.push(F('error', 'sights', `${s.name} is reckoned to a place that is not one (${s.near}).`, at));
     if (s.keep && !CU.CURIOS[s.keep]) out.push(F('error', 'curios', `${s.name}'s keepsake ${s.keep} is not a curio.`, at));
     if (s.keep && !(TI.tipOf('curio:' + s.keep) || {}).how) out.push(F('error', 'tips', `${s.name}'s keepsake has no tip saying how it is got.`, 'src/view/placetips.js'));
     if (s.legend && !LG.LEGENDS[s.legend]) out.push(F('error', 'legends', `${s.name}'s legend ${s.legend} is not a legend.`, at));
@@ -113,12 +113,19 @@ async function plan(S0){
     ['gullhaven', 'saltmere'], ['saltmere', 'gullhaven'], ['saltmere', 'brinecaves'], ['saltmere', 'saltcote'], ['millbrook', 'highmoor'], ['highmoor', 'millbrook'], ['millbrook', 'reedmarsh'], ['reedmarsh', 'millbrook'], ['ashby', 'cinderhold'], ['cinderhold', 'ashby'],
     // SF5's explorable sights (iq-m5-353): the lighthouse road out of Gullhaven, the Brede road out of Varrow Mill
     ['gullhaven', 'gulllight'], ['gulllight', 'gullhaven'], ['varrowmill', 'brede'], ['brede', 'varrowmill']];
-  return {S, R, C, TR, G, pairs}; }
+  // the White Downs' sights (sim/downsights.js), their land open
+  const downs = [['yewhanger', 'whitehanger'], ['limekilns', 'bournehead'], ['giantsbed', 'smugstair'], ['smugstair', 'giantsbed'], ['deneholes', 'mootkings'], ['town', 'chalkminster'], ['undercliff', 'longman'], ['starfall', 'whitepriory'], ['whitehanger', 'yewhanger'], ['bournehead', 'limekilns'], ['mootkings', 'deneholes'], ['longman', 'undercliff'], ['whitepriory', 'starfall'], ['chalkminster', 'town']];
+  return {S, R, C, TR, G, pairs, downs}; }
 export async function sim(){
-  const out = [], {S, R, C, TR, G, pairs} = await plan(); let n = 0, stops = 0; const by = {};
+  const out = [], {S, R, C, TR, G, pairs, downs} = await plan(), {syncDyn} = await imp('src/sim/changes.js'); let n = 0, stops = 0; const by = {};
   for (const seed of [4100, 6100, 7300]){ const g = G.newGuild(); g.realm.seed = seed; g.realm.feed = g.realm.feed || [];
     const J = []; for (let k = 0; k < 160; k++){ const [a, b] = pairs[k % pairs.length]; J.push([a, b, {}, (9 + k*29)*R.HOUR + Math.floor(k/pairs.length)*3*R.DAY]); }
     const A = audit(S, R, C, TR, g, J, `seed ${seed}`); out.push(...A.out); n += A.seen.n; stops += A.seen.stops; for (const [k, v] of Object.entries(A.seen.by)) by[k] = (by[k] || 0) + v;
+    // the White Downs: nothing to stop at while the land is shut, every sight there once it opens
+    for (const rank of ['F', 'E']){ const g1 = G.newGuild(); g1.realm.seed = seed; g1.realm.rank = rank; g1.realm.feed = []; if (rank === 'E') syncDyn(g1);
+      if (rank === 'F'){ for (const s of S.SIGHTS) if (s.land && S.sightThere(g1, s)) out.push(F('error', 'sights', `${s.name} is there to see before its land opens.`, AT)); continue; }
+      const JD = []; for (let k = 0; k < 90; k++){ const [a, b] = downs[k % downs.length]; JD.push([a, b, {}, (9 + k*29)*R.HOUR + Math.floor(k/downs.length)*3*R.DAY]); }
+      const E = audit(S, R, C, TR, g1, JD, `seed ${seed}, the Downs`); out.push(...E.out); for (const [k, v] of Object.entries(E.seen.by)) by[k] = (by[k] || 0) + v; }
     // never: your pick, the healers, the wounded with it, a threatened hall, a gravely wounded member
     const g2 = G.newGuild(); g2.realm.seed = seed; g2.realm.feed = []; const nm = Object.keys(g2.heroes)[0], NO = [];
     for (let k = 0; k < 60; k++){ const [a, b] = pairs[k % pairs.length]; NO.push([a, b, [{pick: true}, {mend: true}, {carry: [nm]}][k % 3], (9 + k*31)*R.HOUR]); }
@@ -143,15 +150,15 @@ export async function sim(){
    own, settled once, what it promises given and used, never renown or experience from it, and the same through a save */
 export async function asks(bent){
   const {META} = await imp('src/gfx/atlas-meta.js').then(m => ({META: m.META || m.default || m}));
-  const out = [], bad = t => out.push(F('error', 'sights', t, 'src/sim/sightasks.js')), S = await imp(AT), K = await imp('src/sim/sightasks.js'), SC = await imp('src/sim/sightscenes.js'), MP = await imp('src/sim/sightmap.js'), R = await imp('src/sim/realm.js'), TB = await imp('src/sim/takeback.js'), Q = await imp('src/sim/questlog.js'), C = await imp('src/sim/company.js'), G = await imp('src/sim/guild.js');
+  const out = [], bad = t => out.push(F('error', 'sights', t, 'src/sim/sightasks.js')), S = await imp(AT), K = await imp('src/sim/sightasks.js'), SC = await imp('src/sim/sightscenes.js'), MP = await imp('src/sim/sightmap.js'), R = await imp('src/sim/realm.js'), TB = await imp('src/sim/takeback.js'), Q = await imp('src/sim/questlog.js'), C = await imp('src/sim/company.js'), G = await imp('src/sim/guild.js'), CH = await imp('src/sim/changes.js');
   for (const s of S.SIGHTS.filter(s => s.asks || s.scene)){ const X = SC.SIGHT_SCENES[s.scene]; if (!X || !MP.SIGHT_MAPS[X.map] || !SC.SIGHT_SCENE_TITLES[s.scene]){ bad(`${s.name} has no place of its own to be seen in.`); continue; }
     for (const b of ['look', ...(s.explore ? ['den'] : []), ...(s.asks || []).map(A => A.k)]) if (!X.branches.includes(b) || !X.beats[b]) bad(`${s.name}: nothing is played there for "${b}".`);
     for (const b of X.branches) for (const w of X.npcs ? X.npcs({branch: b, grade: 3, level: 30, seed: 11}) : []) if (!META[w.look]) bad(`${s.name}: ${w.name} is drawn by ${w.look}, which the art has not got, so nobody is seen there.`);
     if (!(s.asks || []).some(A => A.again)) bad(`${s.name}: no ask of it comes round again.`);
     for (const A of s.asks || []){ for (const f of ['k', 'who', 'short', 'text', 'say', 'went', 'done']) if (!A[f] || /undefined|TODO/.test(A[f])) bad(`${s.name}: the ask ${A.k} has no ${f}.`); if (!A.by || A.by.length !== 2) bad(`${s.name}: nobody asks (${A.k}).`);
-      const g = A.gift || {}, w = g.way && R.siteById(g.way); if (!g.way && !g.boon) bad(`${s.name}: the ask ${A.k} brings nothing.`); if (g.way && (!w || w.late || !g.name)) bad(`${s.name}: the way of ${A.k} leads nowhere the guild has heard of.`); if (g.boon && !K.BOONS[g.boon]) bad(`${s.name}: ${A.k} gives a help that is not one (${g.boon}).`); } }
+      const g = A.gift || {}, w = g.way && R.siteById(g.way); if (!g.way && !g.boon) bad(`${s.name}: the ask ${A.k} brings nothing.`); if (g.way && (!w || (w.late && !(w.land && w.land === s.land)) || !g.name)) bad(`${s.name}: the way of ${A.k} leads nowhere the guild has heard of.`); if (g.boon && !K.BOONS[g.boon]) bad(`${s.name}: ${A.k} gives a help that is not one (${g.boon}).`); } }
   for (const s of S.SIGHTS.filter(s => s.asks)) for (let k = 0; k < s.asks.length; k++){ const P = await player(4100), g = P.g, A = s.asks[k], nm = `${s.name}, ${A.k}`;
-    g.realm.rank = 'C'; for (const h of Object.values(g.heroes)) h.lv = 60; R.chart(g); g.gold = 4000; const party = (g.company && g.company.members) || Object.keys(g.heroes).slice(0, 4); g.realm.trip = {phase: 'home', place: s.near, party, readyAt: g.clock, restUntil: g.clock};
+    g.realm.rank = 'C'; CH.syncDyn(g); for (const h of Object.values(g.heroes)) h.lv = 60; R.chart(g); g.gold = 4000; const party = (g.company && g.company.members) || Object.keys(g.heroes).slice(0, 4); g.realm.trip = {phase: 'home', place: s.near, party, readyAt: g.clock, restUntil: g.clock};
     const S0 = K.sightState(g), d = R.dayNo(g); S0.met = {[s.id]: k}; S0.ask = {id: s.id, k, day: d, until: d + 14, went: true};      /* (went: the Steward leaves it, so only the send can take it there) */
     const E = Q.questLog(g).find(e => e.src === 'sight'); if (!E || !E.now || !E.need || !E.osric) bad(`${nm}: not in the quest book.`);
     const was = JSON.stringify([g.realm.next || null, g.realm.trip]), e0 = TB.sendToSight(g, s); if (e0){ bad(`${nm}: the Company cannot be sent: ${e0}`); continue; }
@@ -163,10 +170,10 @@ export async function asks(bent){
     if (!ev.scene || ev.branch !== A.k) bad(`${nm}: nothing of its own was seen there (${ev.branch}).`);
     if (ev.scene){ const N = (await imp('src/sim/run.js')), v = N.newScene(ev.scene.o); { const H = v.heroes, near = Math.min(9, ...H.flatMap((h, i) => H.slice(i + 1).map(k => Math.hypot(h.x - k.x, h.y - k.y)))); if (near < 1.2) bad(`${nm}: the Company comes in as one heap, two of them ${near.toFixed(1)} apart, so their names lie on each other.`); }
       for (let q = 0; q < 8000 && !v.result; q++) N.sceneStep(v);      /* (whoever they came for walks out with them: the fisherman was left on his ledge whenever the drowned ran with none slain) */
-      /* (home: on their own ground by day, so they stay, and must be at something when the Company goes; anybody else met has to come away) */ for (const w of v.npcs) if (w.home){ if (!v.scene.lost && !w.busy) bad(`${nm}: ${w.name} stays behind with nothing to do.`); } else if (!v.scene.lost && !v.heroes.some(h => Math.hypot(h.x - w.x, h.y - w.y) < 5)) bad(`${nm}: ${w.name} was left behind when the Company walked out.`); }
+      /* (home: on their own ground by day, so they stay, and must be at something when the Company goes; anybody else met has to come away) */ for (const w of v.npcs) if (w.home){ if (!v.scene.lost && !w.busy) bad(`${nm}: ${w.name} stays behind with nothing to do.`); } else if (!w.stays && !v.scene.lost && !v.heroes.some(h => Math.hypot(h.x - w.x, h.y - w.y) < 5)) bad(`${nm}: ${w.name} was left behind when the Company walked out.`); }
     if (bent) g.realm.renown = (g.realm.renown || 0) + 5; if ((g.realm.renown || 0) !== ren || JSON.stringify(party.map(n => g.heroes[n].xp)) !== xp) bad(`${nm}: it paid renown or experience.`);
     const won = ev.won !== false, N = K.askNow(g), S1 = g.realm.sights; if (won === !!(N && N.S === s)) bad(`${nm}: ${won ? 'done, and still asked for' : 'beaten back, and nobody asks any more'}.`);
-    if (won){ if (A.gift.way && !((g.realm.sites[A.gift.way] || {}).ways || []).some(w => JSON.stringify(w).includes('sight:' + s.id)) && !JSON.stringify(g.realm).includes('sight:' + s.id)) bad(`${nm}: the way it promises is not there.`);
+    if (won){ if (A.gift.way && !((g.realm.sites[A.gift.way] || {}).ways || []).some(w => JSON.stringify(w).includes('sight:' + s.id)) && !JSON.stringify(g.realm).includes('sight:' + s.id)) bad(`${nm}: the way it promises is not there.`); if (won && (S0.ways || []).some(w => w.from === 'sight:' + s.id)){ g.rooms.maproom = 4; R.chart(g); K.asksDay(g); if (!((g.realm.sites[A.gift.way] || {}).hidden || []).some(w => w.from === 'sight:' + s.id)) bad(`${nm}: the way it found never opens once its dungeon is charted.`); }
       if (A.gift.boon){ if (!S1.boon) bad(`${nm}: the help it promises is not carried.`); else { const T = {kind: 'contract'}, t = K.boonFor(g, T); if (!t || !Object.keys(T.mods || {}).length || S1.boon) bad(`${nm}: the help is not given to the next dungeon once.`); } } }
     if (S.sightNow(g) && !TB.sightBack(g, s)) { /* there now: nothing to take back */ }
     if (S1.sent) bad(`${nm}: been there, and still marked as sent.`); if (!S1.log.some(q => q.id === s.id && q.ask === A.k)) bad(`${nm}: nobody remembers it.`); }

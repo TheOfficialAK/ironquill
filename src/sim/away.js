@@ -18,6 +18,7 @@ import { makeItem, gearFor, starterKit, SLOTS, canUse, score, slotFor } from './
 import { powerAt, levelFactor, capRarity, GRADES, SPRAWL_BOSS, GRAND_BOSS, XPW, xpUnit, xpShare, xpNeed, MAX_LV } from './realm.js';
 import { PERKS, pickPerk, traitsOf } from './people.js';
 import { marksOf } from './ascension.js';
+import { DOWNS } from './downs.js';
 import { HIGH } from './highdungeons.js';
 import { summaryMonsters } from './monsters.js';
 import { TALE } from './tales.js';
@@ -174,9 +175,10 @@ export function resolveContract(gs, opts, seed, know){
   const AW = opts.allies && opts.allies.length ? opts.allies.reduce((w, A, i) => w + ((A.heroes || []).length/4)*Math.pow(PT.dim, i + 1), 0) : 0;      /* (sim/parties.js, iq-m5-330b) */
   const gs2 = powerAt(L) / 720, sv = !!opts.survey, BIGK = 1 + BIG_AWAY*(opts.big || 0) + (GRAND_AWAY[opts.grand || 0] || 0), DK = deepAway(opts), DKT = (DK > 1 ? DEEP_AWAY.time(opts.grade) : 1)*(laidLarge(opts) ? LARGE_AWAY.time : 1);      // (a larger dungeon for a Company of five or six: more rooms, more to fight and find, longer; iq-m5-093)      // a cartographer's survey (sim/scholars.js; round 6): the first traps of each floor known, the lair read surer
   const HN = opts.heat && opts.heat.n || 0, HK = {find: findK(HN)*((GRADES[opts.grade] || {}).find || 1), fight: Math.pow(HEAT_AWAY.fight, HN)};      // the Heat dial (sim/heat.js, iq-m5-203): finer finds, a harder fight on every floor
-  const earn = wt => { w += wt; stats.xp += wt; const u = xpUnit(L)*(opts.where && opts.where.wits ? HIGH.xp : 1);
+  const earn = wt => { w += wt; stats.xp += wt; const u = xpUnit(L)*(opts.where && opts.where.wits ? HIGH.xp : opts.where && opts.where.land ? DOWNS.xp : 1);
     for (const h of all){ if (h.dead) continue; h.xp += wt*u*((G || {}).xpK || 1)*h.xk*(h.downed ? .6 : 1)*xpShare(h.lv, L, gs.best);
       while (h.lv < MAX_LV && h.xp >= xpNeed(h.lv)){ h.xp -= xpNeed(h.lv); h.lv++; stats.levels++; if (h.lv % 10 === 0) h.perks.push(pickPerk(h, h.lv)); } } };
+  let sure = 1; const went = gs.sure ? party.map(h => Object.assign({}, h, {gear: Object.assign({}, h.gear)})) : party;      /* (gs.sure, sim/nightorders.js: what comes of it is weighed, not drawn: each guardian wears at the same measure, and they are turned back where it runs out; weighed in the gear they set out in, not what they pick up on the way) */
   for (floor = 0; floor < opts.floors; floor++){
     const last = floor === opts.floors - 1, kind = last ? opts.finalBoss : (opts.lts || [])[floor] || (floor ? 'sentinel' : 'gravecaller'), kit = KIT[kind] || kind;
     // the floor itself: kills, rooms, loot, gold, and a little wear
@@ -189,16 +191,17 @@ export function resolveContract(gs, opts, seed, know){
     // the guardian of the floor: a lieutenant, or the final boss
     met.push(kit);
     const BF = opts.bosses && opts.bosses.final && opts.bosses.final.kind === opts.finalBoss ? opts.bosses.final : null;      // the site's own master (sim/monsters.js), at its measured strength: it sets every guardian's in its halls, as in a real run
-    const pWin = Math.min(.99, wxOdds(bossOdds(party, L, know, kit, floor, opts.grade, last, (BF ? BF.k || 1 : 1)*(opts.where ? SPRAWL_BOSS : 1)*(GRAND_BOSS[opts.grand || 0] || 1)*(opts.where && opts.where.wits ? HIGH.read : 1), opts.floors), wxA.fight)*Math.pow(.88, opts.remember || 0)*(sv ? SURVEY_AWAY.fight : 1)*(opts.tale && opts.tale.kind === 'hold' && opts.tale.truth !== 'told' ? TALE.away[opts.tale.truth] : 1)*(last ? HK.fight : 1)*(last && BF ? mechAway(opts.grade, !!BF.aura)*phaseAway(opts.grade, !!BF.aura) : 1)*(!last && G && G.foeK ? 1 - (G.foeK - 1)*FOE_AWAY : 1));      /* (the top grades' harder floors, 30 Nov) */      // a master's ways by grade (sim/bossmech.js, iq-m5-226)      // (a garrison's tale, true or not: sim/tales.js, iq-m5-188)      // a boss that saw them off before is ready for them
+    const pWin = Math.min(.99, wxOdds(bossOdds(went, L, know, kit, floor, opts.grade, last, (BF ? BF.k || 1 : 1)*(opts.where ? SPRAWL_BOSS : 1)*(GRAND_BOSS[opts.grand || 0] || 1)*(opts.where && opts.where.wits ? HIGH.read : 1), opts.floors), wxA.fight)*Math.pow(.88, opts.remember || 0)*(sv ? SURVEY_AWAY.fight : 1)*(opts.tale && opts.tale.kind === 'hold' && opts.tale.truth !== 'told' ? TALE.away[opts.tale.truth] : 1)*(last ? HK.fight : 1)*(last && BF ? mechAway(opts.grade, !!BF.aura)*phaseAway(opts.grade, !!BF.aura) : 1)*(!last && G && G.foeK ? 1 - (G.foeK - 1)*FOE_AWAY : 1));      /* (the top grades' harder floors, 30 Nov) */      // a master's ways by grade (sim/bossmech.js, iq-m5-226)      // (a garrison's tale, true or not: sim/tales.js, iq-m5-188)      // a boss that saw them off before is ready for them
     const pWinB = gs.sideK ? Math.min(.99, pWin + gs.sideK) : pWin, pWinC0 = gs.captK ? Math.min(.99, pWinB + Math.min(gs.captK, gs.captK*(1 - pWinB)*2)) : pWinB,      /* (a squad fights as one: a small plain edge, sim/squads.js SQ_SIDE) */ pWinC = AW ? Math.min(Math.max(pWinC0, PT_AWAY.cap), pWinC0 + (1 - pWinC0)*PT_AWAY.k*AW) : pWinC0;      /* (parties beside the Company: their help, each less than the last, iq-m5-330b) */      /* (a squad's captain: a few points better, at most about five, sim/muster.js CAPT, iq-m5-324b) */
     // the lair door of a Deathmark battle: the Steward weighs the odds against the Charter's bar (round 3, 28 Oct)
-    if (last && opts.deathmark){ const call = doorCall(Math.min(.99, pWin*(sv ? SURVEY_AWAY.door : 1)*(opts.tale && opts.tale.spot && opts.tale.truth === 'worse' ? TALE.door : 1)), opts.temperament, rng(hashSeed(seed, 'door')));      // (as sim/run.js: a surveyed lair is read surer)
+    if (last && opts.deathmark){ const call = doorCall(Math.min(.99, pWin*(sv ? SURVEY_AWAY.door : 1)*(opts.tale && opts.tale.spot && opts.tale.truth === 'worse' ? TALE.door : 1)), opts.temperament, gs.sure ? () => .5 : rng(hashSeed(seed, 'door')));      // (as sim/run.js: a surveyed lair is read surer)
       if (opts.graid && opts.graid.shut) call.back = true;      // (a guild raid's heart left shut, sim/guildraid.js)
       if (call.back){ doorBack = true; learn(party, know, kit, .5); t += CAL.floorSpan*.2; break; } }
     t += CAL.floorSpan*CG.t*(1 + .1*fd)*(.85 + r()*.3)*(sv ? SURVEY_AWAY.time : 1)*(opts.where ? PZ_AWAY.time : 1)*BIGK*DKT*wxA.time;      // (and the weather's slowing blunted, iq-m5-216)      // (marked traps cost less time; a contract's puzzles more)
     if (opts.where){ const n = opts.grade <= 1 ? 1 : 2; stats.puzzles = (stats.puzzles || 0) + n; stats.solved = (stats.solved || 0) + Math.round(n*PZ_AWAY.solved*10)/10; }
     learn(party, know, kit);
-    if (r() < pWinC){
+    const cut = r(); if (gs.sure) sure *= pWinC;
+    if (gs.sure ? sure >= gs.sure : cut < pWinC){
       earn(last ? XPW.boss : XPW.lt); if (last){ stats.boss++; } else stats.lts++;
       gold += Math.round((last ? 900 : 300 + 150*fd)*gs2*CG.gold);
       let it = makeItem(r, L, floor, capRarity(opts.grade, last ? 'anc' : (q => q < .3 ? 'leg' : q < .5 ? 'exa' : 'epi')(r())), null, opts.region); if (opts.region && it.rar === 'epi') it = mwSwap(it, opts.region, opts.grade, opts.mwHeld, seed + floor);      /* (the region's uniques and masterworks, iq-m5-353) */
@@ -214,7 +217,7 @@ export function resolveContract(gs, opts, seed, know){
       t -= CAL.floorSpan*.4;
       const downs = Math.max(1, (last ? 2 + Math.floor(r()*3) : 1 + Math.floor(r()*3)) - (gs.captK ? 1 : 0));      // (a captain gets more of them out on their feet, iq-m5-324b)
       // in a Deathmark arena the party tries to fall back when it turns; it does not always get out (the user, 28 Oct)
-      const fr = rng(hashSeed(seed, 'fallback')), fb = last && opts.deathmark && fr() < fallbackChance(opts.temperament, party.length);
+      const fr = rng(hashSeed(seed, 'fallback')), cutB = fr(), fb = last && opts.deathmark && (gs.sure ? .5 : cutB) <= fallbackChance(opts.temperament, party.length);
       const n = fb ? 1 + Math.floor(fr()*2) : downs;
       for (const h of r.shuffle(party.slice()).slice(0, n)){ h.downed = true; if (last && opts.deathmark && r() < CAL.deathOnLoss) h.grave = true; }      // a Deathmark fall: gravely wounded, never killed (round 3)
       if (fb) fellBack = true;
@@ -231,7 +234,7 @@ export function resolveContract(gs, opts, seed, know){
   const nights = opts.level ? nightsIn(t, NIGHT_AWAY) : 0; if (nights){ t += nights*nightLen(); for (const h of party) h.mood = Math.max(-1, Math.min(1, h.mood + nights*NIGHT_AWAY.mood)); }
   for (const h of all) h.mood = Math.max(-1, Math.min(1, h.mood + (won ? .35 : -.3)));
   const goldAll = gold, AH = opts.allies ? opts.allies.reduce((a, A) => a + (A.heroes || []).length, 0) : 0; if (AH) gold = Math.round(gold*(1 - Math.min(PT.cutMax, AH/(AH + party.length))));      /* (the haul by heads) */
-  const result = {setGot, won, floors: floorsDone, slain, gold, items: items.slice(), upgrades: 0, time: Math.max(60, t),
+  const result = {...(gs.sure ? {sure} : {}), setGot, won, floors: floorsDone, slain, gold, items: items.slice(), upgrades: 0, time: Math.max(60, t),
     fallen: party.filter(h => h.dead).map(h => h.name), injured: party.filter(h => h.downed && !h.dead).map(h => h.name), grave: party.filter(h => h.grave).map(h => h.name),
     stats, grow: Object.fromEntries(all.map(h => [h.name, {lv: h.lv, xp: Math.round(h.xp), perks: h.perks.slice()}])),
     moods: Object.fromEntries(all.map(h => [h.name, Math.round(h.mood*100)/100])), allies: opts.allies ? opts.allies.map(A => ({id: A.id, name: A.name, n: (A.heroes || []).length, joint: !!A.joint})) : undefined, squadGold: AH ? ownShare(opts.allies, goldAll - gold, AH) : undefined, memory: won ? [{text: `when we cleared ${opts.name}`}] : [{text: `the retreat from ${opts.name}`}], summary: true, doorBack, fellBack, noFault: !!(doorBack && opts.graid && opts.graid.shut), remember: fellBack, nights: nights ? {n: nights} : undefined};

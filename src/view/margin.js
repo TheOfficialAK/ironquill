@@ -4,7 +4,7 @@
    the plain tone that stands in till that is painted, and the woods out there (the scene's own kinds of tree, as the
    month has them), off the roads and streams that run on, thinning out raggedly far from the play. View only (nothing here
    is walked on or blocks a thing). Underground (the deep seam's gallery) it is the dark rock of the deep. */
-import { outTone, wayBy } from './ground.js';
+import { outTone, wayBy, shoreOut } from './ground.js';
 import { SEASON, seasonTree } from '../world/rules.js';
 import { fieldDressOf } from '../world/scenedress209.js';      /* (twice the art, 15 Dec: the margin's trees keep clear of the fields' new pieces) */
 const M0 = 34, CACHE = new WeakMap();
@@ -28,7 +28,7 @@ export function marginOf(d){
   if (E){ if (E.tone !== tone) swatch(E, tone); return E; }
   const M = M0, K = COUNTRY[d.sight && d.sight.black ? 'sea' : countryOf(d)], W = d.W, H = d.H, sd = (d.W*31 + d.H*7 + (d.map || '').length) | 0;
   const work = (d.vobjs || []).filter(o => o.margin).concat(fieldDressOf(d)), byWork = (c, r) => work.some(o => c > o.x - 1.6 && c < o.x + o.w + 1.6 && r > o.y - 1.6 && r < o.y + o.h + 1.6);      // (the fen's and the Reach's working country out here, iq-m5-209: the woods keep clear of it)
-  const trees = []; if (K.dens) for (let r = -M; r < H + M; r++) for (let c = -M; c < W + M; c++){ if (c >= 0 && r >= 0 && c < W && r < H) continue; if (work.length && byWork(c, r)) continue; if (d.marginLand && d.marginLand.some(([c0, r0, c1, r1]) => c >= c0 && c < c1 && r >= r0 && r < r1)) continue;      /* (no wood on a town's paving: the city past the forward camp's wall, iq-m5-323) */ if (wayBy(d, c + .5, r + .5)) continue;
+  const trees = []; if (K.dens) for (let r = -M; r < H + M; r++) for (let c = -M; c < W + M; c++){ if (c >= 0 && r >= 0 && c < W && r < H) continue; if (work.length && byWork(c, r)) continue; if (shoreOut(d, c, r) >= 0) continue; if (d.marginLand && d.marginLand.some(([c0, r0, c1, r1]) => c >= c0 && c < c1 && r >= r0 && r < r1)) continue;      /* (no wood on a town's paving: the city past the forward camp's wall, iq-m5-323) */ if (wayBy(d, c + .5, r + .5)) continue;
     const away = Math.max(-c, -r, c - W + 1, r - H + 1), q = hh(c, r, sd + 5), k = thin(c, r, away, M, sd); if (q < K.dens*k*(away < 2 ? .5 : 1)) trees.push({c: c + .3 + hh(c, r, sd + 6)*.4, r: r + .3 + hh(c, r, sd + 7)*.4, sp: K.trees[Math.floor(hh(c, r, sd + 8)*K.trees.length)], h: hh(c, r, sd + 9)});
     else if (q < (K.dens + .06)*k && K.under.length) trees.push({c: c + .5, r: r + .5, sp: K.under[Math.floor(hh(c, r, sd + 10)*K.under.length)], h: 1}); }
   E = {cv: document.createElement('canvas'), trees}; swatch(E, tone); CACHE.set(d, E); return E;

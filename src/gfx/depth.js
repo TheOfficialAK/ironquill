@@ -32,6 +32,15 @@ export function lit(n, flip){
   if (t0) DEPTH.left -= performance.now() - t0;
   CACHE.set(key, out); return out;
 }
+/* only the shadow a sprite throws, for a figure whose art is drawn as it is (458: the townsfolk, the household and the
+   great forms stood on the bare ground, their names on none of the lists above) */
+export function castOf(n, flip){
+  const key = n + (flip ? '|cf' : '|c'); if (CACHE.has(key)) return CACHE.get(key);
+  if (DEPTH.left <= 0){ DEPTH.skipped = true; return null; }
+  const m = META[n]; if (!m || !pageImg(m).complete || !pageImg(m).width) return null;
+  const t0 = DEPTH.left !== Infinity ? performance.now() : 0; let o = null; try { o = build(n, m, flip, 'cast'); } catch (e) { o = null; }
+  if (t0) DEPTH.left -= performance.now() - t0;
+  CACHE.set(key, o); return o; }
 function build(n, m, flip, k){
   const [sx, sy, w, h, ax0, ay] = m, A = pixels(m), ax = flip ? w - 1 - ax0 : ax0;
   const px = new Uint8ClampedArray(w*h*4);
@@ -40,7 +49,7 @@ function build(n, m, flip, k){
   const lum = (x, y) => { const i = (y*w + x)*4; return .3*px[i] + .59*px[i + 1] + .11*px[i + 2]; };
   const dark = (x, y) => lum(x, y) < 42;                           // the outline: kept as it is
   const out = new Uint8ClampedArray(px), tint = (x, y, f) => { const i = (y*w + x)*4; for (let c = 0; c < 3; c++){ const v = out[i + c]; out[i + c] = f > 0 ? v + (255 - v)*f : v*(1 + f); } };
-  if (k === 'fig' || k === 'prop'){
+  if ((k === 'fig' || k === 'prop') && !/^f_(fir|lf_)/.test(n)){      // (the firs' light is painted, needle by needle: an edge laid over it was a pale rim, gfx/firart.js)
     const hi = k === 'fig' ? .26 : .2, lo = k === 'fig' ? -.26 : -.22, done = new Set();
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ if (!op(x, y)) continue;
       // the first coloured pixel in from an upper or left edge catches the light; in from a lower or right edge, the shade
@@ -54,17 +63,18 @@ function build(n, m, flip, k){
   // the cast shadow: the silhouette laid on the ground to the lower right, soft, and (props) a contact shadow where it
   // stands (src/gfx/shade.js; depth everywhere, 30 Oct)
   let sh = null;
-  if (SHADE.on && (CASTS.test(n) && h >= 14 || k === 'prop' && h >= 6)){ const P = 3, [kx, ky] = sunPx(1), sw = w + Math.ceil(h*kx) + 2*P + 2, shH = ay + Math.ceil(ay*ky) + 2*P + 3, N = sw*shH;
+  const casts = k === 'cast' || CASTS.test(n);
+  if (SHADE.on && (casts && h >= 14 || k === 'prop' && h >= 6)){ const P = 3, [kx, ky] = sunPx(1), sw = w + Math.ceil(h*kx) + 2*P + 2, shH = ay + Math.ceil(ay*ky) + 2*P + 3, N = sw*shH;
     const sun = new Float32Array(N), ao = new Float32Array(N);
-    if (CASTS.test(n) && h >= 14) for (let y = 0; y <= Math.min(ay, h - 1); y++) for (let x = 0; x < w; x++){ if (!op(x, y)) continue; const hg = ay - y, X = Math.round(x + hg*kx) + P, Y = ay - 1 + Math.round(hg*ky) + P;
+    if (casts && h >= 14) for (let y = 0; y <= Math.min(ay, h - 1); y++) for (let x = 0; x < w; x++){ if (!op(x, y)) continue; const hg = ay - y, X = Math.round(x + hg*kx) + P, Y = ay - 1 + Math.round(hg*ky) + P;
       if (X >= 0 && Y >= 0 && X < sw && Y < shH) sun[Y*sw + X] = 1; }
     if (k === 'prop'){ let x0 = 1e9, x1 = -1; for (let y = Math.max(0, ay - 3); y <= Math.min(h - 1, ay); y++) for (let x = 0; x < w; x++) if (op(x, y)){ if (x < x0) x0 = x; if (x > x1) x1 = x; }
       if (x1 >= 0){ const rx = (x1 - x0 + 1)/2 + 1.5, ry = Math.max(1.6, rx*.42), cx = (x0 + x1 + 1)/2 + P + .8, cy = ay + P - .2;
         for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++){ if (x < 0 || y < 0 || x >= sw || y >= shH) continue; const dx = (x + .5 - cx)/rx, dy = (y + .5 - cy)/ry, d = dx*dx + dy*dy; if (d < 1) ao[y*sw + x] = Math.max(ao[y*sw + x], 1 - d*.7); } } }
     blurA(sun, sw, shH, 1, 2); blurA(ao, sw, shH, 1, 2);
-    sh = shadeCanvas(sun, ao, sw, shH, k === 'fig' ? .34 : .38, .55);
-    return {c, sh, sp: P, ax, ay}; }
-  if (CASTS.test(n) && h >= 14){ const sw = w + Math.ceil(h*.5) + 2, shH = ay + Math.ceil(h*.24) + 3, s = document.createElement('canvas'); s.width = sw; s.height = shH;
+    sh = shadeCanvas(sun, ao, sw, shH, k === 'prop' ? .47 : .42, .55);
+    return {c: k === 'cast' ? {width: 1, height: 1} : c, sh, sp: P, ax, ay}; }
+  if (casts && h >= 14){ const sw = w + Math.ceil(h*.5) + 2, shH = ay + Math.ceil(h*.24) + 3, s = document.createElement('canvas'); s.width = sw; s.height = shH;
     const q = s.getContext('2d'), mark = new Set(); q.fillStyle = 'rgba(8,6,14,.42)';
     for (let y = 0; y <= Math.min(ay, h - 1); y++) for (let x = 0; x < w; x++){ if (!op(x, y)) continue; const hg = ay - y, X = Math.round(x + hg*.48) + 1, Y = ay - 1 + Math.round(hg*.22);
       if (((X + Y) & 1) || X >= sw || Y >= shH || mark.has(X*1000 + Y)) continue; mark.add(X*1000 + Y); q.fillRect(X, Y, 1, 1); }

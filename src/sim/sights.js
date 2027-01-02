@@ -33,8 +33,11 @@ import { addRegard } from './places.js';
 import { findCurioId, owned } from './curios.js';
 import { legendById } from './legends.js';
 import { fixLife, hearLegendFrom } from './life.js';
+import { noteHeard } from './placetalk.js';
 import { stageSight } from './events.js';      // an explorable sight's beasts (SF5, iq-m5-353)
 import { earn } from './ledger.js';
+import { landOpen } from './newlands.js';
+import { DOWNS_SIGHTS } from './downsights.js';
 import { ASK, askNow, sightAsk, askSettle, askDays, sightState as fixSights } from './sightasks.js';      // somebody near by asks for the guild there
 
 /* the knobs (D6A: the pace is held by how long a stop takes and how often the Steward stops, never by the rewards) */
@@ -208,8 +211,11 @@ export const SIGHTS = [
     what: 'A little chapel fallen in on the Brede road, its east gable still standing with an empty window, its yard full of leaning stones. Not everyone in the yard lies still.',
     say: ['The Company steps over the fallen nave of St Brede\'s and stands at the old altar; {hero} lays a hand on the stone and says the saint\'s name.',
       'On the way to {dest} the Company walks the yard of St Brede\'s; {hero} rights a fallen headstone and reads the name on it aloud.',
-      'The Company shelters a while under the standing gable of St Brede\'s; {hero} finds a scrap of red glass in the grass where the window was.']}
+      'The Company shelters a while under the standing gable of St Brede\'s; {hero} finds a scrap of red glass in the grass where the window was.']},
+  ...DOWNS_SIGHTS
 ];
+/* a sight of a new land is not there to see or stop at before its land opens (sim/newlands.js) */
+export const sightThere = (g, S) => !S.land || landOpen(g, S.land);
 export const sightById = id => SIGHTS.find(s => s.id === id) || null;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -242,7 +248,7 @@ export function sightOnWay(g, path, party, o = {}){
   const S0 = fixSights(g), today = dayNo(g), care = (g.charter || {}).care || 'Balanced', p = SIGHT.p[care] != null ? SIGHT.p[care] : SIGHT.p.Balanced;
   const cands = [];
   const NA = askNow(g);
-  for (const S of SIGHTS){ if (o.send && S.id !== o.send) continue; const last = S0.last[S.id], ask = NA && NA.S === S; if (!o.send && !ask && last != null && today - last < SIGHT.every) continue;
+  for (const S of SIGHTS){ if (!sightThere(g, S) || (o.send && S.id !== o.send)) continue; const last = S0.last[S.id], ask = NA && NA.S === S; if (!o.send && !ask && last != null && today - last < SIGHT.every) continue;
     const N = nearest(path, S.x, S.y), det = 2*N.d/WALK_PX; if (o.send){ if (path.via != null) N.l = path.via; } else if (det > (ask ? ASK.detour : SIGHT.detour) || N.l < .04 || N.l > .96) continue;
     const at = timeAt(path.legs, N.l) || (o.send ? {t: N.l, mode: 'foot'} : null); if (!at || (!o.send && (at.t < .03 || at.t > .97))) continue; cands.push({S, N, det, at, sure: !!(o.send || ask)}); }
   if (!cands.length) return null;
@@ -253,7 +259,7 @@ export function sightOnWay(g, path, party, o = {}){
   const e = {id: 'sight', sight: c.S.id, at: c.at.t, mf: c.at.t, mode: c.at.mode, detour: 0, halt: Math.round(stay*HOUR) + walk*2, walk, stay: Math.round(stay*HOUR), to: o.to || null, res: {luck: 1}};
   const den = !!(c.S.explore && r() < c.S.explore.p), A = sightAsk(g, c.S), branch = A ? A.A.k : den ? 'den' : 'look';      // what is met there: the ask's own, beasts denning (SF5, iq-m5-353), or nobody
   if (c.S.scene || den){ const X = stageSight(g, c.S, party, hashSeed('sightx', g.realm.seed, (g.clock || 0) | 0, c.S.id), branch);      // a place with a scene of its own is always seen, fight or no fight
-    if (X){ e.branch = branch; e.scene = X.scene; e.vars = X.vars; e.won = X.won; if (X.hpOf) e.hpOf = X.hpOf; e.halt = Math.max(e.halt, Math.round(X.scene.time) + walk*2 + 4); } }
+    if (X){ e.branch = branch; e.scene = X.scene; if (X.said && X.said.length) e.said = X.said; e.vars = X.vars; e.won = X.won; if (X.hpOf) e.hpOf = X.hpOf; e.halt = Math.max(e.halt, Math.round(X.scene.time) + walk*2 + 4); } }
   return e;
 }
 /* the stop's own place in the journey's events (sim/trip.js): put it in order by where it falls on the way */
@@ -267,7 +273,7 @@ export function sightMet(g, T, e){ e.firedAt = g.clock; const S = sightById(e.si
 export function sightsDue(g, T, all){ for (const e of T.events || []) if (e.sight && e.scene && e.firedAt != null && !e.told && !e.card && (all || g.clock >= e.firedAt + (e.walk || 0) + e.scene.time)) sightFire(g, T, e); }
 /* what came of the stop: the set piece, the lift, now and then one thing more, or what was asked for there (sim/sightasks.js) */
 export function sightFire(g, T, e){
-  if (e.firedAt == null) e.firedAt = g.clock; e.told = true; const S = sightById(e.sight); if (!S) return null;
+  if (e.firedAt == null) e.firedAt = g.clock; e.told = true; noteHeard(g, e.said); const S = sightById(e.sight); if (!S) return null;
   const R = g.realm, S0 = fixSights(g), party = (T.party || []).filter(n => g.heroes[n]), r = rng(hashSeed('sightfire', R.seed, (T.start || 0) | 0, S.id));
   const hero = party.length ? pick(r, party) : null, dest = T.kind === 'move' ? ((placeById(T.dest) || {}).name || 'the hall') : 'the contract';
   const NA = sightAsk(g, S), asked = !!(NA && e.branch === NA.A.k), lost = e.won === false;
@@ -289,7 +295,7 @@ export function sightFire(g, T, e){
     if (!lost){ const coins = X.coins[0] + Math.floor(r()*(X.coins[1] - X.coins[0] + 1)); earn(g, coins, 'other'); extra.push(`A cache in the ruin: ${coins} gold in old coin.`);
       if (S.keep && !owned(g, S.keep) && !extra.some(t => /cabinet/.test(t)) && r() < .5){ const c = findCurioId(g, S.keep, S.near, hero, `Found at ${S.name.replace(/^The /, 'the ')} by ${hero || 'the Company'}`); if (c) extra.push(`${c.name.replace(/^./, m => m.toUpperCase())} goes in the Company's pack for the cabinet.`); } }
     else for (const n of party){ const h = g.heroes[n]; h.mood = clamp((h.mood || 0) - .05, -1, 1); } }
-  S0.last[S.id] = dayNo(g); S0.log.push({id: S.id, day: dayNo(g), to: dest, hero, ...(asked ? {ask: e.branch, won: !lost} : {})}); if (S0.log.length > SIGHT.log) S0.log.splice(0, S0.log.length - SIGHT.log);
+  S0.last[S.id] = dayNo(g); S0.log.push({id: S.id, day: dayNo(g), to: dest, hero, who: party, br: e.branch || null, ...(asked ? {ask: e.branch, won: !lost} : lost ? {won: false} : {})}); if (S0.log.length > SIGHT.log) S0.log.splice(0, S0.log.length - SIGHT.log);
   if (e.hpOf){ T.mods = T.mods || {}; const H = T.mods.hpOf = T.mods.hpOf || {}; for (const [n, f] of Object.entries(e.hpOf)) H[n] = Math.min(H[n] ?? 1, f); }      // hurt there, they carry it to the dungeon (as sim/events.js fireRoad)
   R.feed.push({day: dayNo(g), text: [text, ...extra].join(' '), good: true, sight: S.id}); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80);
   T.lastEvent = {text: `At ${S.name.replace(/^The /, 'the ')}`, at: g.clock};

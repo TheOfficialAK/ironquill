@@ -48,7 +48,7 @@ export function card(h, g, x, w, lines, o){
 /* (iq-m5-406, the user: "any important changes always request") a button that spends the guild's gold for good (BUY,
    BUILD, FOUND and the rest) asks first, the card's own lines saying what and for how much; a greyed one (it cannot be
    done now) says why at once as it always did, and every other button (ANSWER, SEE IT, TEND...) never asks */
-export const SPEND = new Set(['BUY', 'BUILD', 'FOUND', 'ENDOW', 'FUND', 'GRANT', 'HIRE', 'TAKE', 'HOST', 'ORDER', 'RAISE', 'RAISE IT', 'REBUILD', 'STUDY', 'SURVEY', 'PAVE', 'BRIDGE', 'INN', 'GIFT', 'BALL', 'DOWRY', 'SMALL', 'LARGE', 'HOLD THE RITE']);
+export const SPEND = new Set(['BUY', 'BUILD', 'MOVE', 'FOUND', 'ENDOW', 'FUND', 'GRANT', 'HIRE', 'TAKE', 'HOST', 'ORDER', 'RAISE', 'RAISE IT', 'REBUILD', 'STUDY', 'SURVEY', 'PAVE', 'BRIDGE', 'INN', 'GIFT', 'BALL', 'DOWRY', 'SMALL', 'LARGE', 'HOLD THE RITE']);
 export function spendAsk(h, label, fn, col, lines, back){
   if (!fn || !SPEND.has(label) || col === FAINT) return fn;
   return () => askFirst(h, {title: 'Spend the gold on this?', lines: [...lines.map(([t]) => t).filter(Boolean), back || 'The gold is spent and is not given back.'], yes: label, act: fn}); }

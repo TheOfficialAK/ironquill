@@ -141,7 +141,7 @@ export function treItem(G, k){
     return out; }
   if (k === 'seat'){ const S = fixSeat(G);      // Moving the Seat (sim/newseat.js)
     if (S && S.site && S.done == null) run(`The new seat ${SEAT_SITES[S.site].at}`, S.convoy ? 'THE CONVOY' : S.paused ? 'PAUSED' : `${Math.round(Math.min(1, S.work/SEAT.days)*100)}%`, moveLine(G), {bar: Math.min(1, S.work/SEAT.days)});
-    else if (moveOpen(G)) fund(g$(moveCost(G)), 'Three sites between the old lands and the north. A fifth now, the rest monthly.', Math.round(moveCost(G)*SEAT.upfront));
+    else if (moveOpen(G)) fund(g$(moveCost(G)), 'To the middle of the realm. A fifth now, the rest monthly.', Math.round(moveCost(G)*SEAT.upfront));
     else out.why = moveWhy(G) || 'The seat stands where it stands.';
     return out; }
   if (k === 'wings'){ const W = fixWings(G);

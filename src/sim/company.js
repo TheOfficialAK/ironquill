@@ -15,7 +15,7 @@ import { FOUNDERS, SETTLE } from './people.js';
 import { keepRan } from './newtalk.js';      // dungeons side by side, for how they talk (456)
 import { injured, postBound } from './hall.js';
 import { gearFor } from './items.js';
-import { powerAt, GONE, HOUR, SITES, GRADES, NODES, TOWN, HALL, siteById, route, pathLen, blocked, weatherAt, pickContract, pickSalt, siteLevel, rankIndex, STEWARD_PICK } from './realm.js';
+import { powerAt, GONE, HOUR, SITES, GRADES, NODES, TOWN, HALL, siteById, route, pathLen, blocked, weatherAt, pickContract, pickSalt, siteLevel, rankIndex, RANKS, provingSite, STEWARD_PICK } from './realm.js';
 import { arcSites, mainSites } from './arcs.js';
 import { qdReadyWithCompany as qdWithCompanyReady } from './questdungeons.js';
 import { questSites } from './life.js';
@@ -299,7 +299,18 @@ export const questReach = (g, siteOrId, lv) => { const s = typeof siteOrId === '
   if (lv == null){ const names = companyParty(g).names; if (!names.length) return false; lv = Math.round(names.reduce((a, n) => a + (g.heroes[n].lv || 1), 0) / names.length); }
   return siteLevel(g, s) - lv <= 6; };
 const storySite = (g, lv) => qdWithCompanyReady(g).map(q => siteById(q.site)).find(s => questReach(g, s, lv)) || arcSites(g).map(siteById).find(s => questReach(g, s, lv)) || questSites(g).map(siteById).find(s => s && !blocked(g, s) && Math.abs(siteLevel(g, s) - lv) <= 6) || null;      // (an escort with the Company first)
-export const questSite = (g, lv) => storySite(g, lv) || lootForCompany(g, lv) || setSites(g).map(siteById).find(s => s && !blocked(g, s) && Math.abs(siteLevel(g, s) - lv) <= 6) || null;      // (an item set's quest last, now and then: sim/sets.js, iq-m5-217)
+/* the dungeon the guild's next rank asks a win of (realm.js provingSite), once the guild has the renown for that rank: the
+   Steward takes the Company there of his own accord when it is strong enough (its level and its gear), after your own pick,
+   the story and an open quest; till then he says what is missing. Nobody had sent it there, and with the new lands'
+   dungeons to choose from a guild could stand at rank D for good (461). Renown short of the rank, or the win had: null */
+const rankGate = g => { const R = g.realm, i = rankIndex(R.rank) + 1, s = RANKS[i] && R.renown >= RANKS[i][1] ? provingSite(i) : null; return s && !(R.sites[s.id] || {}).clears ? s : null; };
+const gateLevel = (g, s) => siteLevel(g, s) - 2 + gearEase(g, companyParty(g).names);
+export const rankSite = (g, lv) => { const s = rankGate(g); return s && !blocked(g, s) && lv >= gateLevel(g, s) ? s : null; };
+export const rankWhy = g => `a win there makes the guild rank ${RANKS[rankIndex(g.realm.rank) + 1][0]}`;
+export function rankWaits(g){ const s = rankGate(g); if (!s) return null;
+  const H = companyParty(g).names.map(n => g.heroes[n]), lv = H.length ? Math.round(H.reduce((a, h) => a + (h.lv || 1), 0)/H.length) : 0, need = gateLevel(g, s), b = blocked(g, s);
+  return {id: s.id, text: `The guild has the renown for rank ${RANKS[rankIndex(g.realm.rank) + 1][0]}: it needs a win at ${s.name}. ` + (b && /Map Room|Not charted/.test(b) ? 'Raise the Map Room to chart it.' : b ? `It is closed for now. ${b}.` : lv < need ? `The Steward waits until the Company is about level ${need}.` : 'The Steward takes the Company there when no pick of yours or quest comes first.')}; }
+export const questSite = (g, lv) => storySite(g, lv) || lootForCompany(g, lv) || rankSite(g, lv) || setSites(g).map(siteById).find(s => s && !blocked(g, s) && Math.abs(siteLevel(g, s) - lv) <= 6) || null;      // (an item set's quest last, now and then: sim/sets.js, iq-m5-217)
 /* before going back to an item set's dungeon (Alastair, 24 Dec: "yes try new dungeons"): one near by the Company has never
    been in, at its level and a fair fight, or null. One between two goes at the set (C.setOwed, sim/trip.js), so the hunt for
    it goes on; never ahead of a story, a town quest or an escort (storySite), nor with one of the Company hurt, away or
@@ -325,7 +336,7 @@ export const EASE_WHY = 'an easier dungeon while the Company\'s gear catches up'
    now: what only the Company can do to move things forward goes at once, that is the main story and a quest whose person
    already travels with it; other quests wait for the camp to come down, or for a squad (sim/squads.js campQuestFor), and
    PURSUE NOW goes to any of them at once (trackedNext) */
-export const questWait = (g, lv, q) => !q || escortWaiting(g) || mainSites(g).includes(q.id) ? null : campFirst(g, lv, q);
+export const questWait = (g, lv, q) => !q || escortWaiting(g) || mainSites(g).includes(q.id) || q === rankSite(g, lv) ? null : campFirst(g, lv, q);
 export const escortWaiting = g => !!qdWithCompanyReady(g).find(q => questReach(g, q.site));
 /* the Company is called home to guard the hall only by your yes (24 Dec, the user: "you mean any threat calls back the
    company? that's dumb"; only a great beast at the gate may ask): a raid scouted or under way never does, the squads and
@@ -438,7 +449,7 @@ export function stewardPreview(g){
   const q = questSite(g, lv), cf = questWait(g, lv, q);
   if (cf) return {place: cf.id, name: cf.name, why: 'work near the forward camp first'};
   const nw = freshFirst(g, lv, q, from, pickSalt(T)); if (nw) return {place: nw.id, name: nw.name, why: `new to the Company, before ${the(q.name)} again`};
-  if (q) return {place: q.id, name: q.name, why: 'an open quest needs it cleared'};
+  if (q) return {place: q.id, name: q.name, why: q === rankSite(g, lv) ? rankWhy(g) : 'an open quest needs it cleared'};
   const cw = campWork(g, lv); if (cw) return {place: cw.id, name: cw.name, why: 'work near the forward camp'};
   const ease = gearEase(g, names), s = pickContract(g, lv, null, placePt(from), pickSalt(T), null, ease); if (!s) return null;
   const st = R.sites[s.id] || {}, urgent = g.town && g.town.urgent && g.town.urgent.site === s.id;

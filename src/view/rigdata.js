@@ -166,6 +166,8 @@ export const CYCLES = {
   kneel: [{kneel: 1, ar: [.9, 1, 0]}, {kneel: 1, ar: [1.1, 2, 0]}],
   bandage: [{kneel: 1, ar: [1, 2, 0], bk: [1, 0]}, {kneel: 1, ar: [1.3, 2, 1], bk: [2, 0]}],
   sit: [{sit: 1}, {sit: 1, up: 1}],
+  // a wounded stranger: down on a knee, bent over, a hand pressed to the side, breathing hard, the head lifted now and then
+  wounded: [{kneel: 1, stow: 1, g: [1, 0], hd: [1, 3], ar: [-.5, -1, -1]}, {kneel: 1, stow: 1, g: [1, 1], hd: [2, 3], ar: [-.45, -1, 0]}, {kneel: 1, stow: 1, g: [1, 0], hd: [1, 3], ar: [-.5, -1, -1]}, {kneel: 1, stow: 1, g: [0, 0], hd: [0, 1], ar: [-.55, -1, -1]}],
   pray: [{kneel: 1, hd: [0, 1], ar: [-.7, -1, 0], bk: [2, -1]}, {kneel: 1, hd: [0, 1], ar: [-.75, -1, 0], bk: [2, -1], up: 1}],
   mourn: [{kneel: 1, hd: [1, 2], ar: [.3, 0, 1]}],
   // arms up: a wave, a salute, a cheer (a hop), lifting or carrying overhead, a hand held out
@@ -293,6 +295,26 @@ Object.assign(CYCLES, {
   attend: [{hd: [1, 1], ar: [.1, 0, 0]}, {hd: [1, 1], ar: [.1, 0, 0], up: 1}, {hd: [1, 0]}, {hd: [1, 1]}],
   huddle: [{g: [0, 3], hd: [0, 2], ar: [-.5, -1, -1]}, {g: [0, 3], hd: [1, 2], ar: [-.55, -1, -1]}, {g: [0, 3], hd: [0, 2], ar: [-.5, -1, 0]}, {g: [1, 3], hd: [1, 3], ar: [-.45, -1, -1]}],
   heed: [{g: [0, 1], hd: [1, 1]}, {hd: [1, 0]}, {hd: [0, -1]}, {hd: [0, -1], up: 1}, {}]});
+/* what somebody feels, seen in how they stand or sit (28 Dec, view/bodytalk.js): a laugh with the head thrown back, then
+   doubled over it; a chuckle in the shoulders alone; a nod, a shake of the head; the head and arms let hang, a foot scuffed;
+   arms folded, turned away and kicking at the ground; arms flung out; a hand on a shoulder; two holding each other; up on the toes for joy. lean:
+   bent at the hip, in pixels at the head. Few frames each: every one is a picture kept */
+const FELT_BASE = {
+  laugh: [{lean: -5, hd: [-1, -1], up: 1, ar: [-.75, 0, 0], bk: [1, 0]}, {lean: -3, hd: [-1, 0], ar: [-.75, 0, 0], bk: [1, 0]}, {lean: 7, hd: [1, 2], g: [0, 1], ar: [-.9, 1, 1], bk: [2, 1]}, {lean: 5, hd: [1, 1], g: [0, 1], ar: [-.9, 1, 1], bk: [2, 1], up: 1}],
+  chuckle: [{up: 1, lean: -2}, {hd: [0, 1], lean: -1}], nod: [{}, {hd: [1, 2]}], shake: [{hd: [-1, 0]}, {hd: [1, 0]}],
+  slump: [{lean: 6, hd: [2, 4], ar: [.2, 0, 1], bk: [0, 1]}, {lean: 6, hd: [2, 3], ar: [.2, 0, 1], bk: [0, 1]}, {lean: 6, hd: [2, 4], ar: [.2, 0, 1], bk: [0, 1], lb: [2, 0]}],
+  fling: [{ar: [-2.1, 2, -2], bk: [-2, -3], hd: [0, -1], lean: -2}, {ar: [-1.1, 3, -1], bk: [-2, -1], hd: [1, 0], lean: 2}]};
+/* sulking: the arms folded (view/rig.js, fold), the head down, what they carry slung behind (sl, ob: the shield set down at
+   the heel), a foot swung at a pebble */
+const SULK = {sl: 7, ob: 1, o: [-5, 4], fold: 1, lean: 4, hd: [1, 4]};
+const SITS = Object.fromEntries(Object.entries(FELT_BASE).map(([k, F]) => [k + 'sit', F.map(f => { const q = Object.assign({}, f, {sit: 1}); delete q.g; delete q.lb; return q; })]));
+Object.assign(CYCLES, FELT_BASE, SITS, {
+  fold: [SULK, Object.assign({}, SULK, {hd: [2, 5], lean: 5}), Object.assign({}, SULK, {lb: [-3, -1]}), Object.assign({}, SULK, {lb: [4, -2], peb: [10, -1]}), Object.assign({}, SULK, {peb: [15, -3]}), Object.assign({}, SULK, {hd: [2, 5], lean: 5, up: 1})],
+  pat: [{lean: 3, ar: [-1.55, 4, -1], hd: [1, 0]}, {lean: 3, ar: [-1.25, 4, -1], hd: [1, 1]}],
+  hug: [{sl: 7, ob: 1, o: [-5, 7], lean: 6, ar: [-1.5, 6, -1], bk: [3, -1], hd: [1, 1]}, {sl: 7, ob: 1, o: [-5, 7], lean: 7, ar: [-1.4, 6, -1], bk: [3, -1], hd: [1, 1], up: 1}],
+  spring: [{g: [0, -2], hd: [0, -1], ar: [-.3, 0, 0]}, {up: 1}, {}]});
+export const FELT_POSES = [...Object.keys(FELT_BASE), ...Object.keys(SITS), 'fold', 'pat', 'hug', 'spring'];
+for (const k of FELT_POSES) if (!/^(chuckle|nod|shake|slump|spring)/.test(k)) CYCLES[k] = CYCLES[k].map(f => Object.assign({stow: 1}, f));
 export const ONCE = {yawn: 1, stretch: 1, heed: 1};
 for (const k in ONCE) if (k !== 'heed') CYCLES[k] = CYCLES[k].map(f => Object.assign({stow: 1}, f));
 export const WAIT_POSES = ['shift', 'sway', 'chant', 'mutter', 'tend', 'preside', 'brood', 'invoke', 'scry', 'gnaw', 'wind', 'abase', 'offer', 'attend', 'heed', 'huddle'];
@@ -300,11 +322,17 @@ for (const k of SITE_POSES) CYCLES[k] = CYCLES[k].map(f => Object.assign({stow: 
 export const USE_POSES = ['crank', 'pump', 'sort', 'wash', 'wipe', 'tap', 'grind', 'chop', 'scatter', 'mend', 'leanon', 'weavesit', 'spinsit'];
 for (const k of USE_POSES) CYCLES[k] = CYCLES[k].map(f => Object.assign({stow: 1}, f));
 /* the poses sat on a seat (view/seating.js: a sitter is drawn at the hip, its back turned or not) */
-export const SIT_WORK = new Set(['sit', 'sipsit', 'eatsit', 'readsit', 'writesit', 'dicesit', 'talksit', 'warmsit', 'soaksit', 'pipesit', 'cardsit']);
+export const SIT_WORK = new Set(['sit', 'sipsit', 'eatsit', 'readsit', 'writesit', 'dicesit', 'talksit', 'warmsit', 'soaksit', 'pipesit', 'cardsit', 'laughsit', 'chucklesit', 'nodsit', 'shakesit', 'slumpsit', 'flingsit']);
 /* the poses that are also carried while walking (the legs walk, the arms keep it): a barmaid's tankard, a sack */
-export const WALK_HOLD = {serve: 'serve', bowl: 'bowl', sack: 'sack', pipe: 'pipe', haul: 'haul'};
+/* small things that go wrong at the hall (28 Dec, view/mishaps.js): a cloth flapped at a smoking pot, bread carried round on
+   a board, a pail or a scoop of flour crept along with and tipped, a snowball held behind and thrown */
+const MIS_POSES = {flap: [{ar: [-2.2, 1, -2], bk: [0, -1], tool: 'cloth'}, {ar: [-1.5, 3, -1], bk: [1, 0], hd: [1, 0], tool: 'cloth'}, {ar: [-.7, 4, 0], bk: [2, 1], hd: [1, 1], tool: 'cloth'}, {ar: [-1.4, 3, -1], bk: [1, 0], hd: [0, 0], tool: 'cloth'}],
+  board: [{ar: [-.35, 3, -5], tool: 'board'}], pail: [{ar: [-.2, 1, 1], hd: [1, 1], bk: [1, 1], tool: 'pail'}], scoop: [{ar: [-.9, 1, 0], hd: [1, 1], bk: [1, 1], tool: 'scoop'}], snowball: [{ar: [.7, -1, 0], hd: [1, 1], bk: [1, 1], tool: 'snowball'}],
+  tip: [{ar: [-2.5, 2, -3], bk: [-1, -1], up: 1, tool: 'pail'}], lob: [{ar: [-1.2, 4, -1], bk: [3, 1], hd: [2, 1]}]};
+for (const k in MIS_POSES) CYCLES[k] = MIS_POSES[k].map(f => Object.assign({stow: 1}, f));
+export const WALK_HOLD = {serve: 'serve', bowl: 'bowl', sack: 'sack', pipe: 'pipe', haul: 'haul', board: 'board', pail: 'pail', scoop: 'scoop', snowball: 'snowball'};
 /* how fast a work's frames loop, cycles a second (the rest at .8) */
-export const WORK_RATE = {bowl: .3, juggle: 1.6, pry: 1.7, browse: .35, cheer: 1.5, wave: 1.5, sipsit: .32, sip: .32, eatsit: .55, eat: .55, readsit: .25, read: .25, writesit: 1.1, dicesit: .7, talksit: .5, warmsit: .2, talk: .55, point: .45,
+export const WORK_RATE = {wounded: .3, flap: 2.1, laugh: 1.15, laughsit: 1.15, chuckle: 2.6, chucklesit: 2.6, nod: 1.5, nodsit: 1.5, shake: 1.5, shakesit: 1.5, slump: .16, slumpsit: .16, fold: .26, fling: 1.3, flingsit: 1.3, pat: 1.6, hug: .4, spring: 1.6, bowl: .3, juggle: 1.6, pry: 1.7, browse: .35, cheer: 1.5, wave: 1.5, sipsit: .32, sip: .32, eatsit: .55, eat: .55, readsit: .25, read: .25, writesit: 1.1, dicesit: .7, talksit: .5, warmsit: .2, talk: .55, point: .45,
   hold: .3, warm: .35, stir: .9, look: .22, bow: .25, hang: .45, brush: 1.2, beg: .3, soaksit: .3,
   preside: .1, brood: .16, invoke: .22, scry: .18, gnaw: .5, wind: .2, abase: .16, offer: .2, attend: .2, heed: 1.3, huddle: 1.1, doze: .16,
   yawn: .36, stretch: .31, shift: .12, sway: .18, chant: .3, mutter: .45, tend: .28, sniff: .35, groom: .5,
@@ -312,7 +340,7 @@ export const WORK_RATE = {bowl: .3, juggle: 1.6, pry: 1.7, browse: .35, cheer: 1
 /* life engine activities and closing beats (anim.work) to their pose */
 export const WORK_POSE = {pry: 'pry', hammer: 'pry', build: 'pry', smash: 'pry', rummage: 'rummage', search: 'rummage', browse: 'browse', study: 'browse',
   kneel: 'kneel', bind: 'bandage', bandage: 'bandage', light: 'kneel', mourn: 'mourn', sit: 'sit', pray: 'pray', wave: 'wave', salute: 'salute',
-  cheer: 'cheer', lift: 'lift', give: 'give', carry: 'lift', play: 'play', juggle: 'juggle', serve: 'serve', toast: 'toast',
+  wounded: 'wounded', cheer: 'cheer', lift: 'lift', give: 'give', carry: 'lift', play: 'play', juggle: 'juggle', serve: 'serve', toast: 'toast',
   // iq-m5-083 (view/perform.js): doing what they say
   sipsit: 'sipsit', sip: 'sip', eatsit: 'eatsit', eat: 'eat', readsit: 'readsit', read: 'read', writesit: 'writesit', dicesit: 'dicesit', talksit: 'talksit', warmsit: 'warmsit', soaksit: 'soaksit',
   talk: 'talk', bowl: 'bowl', point: 'point', hold: 'hold', warm: 'warm', stir: 'stir', sack: 'sack', look: 'look', bow: 'bow', hang: 'hang', brush: 'brush', beg: 'beg', dance: 'dance',
@@ -326,6 +354,7 @@ export const WORK_POSE = {pry: 'pry', hammer: 'pry', build: 'pry', smash: 'pry',
   yawn: 'yawn', stretch: 'stretch', shift: 'shift', sway: 'sway', chant: 'chant', mutter: 'mutter', tend: 'tend',
   // 446 (view/lairlife.js): a master in its lair and those about it
   preside: 'preside', brood: 'brood', invoke: 'invoke', scry: 'scry', gnaw: 'gnaw', wind: 'wind', abase: 'abase', offer: 'offer', attend: 'attend', heed: 'heed', huddle: 'huddle'};
+for (const k of FELT_POSES) WORK_POSE[k] = k; for (const k in MIS_POSES) WORK_POSE[k] = k;
 /* the frames of everything above, so the policing can count them */
 export const POSES = Object.assign({}, Object.fromEntries(Object.entries(ATTACKS).map(([k, A]) => ['atk:' + k, A.keys.length])), Object.fromEntries(Object.entries(CYCLES).map(([k, c]) => [k, c.length])));
 /* the attack frames a cached animation is cut into (a frame each 1/8 of its time) */
@@ -369,7 +398,7 @@ export const GREAT_K = .6;
 export const LOOKS_LEFT = new Set(['mgq_wb_ironshell']);
 export const NATIVE = {warden: 2, mx_rime: 2.12, mx_cinder: 1.77, mx_thunder: 1.76, mg_giant_jarl_x: 1.6, mg_undead_ghoulking_x: 1.63, mg_cultist_hierophant_x: 1.04, mq_champ_beast: 1.5, mc_champ_brood: 1.5, mq_champ_crag: 1.5, mq_champ_shard: 1.5, mc_champ_beetle: 1.5, mx_champ_aurora: 1.5, mx_champ_barrow: 1.5, mx_champ_blight: 1.5, mx_champ_bound: 1.5, mx_champ_construct: 1.5, mx_champ_crone: 1.5, mx_champ_cultist: 1.5, mx_champ_demon: 1.5, mx_champ_drowned: 1.5, mx_champ_fey: 1.5, mx_champ_finfolk: 1.5, mx_champ_fungal: 1.5, mx_champ_gaunt: 1.5, mx_champ_giant: 1.5, mx_champ_gloom: 1.5, mx_champ_lightless: 1.5, mx_champ_lurker: 1.5, mx_champ_moon: 1.5, mx_champ_rimeborn: 1.5, mx_champ_storm: 1.5, mx_champ_sylvan: 1.5, mx_champ_troll: 1.5, mx_champ_undead: 1.5, mx_champ_wraith: 1.5, mb_gaunt_body_x: 1.39, mb_aurora_body2_x: 1.39, mb_moon_were_x: 1.39, mb_shard_plate_x: 1.39, mb_fin_body_x: 1.39, mc_beetle_stag_x: 1.52, mg_lightless_matron_x: 1.04, mg_wraith_queen_x: 1.04, mgq_beast_boar_x: 1.04};
 for (const k of ['kept', 'lodger', 'caller', 'lampman', 'chainer', 'ladler', 'casting', 'blank']) for (let v = 0; v < 4; v++) NATIVE['cu_' + k + v] = k === 'casting' ? 1.33 : k === 'chainer' ? 1.13 : k === 'blank' ? 1.22 : 1.12;      /* (the legendary dungeons' own, the same as sim/monsters.js B.big) */
-Object.assign(NATIVE, {mt_stoked: 1.3, mt_petitioner: 1.3, mt_folded: 1.3, mt_wicker: 1.3, mt_donor: 1.3, mt_hauler: 1.3, mt_wrecker: 1.3, mt_watchstone: 1.3, mt_hallowed: 1.3, mt_clockwrought: 1.3, mt_hollowborn: 1.3, mt_rootbound: 1.3, mt_moonlost: 1.3,      /* (the Unending's families and wardens at their own size, R10 U7: sim/climb.js WARDEN_ART, sim/monsters.js B.big) */
+Object.assign(NATIVE, {mt_stoked: 1.3, mt_petitioner: 1.3, mt_folded: 1.3, mt_wicker: 1.3, mt_donor: 1.3, mt_hauler: 1.3, mt_wrecker: 1.3, mt_chalkborn: 1.3, mt_watchstone: 1.3, mt_hallowed: 1.3, mt_clockwrought: 1.3, mt_hollowborn: 1.3, mt_rootbound: 1.3, mt_moonlost: 1.3,      /* (the Unending's families and wardens at their own size, R10 U7: sim/climb.js WARDEN_ART, sim/monsters.js B.big) */
   mtw_oathbreaker: 2.6, mtw_bellwarden: 2.6, mtw_gardener: 2.6, mtw_falsesaint: 2.6, mtw_stormcrown: 3.1, mtw_cantor: 2.6, mtw_astronomer: 2.6, mtw_skychained: 3.1, mtw_kingabove: 2.6, mtw_spire: 3.1,
   mtw_ashenknight: 2.6, mgc_tw_rootmother: 2.3, mtw_ferryman: 2.6, mtw_harvester: 2.6, mtw_unseen: 2.6, mtw_breath: 3.1, mtw_veinlord: 2.6, mtw_moonbride: 2.6, mtw_roots: 3.1});
 /* a mythic master drawn as a sprite at its own size, moved by the rig (R7b), in place of its canvas drawing scaled up
@@ -378,7 +407,7 @@ Object.assign(NATIVE, {mt_stoked: 1.3, mt_petitioner: 1.3, mt_folded: 1.3, mt_wi
    the old art draws as before */
 export const R7B_LOOKS = {on: true, champ: {beetle: 'mc_champ_beetle', brood: 'mc_champ_brood', beast: 'mq_champ_beast', crag: 'mq_champ_crag', shard: 'mq_champ_shard', aurora: 'mx_champ_aurora', barrow: 'mx_champ_barrow', blight: 'mx_champ_blight', bound: 'mx_champ_bound', construct: 'mx_champ_construct', crone: 'mx_champ_crone', cultist: 'mx_champ_cultist', demon: 'mx_champ_demon', drowned: 'mx_champ_drowned', fey: 'mx_champ_fey', finfolk: 'mx_champ_finfolk', fungal: 'mx_champ_fungal', gaunt: 'mx_champ_gaunt', giant: 'mx_champ_giant', gloom: 'mx_champ_gloom', lightless: 'mx_champ_lightless', lurker: 'mx_champ_lurker', moon: 'mx_champ_moon', rimeborn: 'mx_champ_rimeborn', storm: 'mx_champ_storm', sylvan: 'mx_champ_sylvan', troll: 'mx_champ_troll', undead: 'mx_champ_undead', wraith: 'mx_champ_wraith'}};      /* (champ: each family's champion in its own look from the user's sheets, drawn at its sprite's size: about 58 tall upright, 1 Dec) */
 export const CHAMP_LOOK = Object.fromEntries(Object.entries(R7B_LOOKS.champ).map(([f, n]) => [f, [n]]));      /* (one array a family: the rig keeps a look by its array) */
-for (const f of ['watchstone', 'hallowed', 'clockwrought', 'hollowborn', 'rootbound', 'moonlost', 'stoked', 'petitioner', 'folded', 'wicker', 'donor', 'hauler', 'wrecker']){ R7B_LOOKS.champ[f] = 'mt_' + f; CHAMP_LOOK[f] = ['mt_' + f]; }      /* (the Unending's champions: the family's own figure at its own size, R10 U7) */
+for (const f of ['watchstone', 'hallowed', 'clockwrought', 'hollowborn', 'rootbound', 'moonlost', 'stoked', 'petitioner', 'folded', 'wicker', 'donor', 'hauler', 'wrecker', 'chalkborn']){ R7B_LOOKS.champ[f] = 'mt_' + f; CHAMP_LOOK[f] = ['mt_' + f]; }      /* (the Unending's champions: the family's own figure at its own size, R10 U7) */
 for (const [f, n] of [['kept', 'cu_kept0'], ['poured', 'cu_casting0']]){ R7B_LOOKS.champ[f] = n; CHAMP_LOOK[f] = [n]; }
 export const MYTH_LOOK = {rime: ['mx_rime'], cinder: ['mx_cinder'], thunder: ['mx_thunder']};
 /* an older great form redrawn at its own size (R7b): its old sprite (page 1, kept for what else reads it) swapped for the
@@ -392,7 +421,7 @@ FAMILY.warden = {arm: [99, 0, 0], pivot: [6.9, -54.9], hand: [1.6, -31.2], head:
    in the built monsters' parts, so they move on the monsters' rig and match the rest */
 export const OLD_LOOK = {warden: ['warden', 'mw_warden_blade'], skel: ['mb_undead_skel', 'mh_undead_skull', 'mw_daggers'], skel_archer: ['mb_undead_skel', 'mh_undead_skull', 'mw_bow'], skel_elite: ['mb_undead_skel', 'mh_undead_helm', 'mw_maul']};
 /* a champion's crown on a beast's, a crawler's or a swarm's own head: [forward, down] from the bipeds' crown, in pixels */
-export const CROWN_AT = {cu_kept0: [0, -20], cu_casting0: [0, -22], mt_stoked: [0, -20], mt_petitioner: [0, -22], mt_folded: [0, -20], mt_wicker: [0, -22], mt_donor: [0, -22], mt_hauler: [0, -20], mt_wrecker: [0, -22], mt_watchstone: [0, -20], mt_hallowed: [0, -22], mt_clockwrought: [0, -20], mt_hollowborn: [0, -20], mt_rootbound: [0, -22], mt_moonlost: [0, -22], mq_shard_hound: [10, 6], mq_moon_wolf: [10, 5], mq_fin_seal: [14, 12], mc_shard_moth: [6, 20], mc_beetle_stag: [6, 20], mc_beetle_borer: [6, 20], mc_beetle_fire: [6, 20], ms_shard_splinters: [0, 12], ms_beetle_grubs: [0, 17], ms_gaunt_breath: [0, 12], ms_fin_skuas: [0, 12], ms_aurora_glimmer: [0, 12], ms_storm_feathers: [0, 12],      /* (the north's, M6.8) */
+export const CROWN_AT = {cu_kept0: [0, -20], cu_casting0: [0, -22], mt_stoked: [0, -20], mt_petitioner: [0, -22], mt_folded: [0, -20], mt_wicker: [0, -22], mt_donor: [0, -22], mt_hauler: [0, -20], mt_wrecker: [0, -22], mt_chalkborn: [0, -22], mt_watchstone: [0, -20], mt_hallowed: [0, -22], mt_clockwrought: [0, -20], mt_hollowborn: [0, -20], mt_rootbound: [0, -22], mt_moonlost: [0, -22], mq_shard_hound: [10, 6], mq_moon_wolf: [10, 5], mq_fin_seal: [14, 12], mc_shard_moth: [6, 20], mc_beetle_stag: [6, 20], mc_beetle_borer: [6, 20], mc_beetle_fire: [6, 20], ms_shard_splinters: [0, 12], ms_beetle_grubs: [0, 17], ms_gaunt_breath: [0, 12], ms_fin_skuas: [0, 12], ms_aurora_glimmer: [0, 12], ms_storm_feathers: [0, 12],      /* (the north's, M6.8) */
   mb_shard_plate: [1, -3], mb_storm_hag: [1, -3], mb_storm_hag2: [3, -3], mb_moon_kin: [0, -3], mb_moon_were: [3, -3], mb_gaunt_body: [4, -3], mb_gaunt_body2: [1, -2], mb_fin_body: [-1, 1], mb_fin_body2: [2, -1], mb_aurora_body: [2, -3], mb_aurora_body2: [2, -3],      /* (the north's whole figures from the user's sheets: the crown on each one's own head, M6.11) */
   mq_undead_hound: [10, 6], mq_beast_wolf: [10, 6], mq_beast_boar: [8, 10], mq_beast_bear: [8, 9], mq_fey_stag: [12, 1], mq_beast_elk: [12, 3], mq_demon_hound: [10, 6],
   mc_undead_crawler: [8, 20], mc_beast_beetle: [6, 20], mc_beast_centipede: [10, 16], mc_construct_cog: [8, 18], mc_fungal_slug: [9, 17], mc_drowned_crab: [6, 16],

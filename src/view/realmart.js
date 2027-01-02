@@ -3,6 +3,7 @@
    baked once into small canvases. The map is isometric like the hall: a map point (x, y) shows at (x - y, (x + y)/2),
    so a building's footprint in map pixels becomes a diamond-sided box on screen. Cosmetic only. */
 
+import { downSightArt } from './downsightart.js';
 import { mapKit } from './travelkit.js';
 import { PixelLru } from '../gfx/lru.js';
 import { REALM_SCALE } from '../world/rules.js';
@@ -34,6 +35,17 @@ export function outline(c, col){
     if ((x > 0 && op[i - 1]) || (x < w - 1 && op[i + 1]) || (y > 0 && op[i - w]) || (y < h - 1 && op[i + w])){ d[i*4] = r; d[i*4 + 1] = gg; d[i*4 + 2] = b; d[i*4 + 3] = 255; } }
   g.putImageData(im, 0, 0); return c;
 }
+/* a growing thing's edge (the owner, 29 Dec: "these trees look sticker"): never a dark line round it. Its rim ragged leaf by
+   leaf, open to the light at the upper left, a deep shade of its own leaves underneath and to the right; a leaf here and
+   there a tone up or down. sp comes back as it was: the same size, the same foot */
+function grown(c, sp, v){
+  const g = c.getContext('2d'), w = c.width, h = c.height, im = g.getImageData(0, 0, w, h), d = im.data, o = new Uint8ClampedArray(d), on = (x, y) => x >= 0 && y >= 0 && x < w && y < h && o[(y*w + x)*4 + 3] > 200;
+  const rr = rnd(v*977 + w*61 + h*7), foot = sp.ay - 3;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ const i = (y*w + x)*4, u = rr(), L = on(x - 1, y), R = on(x + 1, y), T = on(x, y - 1), B = on(x, y + 1);
+    if (on(x, y)){ if (y < foot && !(L && R && T && B) && (L || R) && u < .2){ d[i + 3] = 0; continue; } if (y < foot){ const k = u > .86 ? 1.16 : u > .62 ? .86 : 1; d[i] *= k; d[i + 1] *= k; d[i + 2] *= k; } continue; }
+    const from = L ? i - 4 : T ? i - w*4 : 0; if (from && u < .85){ d[i] = o[from]*.46; d[i + 1] = o[from + 1]*.5; d[i + 2] = o[from + 2]*.56 + 4; d[i + 3] = 255; }
+    else if ((R || B) && y < foot && u < .16){ const n = R ? i + 4 : i + w*4; for (let k = 0; k < 4; k++) d[i + k] = o[n + k]; } }
+  g.putImageData(im, 0, 0); return sp; }
 const px = (g, x, y, c) => { g.fillStyle = c; g.fillRect(x, y, 1, 1); };
 function disc(g, cx, cy, r, col){ g.fillStyle = col; for (let y = -r; y <= r; y++){ const w = Math.floor(Math.sqrt(r*r - y*y + r*.6)); g.fillRect(Math.round(cx - w), Math.round(cy + y), w*2 + 1, 1); } }
 const memo = (key, make) => CACHE.take(key, make);
@@ -62,7 +74,7 @@ export const PAL = {
     wood: ['#5a3c24', '#7a5432', '#9a6e44'], sand: ['#9a8a62', '#bca878', '#d8c696'],
     grey: ['#4e4d56', '#6a6972', '#878590'],      // the guild's own grey stone (its seat, iq-m5-036)
     // the north's (M6.7, iq-m5-352): fell boulders, felt, ox-blood weatherboard, raw planks, red sandstone, turf walls, tar
-    fell: ['#6c685f', '#8a867c', '#a6a296'], felt: ['#82745c', '#a49476', '#c0b294'], oxblood: ['#6e3424', '#8c442e', '#a8543a'], raw: ['#987a50', '#b89866', '#d0b27c'],
+    flint: ['#5c5e66', '#82848a', '#a8a8a6'], fell: ['#6c685f', '#8a867c', '#a6a296'], felt: ['#82745c', '#a49476', '#c0b294'], oxblood: ['#6e3424', '#8c442e', '#a8543a'], raw: ['#987a50', '#b89866', '#d0b27c'],
     redst: ['#7e4430', '#9e583e', '#bc6e50'], sod: ['#3e4628', '#566038', '#6e7a4a'], tar: ['#2a1e18', '#3a2a22', '#4e3a2e']}
 };
 
@@ -88,30 +100,32 @@ export function tree(size, pal, v, tone){
     clumps.sort((a, b) => a[1] - b[1]);
     for (const [ox, oy, rr] of clumps){ disc(g, ax + ox, cy + oy, Math.round(rr), P[1]); disc(g, ax + ox - 1, cy + oy - 1, Math.max(1, Math.round(rr - 1.2)), P[2]); disc(g, ax + ox - rr*.35, cy + oy - rr*.4, Math.max(1, Math.round(rr*.4)), P[3]); }
     for (const [ox, oy, rr] of clumps){ for (let k = 0; k < rr; k++){ const a = r()*Math.PI*2, d = r()*rr*.8; px(g, Math.round(ax + ox + Math.cos(a)*d + rr*.3), Math.round(cy + oy + Math.sin(a)*d + rr*.3), P[0]); } }
-    outline(c, OUT); return S(c, ax, ay); });
+    return grown(c, S(c, ax, ay), v); });
 }
-/* a pine: stacked tiers, darker on the right; snowy when cold */
+/* a pine: ragged tiers of drooping boughs, dark under each and down the right; snowy when cold, the snow in clumps on the
+   boughs' backs (the owner, 29 Dec: "these trees look sticker") */
 export function pine(size, pal, v, snowy, tone){
   return memo(`p${size}|${pal}|${v}|${snowy ? 1 : 0}${tone ? '|' + tone : ''}`, () => {
-    const H = [12, 16, 21][size], W = [7, 9, 11][size], w = W + 6, h = H + 6, c = cv(w, h), g = c.getContext('2d'), P = toned(PAL.pine[pal], tone), ax = Math.floor(w/2), ay = h - 3;
-    g.fillStyle = 'rgba(10,14,8,.35)'; g.fillRect(ax - 3, ay - 1, 7, 2); g.fillStyle = PAL.trunk[0]; g.fillRect(ax, ay - 3, 1, 3);
-    const tiers = 3 + size;
-    for (let t = 0; t < tiers; t++){ const top = ay - 3 - H + t*(H - 3)/tiers, bot = top + (H - 3)/tiers + 3, half = Math.round((t + 1)/tiers*W/2);
-      poly(g, [[ax + .5, top], [ax + half + 1, bot], [ax - half, bot]], P[1]); poly(g, [[ax + .5, top], [ax + .5, bot], [ax - half, bot]], P[2]);
-      g.fillStyle = P[3]; g.fillRect(ax - Math.round(half*.5), Math.round(bot) - 1, Math.max(1, Math.round(half*.4)), 1);
-      if (snowy){ g.fillStyle = PAL.snow[2]; g.fillRect(ax - half + 1, Math.round(bot) - 1, half, 1); g.fillStyle = PAL.snow[3]; g.fillRect(ax, Math.round(top) + 1, 1, 1); } }
-    outline(c, OUT); return S(c, ax, ay); });
+    const H = [12, 16, 21][size], W = [7, 9, 11][size], w = W + 6, h = H + 6, c = cv(w, h), g = c.getContext('2d'), P = toned(PAL.pine[pal], tone), ax = Math.floor(w/2), ay = h - 3, r = rnd(v*4801 + size*37 + 11);
+    g.fillStyle = 'rgba(10,14,8,.35)'; g.fillRect(ax - 3, ay - 1, 7, 2); g.fillStyle = PAL.trunk[0]; g.fillRect(ax, ay - 3, 1, 3); if (snowy){ g.fillStyle = PAL.snow[1]; g.fillRect(ax - 2, ay - 1, 5, 1); }
+    const tiers = 4 + size, top = ay - 3 - H, L = H + 1, one = [0, 1].map(() => Array.from({length: tiers + 1}, () => .72 + r()*.5));
+    for (let y = 0; y < L; y++){ const q = y/L*tiers, t = Math.floor(q), f = q - t, half = k => (y/L*.86 + .1)*W/2*(.5 + .62*f)*one[k][t] + (r() - .5)*.9;
+      const a = Math.round(ax - half(0)), b = Math.round(ax + half(1));
+      for (let x = a; x <= b; x++){ const e = (x - ax)/(W/2), u = r(); let col = f < .24 && y > 2 ? P[0] : e < -.12 ? (u < .16 ? P[3] : u < .88 ? P[2] : P[1]) : e < .22 ? (u < .4 ? P[2] : P[1]) : (u < .3 ? P[0] : P[1]);
+        if (snowy && f > .36 && (y < 2 || x > a && x < ax + (one[t & 1][t] - .9)*W*1.1*(y/L) && r() < .86)) col = e < .1 ? (f < .7 ? PAL.snow[3] : PAL.snow[1]) : PAL.snow[0];
+        px(g, x, top + y, col); } }
+    return grown(c, S(c, ax, ay), v); });
 }
 export function deadTree(v){
   return memo(`d${v}`, () => { const r = rnd(v*31 + 7), w = 14, h = 16, c = cv(w, h), g = c.getContext('2d'), ax = 7, ay = 14, col = '#3a322c', hi = '#5a5048';
     g.fillStyle = 'rgba(10,8,6,.3)'; g.fillRect(ax - 3, ay, 7, 1); g.fillStyle = col; g.fillRect(ax, ay - 10, 1, 10); g.fillStyle = hi; g.fillRect(ax - 1, ay - 9, 1, 8);
     for (let k = 0; k < 4; k++){ const y = ay - 4 - k*2 - Math.floor(r()*2), d = r() < .5 ? -1 : 1, L = 2 + Math.floor(r()*3); for (let i = 1; i <= L; i++) px(g, ax + d*i, y - Math.floor(i/2), col); }
-    outline(c, OUT); return S(c, ax, ay); });
+    return grown(c, S(c, ax, ay), v); });
 }
 export function bush(pal, v){
   return memo(`b${pal}|${v}`, () => { const w = 10, h = 8, c = cv(w, h), g = c.getContext('2d'), P = PAL.leaf[pal], ax = 5, ay = 6;
     disc(g, ax, ay - 2, 3, P[1]); disc(g, ax - 1, ay - 3, 2, P[2]); px(g, ax - 2, ay - 4, P[3]); if (v % 3 === 0){ px(g, ax + 1, ay - 3, '#e86a8a'); px(g, ax - 2, ay - 1, '#f0e070'); }
-    outline(c, OUT); return S(c, ax, ay); });
+    return grown(c, S(c, ax, ay), v); });
 }
 /* a boulder (the art pass of 11 Dec; the audit: "identical grey lumps that float"): a rounded stone lit as a solid, its
    upper left face catching the light in bands and its lower right in shade, a few flat faces knocked in it by a coarse hash
@@ -157,7 +171,7 @@ export function oak(size, pal, v, tone){
     const cy = ay - H - 1, clumps = [[0, 0, R]];
     for (let i = 0; i < 5 + size; i++){ const a = r()*Math.PI*2; clumps.push([Math.cos(a)*R*1.2, Math.sin(a)*R*.42 + R*.05, R*(.5 + r()*.3)]); }
     crown(g, r, ax, cy, clumps, P);
-    outline(c, OUT); return S(c, ax, ay); });
+    return grown(c, S(c, ax, ay), v); });
 }
 /* a birch: a slim white trunk with black marks, seen through a light, airy, upright crown of small clumps;
    pal 5 green, 7 autumn gold, 9 frosted (with snow on its upper twigs) */
@@ -175,7 +189,7 @@ export function birch(size, pal, v){
       if (frost) px(g, Math.round(ax + ox), Math.round(cy + oy - rr), PAL.snow[3]); }
     for (let k = 0; k < n; k++) px(g, Math.round(ax + (r() - .3)*R*2), Math.round(cy + (r() - .2)*R*2.4), P[0]);
     trunk(cy - R + 1, cy + R*1.6, false);      // the white trunk shows through the gaps
-    outline(c, OUT); return S(c, ax, ay); });
+    return grown(c, S(c, ax, ay), v); });
 }
 /* a willow: a short leaning trunk under a dome whose leaves hang in long curtains nearly to the ground */
 export function willow(size, v, pal = 8){
@@ -193,7 +207,7 @@ export function willow(size, v, pal = 8){
       const col = x < ax - 1 ? ((x & 1) ? P[2] : P[3]) : mid ? P[1] : ((x & 1) ? P[1] : P[0]);
       for (let y = top; y < bot; y++){ const out = Math.round((y - top)/H*(x < ax ? -1 : 1)*e*1.2); px(g, x + out, y, (y - top) % 4 === 3 && r() < .5 ? P[0] : col); } }
     disc(g, ax - R*.4, cy - R*.35, Math.max(1, Math.round(R*.35)), P[3]); px(g, ax - R + 1, cy - 1, P[3]);
-    outline(c, OUT); return S(c, ax, ay); });
+    return grown(c, S(c, ax, ay), v); });
 }
 /* a poplar: tall and narrow, a spindle of a crown on a short trunk (along roads and round farms) */
 export function poplar(size, pal, v){
@@ -203,7 +217,7 @@ export function poplar(size, pal, v){
     for (let y = top; y < ay - 3; y++){ const t = (y - top)/(ay - 3 - top), half = Math.max(.6, W*Math.pow(Math.sin(Math.PI*(t*.88 + .08)), .7)) + (r() - .5)*.7, a = Math.round(ax - half), b = Math.round(ax + half);
       g.fillStyle = P[1]; g.fillRect(a, y, b - a + 1, 1); g.fillStyle = P[2]; g.fillRect(a, y, Math.max(1, ax - a + (t < .5 ? 1 : 0)), 1);
       if (r() < .45) px(g, a, y, P[3]); if (r() < .4) px(g, b, y, P[0]); if (r() < .2) px(g, Math.round(ax + (r() - .3)*half), y, P[0]); }
-    outline(c, OUT); return S(c, ax, ay); });
+    return grown(c, S(c, ax, ay), v); });
 }
 /* a bare tree: a forked trunk and branching limbs with no leaves. kind 0 dead and grey, 1 charred black (embers at its
    foot), 2 winter-bare with snow on the limbs, 3 a drowned fen snag, greenish with moss */
@@ -225,7 +239,7 @@ export function bare(size, v, kind){
     if (kind === 3) for (const [x, y] of tips) if (r() < .25) px(g, x, y, '#5e6e42');
     // 4 a living tree in winter: the fine twigs at the tips a purple-brown haze round the limbs, not a dead grey snag
     if (kind === 4) for (const [x, y] of tips){ if (r() < .55) px(g, x + (r() < .5 ? 1 : -1), y - 1, '#6e5a56'); if (r() < .3) px(g, x, y - 2, '#7e6a62'); }
-    outline(c, OUT); return S(c, ax, ay); });
+    return grown(c, S(c, ax, ay), v); });
 }
 /* a stump: sawn (a pale ring on top) or charred (black, jagged, an ember at its heart, ash round its foot) */
 export function stump(v, charred){
@@ -244,7 +258,7 @@ export function sapling(pal, v){
     g.fillStyle = PAL.trunk[0]; g.fillRect(ax, ay - hgt, 1, hgt);
     if (pal < 0){ const P = PAL.pine[v % 2]; poly(g, [[ax + .5, ay - hgt - 6], [ax + 3.5, ay - hgt + 1], [ax - 2.5, ay - hgt + 1]], P[1]); poly(g, [[ax + .5, ay - hgt - 6], [ax + .5, ay - hgt + 1], [ax - 2.5, ay - hgt + 1]], P[2]); }
     else { const P = PAL.leaf[pal]; disc(g, ax, ay - hgt - 2, 2, P[1]); disc(g, ax - 1, ay - hgt - 3, 1, P[2]); px(g, ax - 1, ay - hgt - 4, P[3]); px(g, ax + 1, ay - hgt - 1, P[0]); }
-    outline(c, OUT); return S(c, ax, ay); });
+    return grown(c, S(c, ax, ay), v); });
 }
 /* bracken: a low spray of arching fronds, green in summer woods, russet on the hills (pal 10) */
 export function bracken(pal, v){
@@ -253,7 +267,7 @@ export function bracken(pal, v){
     for (let k = 0; k < 5; k++){ const dir = k < 2 ? -1 : k > 2 ? 1 : (r() < .5 ? -1 : 1), L = 3 + Math.floor(r()*3), bx = ax + (k - 2);
       for (let i = 0; i <= L; i++){ const x = bx + dir*i, y = ay - Math.round(Math.sin(i/L*Math.PI*.8)*3.2) - (k === 2 ? 1 : 0); px(g, x, y, i < L/2 ? P[2] : P[1]); if (i > 0 && i < L) px(g, x, y + 1, i & 1 ? P[1] : P[0]); }
       px(g, bx, ay - 2 - (k === 2 ? 1 : 0), P[3]); }
-    outline(c, OUT); return S(c, ax, ay); });
+    return grown(c, S(c, ax, ay), v); });
 }
 /* a flowering shrub: bloom 0 hawthorn (white), 1 dog rose (pink), 2 gorse (yellow), 3 heather (purple, low), 4 elder (cream) */
 export function shrub(bloom, v){
@@ -266,7 +280,7 @@ export function shrub(bloom, v){
     px(g, ax - 2, ay - 6, P[3]);
     for (let k = 0; k < (low ? 9 : 11); k++){ const [ox, oy, rr] = parts[Math.floor(r()*parts.length)], a = r()*Math.PI*2, d = r()*rr, x = Math.round(ax + ox + Math.cos(a)*d), y = Math.round(ay + oy + Math.sin(a)*d*.8);
       px(g, x, y, x < ax + 1 && y < ay - 2 ? fl[0] : fl[r() < .5 ? 0 : 1]); }
-    outline(c, OUT); return S(c, ax, ay); });
+    return grown(c, S(c, ax, ay), v); });
 }
 /* a rock grown over with moss on its top and lit side */
 export function mossyRock(size, v){
@@ -605,7 +619,8 @@ export function tent(v){ return memo(`N${v}`, () => { const c = cv(14, 11), g = 
 /* a farmstead out in the fields (iq-m5-087, the heartland's farms): the farmhouse in its country's walls and roofs, a
    great timber barn beside it, a rick in the yard; win and smoke as a house's */
 const FARM = {heartland: {wall: 'white', roofs: ['red', 'red', 'brown'], barn: 'brown'}, vellmarch: {wall: 'timber', roofs: ['straw', 'brown', 'red'], barn: 'straw'},
-  gloamfen: {wall: 'wood', roofs: ['straw', 'green'], barn: 'straw'}, frostspine: {wall: 'stone', roofs: ['turf', 'slate'], barn: 'turf'}, cinder: {wall: 'dark', roofs: ['dark', 'slate'], barn: 'dark'}};
+  gloamfen: {wall: 'wood', roofs: ['straw', 'green'], barn: 'straw'}, frostspine: {wall: 'stone', roofs: ['turf', 'slate'], barn: 'turf'}, cinder: {wall: 'dark', roofs: ['dark', 'slate'], barn: 'dark'},
+  downs: {wall: 'flint', roofs: ['straw', 'brown', 'straw'], barn: 'straw'}};
 export function farmstead(v, region, snow, rick){
   return memo(`FS${v}|${region}|${snow === true ? 1 : snow || 0}|${rick ? 1 : 0}`, () => { const F = FARM[region] || FARM.heartland, r = rnd(v*991 + 3), roof = F.roofs[Math.floor(r()*F.roofs.length)];
     const home = house(10, 8, 7, 5, {wall: F.wall, roof, chimney: true, timber: F.wall === 'timber', snow, hip: r() < .35, tone: Math.floor(r()*3)}, v);
@@ -1291,6 +1306,7 @@ const SIGHT_ART = {
       light(0, 0, H + GH - 4, 5, '140,200,240', 'glow');
       meta.flag = [0, 0, H + GH + 2]; meta.label = E*.6; }); }
 };
+Object.assign(SIGHT_ART, downSightArt({cv, S, hh, relief, toneOf, rgbOf, outline, OUT, poly, boxQ, bush, tree, sprinkle, pathTo, ellipseQ, siteScene, GRASS, mix: (...a) => mix(...a)}));      // the White Downs'
 /* a sight's picture on the realm map (sim/sights.js SIGHTS[].kind) */
 export function sightSprite(kind, v){ return memo(`SG${kind}|${v}`, () => (SIGHT_ART[kind] || SIGHT_ART.stones)({v})); }
 export const SIGHT_KINDS = Object.keys(SIGHT_ART);
@@ -2432,6 +2448,45 @@ Object.assign(SITE_ART, {
       over((g, Q) => { const [a, b] = Q(R*.5, R*.45, 0); poly(g, [[a - 6, b + 1], [a - 5, b - 5], [a, b - 8 - tier], [a + 5, b - 5], [a + 6, b + 1]], '#080c10'); g.fillStyle = '#c8d8e0'; g.fillRect(Math.round(a) - 6, Math.round(b) + 1, 12, 1);
         for (let k = 0; k < 4; k++){ const [x, y] = Q((hh(k, v) - .5)*E, (hh(v, k) - .5)*E*.6, 20 + k*3); g.fillStyle = '#f4f4f0'; g.fillRect(Math.round(x), Math.round(y), 2, 1); g.fillRect(Math.round(x) - 1, Math.round(y) - 1, 1, 1); g.fillRect(Math.round(x) + 2, Math.round(y) - 1, 1, 1); } });      // the cave mouth at the tide line, gulls over it
       meta.flag = [-R*.4, -R*.3, H]; }); },
+  // the White Downs: a white quarry-face cut in a green hill, black flint lying in its bands, a shaft with its ladder and
+  // windlass, and the clean chalk tipped down the turf in a tongue
+  chalk({sz, tier, dread, calm, v}){ const R = Math.round(14*sz) + tier, H = 13 + tier*3, E = R + 9, WHITE = ['#8e897c', '#b8b2a2', '#dcd6c5', '#f6f2e6'].map(rgbOf);
+    return siteScene(E, ({put, ground, over, light, meta}) => {
+      ground((g, Q) => { ellipseQ(g, Q, 0, 0, E - 1, mix('#6a8a42', '#5a5a40', dread*.25), .85); sprinkle(g, Q, R*.6, E - 1, 50, ['#4e7030', '#8aa854', '#e6e0ce'], v); ellipseQ(g, Q, R*.55, R*.55, R*.52, '#d8d2c0', .8); ellipseQ(g, Q, R*.5, R*.5, R*.36, '#f0ecde', .8); pathTo(g, Q, R*.5, R*.5, E + 8, E + 2, 2.6, '#cfc8b4'); sprinkle(g, Q, R*.3, R, 14, ['#3a3844', '#6a6874'], v + 4); });
+      put(relief(`chk${R}|${H}|${v}`, R, R*.85, H, (x, y) => { const d = Math.hypot(x/R, y/(R*.85)); if (d >= 1) return 0; const cut = x + y - R*(.02 + Math.sin((x - y)*.34 + v)*.07); return H*Math.pow(1 - d*d, .75)*(cut > -2 ? .97 : .92 + hh(Math.round(x/3) + v, Math.round(y/3))*.12) - (cut > 0 ? cut*3 : 0); },
+        (x, y, z, lt) => { const cut = x + y - R*.02; if (cut > -1.6 && z > .6){ const b = Math.round(z + (hh(Math.round((x - y)/3), v + 9) - .5)*1.2); return (b === 4 || b === 9 || b === 14) && hh(Math.round(x - y), b + v) < .62 ? [58, 56, 68] : toneOf(WHITE, lt + .16, x, y, .14); } return toneOf(GRASS[dread ? 1 : 0], lt, x, y, .16); }), -2, -2, {d: -2});
+      over((g, Q) => { const [a, b] = Q(R*.3, R*.12, 0); poly(g, [[a - 4, b + 1], [a - 4, b - 5], [a - 1, b - 8], [a + 3, b - 6], [a + 4, b + 1]], '#15121a'); g.fillStyle = '#8a6a44'; g.fillRect(Math.round(a) - 2, Math.round(b) - 7, 1, 8); g.fillRect(Math.round(a) + 1, Math.round(b) - 6, 1, 7); for (let k = 0; k < 3; k++) g.fillRect(Math.round(a) - 2, Math.round(b) - 5 + k*2, 4, 1); });
+      put(headframe(v), R*.7, -R*.1, {d: R*.5}); if (dread) light(R*.3, R*.12, 3, 8 + tier, '190,220,255', 'glow'); meta.flag = [-R*.4, -R*.4, H]; }); },
+  // a ring bank: two turf rings and the ditch between them, white where the sheep have worn them, one gap in, and what stands in the middle
+  banks({sz, tier, dread, calm, v}){ const R = Math.round(15*sz) + tier*2, H = 5 + tier, E = R + 7, WHITE = ['#a49e8e', '#c8c2b0', '#e6e0ce', '#f8f4e8'].map(rgbOf);
+    return siteScene(E, ({put, ground, over, light, meta}) => {
+      ground((g, Q) => { ellipseQ(g, Q, 0, 0, E - 1, mix('#6e8e44', '#5c5c42', dread*.25), .88); sprinkle(g, Q, 2, E - 1, 60, ['#547634', '#8eac58', '#a8b868'], v); ellipseQ(g, Q, 0, 0, R*.55, '#7c9a4c', .88); pathTo(g, Q, 1, 1, E + 6, E - 2, 3, '#d4ccb4'); });
+      const gap = .78, ring = (r, h, w, k) => relief(`bnk${Math.round(r)}|${h}|${v}|${k}`, r + w + 1, (r + w + 1)*.88, h, (x, y) => { const q = Math.hypot(x, y/.88), a = Math.atan2(y/.88, x), wob = (hh(Math.round(a*5) + 40, v + k) - .5)*1.4, d = Math.abs(q - r - wob); if (d > w) return 0; let g0 = Math.abs(a - gap - (k ? .3 : 0)); if (g0 < .2) return 0; return h*(1 - (d/w)**2)*(.85 + hh(Math.round(a*9) + 60, v)*.25); },
+        (x, y, z, lt) => { const n = hh(Math.round(x/2) + 50, Math.round(y/2) + v); return n < .16 || (z < 1.6 && n < .34) ? toneOf(WHITE, lt, x, y, .1) : toneOf(GRASS[dread ? 1 : 0], lt, x, y, .16); });
+      put(ring(R*.92, H, 3.4, 0), 0, 0, {d: -3}); put(ring(R*.55, H - 1, 2.6, 1), 0, 0, {d: 0});
+      if (tier) for (let k = 0; k < 2 + tier; k++) put(menhir(6 + (k + v) % 3 + tier, v*5 + k, k === 3), Math.cos(k*2.1 + v)*R*.22, Math.sin(k*2.1 + v)*R*.2, {d: 1 + k*.1}); else put(relief(`bkm${v}`, 4.4, 4, 4, (x, y) => { const d = Math.hypot(x/4.4, y/4); return d >= 1 ? 0 : 4*Math.sqrt(1 - d*d); }, (x, y, z, lt) => toneOf(GRASS[0], lt, x, y, .16)), 0, 0, {d: 1});
+      if (dread){ light(0, 0, 3, 8 + tier, '200,215,255', 'glow'); over((g, Q) => mist(g, Q, E, v, .12*dread)); } meta.flag = [-R*.5, -R*.5, H]; }); },
+  // where a star came down on the green down: the turf in rings about it, a rim heaved up, a bowl of black glass with the sky in it
+  starbowl({sz, tier, dread, calm, v}){ const R = Math.round(13*sz) + tier, E = R + 11;
+    return siteScene(E, ({put, ground, over, light, meta}) => {
+      ground((g, Q) => { ['#64843c', '#80a04e', '#5a7a36', '#90ae5a', '#66863e'].forEach((c, k) => ellipseQ(g, Q, 0, 0, E - 1 - k*2.3, c, .88)); sprinkle(g, Q, R, E - 1, 40, ['#e6e0ce', '#4e7030', '#a8b868'], v); });
+      put(relief(`stb${R}|${v}|${dread}`, R + 3, (R + 3)*.88, 5, (x, y) => { const q = Math.hypot(x, y/.88)/R, a = Math.atan2(y, x), w = 1 + Math.sin(a*3 + v)*.05; return q > 1.2*w ? 0 : q > .8*w ? (4 + Math.sin(a*5 + v)*.9)*(1 - ((q/w - 1)/.2)**2) : 0; }, (x, y, z, lt) => hh(Math.round(x/2) + 30, Math.round(y/2) + v) < .22 ? [222, 214, 196] : toneOf(GRASS[dread ? 1 : 0], lt, x, y, .16)), 0, 0, {d: -4});
+      over((g, Q) => { ellipseQ(g, Q, 0, 0, R*.8, '#2a2838', .88); ellipseQ(g, Q, 0, 0, R*.7, '#161522', .88); ellipseQ(g, Q, R*.12, R*.12, R*.45, '#0d0d18', .88); g.fillStyle = '#6a7aa0'; for (let k = 0; k < 12; k++){ const [a, b] = Q(Math.cos(2.6 + k*.2)*R*.7, Math.sin(2.6 + k*.2)*R*.62); g.fillRect(Math.round(a), Math.round(b), 2, 1); } g.fillStyle = '#c8d8f0'; for (let k = 0; k < 5; k++){ const [a, b] = Q((hh(k, v) - .5)*R*.9, (hh(v, k) - .5)*R*.8); g.fillRect(Math.round(a), Math.round(b), 1, 1); } });
+      light(0, 0, 2, 9 + tier*2, '150,180,255', 'glow'); meta.flag = [R*.8, -R*.6, 5]; }); },
+  // a road sunk between its banks, the trees on either lip met over the top of it, the way in black
+  sunkenlane({sz, tier, dread, calm, v}){ const R = Math.round(13*sz) + tier, E = R + 10;
+    return siteScene(E, ({put, ground, over, light, meta}) => {
+      ground((g, Q) => { ellipseQ(g, Q, 0, 0, E - 1, '#5e7e3a', .85); sprinkle(g, Q, 3, E - 1, 60, ['#4e7030', '#8aa854', '#a08a5a'], v); pathTo(g, Q, -E - 2, -1, E + 5, 1, 4.4, '#a89468'); pathTo(g, Q, -E*.8, -1, E*.8, 1, 2.4, '#5a4630'); });
+      for (const q of [-1, 1]) put(relief(`snk${R}|${v}|${q}`, R, 4.6, 6, (x, y) => { const t = 1 - (x/R)**2, d = Math.abs(y)/(4.4 + Math.sin(x*.4 + v)*.5); return t <= 0 || d >= 1 ? 0 : 6*Math.sqrt(t)*(1 - d*d); }, (x, y, z, lt) => y*q < -1.6 && z < 4.6 ? (hh(Math.round(x), Math.round(z)) < .3 ? [92, 72, 48] : [190, 176, 146]) : toneOf(GRASS[dread ? 1 : 0], lt, x, y, .16)), 0, q*5.6, {d: q*6});
+      for (let k = 0; k < 7; k++) for (const q of [-1, 1]) if (hh(k + 9, v + q) < .84) put(tree(0, k % 3 ? 0 : 2, v*3 + k + (q > 0 ? 20 : 0)), -R*.8 + k*R*.27 + hh(k, v)*2, q*(5.4 + hh(v, k)*2), {d: q*7 + k*.2, z: 4});
+      over((g, Q) => { const [a, b] = Q(R*.92, 0); g.fillStyle = '#0e0c0a'; g.beginPath(); g.ellipse(a - 2, b - 2, 3.4, 4, 0, 0, 7); g.fill(); if (dread) mist(g, Q, E, v, .1*dread); }); meta.flag = [-R*.7, -8, 6]; }); },
+  // the white cliff's top where a stair goes down inside it: a turf lip, the sheer white face with its flint bands, a door cut low, barrels
+  cliffstair({sz, tier, dread, calm, v}){ const R = Math.round(13*sz) + tier, H = 15 + tier*3, E = R + 9, WHITE = ['#8e897c', '#b8b2a2', '#dcd6c5', '#f6f2e6'].map(rgbOf);
+    return siteScene(E, ({put, ground, over, light, meta}) => {
+      ground((g, Q) => { ellipseQ(g, Q, 0, 0, E - 1, '#6a8a42', .85); ellipseQ(g, Q, R*.6, R*.6, R*.62, '#3a6a8a', .8); ellipseQ(g, Q, R*.42, R*.42, R*.5, '#d8d2c0', .8); sprinkle(g, Q, R*.4, R, 16, ['#f6f2e6', '#3a3844'], v); });
+      put(relief(`cst${R}|${H}|${v}`, R, R*.9, H, (x, y) => { const q = Math.hypot(x/R, y/(R*.9)), cut = x + y - R*(.12 + Math.sin((x - y)*.3 + v)*.1); return q >= 1 || cut > 1 ? 0 : Math.min(H, H*(1 - q)*3)*(cut > 0 ? 1 - cut*.7 : 1); }, (x, y, z, lt) => { const cut = x + y - R*(.12 + Math.sin((x - y)*.3 + v)*.1); if (cut > -1.2 && z < H - 1.5){ const b = Math.round(z); return (b % 5 === 3) && hh(Math.round((x - y)/2), b + v) < .55 ? [58, 56, 68] : toneOf(WHITE, lt + .12, x, y, .14); } return toneOf(GRASS[dread ? 1 : 0], lt, x, y, .16); }), -1, -1, {d: -2});
+      over((g, Q) => { const [a, b] = Q(R*.16, R*.16, 0); poly(g, [[a - 3, b + 1], [a - 3, b - 5], [a, b - 7], [a + 3, b - 5], [a + 3, b + 1]], '#12101a'); g.fillStyle = '#d8b060'; g.fillRect(Math.round(a) + 1, Math.round(b) - 3, 1, 1); for (const [x, y] of [[6, 1], [8, 2], [7, -2]]){ g.fillStyle = '#5a3a20'; g.fillRect(Math.round(a) + x, Math.round(b) + y, 2, 3); g.fillStyle = '#a07a4a'; g.fillRect(Math.round(a) + x, Math.round(b) + y, 2, 1); } });
+      light(R*.16, R*.16, 3, 7, '255,190,100', 'glow'); meta.flag = [-R*.4, -R*.4, H]; }); },
   lightsring({sz, tier, dread, calm, v}){ const R = Math.round(13*sz) + tier, E = R + 7;
     return siteScene(E, ({put, ground, over, light, meta}) => {
       ground((g, Q) => { ellipseQ(g, Q, 0, 0, E - 1, '#e8eef4', .88); sprinkle(g, Q, 2, E - 1, 60, ['#ffffff', '#c0cede', '#9aaabc'], v);

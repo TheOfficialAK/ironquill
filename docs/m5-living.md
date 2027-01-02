@@ -8158,6 +8158,43 @@ The user, 28 Dec: "btw for Alastair that now can be downed, he should have a hea
 - **In bed:** his card says about how many hours more (`view/hallmap.js personInfo`).
 - **Check:** `tools/police/embar456.mjs` and its canary (his name parted from his bar).
 
+## The wider map: the groundwork, and one place in the middle for the seat (28 Dec, the sim and the map)
+
+- **Six new lands, one a rank (`sim/newlands.js`):** west and south of the older land, about two thirds more of it. None is built yet (`built: false`), so nothing opens, no journey goes over them and the pace is untouched; each land's own build adds its places and turns it on.
+- **The hall may move:** a land opens by rank alone, so it stays open after a move and opens the same for a hall that had moved already. Every way in leaves from a town, never the hall; from Hrimgard a road and a coach go down the west side. Every land is within about a day of today's hall and of the seat in the middle.
+- **Nothing older changes:** no place, dungeon or road moved, and a journey between two older places never goes by a new way (`travel.js plan0`), with the hall at either seat.
+- **The map (`view/newland.js`):** the west and south edges of the older land became country, a coast all round, and a billowing bank of cloud over each land not open. Every border on the map wanders (`warp`), held still round places and dungeons so none stands on strange ground.
+- **Moving the Seat:** one place in the middle of the whole realm in place of three (`NEW_SEAT`), shown with its picture and hours, a yes or a no, taken back until half a day into the work. Rank A is all it asks: the Company's stay in the north is no longer needed (the user, 28 Dec). A save moving or moved to an old site keeps it.
+- **Mended on the way, both in the live game:** after a move the sealed dungeons' short roads were drawn from the new hall right across the map to the old gate; and from the seat by the Slowwater no journey to any older place could be planned.
+- **Saves:** nothing new is kept.
+- **Check:** `tools/police/newlands.mjs` and two canaries (a land open early or a waypoint on an older road; a border ruled straight); `tools/police/seat.mjs`.
+
+## The White Downs, the first of the six new lands (28 Dec, the sim, the map and the towns)
+
+- **Where and when (`sim/downs.js`):** open chalk hills west of Vellmarch, at rank E, about seven hours from today's hall and fourteen from the middle of the realm. One town (Chalkminster) and three hamlets, eleven dungeons of Grades II and III with a few harder ones to come back for, each on a spur of its own, so no older road or journey changes.
+- **Unsaid until it opens:** its places join the realm at rank E (`changes.js syncDyn`), and nothing draws over them, talks of them or counts them before.
+- **Pay:** a short walk is a short trip, so its dungeons pay half the renown and four fifths of the experience, gold and finds as anywhere: more to do, no quicker climb.
+- **To do (`sim/downsigs.js`):** two things a place, one by day and one by night, each in a house of its own: turf races and the runners' stables, the scouring of the white figure and the filling of the pond, the stone count and the stone watch, the clip and the lambing fold. A race is won by the rider's form, the horse and the ground, never a roll. The figure on the hill whitens on the map over the days scoured (`g.realm.pu.scour`, the only thing kept).
+- **Who:** a monster family of its own with its master (`tools/art/downs458.py`), a young guild founded the day the land opens (`sim/landrivals.js`), the land's own talk, music, home and wall looks, curios and legends.
+- **Drawn (`view/more/downs.js`):** eleven pieces for its greens and six for the insides of its four houses; flocks that move.
+- **Moving the Seat:** asks rank A alone now; the Company's stay in the north is no longer needed (the user, 28 Dec: "ok").
+- **Check:** `tools/police/downs458.mjs` and its canary.
+## Scenes begin in their own ways (459, batch 1: the fights on the road)
+
+The user, 28 Dec: "a major inadequacy is instances where people walk from left to right to start the event, always the same movements in a different skin".
+- **The cause:** one map shape (`sim/scene.js buildArea`: the road from the left to the right, the set piece at its middle) and one beat list opening (`walk` in, stand, `walk` off the far end); 143 of 153 scenes began that way.
+- **Now (`sim/staging.js`):** what happens picks the beginning (`CAUSE`), the seed picks among those that fit, and the last one is never given again. Seven new grounds, each turned any of four ways; the seventh, a beach with the open sea, only where the realm map's road runs by the coast. Whoever is there first is at something when the Company comes up; those who fall on them come from where the beginning says; they go on in file, off across country or spread out.
+- **Nothing settled changes:** the scene is settled at departure as before (`stageScenes`). `stageAhead` plays candidate stagings a few milliseconds a frame on the way and keeps the first that ends alike (won or lost, the duel, about as many down); with none, the scene plays the old way. The halt on the road is the plain scene's. Time away never works one out.
+- **Saves:** an event without `o.stage` plays as it did (compared with 456, 38 scenes, the same to the last figure).
+- **The camera** frames the Company and whoever waits there from the first moment, then holds as before.
+- **Check:** `tools/police/staging459.mjs` and its canary.
+- **Nobody hidden behind trees** (`src/view/standclear.js`): the woods stand back from the ground a scene is played on, in every country, and from a great beast's open field; a tall tree that would lie over it is a bush, a stump or a rock there, the rest of the wood as thick as it was. The way to walk never changes. Check: `tools/police/standclear459.mjs` and its canary.
+
+- **Great beast hunts, giants, other guilds' hunts (`view/entrance.js`):** these are fought as they were told, by their own seed, so nothing in them may move; their one walk in from the west is shown another way instead. Six beginnings for a hunt (its trail read on a knee, two halves from two sides, from cover to cover, from all round, a runner brought back with it after them, lying in wait at rest before it comes home), five for a giant, laid on the field's own ground, each hero ending on the very spot the scene has them on. The scene goes on underneath step for step, so its result, length and pay are the same by construction. Never one of the last two shown; the camera looks at the Company and the beast both. 95 conversations of their own by what they are doing, who is there and the ground (`sim/talklines/enter1.js`, private), one a hunt at most. Fourteen seconds, as before. The Steward has nothing to decide here. Check `tools/police/entrance459.mjs` and its canary.
+- **A town's nights against the Cult, and a fallen Company carried out (`src/view/beyondscene.js`):** what is watched beyond the road is staged as the road fights are. A night on a town has six beginnings (run in to help, struck from two sides, a scout back with word, hidden among the houses, round the watch's fire, at rest), a rescue its own ground and side; only where it still comes to the very end its note says, else it plays as it did. Worked out a few milliseconds a live frame once it is told of (`beyondAhead`), so a tap on WATCH holds nothing; the note is never touched and nothing is saved. The Steward has no part: it is only ever watched. Held by `staging459.mjs` (`beyond`) and its canary.
+- **Legends looked into out in the country (`life.js legendBegin`, `events.js stageQuiet`):** nobody to fight, so nothing of the end can move: five quiet beginnings (already searching all over till one calls the rest, one ahead who reads the ground and waves them on, a wide line closing in, strung out on a long walk, out of the trees) on any ground and from any side, with their own few words; what is found, the hours it takes and its reward stay as they were. A legend's beast at bay comes in as a great beast's hunt does (`view/entrance.js`).
+- **Tourneys, decks, ruins and epic journeys (`view/arrive.js`):** the scenes settled first that still began with one walk in from the same side now have fifteen beginnings between them, by where they are: a bout (both sides by their own gates, a bow at the King's stand, a lap by the rail, called out one by one, there already, heads together, a beast let in by its own gate), a deck (at rest, lending a hand, along the rail), a way through (one ahead, strung out, each off to look, in two halves, a breather). The scene, its time and its end are untouched; talk of its own for each, private; nothing in the save. The Steward has nothing to do here.
+
 ## No bonds between heroes (457)
 
 The user, 28 Dec: "remove bonds entirely its a pointless stat to effect anything". The sheet, the words, the tips and every effect are out.
@@ -8193,3 +8230,104 @@ The user, 28 Dec: "remove bonds entirely its a pointless stat to effect anything
 - **Settled:** nothing in the save; time away as before; the hall's warnings lie over the road as on the map; the Company called home turns on a new leg and the road is laid for it; BACK TO MAP, the MAP tab and tapping the Company's card go to the map as before. By boat the map stays.
 - **Sim touched only to be read:** `scene.js buildArea` takes the road's phase, `run.js newScene` an area already laid; without them every scene is as it was (determinism the same).
 - **Check:** `tools/police/roadwalk.mjs` and its canary.
+
+## While you were gone (457 or after)
+
+The user, 28 Dec: "i like 1, 8, 4, 3"; 8 was a one-minute reel of the best scenes since he last looked. View only.
+- **Where:** SINCE YOU LEFT begins with WATCH THE BEST OF IT when something happened (`view/hud.js awaySheet`); it never plays by itself. It ends back on that page, whose button then reads WATCH WHAT IS ON NOW (the director) with AGAIN beside it.
+- **What** (`view/gonereel.js goneList`): only what came after the mark kept as the game went away (`goneMark`), scored; at most `GONE.clips` moments, two of a kind while there are others, the oldest first; each the last `GONE.secs` seconds of its fight, about a minute in all.
+- **True:** a fight the sim fought is played from its own note; a contract settled by numbers while he was away is staged as WATCH stages a squad's (those who went, in their gear, against the place's master) and must end as it ended (`tries().ok`), else it is left out. No two running stand on the same ground.
+- **Cost:** a moment is made ready in `GONE.ms` milliseconds a frame while he reads the page or the one before plays; one scene is held beside the one on screen.
+- **On screen** (`main.js goneStep`, `goneCam`): near, on those in the fight, his own zoom put back after; no party panel, table or chronicle over it; SKIP goes to the next, 2x and pause as ever.
+- **A raid on the hall** is long and kept whole, so it is no clip: its line on the page has WATCH (the replay, `main.js watchRaid(at, back)`), with BACK TO SINCE YOU LEFT at its foot, and it comes back there by itself when it ends (`raidOver`).
+- **Where it plays:** a contract shown again, here or from its WATCH, plays in that dungeon's own halls (`sim/delvemap.js`): one real room of a floor laid for the place, with its passages, its walls, floor, furniture and light; the sites under the open sky by day and weather. Only the road home after a loss is out of doors.
+- **Check:** `tools/police/gonereel457.mjs` and its canary (a reel that forgets when he left).
+
+## Big moments (457 or after)
+
+The user, 28 Dec: "i like 1, 8, 4, 3"; 3 was the view slowing and leaning in for a boss's last blow or a narrow rescue. View only.
+- **When** (`view/bigmoment.js bigSee`, read off the step just played): a master, a great beast or a horde's master falls; somebody nearly gone is given up a good part of their health with a foe on them, or is brought back up while the fight goes on; the last one standing ends it, or a raid's last raider falls; a lieutenant falls, shorter. All but the first and the last standing have a gap before they come again (`BIG.kinds[].gap`), so it stays rare.
+- **What:** the fight and the realm's clock with it slow to `BIG.k` (`FIGHT.big`, read by `view/fightpace.js fightK`), then ease back; the picture is drawn nearer over his own zoom and towards the one it is about (`bigZ`, `view/world.js lean`), then back to exactly where it was. A scene's and a raid's people are drawn between two steps meanwhile (`bigGlide`), so nothing jerks.
+- **Where:** a dungeon, a watched scene or hunt, a raid at our hall or theirs, live or again; only the fight on the screen, never under a page, a waiting card or the screensaver. It takes the place of the slowed last moment of masters (11 Dec).
+- **His:** a finger on the screen has his own view back at once; SETTINGS › BIG MOMENTS turns it off (SLOW AND CLOSE is the usual). Paused, it waits.
+- **Check:** `tools/police/bigmoment457.mjs` and its canary (a view that does not give way to a finger).
+
+## The director and the clean screen (457 or after)
+
+The user, 28 Dec, of ideas to make this a game to watch: "i like 1, 8, 4, 3". This is 1 and 4. View only; nothing saved, off at each launch.
+- **HIDE** (`view/hud.js setClean`, `cleanDraw`): two buttons stand over the foot of every world view, lower left (`view/director.js cornerButtons`). HIDE draws none of the interface and takes no tap but the one that brings it back; names, bubbles and numbers stay, the signs over rooms go (`WorldView.bare`); drags and pinches as ever.
+- **A card that waits:** four times a second the screen is laid out on a context that draws nothing (`BLIND`); while one of its cards waits for him, or a contract's summary is up, it is drawn as ever, then the clean screen goes on. A page opened ends it.
+- **DIRECTOR** (`main.js directTick`, `directPlaces`): what can be shown now, scored; a fight or a scene is cut to within `DIRECT.calm` seconds and never left before its end, a quiet place held `DIRECT.stay` seconds and tired of after. A town only once it is laid out (it warms while the hall or the map is shown). In the hall and towns it follows one person at a time (`rate`, `pickShot`), in a dungeon it leans in (`fitFight`: those at the fight in the middle of the screen, as near as they and the words over them allow, `DIRECT.lean`; `view.aim` holds the camera there); his own zoom comes back at the end.
+- **It never takes the view from him:** it begins only at his tap; any touch ends it where it stands and does nothing else (`press`). Paused it waits; under the screensaver, a watched replay or a party riding out (`ridenote.js rideOn`) it stands aside.
+- **Check:** `tools/police/director457.mjs` and its canary (a director that never holds a view).
+
+## Orders for the night (28 Dec)
+- **What it is:** the Guild screen's ORDERS FOR THE NIGHT. One order at a time for three days of the realm (a day away): go deep, clear one dungeon, all hands to the building, rest and drill. Never asked for; with none the guild goes on to the last figure as before.
+- **Who it touches:** squads left to the Steward. One with an order of its own keeps it, the Company, its next stop, the build queue and the hall's defence are never touched, a squad called home for a raid comes home. Dungeons kept back: the story's, a quest's, the proving ones and where the Company is bound.
+- **Weighed, not drawn:** `away.js` with `gs.sure` multiplies what each guardian takes out of the party, by levels, seats, skills, what they know of the masters and the gear they set out in; under `NIGHT.bar` .7 they are turned back. The page reads the same reckoning. Go deep reaches three levels over the squad, so poor gear, no healer or nobody in front is turned back.
+- **The climb:** renown and XP are an ordinary contract's (`payK`). Seed 4100, forty days with each order against none: see the ledger row.
+- **The reel:** `g.realm.night.last` {k, site, at, end, back, runs [{card, squad, name, siteName, grade, won, gold, purse, hurt, grave, finds, best}], met, mended, levels, room}.
+- **Checks:** `sim:orders for the night`, `data:orders for the night drawn`, the canary, the two taken-back checks. UI audit states `night-orders`, `night-one`, `night-on`.
+
+## Body language (28 Dec 2026, built on 457; the user: "i like 1, 8, 4, 3. 19, 20 21 to 24")
+
+- **What is seen:** whoever hears a joke laughs (head back, then doubled over), a grumpy one hardly; bad news bows the head, and somebody near puts a hand on a shoulder or, if close, holds them; a quarrel has arms flung up and folded; plain talk has a nod or a shake of the head now and then. Sat at table all but the standing ones are done sitting.
+- **By mood:** a hero low in spirits hangs their head on their own and as they walk; one in high spirits bounces on their toes.
+- **Coming home:** a close friend at their ease leaves what they were at, walks over and holds them (`hallmap.js welcome`), once a homecoming, never in hard rain or a raid.
+- **In a dungeon:** the party by its own talk, in lulls and stood still (`bodytalk.js inside`), and after a win, two stood close hold each other (`lairlife.js wonPose`).
+- **Arms free:** whoever hugs has their weapon slung behind them (`sl` in the pose) and their shield set down at the heel (`ob`), stood far enough apart (`HUG.side`) that both outlines are seen at the usual zoom.
+- **Sulking:** the back turned on whoever it was, the head down, the arms folded over the chest (`fold`, drawn in `rig.js` in the wearer's own sleeve and hand colours), a foot swung at a pebble now and then (`peb`); after cross words, and now and then in a low mood.
+- **What it touches:** the view alone. No stat, no bond, nothing in the save, no words; who is close is read from `sim/fellows.js` as the talk reads it. Two to four frames a pose, `lean` bending a figure at the hip row by row.
+- **Check:** `tools/police/bodytalk460.mjs` (each scene by name: `node tools/police/bodytalk460.mjs 100 supper`) and its canary.
+
+## Mishaps at the hall (28 Dec 2026, built on body language; the user's pick 20)
+- **Of a cause, never by a clock** (`view/mishaps.js`): one at a time, two or three in a day at most, likelier where he is looking; none in a raid, after a hall raid lost, on the wounded, the low, sleepers or Alastair's family.
+- **Burnt dinner:** a cook called off the pot (the mess, the tavern hearth) with a meal coming may find it has caught: smoke, a run back, a cloth flapped at it, the pot scraped; those at table in that room wait, then have bread and cheese carried round. The meal is late, never missed.
+- **Prank:** somebody with mischief in them fetches a pail out of doors on a mild dry day, a snowball where snow lies, or flour by a hearth, creeps up behind a friend at their ease and lets go; they laugh, sulk or give chase by who they are, then dry off by the fire.
+- **Lost bet:** a game of cards done, the poorer head for cards sweeps while the winner looks on, mug in hand. No gold changes hands.
+- **Talk:** the rest of that day it is what people talk about (`talklines/life12.js`, conditions `mis.*`, slots `{mis}`, `{misto}`).
+- **Hall only.** View only: no gold, stats, renown, pace or save.
+- **Check:** `tools/police/mishaps461.mjs` (one by name: `node tools/police/mishaps461.mjs prank`) and its canary.
+
+## Talk that belongs to one place (29 Dec)
+- The user: "please ensure more unique, creative and naturally crafted conversations and dialogue is done for the new instances and places of visit etc. and then some." The words are private: counts and kinds only here.
+- Inside the seven roadside places' scenes: 377 conversations on 59 topics (the way in, at work, after, the way out), two to nine turns, ours with each other, ours with the people there, the people there among themselves. In the towns near them, on the road and back at the hall: 187 on 47 topics.
+- `src/sim/placetalk.js` picks by who is there (calling, traits, voice, age in the guild), the hour and weather, what the scene has done, and an earlier visit there, won or lost. A pair says a conversation once; quiet is allowed; no timer.
+- It draws from a stream of its own and is a run's only: nothing in the save, the same ends with and without it (`tools/police/placetalk.mjs`, 48 scenes both ways, and its canary).
+- The harder dungeons (each had none of its own): 221 conversations on 57 topics, `src/sim/talklines/deep14.js`, by the dungeon itself, its rooms and master, having cleared it before or been driven out last time. The check now asks that somebody could say every one of them.
+- The nine newer towns: 175 conversations on 28 topics, `src/sim/talklines/places2.js`: the people there among themselves, with a hero (a stranger, or one who has come often), and ours about it, some back at the hall by what they did there.
+- The White Downs (only with the Downs' own scenes, or the check says its scenes are not there): 200 conversations on 63 topics inside its eight sights, `place3.js`, and 107 on 24 topics in its five towns and back at the hall, `places3.js`. A scene's fourth local speaks as G.
+
+## Release 461 (29 Dec, mended 2 Jan)
+- 460 with the White Downs and the wider map's groundwork, one still shadow under everything that stands, and talk that belongs to the new places (all four batches).
+- **Requests at the Downs' sights** count days, never name a weekday: this world has none.
+- **The hall's talk, measured truly** (`tools/police/talktruth.mjs`): a hall is full by those who can hold a talk, never by Alastair's family and the yard's hands, who have words of their own; how much is said is the average of eight minutes, with a full supper added to the noons. The limits are as they were.
+- **A long turn at a place, measured bubble by bubble** (`tools/police/talktruth.mjs`), as the game says it.
+- **Two faults mended**: talk at a sight counts as heard once the Company has been there, never when the stop is only planned (`src/sim/sights.js sightFire`); the roads the Treasury paves and names are read again when the seat moves in a game going on (`src/sim/roads.js`).
+- **Nobody lost from the walk** (a fault live in 459): the Company could be gone from the road after a good while on another screen; the road under them is laid again whenever they are not on it (`src/view/roadwalk.js lay`). The check of the road now looks away and comes back (`tools/police/roadwalk.mjs back`).
+- **No guild stands at a rank's gate for good**: with the renown for the next rank and its proving site not yet won, the Steward takes the Company there when its level and gear are up to it, after your pick, the story and an open quest, and says why; till then the feed (once), the Guild screen and the guild's own page say what is missing (`src/sim/company.js` `rankSite`, `rankWaits`). One of eight long games on 461 had stood at rank D from day 790 to 1,000 with the renown for rank C. Check: `tools/police/rankgate.mjs` and its canary.
+
+## People met on the road, each their own way (29 Dec 2026, the build after 460)
+
+He said that scenes begin with people walking "from left to right to start the event, always the same movements in a different skin". The meetings with no fight are seen only on the road walked with the Company, where the people stood waiting at the spot and were gone as it ended.
+
+- **They come as they would** (`src/view/roadmeet.js`): along the road the other way, overtaken, running up from behind, over the fields, sat resting, at their work, or running to fetch somebody. Twenty-one kinds of meeting have three to five ways each; a kind never begins the way it last did.
+- **They go on after it:** along the road, the way the Company goes, back to what they were at, or stay; the dog comes along at heel.
+- **The picture leans towards them** as they come (`roadwalk.js closeBy`, `frameCam`), and no tall tree stands over somebody off the road (`standclear.js standBack`).
+- **Untouched:** what a scene settled, its words, its time, the journey and the save.
+- Left out on purpose: people met again (their own beginnings in `sim/roadfolk.js`) and the gallows. Check: `tools/police/roadmeet.mjs` and its canary.
+
+## Trees that grow where they stand (29 Dec, for the build after 461)
+
+- The user, of the firs on a snowy road: "these trees look sticker". The road's firs were four smooth triangles on a post, alike both sides, bare of snow.
+- **Firs, spruces and pines** (`src/gfx/firart.js`): seven of them (grown, old, young, leaning, broken topped, a close pair, a slim spire), drawn bough by bough: drooping, uneven, lit from the left, dark inside, the sky through the gaps; laden and bent where the ground is white; roots, fallen needles or a drift at the foot.
+- **Every other tree and bush** the same way (`src/gfx/leafart.js`): oak, broad trees, birch, willow, poplar, autumn trees, larch, yew, fruit and blossom trees, saplings, dead and charred trees, bushes. The towns' and halls' solid trees are the same pictures (`src/view/propart.js`), the realm map's small ones redrawn (`src/view/realmart.js`).
+- **They move** (`src/view/treesway.js`): a gust leans a tree a pixel or two as it goes over, none on a still day; a laden fir lets go of a little snow now and then.
+- Clipped trees in pots in tufts of leaf; flowering bushes in five colours, in berry past summer; birches gold in autumn.
+- Hedges (`propart.js hedgeRun`) grow in leaf from cell to cell, stems at the foot and snow along the top, no longer blocks with a line round each.
+- The snow lies on a map's empty rim too (`view/ground.js snowFields`, `wd`): a bare strip had run straight through the snow outside the hall's wall.
+- Left as they were: junipers and dwarf pines, the storm, bone and giant trees, the map's forest masses, ferns and reeds.
+- Where trees stand, what they block and who is hidden by them: as before. The needle litter under evergreens no longer reads as brick (`src/view/openland.js`).
+- Check `tools/police/trees462.mjs` (world) and its canary, a flat triangle on a post.
+- **460 and 461 go live together**: 460's own full run found HIDE and DIRECTOR standing over cards, a set's moment and map names; its mend is joined here and the two builds take one run. The screen audit also reads a guild at a rank's gate (`tools/uiaudit.cjs` `rank-gate*`: the Guild screen, the guild's own page, the feed, the Company's card and NEXT STOP).
+- **Three faults the full run found, mended (2 Jan)**: the Steward's work near a forward camp asks the Charter's RIFTS before it counts a Hollow Rift (`src/sim/camps.js campWork`, `campLeft`; with RIFTS at NEVER the Company had gone into one near its camp); your pick goes before a great beast's hunt in hand, which waits its turn and is taken up again after, and your own yes to a hunt (its card, or another guild's in the waiting room) is your newest pick (`src/sim/trip.js`, `src/sim/beasts.js`, `src/sim/waitroom.js joinWithCompany`; the Steward's own yes never replaces a pick); and the talk lines too long for a bubble are shorter.

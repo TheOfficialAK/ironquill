@@ -75,6 +75,10 @@ export const STYLES = {
   eyrie:    {ramp: ['#c4c2bc', '#a09e98', '#7e7c7a', '#5c5c5e', '#3c3c42'], strata: true, lichen: .5, fx: {nest: 4}, fp: .22},
   icecity:  {ramp: ['#d4e4f4', '#a6c0dc', '#7e9cc0', '#5c789e', '#3e5476'], ch: 8, bl: [10, 15], rime: true, glaze: .3, cracks: .3, chips: .2, fx: {carve: 3, niche: 2}},
   shiphowe: {ramp: ['#6e5a48', '#544434', '#3e3228', '#2a221c', '#1a1410'], planks: true, damp: .3, roots: .25, fx: {shield: 5}, fp: .26},
+  // the White Downs' two (sim/downs.js): chalk cut by hand, the flint lying in it in black bands; and a turf bank, its
+  // grass hanging over a white face of rammed chalk held in here and there by old posts
+  chalk:    {ramp: ['#f6f2e4', '#e2dccb', '#c4bdac', '#9a9488', '#6a665f'], chalk: true, cracks: .3, damp: .15, fx: {niche: 3}, fp: .16},
+  banks:    {ramp: ['#ece6d2', '#cfc7b0', '#aba38c', '#7f7866', '#524d42'], chalk: true, turf: true, fx: {}},
   seacave:  {ramp: ['#8a9aa0', '#6a7a82', '#4e5c66', '#36424c', '#222c34'], rock: true, moss: .65, tide: true, damp: .6, fx: {shell: 2}, fp: .14},
   lightsring: {ramp: ['#d8dcd6', '#b0b6b2', '#8a908e', '#666c6e', '#44484e'], ch: 14, bl: [12, 18], lichen: .7, rime: true, cracks: .55, chips: .35, seams: .4, seamCol: [[220, 255, 220], [110, 230, 170], 'rgba(120,240,190,.28)'], fx: {carve: 2}},
 };
@@ -87,7 +91,7 @@ const EPIC_WALL = {tenement: 'tenement', karrow: 'karrow', rimeice: 'ice', weald
 /* which look a dungeon's walls take: the setting's walls, or a crypt-set site's by its kind and country; caves, dens and
    digs keep their rock (null here: view/cliffart.js); a barrow keeps its dry-stone (null) */
 const BY_WALLS = {sewer: 'sewer', mine: 'mine', fey: 'fey', forge: 'cult', frost: 'frost', fort: 'fort', quarry: 'quarry', temple: 'temple', wreck: 'wreck', giant: 'giant',
-  crater: 'crater', rootdeep: 'rootdeep', canopy: 'canopy', eyrie: 'eyrie', icecity: 'icecity', shiphowe: 'shiphowe', seacave: 'seacave', lightsring: 'lightsring'};      /* (the north's eight, M6.8) */
+  crater: 'crater', rootdeep: 'rootdeep', canopy: 'canopy', eyrie: 'eyrie', icecity: 'icecity', shiphowe: 'shiphowe', seacave: 'seacave', lightsring: 'lightsring', chalk: 'chalk', banks: 'banks'};      /* (the north's eight, M6.8) */
 /* a setting whose walls are only ever built here (the policing reads it in place of the old wall sprites) */
 export const builtWalls = (set, walls) => !!(BY_WALLS[walls] || EPIC_WALL[set]);
 export function wallStyle(where, setWalls){
@@ -120,7 +124,7 @@ export function wallFloor(d){ if (d !== MEMO_D){ MEMO_D = d; MEMO = new Map(); }
 export const FAULT = [null, {f: 'L'}, {f: 'R'}, {f: 'L', gap: 16}, {f: 'L', gap: 0}, {f: 'R', gap: 16}, {f: 'R', gap: 0},
   {f: 'L', gap: 16, mend: 1}, {f: 'L', gap: 0, mend: 1}, {f: 'R', gap: 16, mend: 1}, {f: 'R', gap: 0, mend: 1}];      /* (7 to 10: such a hole built up again in fresh stone, world growth 6) */
 export function wallBlock(style, c, r, tall, faceL, faceR, fixAt, fault = 0){
-  const S = STYLES[style]; if (!S) return null; if (!tall || S.rock || S.strata || S.planks || S.ossuary || S.breach) fault = 0;
+  const S = STYLES[style]; if (!S) return null; if (!tall || S.rock || S.strata || S.planks || S.ossuary || S.breach || S.chalk) fault = 0;
   const mk = ((r*4096 + c)*2 + (tall ? 1 : 0))*4 + (faceL ? 2 : 0) + (faceR ? 1 : 0), mkey = MEMO.get(mk);
   if (mkey !== undefined && mkey.s === style){ const got = CACHE.get(mkey.k); if (got !== undefined) return got; }
   const h = tall ? 44 : 8, pc = mod(c, PER), pr = mod(r, PER), dress = Math.floor(hh(c, r, 5, 7)*4);
@@ -192,6 +196,14 @@ function paint(S, style, pc, pr, h, dress, fx, flat, FT){
       if (e < .45) i0 += 2; else if (e < .9) i0 += 1; else if (e < 1.3 && F.f === 'L' && t < .6) i0 -= 1;
       col = tone(i0);
       if (S.ore && hh(F.u, Math.floor(F.v), 43, dress) < .004) { col = hx(S.ore[Math.floor(hh(F.u, F.v | 0, 47, 1)*3)]); }
+    } else if (S.chalk){      // chalk: broad soft faces the pick left, scored slantwise, and the flint in it by the band
+      const sL = F.f === 'L' ? 1 : 2, u0 = mod(F.u, RUN), q = F.u*.21 + F.v*.11, fc = Math.floor(q), t = hh(mod(fc, 34), Math.floor(F.v/9), 301, sL), soft = nz(F.u, Math.floor(F.v*1.3), 303);
+      let i0 = base - (S.turf ? 0 : .5) + (t < .3 ? -.6 : t > .78 ? .7 : 0) + (soft > .7 ? .6 : soft < .25 ? -.5 : 0); if (mod(F.u + Math.floor(F.v), 5) === 0 && hh(Math.floor(F.u/3), Math.floor(F.v/3), 305, dress) < .3) i0 += 1;      // (a pick's score)
+      col = tone(Math.round(i0));
+      if (S.turf){ const lump = hh(Math.floor(u0/3), Math.floor(F.v/2), 307, sL); if (lump < .2) col = tone(3); else if (lump > .9) col = mix(col, [122, 98, 66], .55);      // rubble rammed in with earth
+        const post = mod(u0, 80) - 34; if (h > 10 && post >= 0 && post < 3 && F.v < h - 5) col = post === 0 ? [150, 116, 76] : post === 1 ? [118, 88, 56] : [70, 50, 34]; }
+      else for (const [b, w] of [[12, .78], [28, .6]]){ const wob = b + Math.round(Math.sin(u0/RUN*Math.PI*6 + b)*1.6), d = F.v - wob; if (d < -1.5 || d > 3) continue; const cell = Math.floor((u0 + b)/4), a = mod(u0 + b, 4), on = hh(cell, b, 311, sL); if (on > w) continue; const H1 = 1 + Math.floor(hh(cell, b, 313, 1)*2.4), L1 = 2 + Math.floor(hh(cell, b, 315, 1)*2);
+        if (d >= -.5 && d < H1 && a < L1) col = d >= H1 - 1 ? [118, 116, 126] : a === 0 ? [84, 82, 92] : [44, 42, 52]; else if (d < -.5 && a < L1) col = mix(col, R[4], .35); }      // a nodule: its top lit, its foot throwing a little shade on the chalk
     } else if (S.strata){      // a quarry's face: beds of stone, each its own tone, the cut steps between them
       const band = Math.floor(F.v / 4), t = hh(band, F.f === 'L' ? 1 : 2, 51, 1); let i0 = base + (t < .3 ? -1 : t > .7 ? 1 : 0);
       if (F.v % 4 < .9) i0 = base + 2; else if (F.v % 4 > 3.1 && F.f === 'L') i0 -= 1;
@@ -260,15 +272,16 @@ function paint(S, style, pc, pr, h, dress, fx, flat, FT){
     let col;
     // (the coping: a stone or two to a block, laid along the wall, a joint across it where the blocks meet; a little wear)
     // (the top in the dark above the torchlight, as the rock it meets: view/rockart.js; its stones a step apart)
-    if (S.rock){ const t = nz(x*2, y*3, 81 + dress); col = tone(t > .62 ? 2 : t < .3 ? 4 : 3); }
+    if (S.turf){ const t = nz(x*2 + pc*5, y*3 + pr*7, 81), n = hh(x, y, 321, dress); col = t > .6 ? [128, 152, 74] : t < .3 ? [88, 114, 54] : [108, 134, 62]; if (n < .06) col = [168, 184, 104]; else if (n > .985) col = [236, 232, 214]; }      // (cropped turf, a daisy or two)
+    else if (S.rock){ const t = nz(x*2, y*3, 81 + dress); col = tone(t > .62 ? 2 : t < .3 ? 4 : 3); }
     else { const half = x + 2*y < 32 ? 0 : 1, t = hh(pc*2 + half, pr, 83, style.length), wear = nz(x + pc*32, y*2 + pr*16, 85); col = mix(tone(3), tone(t < .4 ? 2 : 3), .55); if (wear < .2) col = mix(col, R[4], .4);
-      if (Math.abs(x + 2*y - 32) < 1) col = R[4]; }
-    if (rim && !back) col = R[3];
+      if (Math.abs(x + 2*y - 32) < 1 && !S.chalk) col = R[4]; }
+    if (rim && !back) col = S.turf ? (hh(x, y, 323, dress) < .4 ? [96, 122, 56] : [116, 142, 68]) : S.chalk ? mix(col, R[2], .4) : R[3];
     // (over a breach the coping is gone too, from the lip inward, as deep as the hole is wide there)
     if (GAP && (GAP.f === 'L' ? x < 16 && y >= 8 : x >= 16 && y >= 8)){ const X2 = x < 16 ? x : x - 16, lip2 = GAP.f === 'L' ? 8 + X2*.5 : 16 - X2*.5, in2 = lip2 - y, F = {f: GAP.f, u: (GAP.f === 'L' ? pc*16 : mod(-pr, PER)*16) + X2, lu: X2, v: h - 1};
       if (in2 >= 0 && in2 < 4 + nz(X2*3, 5, 239)*4 && goneAt(F)) col = mix(core(x, y, {...F, v: h + in2*1.6}), [20, 16, 24], .25); }
     put(x, y, col); }
-  if (!flat) for (let x = 0; x < 16; x++){ put(x, Math.floor(8 - x*.5), R[1]); put(31 - x, Math.floor(8 - x*.5), R[2]); }      // the back rim, lit
+  if (!flat && !S.turf) for (let x = 0; x < 16; x++){ put(x, Math.floor(8 - x*.5), R[1]); put(31 - x, Math.floor(8 - x*.5), R[2]); }      // the back rim, lit
   if (!flat) for (let x = 0; x < 16; x++) if (!(GAP && GAP.f === 'L' && goneAt({f: 'L', u: pc*16 + x, lu: x, v: h - 1}))) put(x, Math.floor(8 + x*.5), mix(R[0], [255, 250, 240], .12));      // the lit edge where top meets the lit face
   if (!flat) for (let x = 16; x < 32; x++) if (!(GAP && GAP.f === 'R' && goneAt({f: 'R', u: mod(-pr, PER)*16 + x - 16, lu: x - 16, v: h - 1}))) put(x, Math.floor(16 - (x - 15)*.5), R[2]);
 
@@ -311,6 +324,8 @@ function paint(S, style, pc, pr, h, dress, fx, flat, FT){
     if (S.ember) for (const [x, y, F] of faces){ const j = get(x, y); if (j[0] + j[1] + j[2] < 70 && F.v > 3 && hh(x, y, 181, dress) < .025*S.ember){ put(x, y, hh(x, y, 183, 1) < .4 ? [255, 210, 96] : [255, 132, 40]); glow[y*W + x] = 1; } }
     // a sewer's tide line
     if (S.tide) for (let x = 0; x < W; x++){ const y = foot(x) - 6; tint(x, y, [140, 150, 110], .45); for (let d = 1; d < 6; d++) tint(x, y + d, [34, 48, 30], .28); }
+    // a bank's turf hanging over its lip, tuft by tuft
+    if (S.turf) for (let x = 0; x < W; x++){ const y = topY(x), L1 = 2 + Math.floor(nz(x + pc*32, dress*5, 317)*5) + (hh(x, dress, 319, sd) < .3 ? 2 : 0); for (let d = -1; d < L1; d++) if (ON(x, y + d)) put(x, y + d, d < 1 ? (x < 16 ? [150, 172, 88] : [116, 142, 68]) : d === L1 - 1 ? [58, 76, 40] : x < 16 ? [110, 138, 62] : [82, 108, 50]); }
     // rime on the lip and icicles under it
     if (S.rime){ for (let x = 0; x < W; x++){ const y = topY(x); tint(x, y, [255, 255, 255], .8); if (hh(x, dress, 191, 1) < .3) for (let d = 1; d < 2 + Math.floor(hh(x, 2, 193, dress)*5); d++) tint(x, y + d, [240, 250, 255], .75 - d*.1); } }
     // the Frozen Heights: falls of ice frozen down the masonry from the coping, each its own width and length, clear at the

@@ -75,6 +75,9 @@ export function nameRivals(g){
     if (!q.leader || leaders.has(q.leader) || used.has(q.leader)) q.leader = leaderName(r, used); leaders.add(q.leader); used.add(q.leader);
     for (const h of q.heroes || []) if (!h.name) h.name = heroName(r, h.cls, used); }
 }
+/* a guild founded or a hero taken on while the game is played gets a name that day, not at the next load ("undefined of
+   The Rime Oath" sold at a trading post); called once new guilds and hires are in (rivals.js rivalsDay, changes.js worldDay) */
+export const nameNew = g => { const L = (g.realm && g.realm.rivals && g.realm.rivals.list) || []; if (L.some(q => !q.leader || (q.heroes || []).some(h => !h.name))) nameRivals(g); };
 /* iq-m5-067e (the user, 1 Nov: "Randomised last name for all. the guild name should just be the guild name without
    ties"): the family name of Oswin, who founded the old estate the guild restores, drawn once per realm from its seed on
    a stream of its own (so no outcome moves), kept in g.realm.founder and the same everywhere in that realm. Old family

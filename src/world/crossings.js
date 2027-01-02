@@ -20,6 +20,7 @@ import { NODES, MAP_ROADS as ROADS } from '../sim/realm.js';      // (the lanes 
 import { RIVERS, LAKES, COAST, PLACES, REGIONS, COACH_LINES, regionsAt, cityWay } from '../sim/world.js';
 import { realmRivers, coastLine, riverHalf, riverHalfAt, REALM_SCALE, townOnMap, TOWN_R } from './rules.js';
 import { TOWNS } from './towns.js';
+import { LAND_ROADS } from '../sim/newlands.js';
 import { roadLine, roadOut, wetNodes, wetCrosses, BANK, groundAt, riverCrossings } from '../sim/roadline.js';
 
 export const CROSS = {bank: BANK, pierEvery: 9, pierFrom: 13, deck: REALM_SCALE.bridge.deck, lakeIn: 1.2, stoneOver: 18, stoneEvery: 7};      // (a broad stone span stands on more piers, so its arches read: iq-m5-067i)
@@ -44,7 +45,7 @@ export function placeStreets(pl){
   let o = PS.get(pl.id); if (o) return o;
   const node = NODES[pl.node], MET = TOWNS[pl.id] && TOWNS[pl.id].size ? TOWNS[pl.id] : null, R = MET && REALM_SCALE.city[pl.kind] || TOWN_R[pl.kind] || 40;
   const onMap = townOnMap(pl, TOWNS[pl.id], node), [cx, cy] = onMap || node;
-  const ns = []; for (const rd of ROADS){ const i = rd.indexOf(pl.node); if (i < 0) continue; if (i > 0) ns.push(roadOut(pl.node, rd[i - 1], 46)); if (i < rd.length - 1) ns.push(roadOut(pl.node, rd[i + 1], 46)); }
+  const ns = []; for (const rd of pl.land ? LAND_ROADS.map(q => q[0]) : ROADS){ const i = rd.indexOf(pl.node); if (i < 0) continue; if (i > 0) ns.push(roadOut(pl.node, rd[i - 1], 46)); if (i < rd.length - 1) ns.push(roadOut(pl.node, rd[i + 1], 46)); }
   const dirs = ns.map(([nx, ny]) => { const L = Math.hypot(nx - cx, ny - cy) || 1; return [(nx - cx)/L, (ny - cy)/L]; });
   const sw = pl.kind === 'village' ? 2.5 : 3.5, paveK = pl.kind === 'stilt' ? 'boards' : pl.kind === 'village' ? 'road' : 'cobble', streets = [];
   for (const [dx, dy] of dirs) streets.push({seg: [cx, cy, cx + dx*R*.95, cy + dy*R*.95, sw], big: !!MET || !!onMap});
@@ -140,6 +141,16 @@ export function mapCrossings(){
         put(span(pointAt(pts, Math.max(0, run.s0 - CROSS.bank)), pointAt(pts, Math.min(L, run.s1 + CROSS.bank)), 'bridge', bridgeMat(mx, my, {street: true, big: st.big, stilt: pl.kind === 'stilt'}), {by: 'street', road: pl.id, w: r1(run.w), water: 'river', place: pl.id})); } } }
   out.faults = faults; return (CX = out);
 }
+/* a new land's bridges (Dec 2026): its rivers wind by the realm's own seed, so they are worked out by the map as the land
+   opens: every stretch of a road (a line of points) that lies over one of the river's pieces [x1, y1, x2, y2, half width],
+   bank to bank */
+export function landBridges(ways, segs, mat = 'stone'){ const out = [];
+  for (const [road, pts] of ways){ const L = lenOf(pts), wet = s => { const [x, y] = pointAt(pts, s); return segs.some(q => segDist(x, y, q[0], q[1], q[2], q[3]) < q[4] + 1.6); };
+    for (let s = 0, a = null; s <= L + 1; s += 1){ const w = s <= L && wet(s); if (w && a == null) a = s; if (w || a == null) continue;
+      const A = pointAt(pts, Math.max(0, a - 1 - CROSS.bank)), B = pointAt(pts, Math.min(L, s + CROSS.bank)), c = span(A, B, 'bridge', mat, {by: 'road', road, w: r1((s - a)/2), water: 'river', id: 'l' + road + out.length});
+      c.wet = [CROSS.bank, r1(c.len - CROSS.bank)]; const wl = c.wet[1] - c.wet[0]; if (wl > CROSS.pierFrom){ const n = Math.max(1, Math.round(wl/CROSS.pierEvery) - 1); for (let i = 1; i <= n; i++) c.piers.push(r1(c.wet[0] + wl*i/(n + 1))); }
+      if (!out.some(o => Math.hypot(o.x - c.x, o.y - c.y) < 14)) out.push(c); a = null; } }
+  return out; }
 /* the height of a deck at a point (map pixels; 0 off every deck): a unit crossing walks on it, rising over the abutments */
 export const DECK_Z = {stone: 4, timber: 3, causeway: 2};
 export function deckZ(list, x, y){

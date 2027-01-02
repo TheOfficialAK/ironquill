@@ -40,22 +40,23 @@ const secsW = t => `${Math.round(t*10)/10} seconds`;
 export function frameCtl(FS, G, act){ const F = FS.frame, C = F.ctl || (F.ctl = {F, fast(){ F.rate = F.rate > 1 ? 1 : 2; liveDraw(); }});
   C.kind = F.kind; C.at = (G.clock || 0) - FS.start; C.time = FS.e.scene.time; C.skip = act.skip; C.close = act.close; C.G = G; C.live = !!(F.b && (G.clock || 0) < F.b.start + F.b.time); return C; }      /* (live: still being fought before the crowd; no 2x or SKIP past it, 15 Dec) */
 const champFinal = C => { const b = C.F.b, K = C.F.C; return C.kind === 'bout' && b.won && b.round === 2 && !b.kind && !b.other && K && K.champ === 'us'; };
-const atEnd = C => C.F.R ? C.F.i >= C.F.R.clips.length - 1 && C.at >= C.time : C.at >= C.time;
+const atEnd = C => C.kind === 'gone' ? false : C.F.R ? C.F.i >= C.F.R.clips.length - 1 && C.at >= C.time : C.at >= C.time;
 const clipOf = C => C.F.R ? C.F.R.clips[C.F.i] || null : null;      // the scene of a reel playing now
 /* how much has played, 0..1 (a reel: its scenes before this one and this one's share) */
-function played(C){ if (!C.F.R) return Math.max(0, Math.min(1, C.at/Math.max(1, C.time)));
+function played(C){ if (C.kind === 'gone'){ const c = C.F.clip, n = C.F.n; return Math.max(0, Math.min(1, (n - 1 + Math.max(0, Math.min(1, (C.at - c.from)/Math.max(1, c.time - c.from))))/Math.max(n, C.F.reel.n))); }      /* (WHILE YOU WERE GONE: its moments one after another) */
+  if (!C.F.R) return Math.max(0, Math.min(1, C.at/Math.max(1, C.time)));
   const cl = C.F.R.clips; let all = 0, done = 0; cl.forEach((c, i) => { all += c.time; if (i < C.F.i) done += c.time; }); return Math.max(0, Math.min(1, (done + Math.min(C.at, C.time))/Math.max(1, all))); }
 
 /* ---- the top: ribbon, scoreboard, the herald ---- */
 export function watchTop(hud, g, run, W, y){ const C = hud.watchCtl; if (!C) return 0; const F = C.F, w = W - 8, rh = WATCH.ribbon;
   nine(g, 'plate', 4, y, w, rh, 4);
   const sk = 'SKIP', fs = F.rate > 1 ? '1x' : '2x', skw = textWidth(sk) + 14, fw = textWidth(fs) + 14, cx2 = 4 + w - 6 - skw, cx1 = cx2 - 4 - fw, done = atEnd(C);
-  const cl = clipOf(C), many = !!(F.R && F.R.clips.length > 1), title = C.kind === 'bout' ? `THE GUILD TOURNEY: ${roundWord(F.b).toUpperCase()}` : F.R.title;
-  const part = C.kind === 'bout' ? (many && cl ? `${cl.cap}, ${F.i + 1} OF ${F.R.clips.length}` : F.b.kind === 'beast' ? `${sideOf(F.b)} against ${F.b.foe}` : F.b.kind === 'archery' ? `${whoOf(F.b)}, at the butts` : F.b.kind === 'melee' ? `${whoOf(F.b)} against ${F.b.rider || 'the other'} of ${F.b.foe || 'another guild'}` : `${sideOf(F.b)} against ${F.b.foe || 'the field'}`) : `${F.R.clips[F.i].cap}, ${F.i + 1} OF ${F.R.clips.length}`;
-  T(g, 'WATCHING', 12, y + 4, GOLD); T(g, fit(title, cx1 - 18 - textWidth('WATCHING') - 6), 18 + textWidth('WATCHING'), y + 4, CREAM); T(g, fit(cap1(part), cx1 - 18), 12, y + 14, DIM);
+  const cl = clipOf(C), many = !!(F.R && F.R.clips.length > 1), gone = C.kind === 'gone' && F.clip, lead = gone ? cap1(gone.text) : 'WATCHING', title = gone ? `${F.n} OF ${F.reel.n}` : C.kind === 'bout' ? `THE GUILD TOURNEY: ${roundWord(F.b).toUpperCase()}` : F.R.title;
+  const part = gone ? gone.sub || '' : C.kind === 'bout' ? (many && cl ? `${cl.cap}, ${F.i + 1} OF ${F.R.clips.length}` : F.b.kind === 'beast' ? `${sideOf(F.b)} against ${F.b.foe}` : F.b.kind === 'archery' ? `${whoOf(F.b)}, at the butts` : F.b.kind === 'melee' ? `${whoOf(F.b)} against ${F.b.rider || 'the other'} of ${F.b.foe || 'another guild'}` : `${sideOf(F.b)} against ${F.b.foe || 'the field'}`) : `${F.R.clips[F.i].cap}, ${F.i + 1} OF ${F.R.clips.length}`;
+  T(g, lead, 12, y + 4, GOLD); T(g, fit(title, cx1 - 18 - textWidth(lead) - 6), 18 + textWidth(lead), y + 4, CREAM); T(g, fit(cap1(part), cx1 - 18), 12, y + 14, DIM);
   if (!done && !C.live){ [[cx1, fw, fs, () => C.fast(), 'watchFast'], [cx2, skw, sk, () => C.skip(), 'watchSkip']].forEach(([x, bw, t, fn, tip]) => { nine(g, 'slate', x, y + 4, bw, 16, 3); T(g, t, x + bw/2, y + 8, t === '1x' ? GREEN : GOLD, 'center');
     hud.hits.push({x: x - 2, y: y, w: bw + 4, h: rh, fn, tip}); }); }
-  hud.hits.push({x: 4, y, w: done ? w : cx1 - 8, h: rh, fn: () => {}, tip: 'watchFrame'});
+  hud.hits.push({x: 4, y, w: done ? w : cx1 - 8, h: rh, fn: () => {}, tip: gone ? 'whileGone' : 'watchFrame'});
   // how far it has played: a groove with rounded ends, the played part lit
   const by = y + rh + 1, bw0 = w - 8, p = played(C); g.fillStyle = '#14121c'; g.fillRect(9, by, bw0 - 2, 3); g.fillRect(8, by + 1, bw0, 1);
   const pw = Math.round((bw0 - 2)*p); if (pw > 0){ g.fillStyle = '#b8862e'; g.fillRect(9, by, pw, 3); g.fillStyle = GOLD; g.fillRect(9, by, pw, 1); g.fillStyle = '#fff2c0'; g.fillRect(8 + pw, by, 1, 3); }

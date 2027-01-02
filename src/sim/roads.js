@@ -31,7 +31,8 @@ const nowHour = g => Math.floor((g.clock || 0) / HOUR);
 const money = v => whole(v);
 
 /* ---------------------------------------------------------------- the stretches */
-let STRETCHES = null;
+let STRETCHES = null, WAYS_AT = null;
+(globalThis.__IQ_ROAD_RESET || (globalThis.__IQ_ROAD_RESET = [])).push(() => { STRETCHES = WAYS_AT = null; });      // the seat moved (sim/newseat.js), in a game going on too
 const keyOf = (a, b) => a < b ? a + '|' + b : b + '|' + a;
 const cross = (A, B, C, D) => { const den = (B[0] - A[0])*(D[1] - C[1]) - (B[1] - A[1])*(D[0] - C[0]); if (!den) return null;
   const t = ((C[0] - A[0])*(D[1] - C[1]) - (C[1] - A[1])*(D[0] - C[0]))/den, u = ((C[0] - A[0])*(B[1] - A[1]) - (C[1] - A[1])*(B[0] - A[0]))/den;
@@ -50,7 +51,7 @@ export function stretches(){
 }
 export const stretchById = id => stretches().get(id) || null;
 /* the node-by-node way between two waypoints (the realm's own roads, by length) */
-const ADJ = (() => { let m = null; return () => { if (m) return m; m = {}; for (const road of ROADS) for (let i = 0; i + 1 < road.length; i++){ const p = road[i], q = road[i + 1]; (m[p] = m[p] || []).push(q); (m[q] = m[q] || []).push(p); } return m; }; })();
+const ADJ = () => { if (WAYS_AT) return WAYS_AT; const m = {}; for (const road of ROADS) for (let i = 0; i + 1 < road.length; i++){ const p = road[i], q = road[i + 1]; (m[p] = m[p] || []).push(q); (m[q] = m[q] || []).push(p); } return (WAYS_AT = m); };
 function nodeRoute(from, to){
   const dist = {[from]: 0}, prev = {}, todo = new Set(Object.keys(NODES)), A = ADJ();
   while (todo.size){ let u = null; for (const k of todo) if (dist[k] != null && (u === null || dist[k] < dist[u] || (dist[k] === dist[u] && k < u))) u = k; if (u === null) break; todo.delete(u); if (u === to) break;

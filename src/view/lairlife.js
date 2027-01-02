@@ -55,7 +55,7 @@ const DEN = ['doze', 'doze', 'groom', 'doze', 'sniff', 'look'];
 export const MANNERS = {undead: COURT, barrow: COURT, giant: COURT, drowned: COURT, hallowed: COURT, gaunt: COURT, moonlost: COURT, finfolk: COURT,
   cultist: RITE, demon: RITE, crone: RITE, lightless: RITE, gloom: RITE, bound: RITE, aurora: RITE, wraith: RITE, hollowborn: RITE, storm: RITE, moon: RITE, fey: RITE,
   troll: FEED, beast: FEED, blight: FEED, fungal: FEED, sylvan: FEED, rootbound: FEED, lurker: FEED, brood: FEED, beetle: FEED, crag: FEED,
-  construct: MADE, clockwrought: MADE, watchstone: MADE, shard: MADE, rimeborn: MADE, stoked: MADE, petitioner: COURT, folded: COURT, wicker: RITE, donor: RITE, hauler: COURT, wrecker: RITE, kept: COURT, poured: MADE};
+  construct: MADE, clockwrought: MADE, watchstone: MADE, shard: MADE, rimeborn: MADE, stoked: MADE, petitioner: COURT, folded: COURT, wicker: RITE, donor: RITE, hauler: COURT, wrecker: RITE, kept: COURT, poured: MADE, chalkborn: MADE};
 const famOf = f => (f.bspec && f.bspec.fam) || (f.m && f.m.fam) || f.fam || 'undead';
 function manner(f, now, gait){ const len = LAIR.spell[0] + (LAIR.spell[1] - LAIR.spell[0])*hashOf(f.id, 'len'), n = Math.floor((now + hashOf(f.id, 'off')*60)/len), M = gait ? DEN : MANNERS[famOf(f)] || COURT;
   return {work: M[Math.floor(hashOf(f.id, 'at')*M.length + n) % M.length], r: hashOf(f.id, n)}; }
@@ -82,19 +82,22 @@ export function greatPose(run, f, now, gait){
   const m = manner(f, now, gait); return {work: m.work, face: m.r < .5 ? 1 : -1, why: 'master'}; }
 
 /* after the win each does something of their own, for the seconds before the contract closes (the sim has them all cheer):
-   one sees to the worst hurt, one searches where the master fell, the hurt go down on a knee, the rest as they are */
+   one sees to the worst hurt, one searches where the master fell, two stood close hold each other, the hurt go down on a knee, the rest as they are */
 const WON = new WeakMap();
 export function wonPose(run, h){
   if (run.state !== 'won' || run.scene || run.raid || run.home || h.downed || !h.alive) return null;
   let W = WON.get(run); if (!W){ W = new Map(); WON.set(run, W); const Q = run.heroes.filter(q => q.alive && !q.downed), low = q => q.hp/q.maxHp, dead = run.foes.filter(f => !f.alive && f.boss).pop();
     const hurt = run.heroes.filter(q => q.alive && (q.downed || low(q) < .6)).sort((a, b) => (b.downed ? 1 : 0) - (a.downed ? 1 : 0) || low(a) - low(b))[0], by = (p, r, not) => p && Q.filter(q => q !== p && !W.has(q.id) && q !== not && Math.hypot(q.x - p.x, q.y - p.y) < r).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
     const aid = by(hurt, 2.4); if (aid) W.set(aid.id, {work: 'bandage', face: toward(aid, hurt)}); const look = by(dead, 3.2, hurt); if (look) W.set(look.id, {work: 'rummage', face: toward(look, dead)});
-    const REST = ['cheer', 'salute', 'look', 'stretch', 'cheer']; let i = Math.floor(hashOf(run.seed, 'won')*REST.length); for (const q of Q) if (!W.has(q.id)) W.set(q.id, {work: low(q) < .45 ? 'kneel' : REST[i++ % REST.length], face: 0}); }
+    /* two of them stood close: held in each other's arms where the two outlines stay apart, else a hand on a shoulder (28 Dec, view/bodytalk.js) */
+    const free = Q.filter(q => !W.has(q.id) && low(q) >= .45); let pr = null, pd = 1.3; for (const a of free) for (const b of free){ const r = Math.hypot(a.x - b.x, a.y - b.y), sx = Math.abs(a.x - b.x - (a.y - b.y)); if (a !== b && r < pd && sx > .35){ pr = [a, b, sx > .9 && sx < 1.35]; pd = r; } }
+    if (pr){ const [a, b, near] = pr; W.set(a.id, {work: near ? 'hug' : 'pat', face: toward(a, b)}); if (near) W.set(b.id, {work: 'hug', face: toward(b, a)}); }
+    const REST = ['cheer', 'laugh', 'look', 'stretch', 'cheer', 'salute', 'laugh']; let i = Math.floor(hashOf(run.seed, 'won')*REST.length); for (const q of Q) if (!W.has(q.id)) W.set(q.id, {work: low(q) < .45 ? 'kneel' : REST[i++ % REST.length], face: 0}); }
   return W.get(h.id) || null; }
 
 /* the lair's own air: a few soft motes about its master, of a kind with it. Rising while it lives, quick for a moment as it
    looks up; once it is dead they stop where they are and sink */
-const AIR = {kept: '150,170,225', poured: '255,150,70', stoked: '255,150,70', petitioner: '205,232,255', folded: '255,220,160', wicker: '205,245,150', donor: '190,205,255', hauler: '170,215,245', wrecker: '255,226,140', demon: '255,150,70', cultist: '255,150,70', storm: '150,200,255', rimeborn: '205,232,255', aurora: '150,240,210', wraith: '170,200,220', gloom: '150,120,200', lightless: '150,120,200', bound: '150,190,255', fungal: '180,220,120', blight: '170,200,90', sylvan: '170,220,130', rootbound: '170,220,130', fey: '190,230,190', brood: '215,215,205', shard: '170,230,255', moon: '200,215,255', moonlost: '200,215,255'}, DUST = '206,190,160';
+const AIR = {kept: '150,170,225', poured: '255,150,70', stoked: '255,150,70', petitioner: '205,232,255', folded: '255,220,160', wicker: '205,245,150', donor: '190,205,255', hauler: '170,215,245', wrecker: '255,226,140', chalkborn: '236,232,216', demon: '255,150,70', cultist: '255,150,70', storm: '150,200,255', rimeborn: '205,232,255', aurora: '150,240,210', wraith: '170,200,220', gloom: '150,120,200', lightless: '150,120,200', bound: '150,190,255', fungal: '180,220,120', blight: '170,200,90', sylvan: '170,220,130', rootbound: '170,220,130', fey: '190,230,190', brood: '215,215,205', shard: '170,230,255', moon: '200,215,255', moonlost: '200,215,255'}, DUST = '206,190,160';
 /* the light a leader sits in: the lair's own, seen from its doorway, so nobody waits as a black shape in the dark. It sinks
    a little as the fight begins and goes out with its master. [foe, colour, strength 0 to 1, waiting] */
 export function lairLights(run, now, alphaOf, waits){ if (run.scene || run.raid || run.home || !run.d) return []; const out = [];

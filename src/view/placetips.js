@@ -4,12 +4,13 @@
    curio or signature has its tip the moment it exists. Pure data: nothing here draws or touches the guild. tips.js adds them (addTips) once its own glossary is made. */
 import { NEW_SIGS, NEW_PRIZE_HOW } from '../sim/newplaces.js';
 import { CURIOS, DOOR_KEYS, SETS, setOf, boonText, BOON_CAP } from '../sim/curios.js';
-import { NORTH_PLACES } from '../sim/world.js';      // the north (M6.7, iq-m5-352)
+import { NORTH_PLACES, HIDDEN_PLACES } from '../sim/world.js';      // the north (M6.7, iq-m5-352)
 import { SIGS, BUILDINGS, FEASTS, STEPS, STEP_REWARD, TOP, topOf } from '../sim/places.js';
 import { ACTIVITIES } from '../sim/life.js';
 import { PLACES, REGIONS, placeById } from '../sim/world.js';
 import { LEGENDS, TEMPLATES, HOW_WORD } from '../sim/legends.js';
 import { PS_TUNE, BEAST_NAME } from '../sim/placescenes.js';
+import { DOWNS_KEEP_HOW } from '../sim/downsights.js';
 
 const actTitle = id => ((ACTIVITIES.find(a => a.id === id) || {}).title || id);
 const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' or ' + a[a.length - 1];
@@ -104,6 +105,7 @@ T.fortune = {title: 'A fortune told', what: 'The fortune-teller\'s warning for t
     holdnight: 'House Morrandt\'s feast day at Morrandt, once each festival month: the old lord drinks to everyone who held the north, by name, in the great hall.'};
   for (const k of Object.keys(FW)) if (T['feast:' + k]) T['feast:' + k].what = FW[k];
   for (const [k, w] of [['loafmass', 'Varrow Mill'], ['roadfeast', 'Ashcombe'], ['holdnight', 'Morrandt']]) if (T['feast:' + k]) T['feast:' + k].how = `Once each festival month: be in ${w} that day (the Steward never takes the Company there for it, so pick it yourself), and the heroes go to the feast on their own.`; }
+if (T['feast:flockfair']) T['feast:flockfair'].how = 'Once each month: be in Bellwether that day (the Steward never takes the Company there for it, so pick it yourself), and the heroes go to the fair on their own. The CALENDAR page has its day.';
 // the fairs', caravans', war camps', new villages' and the realm's things (iq-m5-189, sim/wayfare.js)
 { const HOW = {
     'sig:fair-mummers': 'Be at a travelling fair of an evening: the players stage the guild\'s latest great deed once a fair, and the heroes go to watch. Clear dungeons and win trophies to give them something to play.',
@@ -202,7 +204,7 @@ T.fortune = {title: 'A fortune told', what: 'The fortune-teller\'s warning for t
 // the south's hamlets and sights (iq-m5-309, sim/hamlets.js, sim/sights.js): Stoneacre's and Kellbridge's own, how each
 // prize and keepsake is got
 { const STAY = w => `Make ${w} the Company's next stop (tap it on the MAP); its heroes take part on their own while it stays.`;
-  const PZ = {pz_masonmark: 'Given now and then by the masons of Stoneacre to a hero who dresses stone with them in their yard.', pz_boundwand: 'Given now and then by the parish of Stoneacre to a hero who walks its bounds at the front.',
+  const PZ = {...DOWNS_KEEP_HOW, pz_masonmark: 'Given now and then by the masons of Stoneacre to a hero who dresses stone with them in their yard.', pz_boundwand: 'Given now and then by the parish of Stoneacre to a hero who walks its bounds at the front.',
     pz_bridgelamp: 'Given now and then by a late carrier at Kellbridge to the hero who kept the bridge lamp that brought him in.', pz_kellpenny: 'Given now and then by the carriers of Kellbridge to a hero who helps their wagons through the ford.',
     sg_maidspebble: 'Found now and then when the Company stops at the Ring of the Nine Maids on the Saltmere road east of Highmoor. SEND THE COMPANY from its card on the MAP.', sg_ashlowhead: 'Found now and then when the Company stops at the Battle Field of Ashlow on the Greywater road west of Highmoor. SEND THE COMPANY from its card on the MAP.',
     sg_hermitcord: 'Given now and then by the hermit of Kell Wood when the Company stops at his cell on the road south from Thornby.', sg_horsechalk: 'Given now and then by the Ashcombe folk when the Company stops to climb to the White Horse on the Down. SEND THE COMPANY from its card on the MAP.',
@@ -232,7 +234,7 @@ T.fortune = {title: 'A fortune told', what: 'The fortune-teller\'s warning for t
     if (T['sig:' + id]) Object.assign(T['sig:' + id], {how, page: 'sights'}); if (T['svc:' + S.bld] && !T['svc:' + S.bld].how){ T['svc:' + S.bld].how = how; T['bld:' + S.bld] = T['svc:' + S.bld]; } }
 }
 // the new places on today's map (sim/newplaces.js): how to take part, and how each prize is got
-for (const S of NEW_SIGS){ const how = `Make ${placeById(S.place).name} the Company's next stop (tap it on the MAP); its heroes take part on their own while it stays. ${S.how}`;
+for (const S of NEW_SIGS){ const how = `Make ${(placeById(S.place) || HIDDEN_PLACES.find(q => q.id === S.place)).name} the Company's next stop (tap it on the MAP); its heroes take part on their own while it stays. ${S.how}`;
   if (T['sig:' + S.sig]) Object.assign(T['sig:' + S.sig], {how, page: 'sights'}); if (T['svc:' + S.bld] && !T['svc:' + S.bld].how){ T['svc:' + S.bld].how = how; T['bld:' + S.bld] = T['svc:' + S.bld]; } }
 for (const [id, how] of Object.entries(NEW_PRIZE_HOW)) if (T['curio:' + id]) Object.assign(T['curio:' + id], {how, page: 'sights'});
 return T; }

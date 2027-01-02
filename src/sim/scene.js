@@ -17,7 +17,7 @@ import { SIGHT_MAPS, sightMap } from './sightmap.js';
 import { SIGHT_SCENES, SIGHT_SCENE_TITLES } from './sightscenes.js';
 import { T } from './dungeon.js';
 import { rng, hashSeed } from './rng.js';
-import { isSolid, lightSpec, lightOf, faced } from '../world/catalogue.js';
+import { isSolid, lightSpec, lightOf, faced, isFaced, rotOf, CATALOGUE } from '../world/catalogue.js';
 import { placer, keepLedger } from '../world/place.js';
 import { sceneFlora, campFlora } from '../world/rules.js';
 import { streamOf, streamS, streamX, roadY, ferryHw } from '../world/streams.js';
@@ -25,6 +25,7 @@ import { seatsOf } from '../world/seats.js';
 import { buildIsle } from './gullmap.js';
 import { buildKarnCamp } from './karncamp.js';
 import { buildLanding } from './landingmap.js';      // a turn of the tower's stair, a Keepers' landing (iq-m5-450)
+import { buildDelve } from './delvemap.js';
 import { buildDeck, DECK_MAPS } from './deckmap.js';      // a riverboat's deck, a ship's, a quay (iq-m5-256)
 import { countryDress } from '../world/scenedress209.js';      // (iq-m5-209: view only, on the margin)
 import { buildField, FIELD_MAPS } from './battlefield.js';
@@ -46,24 +47,31 @@ export const CAMP_LAY = {on: true};
 /* (place6) the road scenes (every other map here) read the same way, soft */
 export const ROAD_LAY = {on: true};
 const RULE_WHY = new Set(['anchor', 'clearance', 'away', 'seat', 'doorway', 'split']);
-export function buildArea(seed, map, land){
+/* what an outcrop beside a road is made of, by its country: great stones, middling, small, and what lies loose at their feet */
+const OUTCROP = {
+  plain: {great: ['fx_tor', 'fx_erratic', 'fx_boulderfield', 'fx_boulders'], mid: ['fx_boulders', 'fx_boulderfield', 'fx_splitrock'], small: ['f_rock_moss', 'f_rocks', 'f_rubble', 'f_bracken'], floor: ['d_rubble', 'd_weeds', 'd_leaves']},
+  fen: {great: ['fx_erratic', 'fx_boulders', 'fx_boulderfield'], mid: ['fx_boulders'], small: ['f_rock_moss', 'f_rock_moss', 'f_rocks', 'f_reeds'], floor: ['d_rubble', 'd_weeds', 'd_mud']},
+  snow: {great: ['fx_tor', 'fx_erratic', 'fx_boulderfield'], mid: ['fx_snowrock', 'fx_boulders', 'fx_snowrock'], small: ['f_rock_snow', 'f_rock_snow', 'fx_snowrock', 'f_rocks'], floor: ['d_snow0', 'd_snow1', 'd_rubble']},
+  ash: {great: ['fx_basalt'], mid: ['fx_basalt'], small: ['f_rocks', 'f_rubble', 'f_deadbush'], floor: ['d_ash', 'd_rubble']}};
+export function buildArea(seed, map, land, lay){
   if (OVAL_MAPS.has(map)) return buildArena(seed, map, land);      // the Guild Tourney's oval arena at Highmoor (iq-m5-404, sim/arenamap.js)
   if (FIELD_MAPS.has(map)) return buildField(seed, map, land);      // a great beast's battlefield (iq-m5-277, sim/battlefield.js)
   if (map === 'gullrock') return buildIsle(seed, land);
   if (SIGHT_MAPS[map]) return sightMap(seed, map);      // a sight's own place (sim/sightmap.js)
   if (map === 'karncamp') return buildKarnCamp(seed, land);      // the first legendary dungeon's two camps
+  if (map === 'delve') return buildDelve(seed, land);      // a room of a dungeon, for a contract shown again (457, sim/delvemap.js)
   if (map === 'landing') return buildLanding(seed, land);      // the tower's (iq-m5-450, sim/landingmap.js)
   if (DECK_MAPS.has(map)) return buildDeck(seed, map, land);      // the water's own scenes (iq-m5-256, sim/deckmap.js)      // Gull Rock: the sea and the island (iq-m5-189, sim/gullmap.js)
-  const W = map === 'bivouac' || map === 'base' ? 56 : SW, H = map === 'bivouac' || map === 'base' ? 44 : SH, r = rng(hashSeed('area', seed, map));      // (the Company's camp a little bigger, so its country runs off past the screen's edge)
+  const W = map === 'bivouac' || map === 'base' ? 56 : SW, H = map === 'bivouac' || map === 'base' ? 44 : lay && lay.H || SH, r = rng(hashSeed('area', seed, map));      // (the Company's camp a little bigger, so its country runs off past the screen's edge)
   const tiles = new Uint8Array(W*H).fill(T.FLOOR), fk = new Uint8Array(W*H), wk = new Uint8Array(W*H).fill(2), sky = new Uint8Array(W*H).fill(1), block = new Uint8Array(W*H), used = new Uint8Array(W*H);
   const props = [], decals = [], objs = [], at = (x, y) => x < 0 || y < 0 || x >= W || y >= H ? -1 : y*W + x;
   const terrain = (land && land.terrain) || 'farm', region = (land && land.region) || 'vellmarch';
   const snowy = region === 'frostspine' || terrain === 'peaks', ashy = region === 'cinder' || terrain === 'ash', fen = region === 'gloamfen' || terrain === 'marsh' || map === 'fen';
   const ground = snowy || ashy ? SFK.sand : SFK.grass; fk.fill(ground);
   // the road: two cells wide, wandering a little, from the left edge (where the Company comes in) to the right
-  const s00 = r.range(0, 6), s0 = land && land.ph != null ? land.ph : s00, mid = Math.floor(W/2), LF = map === 'ferry' && land && land.ferry, St = streamOf(map, mid, s0, LF ? ferryHw(LF.w) : 0), RL = {y0: H/2, amp: 1.3, f: .21, ph: s0, flat: St ? {x: mid + .5, r: St.flat} : null}, ry = x => Math.round(roadY(RL, x + .5) - 1);      /* (land.ph: the road's wander carried on from the piece before it, for the long road walked in view/roadstrip.js; the dice drawn all the same) */      // (a river's crossing: the road runs straight and square to the water near it, iq-m5-146)
+  const s00 = r.range(0, 6), s0 = land && land.ph != null ? land.ph : s00, mid = Math.floor(W/2), LF = map === 'ferry' && land && land.ferry, St = streamOf(map, mid, s0, LF ? ferryHw(LF.w) : 0), RL = Object.assign({y0: H/2, amp: 1.3, f: .21, ph: s0, flat: St ? {x: mid + .5, r: St.flat} : null}, lay ? {amp: lay.amp, f: lay.f, m: lay.m || 0, x0: mid + .5} : null), ry = x => Math.round(roadY(RL, x + .5) - 1);      // (a river's crossing: the road runs straight and square to the water near it, iq-m5-146)
   const road = new Uint8Array(W*H);
-  for (let x = 0; x < W; x++){ const y = ry(x); for (const yy of [y, y + 1]){ const i = at(x, yy); if (i >= 0){ road[i] = 1; fk[i] = map === 'pass' || snowy ? SFK.sand : SFK.sand; } } }
+  for (let x = 0; x < W; x++){ const y = ry(x); for (const yy of [y, y + 1]){ const i = at(x, yy); if (i >= 0 && !(lay && (lay.glade || lay.x1 != null && x >= lay.x1 - 2))){ road[i] = 1; fk[i] = map === 'pass' || snowy ? SFK.sand : SFK.sand; } } }
   if (map === 'crossroads') for (let y = 0; y < H; y++) for (const xx of [mid, mid + 1]){ const i = at(xx, y); road[i] = 1; fk[i] = SFK.sand; }
   const onRoad = (x, y) => { const i = at(x, y); return i >= 0 && road[i]; };
   const roadD = (x, y) => { let d = 99; for (let k = -4; k <= 4; k++){ const xx = x + k; if (xx < 0 || xx >= W) continue; const yy = ry(xx); d = Math.min(d, Math.hypot(k, Math.max(0, yy - y, y - yy - 1))); }
@@ -146,6 +154,15 @@ export function buildArea(seed, map, land){
         for (const [x, y] of [[x0 - 4, yc - 3], [x0 - 5, yc - 3], [x0 - 4, yc + 2], [x0 - 5, yc + 2], [x0 - 3, yc + 2]]){ const i = at(x, y), j = at(x + 1, y); if (i < 0 || j < 0 || bank[i] < .9 || bank[j] < .9) continue; if (obj('banktimber', x, y, 0, {})) break; }
         spots.work = [x0 - .2, yc - 2.2]; spots.work2 = [x1 + 2.6, yc - 2.2]; } }
   }
+  // a layout of its own (sim/staging.js), off the road and its verge: a pool, its shore in and out; or an outcrop, the
+  // country's own rocks lying as rocks do, the great ones together at its heart and smaller ones thinning out into the grass
+  // (never wall cells: cell by cell they were square blocks with hard corners)
+  const poolIn = k => { const c0 = mid + r.int(-5, 5), L = r.range(9, 13); for (let x = Math.max(0, Math.floor(c0 - L - 3)); x < Math.min(W, c0 + L + 3); x++){ const e = Math.max(0, 1 - Math.abs(x + .5 - c0)/L), y = ry(x), off = 6 + Math.sin(x*.8 + s0)*.9 + Math.sin(x*.31 + s0*2)*1.1 + (1 - Math.min(1, e*2.4))*5, deep = 1.5 + e*4.2;
+      for (let yy = 0; yy < H; yy++){ const q = k < 0 ? y - yy : yy - y - 1; if (q > off && q < off + deep && Math.abs(x + .5 - c0) < L) water(x, yy); } } };
+  const rocksIn = k => { const c0 = mid + r.int(-4, 4), R = ashy ? OUTCROP.ash : snowy ? OUTCROP.snow : fen ? OUTCROP.fen : OUTCROP.plain;
+    for (const [n, L, near, far, pool] of [[7, 5, 6.5, 10, R.great], [9, 8, 5, 11, R.mid], [34, 13, 3.6, 13, R.small]]) for (let i = 0; i < n; i++){
+      const x = Math.round(c0 + (r() + r() - 1)*L), q = Math.round(near + (far - near)*r()), y = k < 0 ? ry(Math.max(0, Math.min(W - 1, x))) - q : ry(Math.max(0, Math.min(W - 1, x))) + 1 + q, id = r.pick(pool); obj(id, x, y, id.startsWith('fx_') ? faced(0, r.int(0, 3)) : 0); }
+    for (let i = 0; i < 26; i++){ const x = Math.round(c0 + (r() + r() - 1)*14), q = 3 + r()*9; decal(r.pick(R.floor), x, Math.round(k < 0 ? ry(Math.max(0, Math.min(W - 1, x))) - q : ry(Math.max(0, Math.min(W - 1, x))) + 1 + q)); } };
   // the set piece's ground is kept for it (iq-m5-034): no tree grows in a camp's clearing, a ruined chapel or a shrine's
   // little green, and nothing stands where the scene is staged
   const keepFor = (x0, y0, x1, y1) => { const cells = []; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) cells.push([x, y]); PL.reserve(cells, 'set'); };
@@ -280,6 +297,11 @@ export function buildArea(seed, map, land){
       if (q < .35) decal('d_bones', x, y); else if (q < .55) put('f_rubble', x, y); else if (q < .7) put('f_dead_looted', x, y); else if (q < .78) put('f_standard', x, y); else decal('d_weeds', x, y); }
     spots.set = [mid + .5, sideY(mid, -2)]; }
   if (map === 'woods') spots.set = [mid + .5, ry(mid) + 1];
+  // the sea all along one side: a beach, its tideline in and out, and what the tide leaves on it
+  const seaIn = k => { for (let x = 0; x < W; x++){ const y = ry(x), off = 7 + Math.sin(x*.27 + s0)*1.7 + Math.sin(x*.71 + s0*2)*.8, turf = 2.2 + Math.sin(x*.45 + s0*3)*1.1 + Math.sin(x*1.3 + s0)*.5;
+      for (let yy = 0; yy < H; yy++){ const q = k < 0 ? y - yy : yy - y - 1, i = at(x, yy); if (q > off) water(x, yy); else if (q > turf && !road[i]) fk[i] = SFK.sand; } }
+    for (const [id, n] of [['fx_driftwood', 3], ['f_rocks', 7], ['f_rock_moss', 3]]) for (let i = 0; i < n; i++){ const x = r.int(2, W - 4), q = r.int(4, 6), y = ry(x); obj(id, x, k < 0 ? y - q : y + 1 + q, id.startsWith('fx_') ? faced(0, r.int(0, 3)) : 0); } };
+  if (lay && lay.bank) (lay.bank === 'pool' ? poolIn : lay.bank === 'sea' ? seaIn : rocksIn)(lay.side);
   // ---- the places' own scenes (iq-m5-043): the deep seam's gallery, the Long Hunt's valley, the King's tiltyard
   // the deep seam: a gallery cut through the rock under Cinderhold, timbered every few paces, lamps on the props, an ore
   // tub on its rails by the shaft foot; the working face at the far end, and beyond it (land.open: a breakthrough) the old
@@ -327,8 +349,8 @@ export function buildArea(seed, map, land){
   // the Reach) running into each other, with bushes, bracken, logs and mossy rocks between; thicker in woods, thin in the
   // pass and the fen
   const CC = map === 'bivouac' && land && land.camp ? land.camp : null;
-  const dens = CC ? CC.dens || .1 : {woods: .2, road: .12, camp: .14, shrine: .1, crossroads: .08, ford: .1, bridge: .1, ruin: .1, pass: .05, fen: .05, farm: .03, battle: .04, barn: .06}[map] ?? .1;
-  const country = CC && CC.country ? CC.country : land && land.flora ? land.flora : snowy ? 'snow' : ashy ? 'ash' : fen ? 'fen' : terrain === 'hills' ? 'hills' : region === 'heartland' ? 'field' : 'wood';      // (an epic's trek names its own: alpine, glacier, weald; iq-m5-219)
+  const shore = lay && lay.bank === 'sea', dens = CC ? CC.dens || .1 : shore ? .035 : {woods: .2, road: .12, camp: .14, shrine: .1, crossroads: .08, ford: .1, bridge: .1, ruin: .1, pass: .05, fen: .05, farm: .03, battle: .04, barn: .06}[map] ?? .1;
+  const country = CC && CC.country ? CC.country : land && land.flora ? land.flora : snowy ? 'snow' : ashy ? 'ash' : fen ? 'fen' : terrain === 'hills' ? 'hills' : shore || region === 'heartland' ? 'field' : 'wood';      // (an epic's trek names its own: alpine, glacier, weald; iq-m5-219)
   const FL = CC ? campFlora(country, CC.month) : sceneFlora(country), TR = FL.trees, UN = FL.under, UNSOFT = UN.filter(([k]) => !isSolid(k));
   const gr = rng(hashSeed('grove', seed, map)), groves = Array.from({length: 14}, () => ({x: gr.range(0, W), y: gr.range(0, H), t: gr.weighted(TR), u: gr.weighted(UN)}));
   const grove = (x, y) => { let b = groves[0], bd = 1e9; for (const g of groves){ const dd = (g.x - x)**2 + ((g.y - y)*1.4)**2; if (dd < bd){ bd = dd; b = g; } } return b; };
@@ -338,11 +360,11 @@ export function buildArea(seed, map, land){
   const lush = country === 'wood' || country === 'fen' || country === 'field' ? .05 : .03;
   const wild = !isGal && map !== 'lists';      // no country underground or in the tiltyard
   for (let y = 0; y < H && wild; y++) for (let x = 0; x < W; x++){ const i = at(x, y); if (used[i] || tiles[i] !== T.FLOOR || road[i]) continue; const d0 = roadD(x, y);
-    if (d0 < (map === 'woods' ? 2 : 3)) { if (r() < .05) decal(r.pick(['d_weeds', 'd_leaves', 'd_mud']), x, y); continue; }
+    if (d0 < (map === 'woods' ? 2 : 3) || lay && lay.glade && Math.hypot((x - mid)*.8, y - ry(mid)) < 7.5 + Math.sin(x*.9 + y*.6 + s0)) { if (r() < .05) decal(r.pick(['d_weeds', 'd_leaves', 'd_mud']), x, y); continue; }
     // where the scene plays out (the middle of the road and a few cells either side) the trees stand back, so nothing in
     // it is hidden behind a trunk; further off the country is as thick as it is
     const open = Math.abs(x - mid) < 10 && d0 < 6 ? .25 : 1;
-    const q = r(); if (q < dens*open) put(tree(x, y), x, y);
+    const q = r(); if (shore && fk[i] === SFK.sand && !snowy && !ashy){ if (q < .04) put('f_tallgrass', x, y); } else if (q < dens*open) put(tree(x, y), x, y);
     else if (q < dens + lush){ let t = under(x, y, open);
       if (PL.G.zone && isSolid(t) && UNSOFT.length && RULE_WHY.has(PL.ruleWhy(t, x, y))) t = UNSOFT[hashSeed('undersoft', seed, x, y) % UNSOFT.length][0];      // (place5: a log or rock its atlas row refuses there, a fallen log with no way round it, gives way to soft growth; a hash, so the scene's dice run on as before)
       put(t, x, y); }
@@ -357,12 +379,12 @@ export function buildArea(seed, map, land){
   if (isGal){ cover.length = 0; for (let y = 1; y < H - 1; y++) for (let x = mid + 10; x < W - 2; x++){ const i = at(x, y); if (i >= 0 && tiles[i] === T.FLOOR && !block[i]) cover.push([x + .5, y + .5]); } }
   r.shuffle(cover); spots.cover = cover.slice(0, 16);
   if (isGal){ sky.fill(0); wk.fill(4); }      // underground: no sky, and the walls are the dark rough rock of the deep (iq-m5-116: rock, not the crypt's brick)
-  const d = {W, H, tiles, block, fk, wk, sky, decals, props, deco: [], traps: [], gates: [], objs, low: objs.slice(), hide: null, lastFloor: false, kind: 'scene', map, under: isGal, region, terrain, coast: !!(CC && CC.loc === 'coast'), rock: isGal ? 'deep' : snowy ? 'snow' : ashy ? 'ash' : fen || map === 'woods' || terrain === 'forest' ? 'moss' : 'plain',
+  const d = {W, H, tiles, block, fk, wk, sky, decals, props, deco: [], traps: [], gates: [], objs, low: objs.slice(), hide: null, lastFloor: false, kind: 'scene', map, under: isGal, region, terrain, coast: !!(CC && CC.loc === 'coast' || lay && lay.bank === 'sea'), rock: isGal ? 'deep' : snowy ? 'snow' : ashy ? 'ash' : fen || map === 'woods' || terrain === 'forest' ? 'moss' : 'plain',
     bg: isGal ? '#0c0a10' : snowy ? '#3c4048' : ashy ? '#2a2420' : fen ? '#18241c' : '#1c2816',
     rooms: [{id: 0, x: 0, y: 0, w: W, h: H, cx: W/2, cy: H/2}], roomOf: new Int16Array(W*H), start: spots.start, stairs: null, exit: -1, spots, road,
     // how the road looks (cosmetic, view/ground.js): ry's wander unrounded, so it is drawn as a smooth band at any angle
     // while the sim walks the rounded cells; a crossroads' second road runs down the middle
-    line: isGal || map === 'lists' ? null : {y0: H/2, amp: 1.3, f: .21, ph: s0, hw: 1.05, cross: map === 'crossroads' ? mid + 1 : null, ground, flat: RL.flat}, ford,
+    line: isGal || map === 'lists' || lay && lay.glade ? null : lay ? Object.assign({}, RL, {hw: 1.05, cross: map === 'crossroads' ? mid + 1 : null, ground}, lay.x1 != null ? {x1: lay.x1} : null) : {y0: H/2, amp: 1.3, f: .21, ph: s0, hw: 1.05, cross: map === 'crossroads' ? mid + 1 : null, ground, flat: RL.flat}, ford,
     stream: St};
   // snow lying on a snowbound scene, soft over the ground (view/ground.js d.snow: 1 lying, 2 trodden on the road and the
   // camp), in place of the old flat drifts stamped as diamonds (iq-m5-116; the audit: "the Long Hunt ... flat snow")
@@ -374,17 +396,39 @@ export function buildArea(seed, map, land){
   // the 3D things that give light (a lantern on a pit prop): lit, like a town's (view/world.js d.olights)
   d.olights = []; for (const o of objs){ const ls = lightSpec(o.type); if (ls) d.olights.push({type: o.type, x: o.x + o.w/2, y: o.y + o.h/2, light: lightOf(o.type) || ls.k, z: ls.z}); }
   keepLedger('scene', seed + '/' + map, PL, d);
-  return d;
+  return lay && lay.turn ? turnArea(d, lay.turn) : d;
 }
+
+/* a scene's ground turned by quarter turns (k 1 to 3), as view/propart.js turnModel turns a model: every cell, piece, spot
+   and the road's line with it, so its way in can be any corner of the screen. A new ground; the one laid is kept beside it
+   for what the view dresses it with */
+const ROT = [null, (x, y, W) => [y, W - x], (x, y, W, H) => [W - x, H - y], (x, y, W, H) => [H - y, x]];
+function turnObjs(L, k, W, H, seen){ return L.map(o => { const [ax, ay] = ROT[k](o.x, o.y, W, H), [bx, by] = ROT[k](o.x + o.w, o.y + o.h, W, H), base = rotOf(o.type, o.v), q = Object.assign({}, o, {x: Math.min(ax, bx), y: Math.min(ay, by), w: k & 1 ? o.h : o.w, h: k & 1 ? o.w : o.h, v: faced(base && !isFaced(o.v) ? o.v - (CATALOGUE[o.type] || {}).turn : o.v, base + k & 3)}); if (seen) seen.set(o, q); return q; }); }
+export function turnArea(d, k){
+  k &= 3; if (!k) return d; const W = d.W, H = d.H, W2 = k & 1 ? H : W, H2 = k & 1 ? W : H, n = W*H, to = new Int32Array(n), P = p => ROT[k](p[0], p[1], W, H), seen = new Map();
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const [a, b] = ROT[k](x + .5, y + .5, W, H); to[y*W + x] = Math.floor(b)*W2 + Math.floor(a); }
+  const grid = G => { const q = new G.constructor(n); for (let i = 0; i < n; i++) q[to[i]] = G[i]; return q; };
+  const spot = v => Array.isArray(v) ? (typeof v[0] === 'number' ? P(v) : v.map(spot)) : v;
+  const out = Object.assign({}, d, {W: W2, H: H2});
+  for (const key in d) if (ArrayBuffer.isView(d[key]) && d[key].length === n) out[key] = grid(d[key]);
+  out.decals = d.decals.map(q => { const i = to[q.r*W + q.c]; return i == null ? q : Object.assign({}, q, {c: i % W2, r: Math.floor(i/W2)}); });
+  out.props = d.props.map(q => { const [x, y] = P([q.x, q.y]); return Object.assign({}, q, {x, y}); });
+  out.objs = turnObjs(d.objs, k, W, H, seen); out.low = d.low.map(o => seen.get(o) || o);
+  out.olights = (d.olights || []).map(q => { const [x, y] = P([q.x, q.y]); return Object.assign({}, q, {x, y}); });
+  out.spots = {}; for (const s in d.spots) out.spots[s] = spot(d.spots[s]); out.start = out.spots.start;
+  out.ford = (d.ford || []).map(i => to[i]); out.rooms = [{id: 0, x: 0, y: 0, w: W2, h: H2, cx: W2/2, cy: H2/2}];
+  if (d.line) out.line = Object.assign({}, d.line, {turn: k, W0: W, H0: H});
+  out.turned = {k, d}; return out; }
 
 /* what a scene brings to its piece of road for the eye (iq-m5-116; the audit: "the toll without a chain, the wedding without
    wedding things"): 3D things laid by the view only (d.vobjs, drawn with the scene's own; nothing in the sim's way: no cell
    is blocked, the beats walk where they always walked) */
 export function sceneDress(id, d){
-  const S = d.spots || {}, out = [], mid = Math.floor(d.W/2), lane = S.mid ? Math.floor(S.mid[1]) : Math.floor(d.H/2), o = (type, x, y, v) => out.push({type, x: Math.floor(x), y: Math.floor(y), w: 1, h: 1, v: v || 0, low: false, view: true});
+  if (d.turned) return turnObjs(sceneDress(id, d.turned.d), d.turned.k, d.turned.d.W, d.turned.d.H);      // (dressed as it was laid, then turned with it)
+  const S = d.spots || {}, out = [], mid = d.x0 != null ? d.x0 + (SW >> 1) : Math.floor(d.W/2), lane = S.mid ? Math.floor(S.mid[1]) : Math.floor(d.H/2), o = (type, x, y, v) => out.push({type, x: Math.floor(x), y: Math.floor(y), w: 1, h: 1, v: v || 0, low: false, view: true});
   if (id === 'toll'){ o('tollchain', mid + 2, lane - 2, 0); o('barrelstack', mid + 3, lane - 3, 1); o('signpost', mid + 1, lane + 2, 0); }
   if (id === 'wedding'){ const y = lane + 3; o('weddingarch', mid + 4, lane - 1, 0); o('longtable', mid - 3, y + 1, 1); o('longtable', mid - 3, y + 3, 1); o('barrelstack', mid, y + 1, 1); o('flowerbed', mid + 2, y, 0); o('flowerbed', mid + 6, y, 0); o('bannerpole', mid - 5, y - 1, 2); o('bannerpole', mid + 1, y + 4, 1); }
-  for (const o of countryDress(d)) out.push(o);      // the fen's peat and withies, the Reach's old workings, out on the margin past the scene's edge (iq-m5-209)
+  if (d.x0 == null) for (const o of countryDress(d)) out.push(o);      // the fen's peat and withies, the Reach's old workings, out on the margin past the scene's edge (iq-m5-209); a scene on a stretch of the long road (view/roadstrip.js areaOf) has x0, where its stretch begins, and no margin of its own
   return out; }
 
 /* ------------------------------------------------------------------ the scenes */
@@ -534,6 +578,8 @@ export const SCENES = {
       1: [B('walk', 'set'), B('say', 'npc0', 'Your hands, children. Let me see.'), B('say', 'npc0', 'Glory. I see glory. Go on.'), B('say', 'other', 'Glory. She said glory.')]}},
   dog: {map: 'road', npcs: () => [{look: 'dog', at: 'cover'}],
     beats: {any: [B('walk', 'mid'), B('npc', 0, 'mid'), B('say', 'hero', 'He likes you. Come on, boy.'), B('say', 'lead', 'We are not keeping a dog.'), B('npc', 0, 'end'), B('say', 'other', 'We are keeping the dog.')]}},
+  // (someone met before, met again: who, how and what is said come whole from sim/roadfolk.js; this only stands in for it)
+  again: {map: 'road', npcs: () => [{look: 'tf_farmer', at: 'set', name: 'A friend from the road'}], beats: {any: [B('walk', 'set'), B('act', 'npc0', 'wave', 1.5)]}},
   oldsoldier: {map: 'road', npcs: () => [{look: 'tf_elder', at: 'set', name: 'Old soldier'}],
     beats: {any: [B('walk', 'set'), B('say', 'npc0', 'You are the guild. I know the look.'), B('say', 'npc0', 'A dungeon took my leg. Listen.'), B('say', 'hero', 'Tell us about it, old man.'), B('wait', 3)]}},
   // (iq-m5-146: a broad river and a real ferry: the Company boards at the landing, the ferryman poles them over on his rope)
@@ -784,6 +830,7 @@ const CLOSE = {
   hunter: {any: [B('act', 'all', 'sit', 3), B('act', 'npc0', 'wave', 2)]},
   seer: {0: [B('act', 'hero', 'give', 1.5), B('fx', 'coins', 'set'), B('act', 'npc0', 'wave', 2)], 1: [B('act', 'hero', 'give', 1.5), B('fx', 'coins', 'set'), B('act', 'other', 'cheer', 1.5)]},
   dog: {any: [B('act', 'hero', 'kneel', 2), B('act', 'other', 'cheer', 1.5)]},
+  again: {any: [B('act', 'hero', 'wave', 1)]},
   oldsoldier: {any: [B('act', 'hero', 'salute', 2), B('act', 'npc0', 'salute', 2), B('say', 'npc0', 'Mind the left flank. Always the left.')]},
   ferryman: {0: [B('act', 'lead', 'give', 1.5), B('fx', 'coins', 'land'), B('act', 'npc0', 'wave', 2)], 1: [B('act', 'lead', 'give', 2), B('fx', 'coins', 'land'), B('say', 'npc0', 'Pleasure doing business.')]}};
 for (const [id, c] of Object.entries(CLOSE)) if (SCENES[id]) SCENES[id].close = c;
@@ -882,7 +929,7 @@ export const SCENE_TITLE = {ambush: 'AMBUSH ON THE ROAD', wolves: 'WOLVES IN THE
   shelter: 'SHELTER FROM THE RAIN', mud: 'A WAGON IN THE MUD', wisps: 'LIGHTS ON THE FEN', rockfall: 'ROCKFALL', toll: 'A TOLL CHAIN', escort: 'MERCHANT WAGONS', pilgrims: 'PILGRIMS',
   hurtknight: 'A WOUNDED KNIGHT', chapel: 'A ROOFLESS CHAPEL', hanged: 'THE GALLOWS CROSSROADS', wedding: 'A VILLAGE WEDDING', ford: 'THE FORD', waystone: 'CULT MARKS', rivalcamp: 'A SHARED FIRE',
   players: 'TRAVELLING PLAYERS', courier: 'A COURIER', battlefield: 'AN OLD BATTLEFIELD', defiled: 'A DEFILED SHRINE', hunter: 'A HUNTER\'S FIRE', seer: 'THE BLIND SEER', dog: 'A STRAY DOG',
-  oldsoldier: 'AN OLD SOLDIER', ferryman: 'THE FERRYMAN', poachers: 'THE POACHERS', waylay: 'AN AMBUSH LAID', jointcaravan: 'A CARAVAN, TWO GUILDS', jointsledge: 'A SLEDGE TRAIN, TWO GUILDS', jointfirebreak: 'THE FIREBREAK, TWO GUILDS'};
+  again: 'MET AGAIN', oldsoldier: 'AN OLD SOLDIER', ferryman: 'THE FERRYMAN', poachers: 'THE POACHERS', waylay: 'AN AMBUSH LAID', jointcaravan: 'A CARAVAN, TWO GUILDS', jointsledge: 'A SLEDGE TRAIN, TWO GUILDS', jointfirebreak: 'THE FIREBREAK, TWO GUILDS'};
 export const sceneTitle = id => id.startsWith('arc:') ? 'ON THE STORY\'S TRAIL' : SCENE_TITLE[id] || SCENE_TITLE_MORE[id] || 'ON THE ROAD';
 /* the places' own scenes, which the Company watches in a town rather than on the road */
 export const PLACE_SCENES = ['seam', 'longhunt', 'lists', 'legend', 'gamesfinal', 'gullrock', 'beasthunt', 'giantboss', 'tourney', 'tourneybeast', 'joust', 'tourneybutts', 'tourneymelee'];      /* (a great beast's hunt at its village, a giant beyond a dungeon's lair: watched from the town or the camp, iq-m5-277) */

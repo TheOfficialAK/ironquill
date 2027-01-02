@@ -266,7 +266,8 @@ export function answerBeast(g, call, by){
   noteRecent(g, {k: 'beast', key: 'beast:' + b.id, title: cap(beastName(b)), text: `Word came of ${beastName(b)} near ${(placeById(b.near) || {}).name || 'the roads'}, about ${Math.max(1, A.hours || 0)} hours away; the guild could hunt it first. The Steward would ${A.def === 'pass' ? 'let it go' : A.def === 'squads' ? 'hunt it with squads' : 'hunt it with the Company'}: ${A.why}.`,
     ans: call === 'pass' ? 'LET IT GO' : call === 'squads' ? 'HUNT WITH SQUADS' : 'HUNT IT', by: by || 'you', no: call === 'pass', ref: {id: b.id, tries: b.tries || 0, ask: A}});      /* RECENT (iq-m5-334z): written after the answer is made, read by nothing in the sim */
   if (call === 'pass'){ b.passed = true; feed(g, b.tier === 'great' ? `The «G» is not ready for ${beastName(b)} yet${by === 'steward' ? ', as the Steward judged' : ''}. No other guild can take it; it will wait.` : `The «G» lets ${beastName(b)} go${by === 'steward' ? ', as the Steward judged' : ''}. Other guilds will go after it now.`, {beast: b.id}); return 'pass'; }
-  b.hunted = true; B.hunt = markOwn({id: b.id, squads: call === 'squads', by: by || 'you', at: g.clock || 0});      /* (own: 1 only by the player's own tap, sim/sentby.js) */
+  b.hunted = true; if (by !== 'steward') g.realm.next = {place: b.near, set: g.clock || 0};      /* (your yes to the hunt replaces an earlier pick, as SEND THE COMPANY does: 461) */
+  B.hunt = markOwn({id: b.id, squads: call === 'squads', by: by || 'you', at: g.clock || 0});      /* (own: 1 only by the player's own tap, sim/sentby.js) */
   feed(g, `The «G» will hunt ${beastName(b)}${call === 'squads' ? ', with squads called in' : ''}. The Company makes for ${(placeById(b.near) || {}).name || 'its haunt'} once it has rested.`, {beast: b.id, good: true});
   return call; }
 
@@ -287,11 +288,14 @@ export function callSquads(g, dest, arrive, room, co){
   return out; }
 /* the squads called stay at the beast's village until the fight is done, then ride home (their trip's done and end) */
 export function squadsWait(g, called, dest, until){ for (const s of called || []){ const q = fixSquads(g).list.find(z => z.id === s.id); if (!huntTripOf(q)) continue; homeFrom(g, q, until + 3*HOUR); } }
+/* a hunt taken up again after the Company went to your pick first (461): the squads already out for it are kept */
+function callAgain(g, H, dest, at, room, from){ const kept = (H.called || []).filter(s => { const T = huntTripOf(fixSquads(g).list.find(z => z.id === s.id)); return T && T.dest === dest; });
+  return kept.concat(callSquads(g, dest, at + 12*HOUR, room - kept.reduce((a, s) => a + s.names.length, 0), from ? {place: from, at: g.clock || 0} : null)); }
 /* the hunt set going (sim/trip.js, the Company at rest and ready, place: where it is; at: when it will be at the beast's
    village): the squads called, and when the fight can begin (the last of them there) */
 export function huntSetOut(g, dest, at, room, from){ const B = fixBeasts(g), H = B.hunt; if (!H) return null;
   if (H.pick) room += BEAST.field - BEAST.most;      /* (you picked the squads: the field holds more, iq-m5-330) */
-  H.called = H.pre ? (H.called || []).filter(s => { const q = fixSquads(g).list.find(z => z.id === s.id); const T = huntTripOf(q); return T && T.dest === dest; }) : H.squads ? callSquads(g, dest, at + 12*HOUR, room, from ? {place: from, at: g.clock || 0} : null) : []; H.dest = dest;
+  H.called = H.pre ? (H.called || []).filter(s => { const q = fixSquads(g).list.find(z => z.id === s.id); const T = huntTripOf(q); return T && T.dest === dest; }) : H.squads ? callAgain(g, H, dest, at, room, from) : []; H.dest = dest;
   H.start = Math.max(at, H.start0 || 0, ...H.called.map(s => { const T = huntTripOf(fixSquads(g).list.find(z => z.id === s.id)); return T ? T.arrive : at; }));
   // allies (iq-m5-291, 13A): each ally that can be at the village in time sends its best; a hunt joined from the waiting
   // room has its host's party already
@@ -428,7 +432,7 @@ export const GIANT_TITLE = {undead: 'the Ossuary Colossus', beast: 'the Old One 
 export const GIANT_ART = {undead: 'ossuary', barrow: 'ossuary', wraith: 'ossuary', gloom: 'ossuary', cultist: 'ash', demon: 'ash', blight: 'ash', giant: 'mountain', troll: 'mountain', crag: 'mountain', rimeborn: 'mountain',
   sylvan: 'root', fey: 'root', fungal: 'root', crone: 'root', construct: 'engine', bound: 'engine', lightless: 'engine', brood: 'brood', drowned: 'brood', beast: 'brood', lurker: 'brood',
   shard: 'engine', aurora: 'engine', storm: 'mountain', gaunt: 'ossuary', beetle: 'brood', moon: 'brood', finfolk: 'brood',
-  watchstone: 'mountain', hallowed: 'ash', clockwrought: 'engine', hollowborn: 'brood', rootbound: 'root', moonlost: 'brood', stoked: 'engine', petitioner: 'ossuary', folded: 'mountain', wicker: 'root', donor: 'ash', hauler: 'mountain', wrecker: 'ossuary', kept: 'ossuary', poured: 'engine'};      // (the Unending's six, R10 U7)      // (the north's seven by their kin, M6.8)
+  watchstone: 'mountain', hallowed: 'ash', clockwrought: 'engine', hollowborn: 'brood', rootbound: 'root', moonlost: 'brood', stoked: 'engine', petitioner: 'ossuary', folded: 'mountain', wicker: 'root', donor: 'ash', hauler: 'mountain', wrecker: 'ossuary', kept: 'ossuary', poured: 'engine', chalkborn: 'mountain'};      // (the Unending's six, R10 U7)      // (the north's seven by their kin, M6.8)
 export const GIANT_FORMS = {
   ossuary: {art: 'mg_gb_ossuary', big: 1.2, el: 'shadow', look: 'giant:ossuary', moves: ['stamp', 'tusks', 'mend'], names: {stamp: 'Grave-Quake', tusks: 'Headstone Sweep', mend: 'Knit the Bones'}, what: 'a colossus of fused bones, a soul-fire burning in its ribs'},
   ash: {art: 'mg_gb_ash', big: 1.2, el: 'fire', look: 'giant:ash', moves: ['ashbreath', 'stamp'], names: {ashbreath: 'Cinder Breath', stamp: 'Pit-Fire Stamp'}, what: 'a horned giant of cracked cinder, its heart a furnace'},

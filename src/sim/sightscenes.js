@@ -1,6 +1,7 @@
 /* What is played at the sights with a place of their own (457+; sim/sightmap.js lays them, sim/sights.js `scene` names one,
    sim/scene.js joins them to its SCENES). One row a sight: its branches are its asks' own keys (sim/sightasks.js) and
    'look' (nobody there) and 'den' (beasts have moved in). A branch without a fight is still seen. The lines are private. */
+import { DOWNS_SCENES, DOWNS_SCENE_TITLES } from './downsightscenes.js';
 const B = (...a) => a, ifW = (...b) => ['if', 'won', b], ifL = (...b) => ['if', 'lost', b], ifH = (...b) => ['if', 'held', b], ifF = (...b) => ['if', 'fell', b];
 const n3 = c => 3 + (c.grade >= 3 ? 1 : 0) + (c.grade >= 5 ? 1 : 0);
 
@@ -91,5 +92,7 @@ export const SIGHT_SCENES = {
       watch: [B('split', ['wood', 'haul'], ['edgeN', 0], 1.6), B('say', 'npc0', ['I stayed awake. I did. I only shut one of them.', 'You came! Dad said you would not come.']), B('busy', 0, 0), B('npc', 0, 'bench'), B('split', ['mid', 'light'], ['edgeW', 'scatter'], 3.2), B('fx', 'lit', 'set'), B('split', ['edgeW', 'look'], ['edgeE', 'look'], 4), B('fx', 'answer', 'edgeE'), B('say', 'npc0', ['There! There, look! They have seen us!', 'They answered! That is Harrow Down, that is!']),
         B('say', 'other', ['And another past it. You could draw a map by them.', 'Give me the chalk. I want those marked.']), B('busy', 0, 'warm'), B('walk', 'mid'), B('act', 'all', 'warmsit', 6)],
       look: [B('split', ['edgeW', 'look'], ['edgeE', 'look'], 3), B('say', 'hero', ['Three counties, and I owe money in all of them.', 'I can see the smoke from the mill.']), B('walk', 'mid'), B('act', 'hero', 'search', 2.6), B('split', ['set', 'eatsit'], ['trap', 'sit'], 5)]},
-    close: {any: {held: [], fell: [B('say', 'lead', ['Off the hill! Down the far side!', 'Leave the fire! Get below the skyline!'])]}}}
-};export const SIGHT_SCENE_TITLES = {sight_gullhole: 'GULL HOLE', sight_ninemaids: 'THE NINE MAIDS', sight_blacksands: 'BLACK SANDS', sight_wykehall: 'WYKE HALL', sight_ashlow: 'ASHLOW FIELD', sight_whitehorse: 'THE WHITE HORSE', sight_beaconhill: 'THE OLD BEACON HILL'};
+    close: {any: {held: [], fell: [B('say', 'lead', ['Off the hill! Down the far side!', 'Leave the fire! Get below the skyline!'])]}}},
+  ...DOWNS_SCENES
+};
+export const SIGHT_SCENE_TITLES = {sight_gullhole: 'GULL HOLE', sight_ninemaids: 'THE NINE MAIDS', sight_blacksands: 'BLACK SANDS', sight_wykehall: 'WYKE HALL', sight_ashlow: 'ASHLOW FIELD', sight_whitehorse: 'THE WHITE HORSE', sight_beaconhill: 'THE OLD BEACON HILL', ...DOWNS_SCENE_TITLES};
