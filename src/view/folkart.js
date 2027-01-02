@@ -29,7 +29,7 @@ export const HAIRC = {black: rs(['#5a5260', '#3a3442', '#262230', '#18161e']), d
   auburn: rs(['#c8724a', '#9a4a2e', '#6c3024', '#42201c']), ginger: rs(['#f0a060', '#d0743a', '#9a4c26', '#62301e']), golden: rs(['#f4d888', '#dcaa50', '#a87a34', '#6e4c24']),
   flaxen: rs(['#f6e8bc', '#dcc48a', '#a88e58', '#6e5a38']), grey: rs(['#dcdad6', '#aeaaa6', '#7e7a7a', '#54505a']), white: rs(['#fffcf4', '#ece6dc', '#c4bcb4', '#8a8290'])};
 const LEATH = rs(['#c08a58', '#8a5a34', '#5e3c26', '#3a261c']), DLEATH = rs(['#7a5a42', '#543a2a', '#38261e', '#221816']), STEEL = rs(['#eef0f4', '#b8bec8', '#6e7686', '#454a5a']), HEMP = rs(['#d8c090', '#ac9060', '#7c6442', '#54422e']),
-  LINEN = rs(['#fffaf0', '#e8e2d4', '#bcb4a8', '#847c78']), WOOD = rs(['#c8925e', '#9a6a40', '#6c4628', '#46301e']), WICK = rs(['#e8c88a', '#c09a58', '#8a6a3a', '#5a4428']);
+  LINEN = rs(['#ece2ca', '#d0c5aa', '#a69b86', '#726a62']), WOOD = rs(['#c8925e', '#9a6a40', '#6c4628', '#46301e']), WICK = rs(['#e8c88a', '#c09a58', '#8a6a3a', '#5a4428']);
 /* ------------------------------------------------------------------ the kit, as heroes82.py's: a figure being painted, and its masses */
 let A = null, NO = null, BK = false;
 const g0 = (x, y) => x >= 0 && y >= 0 && x < W && y < H ? A[y*W + x] : 0;
