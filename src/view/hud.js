@@ -327,15 +327,15 @@ const bossInfo = f => { const base = BOSSINFO[f.kit] || []; if (!f.bspec) return
   return base.map(([nm, d], i) => [f.bspec.moves[keys[i]] || nm, d.replace(/\b[Tt]he (Warden|Sentinel|Gravecaller)\b/g, 'it').replace(/^it/, 'It')]); };
 const SLOTNAME = {weapon: 'WEAPON', offhand: 'OFF-HAND', helm: 'HEAD', chest: 'CHEST', gloves: 'HANDS', boots: 'FEET', ring: 'RING', ring2: 'RING', amulet: 'AMULET', trinket: 'TRINKET'};
 const INSTINCTS = {      // the calling's own moves, always used, never chosen (the hero page's INSTINCTS: the user's word, 14 Nov)
-  knight: [['Taunt', 'cd2', 9, 'Pulls nearby foes onto him.'], ['Shield Bash', 'bashCD', 12, 'Interrupts a cast up close.']],
+  knight: [['Taunt', 'cd2', 9, 'Pulls nearby foes off the others.'], ['Shield Bash', 'bashCD', 12, 'Interrupts a cast up close.']],
   ranger: [['Pinning Shot', 'pinCD', 16, 'Interrupts a cast from range.']],
   mage: [['Emberlance', 'burstCD', 14, 'A huge fireball, best saved for a stagger.']],
   cleric: [['Ward', 'wardCD', 18, 'Shields the party before a big hit.'], ['Cleanse', 'cleanseCD', 7, 'Removes rot from one hero.']],
-  paladin: [['Taunt', 'cd2', 9, 'Pulls nearby foes onto him.'], ['Holy Light', 'healCD', 2.2, 'Heals the most hurt, himself too.'], ['Ward', 'wardCD', 18, 'Shields the party before a big hit.']],
+  paladin: [['Taunt', 'cd2', 9, 'Pulls nearby foes off the others.'], ['Holy Light', 'healCD', 2.2, 'Heals whoever is hurt the most.'], ['Ward', 'wardCD', 18, 'Shields the party before a big hit.']],
   berserker: [['Leap', 'leapCD', 9, 'Leaps onto a foe and lands with a shockwave.']],
   rogue: [['Kick', 'bashCD', 12, 'Interrupts a cast up close.']],
-  warlock: [['Fiend', 'fiendT', 1.3, 'His lesser fiend bites the nearest foe.']],
-  bard: [['Verse', 'songT', 9, 'A verse that lifts the party near her.']]
+  warlock: [['Fiend', 'fiendT', 1.3, 'A lesser fiend bites the nearest foe.']],
+  bard: [['Verse', 'songT', 9, 'A verse that lifts the party close by.']]
 };
 const mmss = t => { const m = Math.floor(t / 60), s = Math.floor(t % 60); return `${m}:${String(s).padStart(2, '0')}`; };
 
@@ -880,7 +880,7 @@ export class Hud {
     this.runBoxes = [{x: 0, y: 0, w: W, h: y0 + 8}, {x: 0, y: y0 + 8, w: 4 + cw + 2, h: cardH + 2 + QH + (ch ? ch + 6 : 0)}, {x: W - 109, y: y0 + 6, w: 109, h: 110}, {x: 0, y: (PK ? PK.y : tick.length ? partyY - (tick.length*10 + 4) - 4 : partyY) - 2, w: W, h: H}];
     const CM = ((this.guild && this.guild.company && this.guild.company.members) || []).map(m => m.name || m), at = h => { const i = CM.indexOf(h.name); return i < 0 ? 99 : i; }, PH = (run.allies ? run.heroes.filter(h => h.ally == null) : run.heroes).slice().sort((a, b) => at(a) - at(b)), nAl = run.heroes.length - PH.length;      /* (the parties beside the Company are on the floor, not in its panel: iq-m5-330b; in the Company's own order, never shuffled by a contract's marching order, the user 30 Nov) */
     const LN = PH.find(h => h.learner), head = (nAl ? `PARTY (+${nAl} BESIDE)` : 'PARTY') + (LN ? ` · ${LN.name.split(' ')[0].toUpperCase()} IS HERE TO LEARN` : ''); panel(g, 4, partyY, W - 8, 74, head);
-    const cols = PH.length > 4 ? 3 : 2, colw = Math.floor((W - 20) / cols), nm = h => cols > 2 ? h.name.split(' ')[0] : h.name;      // (a Company of five or six: three to a row, first names; it never splits, iq-m5-093)
+    const cols = PH.length > 6 ? 4 : PH.length > 4 ? 3 : 2, colw = Math.floor((W - 20) / cols), nm = h => cols > 2 ? h.name.split(' ')[0] : h.name;      // (a Company of five or six: three to a row, first names, and four with one along to learn beside the six; it never splits, iq-m5-093)
     const fxRows = [];
     PH.forEach((h, i) => {
       const x = 10 + (i % cols)*colw, y = partyY + 8 + Math.floor(i / cols)*40, bw = colw - 34;

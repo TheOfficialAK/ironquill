@@ -82,7 +82,7 @@ export const sweptAt = (run, q) => { const S = SWEPT.get(run.d); return !!S && S
 /* what each does of an evening and a morning, by their own bed: the one nearest the pot cooks, the rest see to their beds,
    then eat, talk, mend and warm their hands, turn and turn about; the watch is never a statue. {work, face} or null (the
    sim's own pose), for a hero stood still in the camp; faces the hearth but where the work is the bed's */
-const EVENING = ['eatsit', 'talksit', 'mend', 'warm', 'sipsit', 'talksit', 'warm'], MORNING = ['sack', 'rummage', 'lift', 'sipsit', 'brush'], WATCH = ['shift', 'look', 'look', 'leanon', 'shift', 'warm'];
+const EVENING = ['eatsit', 'talksit', 'mend', 'readsit', 'sipsit', 'talksit', 'warm'], MORNING = ['sack', 'rummage', 'lift', 'sipsit', 'brush'], WATCH = ['shift', 'look', 'look', 'leanon', 'shift', 'warm'];
 export function campPose(run, e, now){ const N = run.busy; if (!N || N.kind !== 'night' || N.inFight || e.npc || e.downed || e.asleep || N.bedOf[e.id] == null) return null; const to = (N.x - e.x) - (N.y - e.y) >= 0 ? 1 : -1;      /* (turned to the hearth) */
   if (N.phase === 'sleep'){ if (e.id !== N.sentry || Math.hypot(e.x - N.watch[0], e.y - N.watch[1]) > .5) return null; const w = WATCH[hashSeed('campwatch', N.n, e.id, Math.floor(now/6)) % WATCH.length]; return {work: w, face: w === 'warm' ? to : 0}; }
   if (N.phase !== 'pitch' && N.phase !== 'strike' || !(e.anim && e.anim.work)) return null;

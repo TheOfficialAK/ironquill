@@ -103,7 +103,7 @@ import { stillBegin, stillEnd, stillDrop, instrumentBrowser, piece, keyOfPiece, 
 import { waitFrame, waitAlpha, waiting, waitPose, waitFacing, cowPose, WAIT } from './waitfoes.js';      // waiting monsters: drawn by the party's own sight, idle at their posts (iq-m5-281)      // a town's boats afloat ride the water (iq-m5-209)
 import { lairAir, lairLights, wonPose, seenCells } from './lairlife.js';
 import { leader } from '../sim/run.js';
-import { ownGround, ownOf } from './ownground.js';
+import { ownGround, ownOf, ownWork, standIn } from './ownground.js';
 import { inside as feltInside } from './bodytalk.js';      // how the party takes what is said (28 Dec)
 /* a floor piece's canvas: with GPU drawing a layer on the screen's own chip, painted there and drawn from there, so a piece
    painted again as cells are explored is not sent up to the chip whole (iq-m5-410+); a 2D canvas otherwise. One of the other
@@ -1169,7 +1169,10 @@ export class WorldView {
     if (this.lookDown){ L[2] = now; return L; }
     if (now - L[2] > LOOK.hold*1000){ const k = Math.exp(-dt/LOOK.tau); L[0] *= k; L[1] *= k; if (Math.abs(L[0]) + Math.abs(L[1]) < .5){ this.look = null; return [0, 0]; } }
     return L; }
-  draw(g, run, alpha, now){
+  /* each of the party on their own ground while nobody fights (drawn only, view/ownground.js): they stand there while the
+     frame is drawn, so every mark of theirs goes with them, and on the sim's mark again after it */
+  draw(g, run, alpha, now){ const OG = ownGround(run, (run.t || 0) + alpha*.05, leader(run), alpha), back = OG && standIn(OG, run.heroes); try { return this.draw1(g, run, alpha, now, OG); } finally { if (back) back(); } }
+  draw1(g, run, alpha, now, OG){
     this.wNow = now;      /* (the view's clock, for the blows' weight: view/weight.js, iq-m5-342) */
     { const A = (run.ambient || '').match(/\d+/g); this._day = A ? Math.max(0, Math.min(1, ((+A[0] + +A[1] + +A[2])/3 - 110)/90)) : 1; }      /* (how light it is, for the tags) */
     this.labels = []; this.drawnT = LRU_CLOCK.t; { const gpu = !!g.__gpu; if (gpu && !(this.glLight && this.glLight.chip === g.chip)) this.glLight = g.layer();      // (GPU mode, WebGL stage 2: the light kept on the chip, drawn into and laid from there, never copied across; the Canvas 2D one in Classic)
@@ -1177,8 +1180,8 @@ export class WorldView {
       if (this.w && LC.width !== this.w){ LC.width = this.w; LC.height = this.h; } }
     const FLK = run.town && globalThis.__IQ_FLICK; if (FLK){ FLK.cur = []; FLK.frames.push({t: now, u: FLK.cur}); if (FLK.frames.length > (FLK.max || 2400)) FLK.frames.shift(); }      // tools: who is drawn in what order, facing and pose, frame by frame (tools/flicker83.cjs)
     const d = run.d, W = this.w, H = this.h;
-    const OG = ownGround(run, (run.t || 0) + alpha*.05, leader(run)), OQ = e => OG && ownOf(OG, e);      /* (each of the party on their own ground while nobody fights: drawn only, view/ownground.js) */
-    const lerp = (e, k) => { const q = OQ(e); return e['p' + k] + (e[k] - e['p' + k]) * alpha + (q ? q.o[k === 'x' ? 0 : 1] : 0); };
+    const OQ = e => OG && ownOf(OG, e);
+    const lerp = (e, k) => e['p' + k] + (e[k] - e['p' + k]) * alpha;
     // camera follows the standing party, eased
     const st0 = run.heroes.filter(h => h.alive && !h.downed), stW = this.wing != null ? st0.filter(h => h.ally === this.wing) : [], st = stW.length ? stW : st0; const pool = st.length ? st : run.heroes;      /* (a party beside the Company followed, iq-m5-353) */
     let cx = 0, cy = 0; for (const h of pool){ cx += lerp(h, 'x'); cy += lerp(h, 'y'); } cx /= pool.length; cy /= pool.length;
@@ -1782,7 +1785,7 @@ export class WorldView {
           const kit = TRV && !foe && wearsKit(e, TRV, run); if (sitsOnPack(e)){ flushB(); packSeat(g, e, bx, by, fc, sc); } if (kit){ flushB(); packUnder(g, e, bx, by, fc, sc); }      // (from the front, the pack behind the body)
           const UZ = !foe && !moving && this.usesBy && this.usesBy.get(e.id), UP = UZ && run.t - UZ.t >= 0 && run.t - UZ.t < USE_FX.pose ? USE_POSE[UZ.k] : null;      /* (the pose of a thing just used, iq-m5-333) */
           if (e.mirror) flushB(); if (e.mirror && !dead) g.globalAlpha *= .88 + Math.sin(now*3 + e.id)*.08;      /* (the Other Company, R10: shimmering) */
-          const RG = rigDraw(g, e, layers, bx, by, fc, e.mirror ? 1.1 : sp, moving ? now : poseNow(e, now), {blob: BLOB, moving: moving && !stoop, work: stoop ? 'rummage' : UP || (WP && WP.work) || (QP && QP.work) || (IFE && !moving && IFE.work) || (CP && !moving && CP.work) || (WN && !moving && WN.work) || undefined, dx: e.x - e.px + (OM ? OM.v[0]*.05 : 0), dy: e.y - e.py + (OM ? OM.v[1]*.05 : 0), wx: x0, wy: y0, fight: !!run.inFight, carrying: (run.qd && run.qd.carrier === e.id && run.qnpc && run.qnpc.downed) || (!foe && bearsNow(run, e))});
+          const RG = rigDraw(g, e, layers, bx, by, fc, e.mirror ? 1.1 : sp, moving ? now : poseNow(e, now), {blob: BLOB, moving: moving && !stoop, work: stoop ? 'rummage' : UP || (WP && WP.work) || (QP && QP.work) || (IFE && !moving && IFE.work) || (CP && !moving && CP.work) || (OM && !CP && !WN && !moving && ownWork(OM, e, now)) || (WN && !moving && WN.work) || undefined, dx: e.x - e.px + (OM ? OM.v[0]*.05 : 0), dy: e.y - e.py + (OM ? OM.v[1]*.05 : 0), wx: x0, wy: y0, fight: !!run.inFight, carrying: (run.qd && run.qd.carrier === e.id && run.qnpc && run.qnpc.downed) || (!foe && bearsNow(run, e))});
           if (!RG) flushB();      // (not rigged after all: its contact shadow before the figure drawn the old way)
           if (kit && RG) packOver(g, e, bx, by, fc, sc, RG);
           if (RG && !foe && isCaptain(e)) captainOver(g, e, RG, fc, sc);      // a squad's captain: the sash and the plume (iq-m5-324a)
@@ -1830,7 +1833,7 @@ export class WorldView {
     if (grandHere(run)){ for (const f of campFollowers(run)) unit(f, false); }      /* a grand dungeon's camp followers, at the way in by day and the camp by night (view/grandcamp.js, the user, 1 Dec) */
     else if (run.d && run.squireOf && !run.raid && !run.home){ this.sqTrail = true; this.sqD = run.d; this.sqHold = !!run.inFight;
       const gq = {heroes: {}}; for (const h of run.heroes) gq.heroes[h.name] = {squire: run.squireOf(h.name)};
-      for (const s of squiresFor(this, run.heroes.filter(h => h.alive && !h.downed && !h.asleep && !h.carried).map(h => { const q = OQ(h); return q && (q.o[0] || q.o[1]) ? Object.assign(Object.create(h), {x: h.x + q.o[0], y: h.y + q.o[1], px: h.px + q.o[0], py: h.py + q.o[1]}) : h; }), gq, now, true)) unit(s, false); }
+      for (const s of squiresFor(this, run.heroes.filter(h => h.alive && !h.downed && !h.asleep && !h.carried), gq, now, true)) unit(s, false); }
     if (run.qnpc){ const e = run.qnpc; unit(e, false); if (!e.downed){ const x0 = lerp(e, 'x'), y0 = lerp(e, 'y'), [x, y] = S(x0, y0); add(x0 + y0 + .02, () => drawNpcBar(g, x, Math.round(y - 36 + headDrop()), Math.max(0, e.hp/e.maxHp))); } }      // a captive or escort (sim/questrun.js), with their health
     for (const e of run.strangers || []){ if (!e.alive) continue; const ci = Math.floor(e.y)*d.W + Math.floor(e.x); if (vis[ci] || exp[ci]) unit(e, false); }      // others at work on the floor: in the party's light, or in the dark of halls it has seen (the fog of war kept; sim/others.js, iq-m5-110)      // others met on the floor (sim/meet.js, iq-m5-067)
     for (const f of run.foes) if (foeOn(f)) unit(f, true);
