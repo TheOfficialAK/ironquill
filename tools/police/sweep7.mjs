@@ -98,6 +98,17 @@ const HUDDLE = [[10, 10.2, 'Brann'], [10.4, 10.3, 'Odrin'], [9.7, 10.5, 'Wren'],
 export async function names(){ if (typeof globalThis.Image === 'undefined') globalThis.Image = class {}; const { stackNames } = await imp('src/view/world.js'), { textWidth } = await imp('src/gfx/font.js'), k = 2;
   const ns = HUDDLE.map(([x, y, t]) => ({x: x*16, y: y*8 - 36, text: t, above: true, bw: 14})), bad = namesClash(stackNames(ns, k, textWidth), ns, k);
   return bad.length ? bad.slice(0, 4).map(b => F('error', 'the sweep: names over a huddle', b, 'src/view/world.js stackNames')) : [F('info', 'the sweep: names over a huddle', `${ns.length} heroes a pace apart: every name clear of every bar and every other name.`, 'src/view/world.js')]; }
+/* a name through the light over a head (2 Jan: Brann's could not be read through his halo): each name as the view makes it, for
+   every form and the crown, alone and in a huddle, at every scale and in every kind of fight, laid clear of every ring there */
+export async function rings(was){ if (typeof globalThis.Image === 'undefined') globalThis.Image = class {}; const W = await imp('src/view/world.js'), { textWidth } = await imp('src/gfx/font.js'), { TELL } = await imp('src/view/formfx.js'), A = 'the sweep: names clear of the light over a head', bad = new Set(); let n = 0;
+  const V = Object.values(W).find(v => typeof v === 'function' && v.prototype && v.prototype.unitTop0), g = new Proxy({globalAlpha: 1}, {get: (t, k) => k in t ? t[k] : () => {}, set: (t, k, v) => { t[k] = v; return true; }});
+  for (const [kind, run] of Object.entries({'a dungeon': {}, 'a scene': {scene: {}}, 'a raid': {raid: {}}, 'the hall': {home: true}})) for (const form of [...Object.keys(TELL), 'crown']){ const v = Object.create(V.prototype); v.labels = []; v.nums = []; v.coverA = () => 1;
+    HUDDLE.forEach(([x, y, t], i) => { const e = {id: i, name: t, cls: 'paladin', team: 0, hp: 50, maxHp: 100, alive: true, aware: true, nameTag: kind !== 'a dungeon', formId: i % 2 || form === 'crown' ? null : form, layers: form === 'crown' && !(i % 2) ? ['asc_crown_paladin'] : []}; v.unitTop0(Object.assign({heroes: [e], foes: []}, run), e, false, false, x*16, y*8, g, 0); });
+    const R = v.labels.filter(l => l.ring).map(l => l.ring); if (['lightwarden', 'pyromancer', 'crown'].includes(form) && !R.length) bad.add(`no ring read for ${form} in ${kind}`);
+    if (was) for (const l of v.labels) l.ring = null;
+    for (const k of [1, 1.5, 2, 3]) for (const L of [v.labels, v.labels.slice(0, 1)]) for (const o of W.stackNames(L.filter(l => l.kind === 'name'), k, textWidth)){ n++; for (const q of L === v.labels ? R : R.slice(0, 1)) if (o.x0 < (q.x + q.w)*k && o.x0 + o.tw > q.x*k && o.y0 < (q.y + q.h)*k && o.y0 + o.th > q.y*k) bad.add(`${o.l.text}'s name through the light of ${form} in ${kind} (scale ${k})`); } }
+  return bad.size ? [...bad].slice(0, 5).map(b => F('error', A, b, 'src/view/world.js stackNames')) : [F('info', A, `${n} names laid, none through a halo or a crown.`, 'src/view/formfx.js headRing')]; }
+export async function ringsCanary(){ return (await rings(true)).some(f => f.sev === 'error') ? null : 'A name drawn through a halo was not caught.'; }
 /* a tag over whoever is not of the guild (28 Dec, view/outtags.js): other guilds' people by their guild, hired hands by what
    they are, our own never; one tag for a few standing together, kept by whoever carries it; a long name cut at a word; and
    laid clear of every name, bar and other tag */

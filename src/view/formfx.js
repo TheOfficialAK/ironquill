@@ -15,6 +15,10 @@ export const TELL = {
   skald: ['255,206,130', '230,170,90'], minstrel: ['170,240,190', '255,226,138']};
 const RC = new Map(), rgba = (c, a) => { const q = Math.round(Math.max(0, Math.min(1, a))*48), k = c + '|' + q; let v = RC.get(k); if (!v){ v = `rgba(${c},${(q/48).toFixed(3)})`; if (RC.size > 2000) RC.clear(); RC.set(k, v); } return v; };
 const dot = (g, x, y, w, h, c, a) => { g.fillStyle = rgba(c, a); g.fillRect(R0(x), R0(y), w, h); };
+/* the light some heroes wear over their heads (the Sunwarden's halo, the Pyromancer's ring of sparks, the crown of Ascension X):
+   [top, foot, width] over their feet in world units, so a name is laid clear of it, never through it (view/world.js stackNames) */
+const RINGS = {lightwarden: [42, 33, 23], pyromancer: [39, 33, 13]}, CROWN = [37, 30, 15];
+export const headRing = (e, x, y) => { const R = RINGS[e.formId] || ((e.layers || []).some(n => typeof n === 'string' && n.startsWith('asc_crown_')) ? CROWN : null); return R && !e.leapZ ? {x: x - R[2]/2, y: y - R[0], w: R[2], h: R[0] - R[1]} : null; };
 /* the last few places a Phantom stood, for her afterimage */
 const TRAIL = new WeakMap();
 /* one hero's tells; o: {glowAt, ghost, fight} from view/skillfx.js */
