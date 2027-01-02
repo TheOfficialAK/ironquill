@@ -381,7 +381,7 @@ export function dungeonDress(d, where){
       const vN = at(x, y - 1) === T.VOID, vW = at(x - 1, y) === T.VOID, vS = at(x, y + 1) === T.VOID, vE = at(x + 1, y) === T.VOID, walls = vN + vW + vS + vE, u = hv(x ^ seed, y, 1);
       const p = walls >= 2 ? DUNDRESS.corner : walls ? DUNDRESS.wall : DUNDRESS.open; if (u >= p) continue;
       const type = pick(walls ? K.wall : K.open, hv(x, y ^ seed, 3)); clear[i] = 1;
-      if (sky && /^f_rock/.test(type)) got.props.push({type, x: x + .5, y: y + .5, view: true, dress: true}); else got.decals.push({c: x, r: y, type, dress: true}); } }      /* (under the open sky loose stones lie as stones, view/rockmodels.js, never a flat picture) */
+      if (sky && /^f_r(ock|ubble)/.test(type)) got.props.push({type, x: x + .5, y: y + .5, view: true, dress: true}); else got.decals.push({c: x, r: y, type, dress: true}); } }      /* (under the open sky loose stones lie as stones, view/rockmodels.js, never a flat picture) */
   got.refused = PV.refusedBy;      // (what the placer refused, by piece and reason: the checks read it, place2)
   got.ms = (typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0;
   return got;
