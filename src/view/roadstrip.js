@@ -7,7 +7,7 @@
 import { buildArea } from '../sim/scene.js';
 import { hashSeed, rng } from '../sim/rng.js';
 import { STREAMS } from '../world/streams.js';
-import { footOf } from '../world/catalogue.js';
+import { footOf, stoneOf } from '../world/catalogue.js';
 import { fieldDressOf } from '../world/scenedress209.js';
 import { REGIONS } from '../sim/world.js';
 import { regionAt } from '../sim/changes.js';
@@ -73,7 +73,7 @@ export function layRoad(g, T, G, n0){ const secs = []; let river = null, lk = nu
     if (A.line && A.line.cross != null) d.line.cross = A.line.cross + dx;
     for (const c of A.ford || []) d.ford.push(Math.floor(c/SEC)*W + c % SEC + dx);
     for (const q of A.decals) d.decals.push(Object.assign({}, q, {c: q.c + dx}));
-    for (const q of A.props){ q.x += dx; d.props.push(q); }
+    for (const q of A.props){ q.x += dx; q.stone = stoneOf(A); d.props.push(q); }
     if (!S.e) byTheWay(A, S);
     for (const q of fieldDressOf(A)) if (q.x >= 0 && q.x < SEC) d.dress.push(Object.assign({}, q, {x: q.x + dx}));
     for (const q of A.objs){ q.x += dx; d.objs.push(q); }

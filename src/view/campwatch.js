@@ -84,7 +84,7 @@ export class CampWatch {
   standing(){ const P = this.pack; if (!P || P.struck.size === this.packN) return; this.packN = P.struck.size; this.buildings = (this.allB || []).filter(b => !P.struck.has(b.ref) && !(b.ref && b.ref.from && P.struck.has(b.ref.from))); }
   /* the camp's 3D things (bedrolls at a person's length, the banner in the guild's colours) */
   dress(g){ const d = this.run.d;
-    if (!d._r3) dressHedges(d.objs, null, 0), d._r3 = as3d(d.props, () => true).concat(inside3d(d.props, (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1, {blocked: (x, y) => !!d.block[y*d.W + x]}));
+    if (!d._r3) dressHedges(d.objs, null, 0), d._r3 = as3d(d.props, () => true, false, d).concat(inside3d(d.props, (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1, {blocked: (x, y) => !!d.block[y*d.W + x]}));
     this.allB = d.objs.filter(o => !o.low).concat(d._r3).map(o => ({x: o.x, y: o.y, B: o.type === 'bannerpole' ? guildPole(art('bannerpole', o.v), heraldryOf(g), guildCols(g)) : art(o.type, o.v), a: 1, birds: 0, baked: !o.from, type: o.type, ref: o}));
     // twice the art (15 Dec): what a night's camp leaves standing at the clearing's edge and, when another guild has made
     // camp across the road, its tent, banner and gear in its colours (view only: placed on copies, the scene's grid untouched)

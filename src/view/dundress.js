@@ -31,6 +31,7 @@ import { ringOf } from './towerring.js';
 import { leftOn } from './towerlife.js';
 import { EL } from './puzzleart.js';      // a ledge's lift      // the Unending's bands' own pieces (R10)
 import { findPath } from '../sim/path.js';
+import { SETTINGS } from '../sim/settings.js';
 import { entry, faced, rotToward } from '../world/catalogue.js';
 import { floorPlacer } from '../world/place.js';      // the placer over a finished floor, the atlas's rules on (place2)
 import { GIANT_SCALE } from '../world/rules.js';
@@ -374,11 +375,13 @@ export function dungeonDress(d, where){
   // too, a few cells apart, each against the curved wall and turned into the hall (view/towerdress.js)
   { const TB = TOWER_BANDS[got.kind.slice(3)]; if (got.kind.startsWith('tw_') && TB) towerPieces(d, TB, standOK, at, got, got.kind.slice(3), PV, where || {}); }
   // the flat dressing, round what stands
+  const sky = !!(SETTINGS[(where || {}).set] || {}).open;
   for (const rm of d.rooms){ if (rm.type === 'vault') continue; const inR = (x, y) => x >= 0 && y >= 0 && x < W && y < H && d.roomOf[y*W + x] === rm.id;
     for (let y = rm.y; y < rm.y + rm.h; y++) for (let x = rm.x; x < rm.x + rm.w; x++){ const i = y*W + x; if (!inR(x, y) || clear[i]) continue;
       const vN = at(x, y - 1) === T.VOID, vW = at(x - 1, y) === T.VOID, vS = at(x, y + 1) === T.VOID, vE = at(x + 1, y) === T.VOID, walls = vN + vW + vS + vE, u = hv(x ^ seed, y, 1);
       const p = walls >= 2 ? DUNDRESS.corner : walls ? DUNDRESS.wall : DUNDRESS.open; if (u >= p) continue;
-      got.decals.push({c: x, r: y, type: pick(walls ? K.wall : K.open, hv(x, y ^ seed, 3)), dress: true}); clear[i] = 1; } }
+      const type = pick(walls ? K.wall : K.open, hv(x, y ^ seed, 3)); clear[i] = 1;
+      if (sky && /^f_rock/.test(type)) got.props.push({type, x: x + .5, y: y + .5, view: true, dress: true}); else got.decals.push({c: x, r: y, type, dress: true}); } }      /* (under the open sky loose stones lie as stones, view/rockmodels.js, never a flat picture) */
   got.refused = PV.refusedBy;      // (what the placer refused, by piece and reason: the checks read it, place2)
   got.ms = (typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0;
   return got;
