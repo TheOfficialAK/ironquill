@@ -42,7 +42,7 @@ import { reskin } from './view/dunskin.js';      // a dungeon's pieces in its se
 import { scarBuildings } from './view/roomscars.js';
 import { doorBuildings, barBuildings } from './view/dundoors.js';
 import { gateBuildings, trapBuildings } from './view/dungates.js';      /* (R1-C, R1-D) */
-import { SEASON, viewSeason, GIANT_SCALE } from './world/rules.js';
+import { SEASON, viewSeason, GIANT_SCALE, seasonOf } from './world/rules.js';
 import { seasonAt, today as todayOf, dateWord, onDay } from './sim/calendar.js';
 import { worksOf, worksKey, WORK_KINDS } from './world/works.js';
 import { grownOf } from './world/grow.js';
@@ -1470,7 +1470,7 @@ onTrim('camp', () => { if (campMap && hud.mode !== 'camp' && !theCamp(guild)) ca
 const MEM_GPU = {age: 20};
 onGpuPressure((need, why) => { const mb = realm.gpuPress(need, why, memMode === 'realm'); if (why === 'ceiling' && mb < need) memTrim('gpu', MEM_GPU.age); return mb; });
 /* once a drawn frame: the scene (a town by its place, a dungeon by its contract), the frame's own cost */
-function memFrame(mode, now){ memMode = mode; const key = mode === 'town' ? 'town:' + (hud.townPlace || 'town') : mode === 'run' ? 'run:' + (run ? run.seed : '') : mode;
+function memFrame(mode, now){ memMode = mode; const key = mode === 'town' ? 'town:' + (hud.townPlace || 'town') : mode === 'run' ? 'run:' + (run ? run.seed : '') : mode === 'hall' ? 'hall:' + seasonOf() : mode;      // (the hall in a new season is laid and painted anew, 464: the old one's trees and roofs are a place left behind)
   memTick(key, now/1000, performance.now() - now, mode === 'hall' && !!host); }
 function bgLife(mode, dt){
   if ((bgAcc += dt) < .25) return; const step = Math.min(1, bgAcc); bgAcc = 0;
