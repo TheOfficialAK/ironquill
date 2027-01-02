@@ -726,19 +726,20 @@ function companyIn(sr, c){ const co = sr.heroes.filter(h => !h.downed && h.x != 
   const k = (dev.ws || 1)*(zoomC.scene || 1), sw = (dev.W || 400)/k, sh = (dev.H || 800)/k, mx = co.reduce((a, h) => a + h.x, 0)/co.length, my = co.reduce((a, h) => a + h.y, 0)/co.length;
   return Math.abs((mx - my - c[0] + c[1])*16) <= sw*SCENE_CAM.x && Math.abs((mx + my - c[0] - c[1])*8) <= sh*SCENE_CAM.y; }
 function sceneCamAt(sr, d, all){
-  if (sceneCam.key !== d){ sceneCam.key = d; sceneCam.c = d.sight && d.sight.cam ? d.sight.cam.slice() : sceneFrameAt(sr, d, all); sceneCam.hand = 0; sceneCam.n = 0; sceneCam.hall = false; sceneCam.met = false; return sceneCam.c; }
+  if (sceneCam.key !== d){ sceneCam.key = d; sceneCam.c = d.sight && d.sight.cam ? d.sight.cam.slice() : sceneFrameAt(sr, d, all); sceneCam.hand = 0; sceneCam.n = 0; sceneCam.hall = false; sceneCam.met = false; sceneCam.far = 1e9; sceneCam.near = 0; return sceneCam.c; }
   if (performance.now() < sceneCam.hand || restHeld(sr)) return sceneCam.c;
-  if (d.sight && !sceneCam.met){ if (companyIn(sr, sceneCam.c)) sceneCam.met = true; else if (sr.t < SCENE_CAM.seen) return sceneCam.c; }      // (a sight is looked at first, as it is, and the Company comes into it from wherever it comes)
+  if (d.sight && !sceneCam.met){ if (companyIn(sr, sceneCam.c)) sceneCam.met = true; else { const P = sr.heroes.filter(h => !h.downed && h.x != null), D = P.reduce((a, h) => a + Math.hypot(h.x - sceneCam.c[0], h.y - sceneCam.c[1]), 0)/(P.length || 1); if (D < sceneCam.far - .2){ sceneCam.far = D; sceneCam.near = sr.t; } if (sr.t < SCENE_CAM.seen || sr.t - sceneCam.near < 3) return sceneCam.c; } }      // (held as long as they are still coming)      // (a sight is looked at first, as it is, and the Company comes into it from wherever it comes)
   if (forcedScene && forcedScene.frame && forcedScene.frame.kind === 'gone') return goneCam(sr, d, forcedScene.frame);
   const co = sr.heroes.filter(h => !h.downed && h.x != null); if (!co.length) return sceneCam.c;
   const k = (dev.ws || 1)*(zoomC.scene || 1), sw = (dev.W || 400)/k, sh = (dev.H || 800)/k, c = sceneCam.c;
   const mx = co.reduce((a, h) => a + h.x, 0)/co.length, my = co.reduce((a, h) => a + h.y, 0)/co.length;      // (the Company's middle: one hero wandering off alone never moves it)
   if (d.landing && !sceneCam.hall && Math.hypot(mx - d.rooms[0].cx, my - d.rooms[0].cy) < d.rooms[0].round - 1){ sceneCam.hall = true; sceneCam.n++; sceneCam.at = performance.now(); return sceneCam.c = [d.rooms[0].cx + .4, d.rooms[0].cy + .4]; }      // (in from the tower's stair: the whole hall framed once, iq-m5-450)
+  if (d.sight && d.sight.cam && c[0] !== d.sight.cam[0] && performance.now() - (sceneCam.at || 0) > SCENE_CAM.hold*1000){ const H = d.sight.cam, hx = Math.abs((mx - my - H[0] + H[1])*16), hy = Math.abs((mx + my - H[0] - H[1])*8); if (hx < sw*SCENE_CAM.x*.8 && hy < sh*SCENE_CAM.y*.8){ sceneCam.at = performance.now(); sceneCam.n++; return sceneCam.c = H.slice(); } }      // (back at the place: it is framed whole again)
   const ox = Math.abs((mx - my - c[0] + c[1])*16), oy = Math.abs((mx + my - c[0] - c[1])*8), now = performance.now();
   const out = (ox > sw*SCENE_CAM.x || oy > sh*SCENE_CAM.y) && (now - (sceneCam.at || 0) > SCENE_CAM.hold*1000 || ox > sw*.47 || oy > sh*.45);      /* a re-frame holds a moment before the next, unless they would be off the screen */
   if (out){      // re-framed once, a little ahead of where they are going (they walk across the frame again before the next), then held
     let LX = (mx - my - c[0] + c[1])*16, LY = (mx + my - c[0] - c[1])*8; const n = Math.hypot(LX/(sw*SCENE_CAM.x), LY/(sh*SCENE_CAM.y)) || 1;      // the way they were heading, in screen pixels
-    LX = LX/n*.5; LY = LY/n*.5;      // put them half the box behind the middle: never a re-frame that sets off another
+    const inb = d.sight && !sceneCam.met ? -1 : 1; LX = LX/n*.5*inb; LY = LY/n*.5*inb;      // (coming in to a sight they walk towards it, so it stays in the picture)      // put them half the box behind the middle: never a re-frame that sets off another
     const X = (mx - my)*16 + LX, Y = (mx + my)*8 + LY; sceneCam.c = [Math.max(2, Math.min(d.W - 2, (X/16 + Y/8)/2)), Math.max(2, Math.min(d.H - 2, (Y/8 - X/16)/2))]; sceneCam.n++; sceneCam.at = now; }
   return sceneCam.c; }
 function sceneFrame(sr){

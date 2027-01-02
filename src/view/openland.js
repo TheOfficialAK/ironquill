@@ -137,14 +137,15 @@ function blackStrand(I, col, wc, wr, X, Y){ const s = I.seed, e = I.wdist ? near
 export function over(I, i, m, col, wc, wr, X, Y){ cell(I, wc, wr); const G = I.land, s = I.seed, land = G.land, foot = near(0, I, I.land.foot, wc, wr);      // (foot: 1 at a rock face's foot, gone two cells off)
   if (land === 'ash' || land === 'shatter'){ const glassy = land === 'shatter', R = glassy ? GRIT : ASHEN, a = patch(0, wc, wr, .16, s + 341), b = vn(wc*.6, wr*.6, s + 343), h = h2(X, Y, s + 344), B = B4[(Y & 3)*4 + (X & 3)];
     const v = near(3, I, G.vent, wc, wr) + (b - .5)*.5; let c = R[Math.max(0, Math.min(5, Math.floor(2.2 + (a - .5)*4 + (b - .5)*2.2 + B*.7)))];
-    if (h < .012) c = R[5]; else if (h2(X - 1, Y - 1, s + 344) < .012) c = R[0];
+    const sw = I.d && I.d.sight && I.d.sight.swept ? Math.max(.04, Math.min(1.6, (patch(3, wc, wr, .11, s + 371) - .47)*8)) : 1;      // (a plain the wind keeps swept: what lies loose on it has gathered in drifts)
+    if (h < .012*sw) c = R[5]; else if (h2(X - 1, Y - 1, s + 344) < .012*sw) c = R[0];
     // the undisturbed flats: a pale crust cracked in plates, its rim broken plate by plate
     if (!glassy && a > .6 && v < .3){ vor(wc*1.1 + b*.9, wr*1.1 + vn(wc*.7, wr*.7, s + 340)*.9, s + 345); if (h2(VX, VY, s + 346) < (a - .6)*9){ const e = V2 - V1; return e < .05 ? CRUST[3] : e < .1 && VOX < -.1 ? CRUST[0] : h < .05 ? CRUST[3] : CRUST[b*.6 + VOX*.5 + B*.25 > .42 ? 2 : 1]; } }
     // the dry washes: black sand combed by the wind
     const w = patch(2, wc, wr, .13, s + 347, 40); if (w > .56 && v < .4){ const k = Math.min(1, (w - .56)*9), q = wr*2.3 - wc*1.1 + vn(wc*.8, wr*.8, s + 349)*2.4, z = q - Math.floor(q); if (k > .5 + B*.8){ if (glassy) c = scale(c, z < .24 ? 1.2 : z < .5 ? .84 : 1); else c = BLACKS[z < .22 ? 0 : z < .62 ? 1 : 2]; } }
     if (!glassy){ if (v > .25) c = stones(c, wc, wr, 3.6, (v - .25)*1.5, SCORIA, s + 351); else c = stones(c, wc, wr, 3.6, Math.max(0, patch(4, wc, wr, .14, s + 353, 0, 60) - .66)*3, SCORIA, s + 351);
       if (v > .75 && h2(X >> 1, Y, s + 355) < .03) return EMBER[h < .4 ? 0 : 1]; }
-    return stones(c, wc, wr, 2.9, foot*.8 + .035, glassy ? GLASS : CHIP, s + 356); }
+    return stones(c, wc, wr, 2.9, foot*.8 + .035*sw, glassy ? GLASS : CHIP, s + 356); }
   if (land === 'burnt'){ const a = patch(0, wc, wr, .17, s + 341), h = h2(X, Y, s + 344), n = vn(wc*1.7, wr*1.7, s + 343), B = B4[(Y & 3)*4 + (X & 3)], g = a + (n - .5)*.35;      // scorched earth, soot in its hollows, embers dying in it, the grass left singed where the fire passed by
     if (g < .33) return h < .22 ? RUFF[2] : h < .6 ? SINGED : BURNT[3]; if (g < .4 + B*.05 && h < .35) return SINGED;
     if (g > .66 && n > .55 && h2(X >> 1, Y, s + 355) < .02) return EMBER[h < .5 ? 0 : 1]; if (h < .02) return BURNT[4]; if (h2(X - 1, Y - 1, s + 344) < .02) return BURNT[0];
