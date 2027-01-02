@@ -1347,7 +1347,7 @@ export class WorldView {
           const st = d.stand && d.stand.get(i), front = isFloor(c + 1, r) || isFloor(c, r + 1) || isFloor(c + 1, r + 1), behind = isFloor(c - 1, r) || isFloor(c, r - 1) || isFloor(c - 1, r - 1), hg = st || (d.back && d.back[i] ? BACK_SHADE : front && !behind ? (d.cut && d.cut[i] ? CUT : WALL) : 8);
           if (!sun){ sun = new Float32Array(fw*fh); ao = new Float32Array(fw*fh); }
           const pts = []; for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) pts.push(P2(c + u, r + v), P2(c + u + hg*SUN.x, r + v + hg*SUN.y));
-          fillPoly(sun, fw, fh, hull(pts), 1); const e = .2; fillPoly(ao, fw, fh, [[c - e, r - e], [c + 1 + e, r - e], [c + 1 + e, r + 1 + e], [c - e, r + 1 + e]].map(([u, v]) => P2(u, v)), 1); }
+          fillPoly(sun, fw, fh, hull(pts), 1); const e = .2; fillPoly(ao, fw, fh, [[c - e, r - e], [c + 1 + e, r - e], [c + 1 + e, r + 1 + e], [c - e, r + 1 + e]].map(([u, v]) => P2(u, v)), hg === 8 && d.wk && d.wk[i] === 4 ? .3 : 1); }      /* (a low ledge of natural rock is broken and lets the ground show between: view/cliffart.js) */
         if (!sun) return; blurA(sun, fw, fh, 1, 2); blurA(ao, fw, fh, 2, 2); const sc = shadeCanvas(sun, ao, fw, fh, .4, .5); if (!sc) return;
         q.save(); q.imageSmoothingEnabled = true; q.drawImage(sc, 0, 0, fw*k, fh*k); q.restore(); };
       // (behind a city's arrival cover, run.warming: its chunks baked a few at a time, this.pending till all are; main.js)

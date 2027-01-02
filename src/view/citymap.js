@@ -898,7 +898,7 @@ function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
      stilts, the mooring lines and the lap along the edges each frame (view/waterlap.js) */
   if (tiles.some(t => t === T.WATER)){ const span = new Uint8Array(W*H);
     for (const b of bridgesL){ const ax = b.ax === 'y'; for (let y = b.y - (ax ? 0 : 1); y < b.y + b.h + (ax ? 0 : 1); y++) for (let x = b.x - (ax ? 1 : 0); x < b.x + b.w + (ax ? 1 : 0); x++){ const i = at(x, y); if (i >= 0) span[i] = 1; } }
-    d.waterside = {span, stilt: kind === 'stilt', moor}; }      // the round market's rings and kerb (view/ground.js)
+    d.waterside = {span, stilt: kind === 'stilt', moor, decks: bridgesL.filter(b => b.mat === 1 && !b.half)}; }      // the round market's rings and kerb (view/ground.js)
   /* the Cinder Reach (iq-m5-085, the user: "looks cheaply drawn"): its ground painted as cinder and sooted stone, and the
      ash that lay about it as black blots (d_ash, d_dirt decals under the sky) laid into the ground as drifts instead
      (view/ground.js ash); its air carries ash (view/weather.js ashAir). View only: the layout is unchanged */
@@ -1259,7 +1259,7 @@ function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
         for (let t = t0; t <= t1; t++) for (let a = C[0] + 1; a < C[1]; a++){ const i = cellAt(a, t); if (i < 0) continue; if (isRiver[i] || tiles[i] === T.WATER){ open(along ? a : t, along ? t : a, deck, true); street[i] = Math.max(street[i], rank); ZN[i] = 1; } else if (street[i]) fk[i] = deck; }
         for (const a of C) for (let t = t0; t <= t1; t++){ const i = cellAt(a, t), x = along ? a : t, y = along ? t : a; if (i < 0) continue;
           open(x, y, FK.stone, true); ZN[i] = 9; street[i] = 0; used[i] = 0; block[i] = 0;
-          const look = (lift ? Math.min(15, t - t0) & ~1 : Math.min(15, t - t0)) | (n << 4) | ((along ? 0 : 1) << 8) | ((a === C[0] ? 1 : 0) << 9) | (mat << 10);
+          const look = (lift && t > t0 && t < t1 ? 2 : Math.min(15, t - t0)) | (n << 4) | ((along ? 0 : 1) << 8) | ((a === C[0] ? 1 : 0) << 9) | (mat << 10);
           obj('bridgewall', x, y, look); }
         // lamps at a stone bridge's corners on the banks, statues at a great city's main bridge's ends
         if (stone) for (const a of C) for (const t of [t0 - 2, t1 + 2]){ const x = along ? a : t, y = along ? t : a; put('f_lamp', x, y); }

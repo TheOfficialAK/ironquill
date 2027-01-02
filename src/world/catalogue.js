@@ -173,7 +173,7 @@ M('decor', 'cairn'); set('cairn', {aff: ['pass', 'summit', 'trail'], biomes: ['a
 M('nature', 'gianttree larch krummholz juniper'); set('gianttree', {foot: [4, 4], tree: 3, biomes: ['weald'], aff: ['weald', 'tiers']}); set('larch', {tree: 1, biomes: ['alpine', 'snow', 'hills'], season: true});
 set('krummholz', {foot: [2, 1], biomes: ['alpine', 'glacier'], bush: true}); set('juniper', {b: 'soft', biomes: ['alpine', 'hills'], bush: true});
 M('nature', 'fieldrock', {b: 'soft', aff: ['hills', 'snow', 'ash', 'field', 'wood', 'fen']});
-M('nature', 'meadow scree drift windcrust fern foxglove', {b: 'soft'}); for (const id of ['meadow', 'scree']) set(id, {biomes: ['alpine']}); for (const id of ['drift', 'windcrust']) set(id, {biomes: ['glacier', 'snow']}); for (const id of ['fern', 'foxglove']) set(id, {biomes: ['weald', 'wood'], bush: true});
+M('nature', 'meadow scree drift windcrust fern foxglove wildflower weedclump', {b: 'soft'}); for (const id of ['meadow', 'scree']) set(id, {biomes: ['alpine']}); for (const id of ['drift', 'windcrust']) set(id, {biomes: ['glacier', 'snow']}); for (const id of ['fern', 'foxglove']) set(id, {biomes: ['weald', 'wood'], bush: true});
 M('nature', 'serac crevasse cornice icefall buttress nurselog waterfall'); for (const [id, w, h] of [['serac', 2, 2], ['crevasse', 2, 1], ['cornice', 2, 1], ['icefall', 2, 2], ['buttress', 2, 2], ['nurselog', 3, 1], ['waterfall', 3, 2]]) set(id, {foot: [w, h]});
 for (const id of ['serac', 'crevasse', 'cornice', 'icefall']) set(id, {biomes: ['glacier']}); for (const id of ['buttress', 'nurselog']) set(id, {biomes: ['weald']}); set('waterfall', {aff: ['falls', 'river', 'weald'], solo: true});      // (on the bank, its falls pouring into the water below its front)
 for (const id of ['crevasse', 'cornice', 'nurselog']) set(id, {turn: 4});
@@ -275,7 +275,7 @@ for (const [id, m, v, n] of [['f_well', 'well', 1], ['f_bench', 'settle', 0], ['
   // no flat sprite on any surface (iq-m5-216): the training field's dummies, butts, racks and armour stands, the standards
   // on their poles, a raised room's scaffold and the wood's ferns stand in 3D under the sky too (the Guild Quarter's
   // field, a town's yards, a road scene, an open-air dungeon); the sim's pieces and their uses are unchanged
-  ['ipillar', 'column', 1], ['f_dummy', 'dummy', 0, 3], ['f_butt', 'target', 0, 3], ['f_rack', 'weaponrack', 0], ['istand', 'armourstand', 0, 3], ['f_standard', 'bannerpole', 0, 4], ['f_scaffold', 'scaffold', 0], ['f_fern', 'fern', 0, 4],
+  ['ipillar', 'column', 1], ['f_dummy', 'dummy', 0, 3], ['f_butt', 'target', 0, 3], ['f_rack', 'weaponrack', 0], ['istand', 'armourstand', 0, 3], ['f_standard', 'bannerpole', 0, 4], ['f_scaffold', 'scaffold', 0], ['f_fern', 'fern', 0, 4], ['f_flowers', 'wildflower', 0, 8], ['f_weeds', 'weedclump', 0, 6], ['f_weeds2', 'weedclump', 6, 6],
   ['boulder', 'fieldrock', 0], ['f_rocks', 'fieldrock', 8], ['f_rock_moss', 'fieldrock', 32], ['f_rock_snow', 'fieldrock', 48], ['f_rubble', 'fieldrock', 14],      /* (a field's stones, view/rockmodels.js: stoneLook below) */
   ['f_coffin', 'coffin', [0, 2]], ['f_quench', 'quench', 0]]) set(id, {as3d: n ? [m, v, n] : [m, v]});
 // depth everywhere (30 Oct, the user: "this should be done for all assets across all surfaces"): a town's and the hall's
@@ -491,7 +491,7 @@ const FRONT = {
   stormhut: [0, 'lane'], shieling: [0, 'lane'], treehall: [0, 'centre'], chainpath: [0, 'wall'], lampniche: [0, 'wall'], ropebridge: [1, 'free'], walkway: [1, 'free'], oreboat: [1, 'free'],
   bellows: [0, 'free'], waterfall: [0, 'free'], lanternpost: [0, 'free'], cairn: [0, 'free'], minepillar: [0, 'free'], gianttree: [0, 'free'], larch: [0, 'free'], krummholz: [0, 'free'], juniper: [0, 'free'],
   wallow: [0, 'free'], wolfden: [0, 'free'], shedskin: [0, 'free'], mammothbed: [0, 'free'], eyrie: [0, 'free'], stagring: [0, 'free'], ashvent: [0, 'free'], hoard: [0, 'free'], charbones: [0, 'free'], pyrenest: [0, 'free'], scorchperch: [0, 'free'], burnfeather: [0, 'free'], hornscrape: [0, 'free'], tuskrest: [0, 'free'], stormtree: [0, 'free'], serpentrock: [0, 'free'], gibbetroost: [0, 'free'], denmouth: [0, 'free'], clawtrunk: [0, 'free'], eggclutch: [0, 'free'], shellscrape: [0, 'free'], cocoons: [0, 'free'],      /* (the great beasts' spoor, iq-m5-277: lying where it fell) */
-  meadow: [0, 'free'], scree: [0, 'free'], drift: [0, 'free'], windcrust: [0, 'free'], serac: [0, 'free'], crevasse: [0, 'free'], cornice: [0, 'free'], icefall: [0, 'free'], fern: [0, 'free'], fieldrock: [0, 'free'], foxglove: [0, 'free'], buttress: [0, 'free'], nurselog: [0, 'free'],
+  meadow: [0, 'free'], scree: [0, 'free'], drift: [0, 'free'], windcrust: [0, 'free'], serac: [0, 'free'], crevasse: [0, 'free'], cornice: [0, 'free'], icefall: [0, 'free'], fern: [0, 'free'], wildflower: [0, 'free'], weedclump: [0, 'free'], fieldrock: [0, 'free'], foxglove: [0, 'free'], buttress: [0, 'free'], nurselog: [0, 'free'],
   suitstand: [0, 'wall'], armstable: [0, 'free'], helmshelf: [0, 'wall'], polerack: [0, 'wall'], swordbarrel: [0, 'free'], toolrack: [0, 'wall'], cooltable: [0, 'free'], potionshelf: [0, 'wall'], alembic: [0, 'free'],
   herbtable: [0, 'free'], jewelcase: [0, 'wall'], boltrack: [0, 'wall'], garmentrail: [0, 'wall'], breadtable: [0, 'free'], goodsshelf: [0, 'wall'],      // the trades' goods on show (iq-m5-273)
   trophyboard: [0, 'wall'], trophyroundel: [0, 'wall'], trophyplaque: [0, 'wall'], trophygreat: [0, 'wall'], trophycase: [0, 'free'], trophystand: [0, 'free'], shardcase: [0, 'free'], trophyplinth: [0, 'free'], trophyrack: [0, 'wall'], trophychest: [0, 'wall'],      // (iq-m5-337b: turned to the aisle or the door by the trophy placing)
@@ -560,7 +560,7 @@ export const mirrorOf = d => d === 0 ? 1 : d === 1 ? 0 : d;
    there are of each; the version by its cell, so no two side by side are alike (dx: how far a road has moved on under
    its cells). Looks only: the meaning, the turn and the cell stay */
 const OWN = {haystack: [1, 6], cookpot: [1, 4], signpost: [3, 4], weaponrack: [4, 4], beehives: [1, 4], privy: [2, 4],
-  barrelstack: [3, 4], cratestack: [3, 4], crate: [3, 4], sacks: [3, 4], cargo: [4, 3], baskets: [3, 3], rainbarrel: [2, 3]};      /* (and goods, view/goodsart.js) */
+  barrelstack: [3, 4], cratestack: [3, 4], crate: [3, 4], sacks: [3, 4], cargo: [4, 3], baskets: [3, 3], rainbarrel: [2, 3], flowerbed: [4, 3]};      /* (and goods, view/goodsart.js) */
 const ownLook = (id, v, x, y) => { const e = OWN[id]; if (!e) return v; const h = Math.imul((x >> 2) + 31, 374761393) ^ Math.imul((y >> 2) + 17, 668265263); return faced(lookOf(v) % e[0] + e[0]*((x*2 + y*3 + (h >>> 13) % 7) % e[1]), rotOf(id, v)); };
 export function ownLooks(objs, dx){ for (const o of objs) if (OWN[o.type]) o.v = ownLook(o.type, o.v, o.x + (dx | 0) + 4096, o.y + 4096); }
 /* the light a placed thing gives, in the props' own terms ('candle', 'lamp', 'hearth', 1 for a fire), or null */

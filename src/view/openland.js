@@ -33,7 +33,7 @@ export function landOf(d){ if (!OPENLAND.on || !d || d.kind !== 'scene' || d.und
 const LITTER = {wood: [['#96623a', '#6e4429'], ['#ab7f45', '#7d5730'], ['#7c5232', '#573823'], ['#97843f', '#6c5c2e']], weald: [['#80603a', '#59402a'], ['#8f7a3e', '#64542c'], ['#684b31', '#463122'], ['#74753a', '#4f5128']]};
 for (const k in LITTER) LITTER[k] = LITTER[k].map(ramp);
 const LOAM = ramp(['#2f231b', '#3d2d21', '#4d3929', '#5f4833']), NEEDLE = ramp(['#4a2c1c', '#66402a', '#875636', '#a87246']), ROOT = ramp(['#8a7250', '#6e573c', '#4a3828']);
-const MOSSY = ramp(['#80943a', '#647c30', '#4b642a', '#364a24']), PLOUGH = ramp(['#8a6440', '#6c4b31', '#523726', '#38261d']), STRAW = ramp(['#ecd488', '#cba858', '#97743c', '#6f5434']), FALLOW = ramp(['#8d7450', '#756042', '#5e4c36']);
+const MOSSY = ramp(['#80943a', '#647c30', '#4b642a', '#364a24']), PLOUGH = ramp(['#94704c', '#795739', '#60432e', '#4a3325', '#37261d']), CLOD = P('#b0a48e'), STRAW = ramp(['#ecd488', '#cba858', '#97743c', '#6f5434']), FALLOW = ramp(['#8d7450', '#756042', '#5e4c36']);
 const SCREE = [['#b0aba6', '#8a8688', '#5d5b64'], ['#a49c98', '#7d777a', '#54515a'], ['#bcb4a8', '#968e86', '#66606a']].map(ramp), CHALK = [['#f4f1e4', '#d8d3c4', '#a7a49c'], ['#e9e4d2', '#c9c2b0', '#9a958e']].map(ramp);
 const HEATH = ramp(['#94688c', '#74506f', '#585244', '#404a32']), BLOOM = P('#c48ab8'), RUFF = ramp(['#c9b268', '#a08a4a', '#706036']);
 const PEAT = ramp(['#4e3e30', '#3b2e26', '#2a211e', '#1c1717']), SILT = ramp(['#94877a', '#7a6e63', '#61574f', '#4a4340']), POOL = ramp(['#8ea6a6', '#3c4a4c', '#26302f', '#1a2020']), WEED = ramp(['#a8bc4c', '#7c9636', '#54702c']);
@@ -42,30 +42,33 @@ const GRIT = ramp(['#4a2a28', '#643630', '#804538', '#9c5a44', '#b67254', '#cb8c
 const ICE = ramp(['#e4f4fc', '#b8daee', '#93c1e0', '#74a8d0', '#5a8fbe', '#477aab']), SNOWY = ramp(['#fbfdff', '#e6eef8', '#ccd9ea']), RIMED = [['#c3cad4', '#959daa', '#666c7c'], ['#b2b5ba', '#878a94', '#5b5e6c'], ['#a5a698', '#7c7e78', '#565a5e']].map(ramp), LICHEN = ramp(['#c4b84c', '#94923c']);
 const WETS = ramp(['#a48c66', '#8e7858', '#77654d']), SHINGLE = [['#d0cbbf', '#a29d96', '#6f6b6c'], ['#c2b290', '#968769', '#685d50'], ['#a9b0b4', '#7e858c', '#565a64'], ['#b89a86', '#8e7264', '#62504b']].map(ramp), WRACK = ramp(['#6c6a34', '#4c4a28', '#5e4230', '#332e22']), SHELL = ramp(['#fbf2e2', '#e8c6b0']);
 
+/* the field a point lies in (VX, VY: which) */
+const fieldAt = (wx, wy, s) => vor(wx*.105, wy*.13, s + 406);
 /* what the ground lies by, worked out once on the map as the painter reads it (V, with the country past its edge):
    leaf and pine how far under a crown of each kind, trunk the great trunks near a cell, vent how near a vent, slab the
    sheet of ice or glass, clear how open a cell is (no tree, road, water, rock or thing within a pace or two) */
 const EVER = /pine|yew|krumm|juniper|fir|larch/, BARE = /dead|burnt|stump/, VENT = /vent|charbones|fumarole/;
 const blur = (F, W, H, n) => { const Q = new Float32Array(F.length); for (let p = 0; p < n; p++){ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const i = y*W + x; Q[i] = (F[x ? i - 1 : i] + F[i] + F[x < W - 1 ? i + 1 : i])/3; } for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const i = y*W + x; F[i] = (Q[y ? i - W : i] + Q[i] + Q[y < H - 1 ? i + W : i])/3; } } return F; };
-export function planLand(d, V, isTree){ const land = landOf(d); if (!land) return null;
+export function planLand(d, V, isTree, seed){ const land = landOf(d); if (!land) return null;
   const W = V.W, H = V.H, N = W*H, leaf = new Float32Array(N), pine = new Float32Array(N), vent = new Float32Array(N), trunk = new Int16Array(N).fill(-1), trunks = [], T = V.tiles;
   const spot = (F, cx, cy, R, k) => { for (let y = Math.max(0, Math.floor(cy - R)); y <= Math.min(H - 1, cy + R); y++) for (let x = Math.max(0, Math.floor(cx - R)); x <= Math.min(W - 1, cx + R); x++){ const q = 1 - Math.hypot(x + .5 - cx, y + .5 - cy)/R; if (q > 0) F[y*W + x] = Math.max(F[y*W + x], Math.min(1, q*k)); } };
   const busy = new Float32Array(N);
   for (const o of [].concat(V.props || [], V.objs || [])){ const w = o.w || 1, h = o.h || 1, cx = o.x + w/2, cy = o.y + h/2;
     if (VENT.test(o.type)) spot(vent, cx, cy, 4.5, 1.5);
-    if (!isTree(o.type)) continue; spot(busy, cx, cy, 2.6, 3); if (BARE.test(o.type)) continue;
+    if (!isTree(o.type)) continue; spot(busy, cx, cy, 3.2, 3); if (BARE.test(o.type)) continue;
     const ever = EVER.test(o.type); spot(ever ? pine : leaf, cx + .2, cy + .1, ever ? 2 : 2.3, 1.5);
     if (!ever && !/birch|willow/.test(o.type)){ const n = trunks.push([cx, cy]) - 1; for (let y = Math.floor(cy) - 2; y <= cy + 2; y++) for (let x = Math.floor(cx) - 2; x <= cx + 2; x++) if (x >= 0 && y >= 0 && x < W && y < H){ const q = trunk[y*W + x]; if (q < 0 || Math.hypot(x + .5 - trunks[q][0], y + .5 - trunks[q][1]) > Math.hypot(x + .5 - cx, y + .5 - cy)) trunk[y*W + x] = n; } } }
   let slab = null; if (land === 'frost' || land === 'shatter'){ let any = false; const F = new Float32Array(N); for (let i = 0; i < N; i++) if (T[i] === TILE.FLOOR && V.fk[i] === M_STONE){ F[i] = 1; any = true; } if (any) slab = blur(F, W, H, 2); }
-  let clear = null; if (land === 'farm' && LANE.test(d.map || '')){ const P0 = V.P || 0, r = d.road; clear = new Float32Array(N);
+  let clear = null, fields = null; if (land === 'farm' && LANE.test(d.map || '')){ const P0 = V.P || 0, r = d.road; clear = new Float32Array(N);
     for (let i = 0; i < N; i++) if (T[i] !== TILE.FLOOR || V.fk[i] !== M_GRASS || V.road && V.road[i]) busy[i] = 1;
     for (const o of d.objs || []) spot(busy, o.x + P0 + (o.w || 1)/2, o.y + P0 + (o.h || 1)/2, 1.6 + (o.w || 1)/2, 3);
-    blur(busy, W, H, 1); for (let i = 0; i < N; i++) clear[i] = 1 - Math.min(1, busy[i]*1.6); }
+    blur(busy, W, H, 1); for (let i = 0; i < N; i++) clear[i] = 1 - Math.min(1, busy[i]*1.6);
+    fields = new Map(); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (clear[y*W + x] > .6){ fieldAt(x - P0 + .5, y - P0 + .5, seed); const k = VX*999 + VY; fields.set(k, (fields.get(k) | 0) + 1); } }      /* (how much open ground each field has: a scrap is never put under the plough) */
   // the feet of the rocks standing on the map (1 beside a face, fading in three cells), fading out towards the map's edge, where a face is only cut off
   const foot = new Float32Array(N), P1 = V.P || 0, face = (x, y) => x >= P1 && y >= P1 && x < P1 + d.W && y < P1 + d.H && T[y*W + x] === TILE.VOID;
   for (let y = P1; y < P1 + d.H; y++) for (let x = P1; x < P1 + d.W; x++){ if (face(x, y)) continue; let q = 9; for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) if (face(x + a, y + b)) q = Math.min(q, Math.hypot(a, b));
     if (q < 3.5) foot[y*W + x] = Math.max(0, 1.3 - q*.38)*Math.min(1, Math.min(x - P1, y - P1, P1 + d.W - 1 - x, P1 + d.H - 1 - y)/4); }
-  return {land, dry: d.dry || null, black: !!(d.sight && d.sight.black), foot: blur(foot, W, H, 1), leaf: blur(leaf, W, H, 1), pine: blur(pine, W, H, 1), vent: blur(vent, W, H, 1), trunk, trunks, slab, clear, green: land === 'wood' || land === 'weald' || land === 'farm' || land === 'hills' || land === 'coast' || land === 'fen'}; }
+  return {land, dry: d.dry || null, black: !!(d.sight && d.sight.black), foot: blur(foot, W, H, 1), leaf: blur(leaf, W, H, 1), pine: blur(pine, W, H, 1), vent: blur(vent, W, H, 1), trunk, trunks, slab, clear, fields, green: land === 'wood' || land === 'weald' || land === 'farm' || land === 'hills' || land === 'coast' || land === 'fen'}; }
 
 /* a piece lying on the ground (a stone, a leaf, a plate) about the last point vor() found: lit on its upper left, dark
    at its lower right, a gap of shade round it */
@@ -133,6 +136,24 @@ function blackStrand(I, col, wc, wr, X, Y){ const s = I.seed, e = I.wdist ? near
   const q = (wc + wr)*1.55 + (vn(wc*.7, wr*.7, s + 417) - .5)*3.2, z = q - Math.floor(q), rib = z < .3 ? 1 : z < .55 ? .4 : z > .86 ? -.7 : 0;
   if (h < .006) return IRONGLINT; if (h > .994) return SHELL[1];
   const c = STRAND[Math.max(0, Math.min(4, Math.floor(1.35 + rib + (n - .5)*2 + B*.8)))]; return stones(c, wc, wr, 3.4, Math.max(0, patch(4, wc, wr, .2, s + 418, 0, 60) - .62)*2.2, SHINGLE, s + 419); }
+/* a point of a field (u below .22 under the plough, below .42 in stubble, else lying fallow; o how clear of trees and
+   road, e how far in from its balk): what lies there, or -1 where the grass has it. No row runs true: the whole field
+   bows a little, each furrow wanders on its own, and each stops where the team was turned, so the edge is a comb of ends
+   with the grass grown in between them. Under the plough a headland goes round along the balk, where the plough turns */
+function field3(u, o, e, h, B, along, grass, wc, wr, X, Y, s){ const a = along ? wc : wr, b = along ? wr : wc;
+  if (u >= .42){ const w = vn(wc*1.3, wr*1.3, s + 413)*.5 + vn(wc*4.1, wr*4.1, s + 412)*.5 + (.56 - Math.min(.56, o))*.9 + (h - .5)*.1; if (w > .53 || e < .1 + h*.04) return -1;      /* fallow: bare between the weeds coming back, tufts standing in it */
+    const tx = h2(X, Math.floor((Y + X % 3)/3), s + 418); if (tx < .09 + (w > .46 ? .25 : 0)) return -1; return FALLOW[Math.max(0, Math.min(2, Math.floor(w*4.4 - .6 + (B - .5)*.5)))]; }
+  const plough = u < .22, head = plough && e < .27 && o > .55, bow = (slow(10, wc, wr, .17, s + 410) - .5)*2.6, q0 = head ? e*10.5 : b*(plough ? 2.1 : 2.5) + bow, fi0 = Math.floor(q0), q = q0 + (vn(a*.9 + fi0*3.7, fi0*1.3, s + 414) - .5)*(plough ? .55 : .5), fi = Math.floor(q), z = q - fi;
+  if (!head && (o < .5 + h2(fi, VX*7 + VY, s + 415)*.16 || e < .1 + h2(fi, VX*3 + VY, s + 416)*.05)) return -1; if (head && e < .1 + vn(wc*2.2, wr*2.2, s + 416)*.06) return -1;
+  if (plough){      /* the slice turned over on its back: a broken ridge of clods, its furrow in shade, a stone or an old stalk turned up */
+    const lump = vn(wc*3.1, wr*3.1, s + 417) - .5, run = vn(a*1.7, fi*2.9, s + 419) - .5; vor(wc*3.7, wr*3.7, s + 420); const clod = h2(VX, VY, s + 424) < .62 + run*.5 && V1 < .46;
+    let t = z < .18 ? 1.5 : z < .5 ? .9 : z < .72 ? 1.9 : 3 - run*3.6; t += lump*2.4 + (B - .5)*.5; if (clod) t = Math.min(t, 2) + (VOX + VOY*.6 < -.08 ? -1.5 : VOX + VOY*.6 > .14 ? 1.7 : -.4); if (h > .993) return CLOD; if (h < .008) return STRAW[1];
+    return PLOUGH[Math.max(0, Math.min(4, Math.round(t)))]; }
+  /* stubble: short cut stalks standing along their drills, thick here and trodden out there, straw dropped between, the earth showing, green coming through */
+  const up = (1 - z)/(2.5/16), st = vn(a*.8 + fi*2.3, fi*1.9, s + 412)*.6 + vn(wc*.5, wr*.5, s + 417)*.4, hs = h2(X, fi, s + 424), tall = 1.2 + hs*4.2;
+  if (st > .36 && h2(X*3 + 1, fi, s + 425) < .3 + (st - .36)*1.9){ if (up < tall) return STRAW[up > tall - 1 ? 0 : up < 1 ? 2 : hs < .4 ? 1 : 2]; }
+  const lie = h2((X + (Y & 1)*2) >> 2, Y, s + 426); if (lie < .05 + st*.07) return STRAW[lie < .03 ? 0 : 1]; if (up < .8 && st > .34) return FALLOW[2];
+  const g = vn(wc*2.7, wr*2.7, s + 427); if (g > .68 && h2(X, Y >> 1, s + 428) < (g - .68)*4) return -1; return FALLOW[Math.max(0, Math.min(2, Math.floor(g*2.6 + (B - .5)*.8)))]; }
 /* a point of open country: col the grass or sand painted there, what its country lays over it */
 export function over(I, i, m, col, wc, wr, X, Y){ cell(I, wc, wr); const G = I.land, s = I.seed, land = G.land, foot = near(0, I, I.land.foot, wc, wr);      // (foot: 1 at a rock face's foot, gone two cells off)
   if (land === 'ash' || land === 'shatter'){ const glassy = land === 'shatter', R = glassy ? GRIT : ASHEN, a = patch(0, wc, wr, .16, s + 341), b = vn(wc*.6, wr*.6, s + 343), h = h2(X, Y, s + 344), B = B4[(Y & 3)*4 + (X & 3)];
@@ -140,8 +161,12 @@ export function over(I, i, m, col, wc, wr, X, Y){ cell(I, wc, wr); const G = I.l
     if (h < .012) c = R[5]; else if (h2(X - 1, Y - 1, s + 344) < .012) c = R[0];
     // the undisturbed flats: a pale crust cracked in plates, its rim broken plate by plate
     if (!glassy && a > .6 && v < .3){ vor(wc*1.1 + b*.9, wr*1.1 + vn(wc*.7, wr*.7, s + 340)*.9, s + 345); if (h2(VX, VY, s + 346) < (a - .6)*9){ const e = V2 - V1; return e < .05 ? CRUST[3] : e < .1 && VOX < -.1 ? CRUST[0] : h < .05 ? CRUST[3] : CRUST[b*.6 + VOX*.5 + B*.25 > .42 ? 2 : 1]; } }
-    // the dry washes: black sand combed by the wind
-    const w = patch(2, wc, wr, .13, s + 347, 40); if (w > .56 && v < .4){ const k = Math.min(1, (w - .56)*9), q = wr*2.3 - wc*1.1 + vn(wc*.8, wr*.8, s + 349)*2.4, z = q - Math.floor(q); if (k > .5 + B*.8){ if (glassy) c = scale(c, z < .24 ? 1.2 : z < .5 ? .84 : 1); else c = BLACKS[z < .22 ? 0 : z < .62 ? 1 : 2]; } }
+    // the dry washes: black sand blown into drifts, each a lens of its own length lying askew, a pale brow on its
+    // upwind side and its slip face dark; between them the ground has dried and cracked, here and there
+    const w = patch(2, wc, wr, .13, s + 347, 40); if (w > .5 && v < .4){ const k = Math.min(1, (w - .5)*6), q = wr*1.25 - wc*.6 + (vn(wc*.33, wr*.33, s + 349) - .5)*4.6 + (b - .5)*1.3, n = Math.floor(q), z = q - n, al = wc*.8 + wr*.45 + n*7.7;
+      const t = ((vn(al*.55, n*3.3, s + 350)*.72 + vn(al*1.9, n*3.3, s + 352)*.28) - .4 - (1 - k)*.22)*1.9, e = t*.5 - Math.abs(z - .5) + (vn(wc*4.5, wr*4.5, s + 357) - .5)*.2;
+      if (e > B*.1){ const lee = (z - .5)/Math.max(.12, t); if (glassy) c = scale(c, lee < -.22 ? 1.16 : lee < .2 ? .92 : .76); else c = BLACKS[lee < -.26 && e < .2 ? 0 : lee < .2 + (B - .5)*.3 ? 1 : 2]; }
+      else if (e < -.06 && a < .56){ vor(wc*.95 + b*1.4, wr*.95, s + 358); const g = V2 - V1, on = vn(wc*.9, wr*.9, s + 359) - .44; if (on > 0 && g < Math.min(.06, on*.5)) c = R[0]; else if (on > .05 && g < .1 && VOX + VOY < 0) c = R[Math.min(5, R.indexOf(c) < 0 ? 4 : R.indexOf(c) + 1)]; } }
     if (!glassy){ if (v > .25) c = stones(c, wc, wr, 3.6, (v - .25)*1.5, SCORIA, s + 351); else c = stones(c, wc, wr, 3.6, Math.max(0, patch(4, wc, wr, .14, s + 353, 0, 60) - .66)*3, SCORIA, s + 351);
       if (v > .75 && h2(X >> 1, Y, s + 355) < .03) return EMBER[h < .4 ? 0 : 1]; }
     return stones(c, wc, wr, 2.9, foot*.8 + .035, glassy ? GLASS : CHIP, s + 356); }
@@ -167,12 +192,8 @@ export function over(I, i, m, col, wc, wr, X, Y){ cell(I, wc, wr); const G = I.l
     c = moss(c, wc, wr, (patch(4, wc, wr, .24, s + 391, 0, 33) - .52)*3.4, X, Y, s + 392); if (c !== col && m === M_GRASS) return c; }
   if (m === M_SAND) return c;
   if (land === 'farm' && G.clear){ const wx = wc + (slow(8, wc, wr, .35, s + 401) - .5)*2 + (vn(wc*1.6, wr*1.6, s + 402) - .5)*.5, wy = wr + (slow(9, wc, wr, .35, s + 403) - .5)*2 + (vn(wc*1.6, wr*1.6, s + 404) - .5)*.5;
-    const o = near(4, I, G.clear, wc, wr) + (vn(wc*1.3, wr*1.3, s + 405) - .5)*.5; if (o > .5){ vor(wx*.105, wy*.13, s + 406); const u = h2(VX, VY, s + 407), e = V2 - V1;
-      if (u < .56 && e > .1 + (h2(X, Y, s + 408) - .5)*.05){ const along = h2(VX, VY, s + 409) < .5, q = (along ? wr : wc)*2.7 + (slow(10, wc, wr, .4, s + 410) - .5)*.9, z = q - Math.floor(q), h = h2(X, Y, s + 411), rim = e < .14 || o < .6;
-        if (rim && h < .35) return c;
-        if (u < .22) return PLOUGH[h < .05 ? (z < .5 ? 1 : 3) : z < .2 ? 0 : z < .5 ? 1 : z < .74 ? 2 : 3];      // turned earth: each ridge lit on its near side, its furrow in shade
-        if (u < .42){ const t = h2(along ? X >> 1 : X >> 1, Math.floor(q), s + 412); if (z < .34 && t < .72) return STRAW[(Y & 1) ? 1 : 0]; if (z < .5 && t < .72) return STRAW[3]; return h < .1 ? STRAW[1] : FALLOW[h < .5 ? 1 : 0]; }      // stubble in its drills, chaff between
-        const w = vn(wc*1.8, wr*1.8, s + 413); return w > .58 ? c : FALLOW[Math.min(2, Math.floor(w*3.4 + (h - .5)*.8))]; } } }      // fallow, the weeds coming back
+    const o = near(4, I, G.clear, wc, wr) + (vn(wc*1.3, wr*1.3, s + 405) - .5)*.5; if (o > .44){ fieldAt(wx, wy, s); const room = G.fields.get(VX*999 + VY) | 0, k = h2(VX, VY, s + 407), u = room < 14 ? 1 : room < 44 && k < .22 ? .3 : k, e = V2 - V1, along = h2(VX, VY, s + 409) < .5;
+      if (u < .56 && e > .08){ const h = h2(X, Y, s + 411), B = B4[(Y & 3)*4 + (X & 3)], c0 = field3(u, o, e, h, B, along, c, wc, wr, X, Y, s); if (c0 >= 0) return c0; } } }
   if (land === 'hills'){ const a = patch(0, wc, wr, .17, s + 421), h = h2(X, Y, s + 422);
     if (a > .6){ const p = cushion(wc, wr, (a - .6)*7, HEATH, X, Y, s + 423, 2.3); if (p >= 0) return h < .1 ? BLOOM : p; }      // heather in cushions
     else if (a < .34){ const n = vn(wc*1.9, wr*1.9, s + 425); if (n > .45 && h < .55) c = RUFF[(Y & 1) + (h < .2 ? 0 : 1)]; }

@@ -6,7 +6,7 @@
 import { rotOf, ownLooks } from '../world/catalogue.js';
 export const BOUNDS = {on: true};
 /* a length's look, over a turned look's ten bits: 0-1 how it is kept, 2 a post at its start, 3 at its end, 4 the gate's
-   leaf at its end, 5-7 the make, 8 a length of a yard's boundary, 9 the kind's own make */
+   leaf at its end, 5-7 the make (a low wall of the kind's own make: whose hand laid it), 8 a length of a yard's boundary, 9 the kind's own make */
 export const YARD = 256, OWN = 512, KEPT = ['whole', 'worn', 'mended', 'broken'];
 export const MAKES = ['wattle', 'logs', 'drystone', 'driftwood', 'whitewall', 'brickwall', 'tarboards', 'palisade'];
 const M = k => MAKES.indexOf(k);
@@ -26,7 +26,7 @@ export function dressBounds(objs, land){ if (!BOUNDS.on) return 0; const L = LAN
   const makeOf = o => { const m = L[o.type]; return Array.isArray(m) ? m[hash(o.x >> 5, o.y >> 5, 9) % m.length] : m; };      /* (two makes: by the quarter of the town) */
   const laid = []; for (const o of at.values()){ if (o.type === 'hedge' && !makeOf(o)) continue; const r = rotOf(o.type, o.v) & 1, dx = r ? 0 : 1, dy = r ? 1 : 0, make = makeOf(o), of = k => { const q = at.get((o.x + dx*k) + ',' + (o.y + dy*k)); return q && q.type === o.type && makeOf(q) === make && (rotOf(q.type, q.v) & 1) === r; };
     const prev = of(-1), next = of(1), way = !next && of(2) && !all.has((o.x + dx) + ',' + (o.y + dy)), t = hash(o.x, o.y, 1) % 16;
-    laid.push([o, 4096 | r << 10 | YARD | (make ? M(make) << 5 : OWN) | (t < 1 ? 3 : t < 3 ? 2 : t < 9 ? 1 : 0) | (prev && (o.x*dx + o.y*dy) % 4 ? 0 : 4) | (next ? 0 : 8) | (way ? 16 : 0)]); }
+    laid.push([o, 4096 | r << 10 | YARD | (make ? M(make) << 5 : OWN | (o.type === 'wall_lo' ? hash(o.x, o.y, 2) & 224 : 0)) | (t < 1 ? 3 : t < 3 ? 2 : t < 9 ? 1 : 0) | (prev && (o.x*dx + o.y*dy) % 4 ? 0 : 4) | (next ? 0 : 8) | (way ? 16 : 0)]); }
   /* (read whole before any is changed: rotOf reads the look; a turn of two or three quarters is the same line) */
   for (const [o, v] of laid){ o.v = v; n++; } return n + dressHedges(objs, o => o.type === 'hedgetall' || !makeOf(o)); }
 /* the hedges of a place laid as runs (view/hedgeart.js): each length its look by its cell, never its neighbour's, a
@@ -82,11 +82,11 @@ export function boundProps(MODELS, P){ const {box, cyl, cone, rod, ell, obox, hh
     hedge: [0, 'oak', (s, k, sd, v) => { s.push(...own.hedge(v, sd).solids); }],      /* (its bits its own: view/hedgeart.js) */
     fence: [12, 'grey', (s, k, sd) => { s.push(...own.fence(128 | k << 5, sd).solids); }],
     paling: [12.5, 'oak', (s, k, sd) => { for (let j = 0; j < 6; j++){ const x = .083 + j*.167, h = 9 + hh(j, sd, 3)*1.6, lean = k === 1 && j === 4 ? .07 : 0; if (k === 3 && j === 2) continue; const m = k === 2 && j === 3 ? 'grey' : 'wood'; s.push(rod([x, .49, 0], [x + lean, .49, h], 1, m), cone(x + lean, .49, .062, .01, h, h + 1.8, m)); } for (const z of [2.8, 7]) s.push(box(0, .43, z, 1, .46, z + 1.2, 'oak', NL)); }],
-    wall_lo: [17, 'rstone2', (s, k, sd) => { s.push(...own.wall_lo([0, 2, 1, 3][k], sd).solids); }]};
+    wall_lo: [17, 'rstone2', (s, k, sd, v) => { s.push(...own.wall_lo(k | (v >> 5 & 7) + 1 << 4, sd).solids); }]};
   /* the gate: open, folded back along the run on the yard's side, its boards braced, hung on the last post */
   const leaf = (s, m) => { for (let j = 0; j < 4; j++) s.push(box(.2 + j*.18, .8, 1.6, .34 + j*.18, .85, 9.4 + (j % 2), m)); s.push(box(.18, .85, 2.8, .9, .88, 4, 'oak', NL), box(.18, .85, 7, .9, .88, 8.2, 'oak', NL), rod([.24, .87, 3.6], [.84, .87, 7.6], .5, 'oak', NL), rod([.92, .56, 7.6], [.88, .84, 7.6], .5, 'iron', NL), rod([.92, .56, 3.4], [.88, .84, 3.4], .5, 'iron', NL)); };
   for (const id of KINDS) MODELS[id] = (v, sd, ...a) => { if (v < YARD) return own[id](v, sd, ...a); const s = [], R = v & OWN ? kin[id] : G[MAKES[(v >> 5) & 7]], [hp, m, lay] = R; lay(s, v & 3, sd, v);
     const stout = /wall$|wall_lo/.test(v & OWN ? id : MAKES[(v >> 5) & 7]);
     for (const [on, x] of [[v & 4, .07], [v & 8, .93]]) if (on && hp) stout ? s.push(box(x - .07, .29, 0, x + .07, .71, hp - 1.6, m), box(x - .07, .27, hp - 1.6, x + .07, .73, hp, 'pale')) : post(s, x, hp, m, .065);
     if (v & 16){ if (!hp) post(s, .93, 13, 'oak', .07); leaf(s, m === 'pittimber' || m === 'bark' ? 'pittimber' : m === 'grey' ? 'grey' : 'wood'); }
-    return {w: 1, h: 1, solids: s}; }; }
+    return {w: 1, h: 1, run: !!(v & OWN) && id === 'wall_lo', solids: s}; }; }

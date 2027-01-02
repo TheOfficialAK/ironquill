@@ -12,12 +12,12 @@ import { REASONS } from './rules.js';
 import { ruleBreak, ruleHelpers } from './placerules.js';      // the atlas's rules, for a grid that names its zone (place2)
 import { pieceRules } from './atlasrules.js';
 /* a ring's pieces by their place in the run (P.ring, iq-m5-336b): 'fence' a look of its own (view/propart.js fence, from 128:
-   bit 2 along y, 3 a post at its start, 4 a post at its end, 5-6 the rails' wood and wear); 'wall_lo' an unbroken low wall's
-   course (0 to 7) turning with the stone, never the same twice running, its turn by side */
+   bit 2 along y, 3 a post at its start, 4 a post at its end, 5-6 the rails' wood and wear); 'wall_lo' a field's rubble
+   wall (view/propart.js rubbleWall: bits 0-1 how it has been kept, 4-7 whose hand laid it, from 1), its turn by side */
 const rh = (x, y, k) => { let h = Math.imul(x + 41, 374761393) ^ Math.imul(y + 23, 668265263) ^ Math.imul(k + 5, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return (h ^ (h >>> 16)) >>> 0; };
 export const RUN_RING = {
   fence: (x, y, vert, i, prev, next) => 4096 | (vert ? 1 << 10 : 0) | 128 | (vert ? 4 : 0) | (!prev || i % 3 === 0 ? 8 : 0) | (!next ? 16 : 0) | ((rh(x, y, 1) % 4) << 5),      /* (faced, iq-m5-360: a bare 128+ read as turned on every side) */
-  wall_lo: (x, y, vert, i) => 4096 | (vert ? 1 << 10 : 0) | ((i*3 + rh(x, y, 2) % 2) % 8)};
+  wall_lo: (x, y, vert, i) => 4096 | (vert ? 1 << 10 : 0) | (1 + rh(x, y, 2) % 8) << 4 | [0, 1, 0, 2, 0, 1, 0, 3][(i*3 + (rh(x, y, 2) >> 4) % 2) % 8]};
 
 
 const FLOOR = 1;
