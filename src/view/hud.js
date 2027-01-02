@@ -23,7 +23,7 @@ import { nextNote, dropNote, topGradeOf } from '../sim/ladder.js';
 import { commBlocks } from './commsheet.js';      // the guild board's commissions (iq-m5-203)
 import { mechRows, mechKnown } from '../sim/bossmech.js';      // a master's ways on its boss sheet (iq-m5-226)
 import { fixHeat, heatOpen, setHeat, barMod, heatInfo, heatWords, stepsAt, ALL_MODS, STEP_WORDS, HEAT_TUNE, HEAT_MAX, HEAT_HOOKS } from '../sim/heat.js';      // the Heat dial (iq-m5-203)      // the what's-new note (iq-m5-077)
-import { AWAY_WORDS } from '../sim/awaytime.js';      // time away's worth in plain words (iq-m5-072)
+import { awayPage, awayCompany, awaySquads, awayLevels } from './awaypage.js';      // SINCE YOU LEFT, summed up on one screen, and its breakdowns (2 Jan)
 import { DEFAULT_NAME } from '../sim/guildname.js';      // the guild's default name (iq-m5-067e: Godhand)
 import { SUBS, SUBS_OF, heroSub, subReady, takeSub } from '../sim/subclasses.js';
 import { RIDE } from '../sim/subriders.js';
@@ -86,10 +86,10 @@ import { lodgingsSheet, lodgeCell, bedLines, fullWords } from './lodgesheet.js';
 import { musterSheet, squadSheet, squadRow, whyNoSquad, headBox, groupTitle, stickTitles, JOB_WORD as JOB_UP } from './mustersheet.js';
 import { housesHead, houseNext } from './guildlists.js';      // NOBLE HOUSES in the shared menu pattern (iq-m5-335h)
 import { runCardSheet } from './runcardsheet.js';
-import { lastRunLine, squadAwayLine } from './runcardwords.js';      // a squad's, a lent hero's or a Party Finder run's summary card (iq-m5-290)
-import { runById, runsOfHero, runsSince } from '../sim/runcards.js';      // the Muster board (iq-m5-173, the guild growth's G2)
+import { lastRunLine } from './runcardwords.js';      // a squad's, a lent hero's or a Party Finder run's summary card (iq-m5-290)
+import { runById, runsOfHero } from '../sim/runcards.js';      // the Muster board (iq-m5-173, the guild growth's G2)
 import { learnWaits, learnAt, withCoWhy } from '../sim/learner.js'; import { graidSheet, GRAID_API } from './graidsheet.js'; import { bringSheet, bringLabel, learnLine, sizeWord, sizeTip, sizeFrame } from './bringsheet.js'; import { bringWhy, bringAt, bringWaits, roomFor, bringNames } from '../sim/bring.js';
-import { nightSheet } from './nightsheet.js'; import { nightLine, nightLast, nightSum, nightOn } from '../sim/nightorders.js';      // orders for the night (28 Dec)
+import { nightSheet } from './nightsheet.js'; import { nightLine } from '../sim/nightorders.js';      // orders for the night (28 Dec)
 import { stirSheet, stirBar, stirChip } from './stirsheet.js'; import { stirNow } from '../sim/stirsquad.js';      // a dungeon stirring: its bar, its page, a squad sent (iq-m5-437)
 import { setShowSheet, setMoment, momentOn, setKnown, openShow } from './setshow.js';      // a set's showpiece and its moments (24 Dec)
 import { questSetAt } from '../sim/sets.js';
@@ -106,7 +106,7 @@ import { partyAt } from '../sim/trip.js';      // the Company's leg, for the mou
 import { settingsOf, setSetting, SAVER_AFTER, PHONE_LOCK, SMOOTH, QUALITY_SET, BIG_SET, METER_SET, TOWN_VIEW, TOWN_CROWD, isPhone, SOUND_SWITCH } from './saver.js';
 import { VOLUME } from '../audio/engine.js';      // a volume's three steps (iq-m5-283)
 import { TEXT_SIZE } from './uiengine.js';      // the text size (iq-m5-265)      // SETTINGS (iq-m5-203)
-import { IN_KINDS, OUT_KINDS, spend } from '../sim/ledger.js';
+import { spend } from '../sim/ledger.js';
 import { hallCondition, hallStage, CONDITION, CONDITION_HINT, STAGES } from '../sim/hallgrid.js';
 import { nextStageWords } from '../sim/hallstage.js';
 import { standing, nextStanding, STANDING_NAME, draughtPrice, STABLE, mendCost, buyItem, buyDraughts, buyStable, mend, restock, fixTown } from '../sim/town.js';
@@ -377,6 +377,7 @@ function feedSubject(G, f){ if (!f || f.replay != null || f.war != null || f.bou
   if (!s && /\bquests?\b|\btales?\b/i.test(t)) s = {k: 'quests', tip: 'quests'};
   if (!s && /\burgent\b/i.test(t)) s = {k: 'notices', tip: 'urgent'};
   FEED_SUBJ.set(f, s); return s; }
+const AWAY_SHEETS = {away: awayPage, awaycompany: awayCompany, awaysquads: awaySquads, awaylevels: awayLevels};
 const FEED_LIVE = (G, s) => s && (s.k === 'runcard' ? !!runById(G, s.id) : s.k === 'site' ? !!siteById(s.id) : s.k === 'rival' ? ((G.realm.rivals || {}).list || []).some(z => z.id === s.id) : s.k === 'ghero' ? !!(G.heroes || {})[s.name] : s.k === 'request' ? !!G.realm.request : true);
 /* where the Company is, in a few words for the Heroes list */
 export function coWhere(G){ const T = G.realm && G.realm.trip; if (!T || (T.phase === 'home' && (T.place || 'hall') === 'hall')) return 'at the hall';
@@ -2292,7 +2293,7 @@ export class Hud {
     } else if (m.k === 'climbmuster'){ climbMusterSheet(this, g, x, y, w, h);      // WHO CLIMBS (iq-m5-403, view/climbmustersheet.js)
     } else if (m.k === 'hunts'){ huntsSheet(this, g, x, y, w, h, closeBtn);      // the HUNTS board (iq-m5-330, view/huntsheet.js)
     } else if (m.k === 'feed'){ this.feedSheet(g, x, y, w, h, closeBtn, para);
-    } else if (m.k === 'away'){ this.awaySheet(g, x, y, w, h, closeBtn, para);
+    } else if (AWAY_SHEETS[m.k]){ AWAY_SHEETS[m.k](this, g, x, y, w, h);      // SINCE YOU LEFT and its breakdowns (view/awaypage.js)
     } else if (m.k === 'building'){ buildingSheet(this, g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'fitpick'){ fitSheet(this, g, x, y, w, h, closeBtn);      // (iq-m5-216)
     } else if (m.k === 'keeper'){ keeperSheet(this, g, x, y, w, h, closeBtn);      // the person in charge of a place (iq-m5-115)
@@ -4004,61 +4005,6 @@ export class Hud {
     this.scrollBlocks(g, 'feed', rows.map(([d, ln, col, dot, rep, sj]) => d ? {h: 12, draw: by => { T(g, d, x + 10, by + 1, GOLD); g.fillStyle = '#3a404c'; g.fillRect(x + 14 + textWidth(d), by + 4, Math.max(0, w - 24 - textWidth(d) - 4), 1); }} : (rep ? {h: Math.max(ln.length*10 + 3, this.thumb(0) + 2), draw: by => { if (dot){ g.fillStyle = dot; g.fillRect(x + 12, by + 1, 3, 5); } ln.forEach((l, i) => T(g, l, x + 20, by + i*10, col)); const bout = typeof rep === 'string' && rep[0] === 'b', war = typeof rep === 'string' && !bout, live = bout ? boutLive(this.guild, boutById(this.guild, +rep.slice(1))) : war ? (warLive(this.guild) || {}).at === +rep.slice(1) : ((this.guild.realm.raids || {}).live || {}).start === rep, lb = bout ? (live ? 'WATCH' : 'WATCH AGAIN') : live ? 'WATCH' : 'WATCH REPLAY', cw0 = textWidth(lb) + 12; chip(this, g, x + w - 10 - cw0, by - 2, lb, () => { if (bout) return this.onWatchBout && this.onWatchBout(+rep.slice(1)); if (war) return this.onWatchWar && this.onWatchWar(+rep.slice(1), live); if (live) this.onWatchLive ? this.onWatchLive() : this.open({k: 'hallmap'}); else this.onWatchRaid && this.onWatchRaid(rep); }); this.withTip(bout ? 'tourneyBout' : live ? 'raids' : 'raidReplay'); this.tallLast();      /* (410: a thumb tall, the UI audit's recent-feed on the iPhone 17 Pro, 39 CSS px) */ if (bout) this.hits.push({x: x + 8, y: by - 2, w: Math.max(20, w - 26 - cw0), h: ln.length*10 + 3, fn: () => this.onWatchBout && this.onWatchBout(+rep.slice(1))}); }} : {h: ln.length*10 + 3, draw: by => { if (dot){ g.fillStyle = dot; g.fillRect(x + 12, by + 1, 3, 5); } ln.forEach((l, i) => T(g, l, x + 20, by + i*10, col));
         if (sj){ T(g, '›', x + w - 14, by, GOLD, 'right'); this.hits.push({x: x + 8, y: by - 2, w: w - 16, h: ln.length*10 + 3, fn: () => this.open(Object.assign({}, sj, {tip: undefined, prev: fm})), tip: sj.tip || undefined, go: sj.k}); } }})), x, ly, w, y + h - 8, {bottom: true});      // (a line opens what it is about, iq-m5-184; scrolled, newest at the foot, iq-m5-203)
     if (!rows.length && !WA) para('Nothing has happened yet.', x + 10, ly, w - 20, FAINT);
-    this.hits.push({x, y, w, h, fn: () => {}});
-  }
-  awaySheet(g, x, y, w, h, closeBtn, para){
-    const Rp = this.guild.realm.report; if (!Rp){ this.modal = {k: 'realm'}; return; }
-    panel(g, x, y, w, h, 'SINCE YOU LEFT'); closeBtn();
-    const won = Rp.log.filter(e => e.won).length, lostRn = Rp.log.reduce((a, e) => a + Math.max(0, -(e.renown || 0)), 0); let ly = y + 12;
-    /* the best of it to watch, first (view/gonereel.js; the user, 28 Dec); once seen, what is going on now, by the director */
-    if (this.gone && this.gone.r === Rp && this.gone.n){ const V = this.gone, bh = Math.max(20, this.thumb(0)), put = (bx, bw, label, main, fn, tip) => { nine(g, 'plate', bx, ly, bw, bh, 4, main ? 'brass' : null); T(g, fit(label, bw - 6), bx + bw/2, ly + Math.round(bh/2) - 3, main ? ON_BRASS : CREAM, 'center'); this.hits.push({x: bx, y: ly, w: bw, h: bh, fn, tip}); }, aw = textWidth('AGAIN') + 18;
-      if (Rp.seen){ put(x + 10, w - 24 - aw, 'WATCH WHAT IS ON NOW', true, () => { this.open({k: 'hallmap'}); this.setDirect(true); }, 'director'); put(x + w - 10 - aw, aw, 'AGAIN', false, () => this.onWatchGone(), 'whileGone'); }
-      else put(x + 10, w - 20, V.want ? 'GETTING IT READY' : 'WATCH THE BEST OF IT', true, () => this.onWatchGone(), 'whileGone');
-      ly += bh + 8; }
-    // how long you were gone and what the realm lived of it, in plain words (iq-m5-072, the user, 2 Nov: time away slows)
-    { const hw = v => v < 1 ? `${Math.max(1, Math.round(v*60))} minutes` : `${v.toFixed(1)} hours`, lived = Rp.lived != null ? Rp.lived : Rp.hours, gd = lived*3, inRealm = gd < 1 ? `${Math.max(1, Math.round(gd*24))} hour${Math.round(gd*24) === 1 ? '' : 's'}` : `${gd < 10 ? gd.toFixed(1).replace(/\.0$/, '') : Math.round(gd)} day${gd === 1 ? '' : 's'}`;
-      const top = `Away ${hw(Rp.hours)}  ·  the realm lived ${lived < Rp.hours - .05 ? hw(lived) + ' of it' : 'all of it'}`;
-      this.tipHit(x + 8, ly - 2, w - 16, wrap(top, w - 40).length*10 + 2, 'sinceYouLeft'); ly = para(top, x + 10, ly, w - 40, GOLD) + 2;
-      ly = para(`About ${inRealm} in the realm.${lived < Rp.hours - .05 ? ' ' + AWAY_WORDS : ''}`, x + 10, ly, w - 20, FAINT) + 2;
-      if (Rp.inside || Rp.door) ly = para(Rp.inside ? 'The Company is still in the dungeon: the rest of the contract plays as you watch.' : 'The Company has just reached its next dungeon: the contract begins now, for you to watch.', x + 10, ly, w - 20, CREAM) + 2; }
-    // his orders for the night, first: what came of them, or how they stand (28 Dec, sim/nightorders.js; Rp.night: the one done meanwhile)
-    { const NL = nightLast(this.guild), nd = Rp.night && NL && NL.id === Rp.night, on = nightOn(this.guild); if (nd || on){ const cw = textWidth('OPEN') + 12, txt = nd ? `Your orders for the night: ${nightSum(NL).replace(/^The /, 'the ')}` : `Your orders for the night: ${nightLine(this.guild).replace(/^./, c => c.toLowerCase())}`, am = this.modal, y0 = ly;
-      ly = para(txt, x + 10, ly + 2, w - 26 - cw, nd && NL.met === false ? '#ffb070' : GREEN) + 4; this.tipHit(x + 8, y0, w - 24 - cw, ly - y0, 'nightLast'); chip(this, g, x + w - 10 - cw, y0, 'OPEN', () => this.open({k: 'night', prev: am})); this.hits[this.hits.length - 1].go = 'night'; this.withTip('nightLast'); ly = Math.max(ly, y0 + 18); } }
-    // the Company's own contracts (the user, 28 Nov: "0 contracts" read as nothing done while the squads cleared dungeons below)
-    this.tipHit(x + 8, ly - 2, w - 16, 12, 'renown'); ly = para(`The Company: ${Rp.log.length} contract${Rp.log.length === 1 ? '' : 's'}, ${won} cleared  ·  the guild ${Rp.renown >= 0 ? '+' : '-'}${whole(Math.abs(Rp.renown))} renown${lostRn ? ` (-${whole(lostRn)} of it for dungeons the Company lost)` : ''}${Rp.rank ? `  ·  now rank ${Rp.rank}` : ''}`, x + 10, ly, w - 20, CREAM) + 2;
-    // the gold in plain words: what came in, what went out and on what, and where the coffers ended (the user, 30 Oct: "+-95 gold" was unclear)
-    { const B = Rp.books, m = v => whole(Math.abs(v)), top = side => Object.entries((B || {})[side] || {}).filter(([, v]) => Math.round(v) > 0).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k]) => (side === 'i' ? IN_KINDS : OUT_KINDS)[k].toLowerCase()).join(' and ');
-      const net = Rp.gold, end = net > 0 ? `The coffers are ${m(net)} gold up.` : net < 0 ? `The coffers are ${m(net)} gold down.` : 'The coffers are where they were.';
-      const txt = B && (B.inT || B.outT) ? `Gold: ${m(B.inT)} came in${B.inT ? ` (${top('i')})` : ''}, ${m(B.outT)} went out${B.outT ? ` (${top('o')})` : ''}. ${end}` : `Gold: ${end}`;
-      this.tipHit(x + 8, ly - 2, w - 16, wrap(txt, w - 20).length*10 + 2, 'ledger'); ly = para(txt, x + 10, ly, w - 20, net < 0 ? '#ffb070' : CREAM) + 4; }
-    if (Rp.levels.length) this.tipHit(x + 8, ly - 2, w - 16, 12, 'level');
-    if (Rp.levels.length) ly = para(Rp.levels.map(([n, a, b]) => `${n} ${a} > ${b}`).join('  ·  '), x + 10, ly, w - 20, GREEN) + 4;
-    const fallen = Rp.log.flatMap(e => e.fallen || []); if (fallen.length) ly = para(`Lost in Deathmark battles: ${fallen.join(', ')}`, x + 10, ly, w - 20, RED) + 4;
-    for (const [t, ok, at] of Rp.raids || []){ const cw = at != null && raidReplay(this.guild, at) ? textWidth('WATCH') + 12 : 0, y0 = ly; ly = para(t, x + 10, ly, w - 20 - (cw ? cw + 6 : 0), ok ? GREEN : '#ff9a8a') + 4;      /* (a raid on the hall while away: as the feed tells it, to watch again and back to this page) */
-      if (cw){ chip(this, g, x + w - 10 - cw, y0, 'WATCH', () => this.onWatchRaid(at, {k: 'away', prev: {k: 'hallmap'}})); this.withTip('raidReplay'); ly = Math.max(ly, y0 + 18); } }
-    if (Rp.rooms) ly = para('Building work went on at the hall.', x + 10, ly, w - 20, DIM) + 4;
-    if (Rp.log.length || !(Rp.runs || []).length){ ly += 2; this.tipT(g, 'CONTRACTS', x + 10, ly, FAINT, 'left', 'contract'); ly += 11; }      /* (only the runs while away: no empty heading, iq-m5-290) */
-    // every contract on its own row, on pages
-    // each day's contracts under its date (the realm's calendar, 31 Oct)
-    const blocks = []; let lastD = null; Rp.log.forEach((e, ei) => { if (e.day !== lastD){ lastD = e.day; const d = onDay(e.day, this.guild).toUpperCase(); blocks.push({h: 11, draw: by => T(g, d, x + 10, by, FAINT)}); }
-      const hl = (e.haul || []).length, open = this.awayHaul === ei, cw = hl ? textWidth(open ? 'FOLD' : 'HAUL') + 12 : 0, nl = wrap(e.name, w - 140 - (cw ? cw + 6 : 0)); blocks.push({h: Math.max(nl.length*10, hl ? 16 : 0), draw: by => { nl.forEach((l, i) => T(g, l, x + 18, by + i*10, e.won ? CREAM : '#ff9a8a'));
-      T(g, e.won ? 'CLEARED' : `DEPTH ${e.floors}`, x + w - 70, by, e.won ? GREEN : '#ffb070', 'right'); T(g, `+${e.gold}g`, x + w - 10, by, GOLD, 'right');
-      if (hl){ chip(this, g, x + w - 76 - textWidth(e.won ? 'CLEARED' : `DEPTH ${e.floors}`) - cw - 6, by - 2, open ? 'FOLD' : 'HAUL', () => { this.awayHaul = open ? null : ei; }); this.withTip('haul'); } }});
-      // the contract's haul folded under it (iq-m5-158): its finest pieces and where they went; a tap opens a piece's card
-      if (open) for (const r of haulRows(this.guild, e.haul)){ const L = wrap(`${r.name}: ${r.line}`, w - 50); blocks.push({h: Math.max(L.length*10 + 2, this.thumb(0, 28) + 2), draw: by => { blit(g, itemIcon(r.it), x + 22, by - 4, .5);
-        g.fillStyle = RCOL[r.it.rar]; g.fillRect(x + 22, by + 4, 2, 2); splitLines(g, L, `${r.name}: ${r.line}`, r.name.length + 1, x + 32, by, 10, RCOL[r.it.rar], r.col);      /* (the name in its rarity's colour and the rest in its own, wherever the line breaks: the user, 18 Nov, iq-m5-321) */ this.hits.push({x: x + 18, y: by - 2, w: w - 28, h: Math.max(L.length*10 + 2, this.thumb(0, 28)), fn: () => this.tip({item: findLive(this.guild, r.it) || r.it, who: r.who || null, where: 'haul'}), tip: 'haul'}); }}); }
-      if (open && e.hauln > hl) blocks.push({h: 11, draw: by => T(g, `and ${e.hauln - hl} plainer piece${e.hauln - hl === 1 ? '' : 's'}`, x + 32, by, FAINT)}); });
-    // the squads' contracts, the lent days and the Party Finder runs settled while away (iq-m5-290): each opens its card
-    { const RS = (Rp.runs || []).map(id => runById(this.guild, id)).filter(Boolean).reverse(), am = this.modal;
-      if (RS.length){ blocks.push({h: 15, draw: by => this.tipT(g, 'SQUADS, LENT DAYS AND RUNS', x + 10, by + 3, FAINT, 'left', 'runCard')});
-        const rows = [], seen = new Map();      /* one line a squad (the user's choice, 30 Nov): its runs together; a lent day or a Party Finder run its own */
-        for (const r of RS){ if (r.kind === 'squad'){ let q = seen.get(r.squad); if (!q){ q = {squad: r.squad, name: r.squadName, runs: []}; seen.set(r.squad, q); rows.push(q); } q.runs.push(r); } else rows.push({run: r}); }
-        for (const q of rows){ const lb = 'OPEN', cw = textWidth(lb) + 12, S = q.run ? null : squadAwayLine(q.runs), r = q.run,
-            text = r ? `${((r.who || [])[0] || {}).n}: ${lastRunLine(this.guild, r)}` : `${q.name}: ${S.text}`, NL = wrap(text, w - 40 - cw), col = r ? (r.won ? CREAM : '#ff9a8a') : S.worse ? '#ff9a8a' : CREAM;
-          blocks.push({h: Math.max(NL.length*10 + 4, this.thumb(0, 28) + 4), draw: by => { NL.forEach((l, i) => T(g, l, x + 18, by + 2 + i*10, col));
-            chip(this, g, x + w - 10 - cw, by, lb, () => this.open(r ? {k: 'runcard', id: r.id, prev: am} : {k: 'runcard', squad: q.squad, prev: am})); this.hits[this.hits.length - 1].go = 'runcard'; this.withTip('runCard');
-            if (!r) this.hits.push({x: x + 14, y: by, w: w - 34 - cw, h: NL.length*10 + 4, fn: () => this.open({k: 'runcard', squad: q.squad, prev: am}), go: 'runcard', tip: 'runCard'}); }}); } } }
-    this.pagedBlocks(g, 'away', blocks, x, ly, w, y + h - 8);
     this.hits.push({x, y, w, h, fn: () => {}});
   }
   button(g, x, y, w, label, act, col){ const main = !col || col === GOLD; nine(g, 'plate', x, y, w, 20, 4, main ? 'brass' : null); T(g, fit(label, w - 6), x + w/2, y + 7, main ? ON_BRASS : col, 'center'); this.hits.push({x, y, w, h: 20, act}); }      // a label too long for its button is flagged by the audit

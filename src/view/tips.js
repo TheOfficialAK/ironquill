@@ -861,7 +861,7 @@ const HOW = {
   day: 'It passes by itself; set the speed to make it go faster.',
   speed: 'II pauses and starts again; the button beside it goes 1x, 2x, 4x and round. It sits at the right of a card.',
   save: 'Nothing to do: the guild saves by itself. Tap the light to read where it is saved.',
-  sinceYouLeft: 'Opens by itself when you come back.',
+  sinceYouLeft: 'Opens by itself when you come back. Tap THE COMPANY, THE SQUADS or LEVELS GAINED for the whole of it, and a squad there for its own runs.',
   feed: 'Open it from the news line at the foot of the map. A line with an arrow at its end opens what it names: the dungeon, the town, the rival guild, the hero or the quest book.',
   hall: 'Raise rooms from BUILD on the HALL card, or tap a room\'s plate on the hall map.',
   hallStage: 'Rooms mend the great hall; rank restores the grounds: the hall restored up to rank D, the grounds at C and B, the seat at A and S, as far as the great hall is mended.',

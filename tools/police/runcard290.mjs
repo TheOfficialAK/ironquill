@@ -28,11 +28,11 @@ export async function data(){
     if (!/LAST RUN/.test(page('finder').where || '')) add('the Party Finder\'s page does not say LAST RUN', 'src/view/handbook.js');
     if (!/card/.test(page('beyond').what || '')) add('the page on what happens beyond the dungeon does not say the runs leave a card', 'src/view/handbook.js'); } catch (e) { add('the handbook did not load: ' + e.message, 'src/view/handbook.js'); }
   const S = await imp('src/view/sheets.js'); if (!S.SHEETS.runcard) add('the run card has no row in the table of sheets', 'src/view/sheets.js');
-  else for (const f of ['feed', 'muster', 'ghero', 'away']) if (!S.SHEETS.runcard.from.includes(f)) add(`the table of sheets does not say ${f} opens the run card`, 'src/view/sheets.js');
+  else for (const f of ['feed', 'muster', 'ghero', 'awaysquads']) if (!S.SHEETS.runcard.from.includes(f)) add(`the table of sheets does not say ${f} opens the run card`, 'src/view/sheets.js');
   const hud = read('src/view/hud.js'), mu = read('src/view/mustersheet.js'), sw = read('sw.js'), main = read('src/main.js'), tr = read('src/sim/trim.js');
   if (!/f\.card != null/.test(hud)) add('a feed line about a run does not open its card', 'src/view/hud.js');
   if (!/k: 'runcard', hero: n/.test(hud)) add('the hero page has no LAST RUN', 'src/view/hud.js');
-  if (!/k: 'runcard', id: r\.id/.test(hud)) add('Since you left does not gather the runs', 'src/view/hud.js');
+  if (!/k: 'runcard'/.test(read('src/view/awaypage.js'))) add('Since you left does not gather the runs', 'src/view/awaypage.js');
   if (!/runsSince\(guild, C\.runs0\)/.test(main)) add('time away does not keep the runs it settled', 'src/main.js');
   if (!/k: 'runcard', squad: q\.id/.test(mu)) add('the Muster board has no LAST RUNS', 'src/view/mustersheet.js');
   if (!/pruneRuns\(g\)/.test(tr)) add('the trim does not bound the run cards', 'src/sim/trim.js');

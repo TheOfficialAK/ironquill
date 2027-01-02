@@ -31,7 +31,7 @@ export async function data(){
     if (/8 hours, then at half|slows after 8 hours|at a quarter, for up to a week|AWAY_TIERS = \[\[8\*3600/.test(t)) out.push(F('error', 'away', `${f} still tells the old time-away tiers (8 hours, then half, then a quarter).`, f));
   if (!/half hour/.test(tips.match(/sinceYouLeft:[^\n]*/)[0])) out.push(F('warn', 'away', 'The Since you left tip does not say how time away slows.', 'src/view/tips.js'));
   if (!/four days/.test(hb)) out.push(F('warn', 'away', 'The handbook\'s time page does not say how far time away counts.', 'src/view/handbook.js'));
-  if (!/AWAY_WORDS/.test(hud)) out.push(F('warn', 'away', 'The Since you left sheet does not say the rule (AWAY_WORDS).', 'src/view/hud.js'));
+  if (!/'sinceYouLeft'/.test(read('src/view/awaypage.js'))) out.push(F('warn', 'away', 'The Since you left sheet does not open the tip that says the rule.', 'src/view/awaypage.js'));
   return out; }
 
 /* main.js: settled behind the cover, never replayed on screen; the scenes brought to now */

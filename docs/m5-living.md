@@ -8234,13 +8234,12 @@ The user, 28 Dec: "remove bonds entirely its a pointless stat to effect anything
 ## While you were gone (457 or after)
 
 The user, 28 Dec: "i like 1, 8, 4, 3"; 8 was a one-minute reel of the best scenes since he last looked. View only.
-- **Where:** SINCE YOU LEFT begins with WATCH THE BEST OF IT when something happened (`view/hud.js awaySheet`); it never plays by itself. It ends back on that page, whose button then reads WATCH WHAT IS ON NOW (the director) with AGAIN beside it.
+- **Where:** SINCE YOU LEFT begins with WATCH THE BEST OF IT when something happened (`view/awaypage.js`); it never plays by itself. It ends back on that page, whose button then reads WATCH WHAT IS ON NOW (the director) with AGAIN beside it.
 - **What** (`view/gonereel.js goneList`): only what came after the mark kept as the game went away (`goneMark`), scored; at most `GONE.clips` moments, two of a kind while there are others, the oldest first; each the last `GONE.secs` seconds of its fight, about a minute in all.
-- **True:** a fight the sim fought is played from its own note; a contract settled by numbers while he was away is staged as WATCH stages a squad's (those who went, in their gear, against the place's master) and must end as it ended (`tries().ok`), else it is left out. No two running stand on the same ground.
+- **True:** a fight the sim fought is played from its own note and must end as it ended (`tries().ok`), else it is left out. Contracts are not staged (the user, 30 Dec and 2 Jan). No two running stand on the same ground.
 - **Cost:** a moment is made ready in `GONE.ms` milliseconds a frame while he reads the page or the one before plays; one scene is held beside the one on screen.
 - **On screen** (`main.js goneStep`, `goneCam`): near, on those in the fight, his own zoom put back after; no party panel, table or chronicle over it; SKIP goes to the next, 2x and pause as ever.
 - **A raid on the hall** is long and kept whole, so it is no clip: its line on the page has WATCH (the replay, `main.js watchRaid(at, back)`), with BACK TO SINCE YOU LEFT at its foot, and it comes back there by itself when it ends (`raidOver`).
-- **Where it plays:** a contract shown again, here or from its WATCH, plays in that dungeon's own halls (`sim/delvemap.js`): one real room of a floor laid for the place, with its passages, its walls, floor, furniture and light; the sites under the open sky by day and weather. Only the road home after a loss is out of doors.
 - **Check:** `tools/police/gonereel457.mjs` and its canary (a reel that forgets when he left).
 
 ## Big moments (457 or after)
@@ -8330,3 +8329,14 @@ He said that scenes begin with people walking "from left to right to start the e
 - Where trees stand, what they block and who is hidden by them: as before. The needle litter under evergreens no longer reads as brick (`src/view/openland.js`).
 - Check `tools/police/trees462.mjs` (world) and its canary, a flat triangle on a post.
 - **460 and 461 go live together**: 460's own full run found HIDE and DIRECTOR standing over cards, a set's moment and map names; its mend is joined here and the two builds take one run. The screen audit also reads a guild at a rank's gate (`tools/uiaudit.cjs` `rank-gate*`: the Guild screen, the guild's own page, the feed, the Company's card and NEXT STOP).
+
+## Since you left, short (2 Jan)
+
+The user: "just summarize and have a breakdown if i tap in further, otherwise it's a tall page".
+- One screen (`view/awaypage.js`): what to watch, how long it was, the Company, what waits for him, the squads, the guild's gold and levels. Three plates open the rest: the Company's contracts with their hauls, squad by squad (each opens its runs' cards) with the lent days and Party Finder runs, and everyone's levels.
+- Whoever came home beaten, was carried out, is still hurt or is lost is named on the first page, never left behind a count. A fight is never told as so many won of so many.
+- With more to tell than the screen holds, fewer of the waits are written out (their tabs keep their dots) and the lists on the plates are shorter.
+- The save keeps 48 run cards; those let go while he is away are kept short for the report (`sim/runcards.js markRuns`, `runsCut`, `Rp.cut`), so a squad's runs are all told. A report from an older build shows what it has.
+- The Company's staged clips are out of WHILE YOU WERE GONE, with `view/workreel.js` and `sim/delvemap.js`.
+- Nothing for the Steward to decide: it is a page.
+- Check `tools/police/awaypage466.mjs` and its canary, the squads listed on the page itself.

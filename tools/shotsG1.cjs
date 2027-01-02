@@ -28,7 +28,7 @@ const SHOTS = [
   ['floor-card', `const run = q.run, it = run.drops.find(d => d.rar === 'epi'); q.hud.tip({item: it, where: 'floor'}); await wait(500);`],
   ['haul', `q.hud.cardOpen = null; const run = q.testRun({seed: 23, site: 'palewatch'}); run.drops = []; for (let k = 0; k < 400 && !run.result; k++) q.step(400); await wait(2500); q.zoom(1, 'run'); await wait(400);`],
   ['haul-card', `const R = q.run.result, h = (R.haul || [])[0]; if (h) q.hud.tip({item: h.it, who: h.who, where: 'haul'}); await wait(500);`],
-  ['away-haul', `q.hud.cardOpen = null; q.hud.showResult = null; ${HOME} q.away(6*3600); await wait(4000); for (let k = 0; k < 40 && q.hud.catchUp; k++) await wait(500); const Rp = q.guild.realm.report; const i = Rp ? Rp.log.findIndex(e => (e.haul || []).length) : -1; q.hud.awayHaul = i; q.hud.modal = null; q.hud.open({k: 'away'}); await wait(600);`]];
+  ['away-haul', `q.hud.cardOpen = null; q.hud.showResult = null; ${HOME} q.away(6*3600); await wait(4000); for (let k = 0; k < 40 && q.hud.catchUp; k++) await wait(500); const Rp = q.guild.realm.report; const i = Rp ? Rp.log.findIndex(e => (e.haul || []).length) : -1; q.hud.awayHaul = i; q.hud.modal = null; q.hud.open({k: 'awaycompany'}); await wait(600);`]];
 (async () => {
   require('fs').mkdirSync(OUT, {recursive: true});
   const b = await chromium.launch(), c = await b.newContext({viewport: {width: 402, height: 874}, deviceScaleFactor: 3, hasTouch: true, isMobile: true}), p = await c.newPage();
