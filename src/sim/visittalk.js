@@ -490,6 +490,65 @@ n: They like the warm ground. The calves lie on the pipe. / a: There's a pipe? /
 Wren: The one at the back's asleep standing up. / a: I can do that. / Wren: You can do it on watch. We've noticed.
 hurt: I could be a reindeer. / a: Could you? / hurt: Sleep, eat moss, stand in a hot bath. / a: You'd miss us. / hurt: I'd see you in passing.
 Brynja: Is it true the milk's like cream? / n: Thicker. You need to know somebody. / Brynja: Do I know somebody? / n: You're sat next to them.
+# stairoak.letters
+n: There were eleven on that shelf last night. / a: And now? / n: A leaf. I've read it, in case.
+n: That one's been here since the spring. / a: Who's it for? / n: "My brother." That's all it says. We ask everybody.
+rogue: Who knows they're here? / n: Everybody. / rogue: And who takes them? / n: Nobody! That's why it works. Worked.
+b: You could put a lock on it. / n: Then who'd have the key? / b: You would. / n: And when I'm in bed?
+Odrin: No names? No seal? No record of any kind? / n: There's a pencil. / Odrin: I need to sit down.
+ranger: Three of them. Boots. One walks on the outside of a foot. / n: You got that from the mud? / ranger: The mud had a lot to say.
+home: I learned to read off that shelf. Other people's outsides. / a: Only the outsides? / home: Mostly.
+# stairoak.wait
+a: Move up. / b: There's no up. / a: Then move along. / b: That's Brynja.
+Brynja: I am sitting on a step. The step is smaller than I am. / a: Shh. / Brynja: I am only reporting.
+b: What do we do when they come? / a: Nothing till there's a light. / b: And then? / a: Then we go down the quick way.
+Wren: Owl. / a: Is that a signal? / Wren: It's an owl.
+cleric: There's a name cut in this rail. And another over it. / a: Who wins? / cleric: The tree. It's nearly grown them both out.
+warlock: I like it in here. / a: It's a hole in a tree. / warlock: It's been listening since before there was a road. / a: Don't.
+c: My foot's gone to sleep. / a: Good. Be like your foot.
+# stairoak.shelf
+n: That's mine. That's mine. That's the miller's. Oh, they've opened it. / a: Is it bad? / n: It's his wife being sharp about a goose.
+a: "Away till the new moon." They were reading who's out. / b: And then going round. / a: And then going round.
+rogue: Clever, really. / a: Don't. / rogue: I'm only saying they could read.
+n: That's her hand! The girl's! Four of them, he's had none. / a: We could take them. / n: It's nine miles the wrong way. / a: We could take them.
+Brann: Put them back as they were. / b: This one's all over mud. / Brann: Then write on it that it was us.
+a: What's this one? It's a drawing. / b: It's a tower. It's the back of a tower. / a: Somebody's drawn a door. / b: I'll keep hold of that.
+cleric: You sat out there on your own the whole time. / n: I had my knitting. / cleric: Weren't you frightened? / n: I dropped eight stitches.
+# stairoak.limb
+n: Hear that? / a: No. / n: It's stopped because you're here. / a: ... / n: There! There.
+n: She's nine hundred years old and she's never hurt anybody. / a: Is that the limb? / n: That's the limb.
+b: Couldn't you cut it off? / n: Could I cut off your arm? / b: If it was going to fall on me.
+knight: What does it weigh? / n: More than the lodge. / knight: And the pole? / n: Less than the lodge.
+n: You at the foot, you hold it down. You on the ropes, you hold it straight. / a: And you? / n: I shout.
+berserker: I could just stand under it. / n: For how long? / berserker: How long have you got?
+home: We used to hang a swing off that one. / n: I know. I took it down. / home: That was YOU?
+# stairoak.ropes
+a: Is that tight? / b: It's tight here. / a: It's not tight here. / b: Then it's you.
+n: When I say go, you don't pull. You lean. / a: What's the difference? / n: About a week in bed.
+Odrin: The arc, if I may- / n: Mind your foot. / Odrin: The arc wants- / n: Your FOOT.
+b: Nobody let go till somebody says. / c: Who says? / b: Not you.
+ranger: There's a nest in the fork. / n: Jay's. She's been swearing at me since breakfast. / ranger: Slowly, then.
+paladin: Both sides together. / a: On three? / paladin: On three. / a: On it or after it? / paladin: We've talked about this.
+# stairoak.held
+n: ... / a: What is it? / n: Nothing. It's nothing. That's what I'm listening to.
+a: Will it last? / n: The pole? Sixty years. / a: And then? / n: Then somebody cuts another one. Somebody always has.
+b: That one's got writing on it. / n: That's my granddad's pole. / b: What does it say? / n: "Not this one."
+Brynja: I have held up a tree. / a: We all held up a tree. / Brynja: Yes. But I am the one who will be telling it.
+n: You'll eat. / a: We ought to get on. / n: I wasn't asking, love. There's a ham.
+cleric: You talk to it. / n: I don't. / cleric: You said good girl. / n: I was talking to the rope.
+# stairoak.pigeon
+n: Going Honeyhallow way? / a: Might be. / n: Then that's for you, and that, and mind that one, it's an egg.
+a: How do you know which are urgent? / n: They press harder. / a: And this one? / n: That's gone through the paper. Take that one.
+a: What's the oldest thing anybody left here? / n: A baby. / a: A baby? / n: He's the one who does the stair now.
+rogue: Anything for me? / n: What's your name? / rogue: It depends what it is.
+b: Do you ever read them? / n: They're folded. / b: That isn't what I asked. / n: It isn't, is it?
+# stairoak.above
+a: It's warm in there. / b: It's a tree. / a: It's a warm tree.
+b: There's a bed. / a: Who sleeps here? / b: Somebody short. Or somebody cross.
+Wren: You can hear it drink. / a: You can't. / Wren: Put your ear there. / a: ... / a: How long has it been doing that?
+mage: These shingles are newer than I am. And those are older than the kingdom. / a: Which are yours? / mage: The ones that leak.
+c: You can see the smoke from here. That's the lodge. / a: And that? / c: That's only trees. It goes on being trees for a long way.
+hurt: I'll stop down here and mind the stair. / a: It's twelve steps. / hurt: I've counted them. I'll mind it.
 `;
 /* {sight: {moment: [[[who, words]...]...]}} */
 export const VISIT_TALK = {}; { let L = null;

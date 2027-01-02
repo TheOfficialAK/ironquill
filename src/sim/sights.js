@@ -312,7 +312,23 @@ export const SIGHTS = [
     what: 'Hot springs that have built themselves a white hill on the road to Merefrost, basin over basin, and spill down it into blue pools that never freeze.',
     say: ['The Company sits round the big pool at Whitecrown with its boots off; it is some time before {hero} can be got to put them on again.',
       'On the way to {dest} the Company stops at the Whitecrown Pools, and {hero} washes a shirt, which freezes on the way back to the road.',
-      'Reindeer are lying all over the warm ground at the Whitecrown Pools when the Company comes by; {hero} walks round every one of them.']}
+      'Reindeer are lying all over the warm ground at the Whitecrown Pools when the Company comes by; {hero} walks round every one of them.']},
+  {id: 'stairoak', name: 'The Stair Oak', kind: 'oak', x: 3564, y: -358, region: 'deepweald', road: ['v_honeyhallow', 'v_woodwards'], on: 'the road from Honeyhallow to Woodwards\' Lodge', near: 'woodwards', act: 'look', keep: 'sg_oakletter', scene: 'sight_stairoak',
+    asks: [
+      {k: 'post', by: ['Aldith Moss', 'post-keeper'], who: 'The woman who keeps the forest\'s post', short: 'the letters left in the Stair Oak have been going missing',
+        text: 'Nobody carries letters in the Deepweald. You leave them on the shelf in the hollow of the Stair Oak, and whoever is going that way takes them on. It has worked for longer than anybody has been alive, and since last month the shelf has been empty every morning.',
+        say: 'I do not mind about mine. I know what mine said. But there is a man at the far side of the wood who thinks his daughter has stopped writing.',
+        went: 'The Company goes up the stair of the Stair Oak before dark and sits down to wait, and {hero} is told twice to stop breathing so loudly.',
+        done: 'They came for the letters with a lantern, and the Company came down on them from the stair. They wanted the ones that say when people will be away from home. In the sack, under the letters, was a woodward\'s old drawing of the back way in to the Woodwards\' Tower.', gift: {way: 'woodwardstower', name: 'The Coppice Hatch'}},
+      {k: 'prop', again: true, by: ['Wilf Garrow', 'woodward'], who: 'A woodward', short: 'the Stair Oak\'s great limb is coming down, and the prop is too heavy for the woodwards',
+        text: 'The biggest limb on the Stair Oak has started to talk. It has to be held up before the next wind, and there is a prop cut for it, the trunk of a whole young ash. It wants walking upright on two ropes, and the lodge has four people who can pull.',
+        say: 'It has dropped two inches since the spring. I know that because I have been lying awake listening to it. It is a mile off, and I can hear it.',
+        went: 'The Company takes the ropes either side of the Stair Oak; {hero} is put at the foot of the prop and told not to look up.',
+        done: 'The limb is held, and the woodwards say it will see them all buried. They would not hear of the Company going off with what they came with.', gift: {boon: 'stores'}}],
+    what: 'The oldest oak in the Deepweald, by the road to Woodwards\' Lodge: hollow, shingled like a roof where its bark has gone, held up on poles, with a stair up to a little room inside it and a shelf at its foot where the forest leaves its letters.',
+    say: ['There is a letter for somebody in {dest} on the shelf in the Stair Oak, so the Company takes it on. {hero} does not read it, and says so several times.',
+      'The Company goes up the stair of the Stair Oak and stands in the room inside it; {hero} can touch both walls, and does.',
+      'It rains on the road to {dest}, but not under the Stair Oak. {hero} walks all the way round it to find where the rain starts.']}
 ];
 export const sightById = id => SIGHTS.find(s => s.id === id) || null;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

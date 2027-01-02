@@ -158,7 +158,9 @@ const standAt = (x, y) => hillAt((x + y)/2, (x - y)/2).z;
 function* makeAll(){ const A = yield* hillSteps(), c = imageOf(A); yield; const ice = poolArt(A, iceOf); yield; const drained = poolArt(A, siltOf); yield; const snags = SNAG_AT.map((q, i) => snagArt(i + 3)), dusk = duskOf(c); WHITES = {c, lips: A.lips, dusk}; ICED = ice; DRAINED = drained; SNAGS = snags; }
 /* the hill painted while the Company is still on the road to it, a sliver of each frame, so the visit opens at once; let go a while after it was last looked at (main.js, once a frame) */
 export const AHEAD = {ms: 4, keep: 90};
-export function poolsAhead(g){ if (typeof document === 'undefined') return; const T = g && g.realm && g.realm.trip, near = !!T && (T.events || []).some(e => e.scene && e.scene.o && e.scene.o.id === 'sight_whitepools' && (e.firedAt == null || g.clock < e.firedAt + e.scene.time + (e.walk || 0) + 4)), t0 = performance.now();
+/* is the Company on its way to a place by the road, or at it? (view/stairoak.js asks too) */
+export const nears = (g, id) => { const T = g && g.realm && g.realm.trip; return !!T && (T.events || []).some(e => e.scene && e.scene.o && e.scene.o.id === id && (e.firedAt == null || g.clock < e.firedAt + e.scene.time + (e.walk || 0) + 4)); };
+export function poolsAhead(g){ if (typeof document === 'undefined') return; const near = nears(g, 'sight_whitepools'), t0 = performance.now();
   if (!near){ if ((WHITES || MAKING) && t0 - SEEN > AHEAD.keep*1000) WHITES = MAKING = ICED = DRAINED = SNAGS = null; return; }
   if (WHITES) return; if (!MAKING) MAKING = makeAll(); while (performance.now() - t0 < AHEAD.ms) if (MAKING.next().done){ MAKING = null; break; } }
 export function whitepools(F, sr, d, h, sky, now){ if (typeof document === 'undefined') return F; const C = KEPT.get(d) || (KEPT.set(d, {}), KEPT.get(d)), k = dayK(h), S0 = sr.scene, st = [], wet = WETTING.has(sky.k), b = S0.branch;

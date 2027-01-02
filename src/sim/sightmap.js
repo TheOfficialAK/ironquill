@@ -5,6 +5,7 @@
    Laid out by u (down the screen, sixteen pixels a step) and v (across it, thirty-two), so a place is drawn to the phone's
    shape: at(u, v) is the cell. Placed through the World Builder's placer from the catalogue; seeded, the sim walks it, the
    view only draws it. d.sight is what the view plays there (view/sightview.js): never read by the sim. */
+import { OAK } from './oakstair.js';
 import { T } from './dungeon.js';
 import { rng, hashSeed } from './rng.js';
 import { hillAt, waterAt, DEEPS, beckAt, vn } from './whitehill.js';
@@ -310,7 +311,23 @@ function whalestrand(seed){
   s.cover = [s.high.slice(), s.highW.slice(), s.trench.slice(), s.head.slice()];
   return G.done({spots: s, terrain: 'coast', region: 'skerry', crossing: null, bg: null, sight: {k: 'whalestrand', cam: uv(38.6, 0)}}); }
 
-export const SIGHT_MAPS = {st_gullhole: gullhole, st_ninemaids: ninemaids, st_blacksands: blacksands, st_wykehall: wykehall, st_ashlow: ashlow, st_whitehorse: whitehorse, st_beaconhill: beaconhill, st_drownedtower: drownedtower, st_gulllighthouse: gulllighthouse, st_stbrede: stbrede, st_kellwood: kellwood, st_slaggiant: slaggiant, st_eyreforce: eyreforce, st_whitepools: whitepools, st_whalestrand: whalestrand};
+/* THE STAIR OAK: a clearing no bigger than the oak's own crown. Its stair climbs across the front of it from the right (oakstair.js has the treads), the forest's letters lie in the hollow at
+   its foot, and a great limb on the left leans on a pole. Nobody walks under the stair, nor through its rail: on by the foot of it, or off the end of the landing. */
+function stairoak(seed){
+  const G = open(seed, 'stairoak', SFK.grass), {r, fk, used, block, decals, set, PL, keepAt} = G, edge = wave(r, .7, 2, 5), w = wave(r, .7, .7, 1.9), s = {}, spot = (k, u, v, R) => { s[k] = uv(u, v); keepAt(s[k], R); }, line = (a, b) => { for (let t = 0; t <= 1; t += .03) keepAt([a[0] + (b[0] - a[0])*t, a[1] + (b[1] - a[1])*t], 0); };
+  each(G, (x, y, u, v, i) => { const trunk = Math.hypot((u - OAK.u)/2.1, v/1.55) < 1, under = u > 36.4 && u < 37.95 && v > .05 && v < 4.2, rail = u > 38.95 && u < 39.95 && v > .05 && v < 3.75; if (trunk || under || rail){ used[i] = 1; block[i] = 1; }
+    if (Math.abs(v + .7 - w(u*.5)*Math.min(1, Math.max(0, u - 39)/8)) < .8 && u > 38.2 || Math.hypot((u - 38.4)/1.3, v + .6) < 1.9 + edge(u + v)*.4) fk[i] = SFK.sand; });
+  spot('start', 47.5, -.6); spot('end', 47.5, -.6); spot('west', 38.6, -6.1); spot('north', 30, -7.6); spot('east', 37.4, 9.4); spot('foot', 39.4, 5.1); spot('mid', 40.8, -.6); spot('set', 38.7, -.75, 0);
+  ['t1', 't2', 't3', 't4', 't5', 't6'].forEach((k, n) => spot(k, OAK.lane, .36 + n*.68, 0));
+  spot('post', 38.7, -.75); spot('postW', 38.5, -2); spot('postS', 40.3, -1.7); spot('postE', 40.3, .4); spot('ropeW', 38.7, -5.2); spot('ropeW2', 40.1, -5); spot('ropeE', 40.6, -1.9); spot('ropeE2', 41.7, -2.6); spot('butt', 39.5, -3.4); spot('butt2', 37.5, -4.2); spot('bench', 42.6, 2.6); spot('bench2', 43, 1.2); spot('bench3', 42.2, 4);
+  s.south = s.mid.slice(); for (const k of ['west', 'north', 'east', 'start', 'foot', 'bench']) line(s[k], s.mid); line(s.east, s.foot); line(s.foot, uv(38.4, 4)); line(s.west, s.butt);
+  set('logseat', 42.4, 1.8, faced(0, 0), {}, 12); set('logseat', 41.6, 3.9, faced(1, 0), {}, 12); set('stumpseat', 43.4, 3.4, 0, {}, 10); set('ox_cordwood', 33.4, 6.2, faced(0, 0), {}, 14); set('fx_logpile', 35.4, 7.4, faced(1, 0), {}, 14); set('fx_hollowoak', 31, -9.6, 0, {}, 24); set('fx_bramblebank', 45, -6.4, 0, {}, 24); set('fx_erratic', 43.6, 7.4, 0, {}, 14); set('f_log', 44.6, -3.9, 0, {}, 14);
+  each(G, (x, y, u, v, i) => { const dx = (u - 37.5)/8.4, dy = v/6.6, R = Math.hypot(dx, dy) + edge(Math.atan2(dy, dx)*2)*.08, q = r(); if (R > 2.5) return; if (R > 1){ if (G.clear(i) && q < (R < 1.35 ? .24 : .2)) PL.put(r.pick(['f_oak', 'f_tree', 'f_birch', 'f_oak', 'f_tree2', 'f_birch']), x, y, 0); else if (G.clear(i) && q < .5) PL.put(r.pick(['f_bush', 'f_fern', 'f_bracken', 'f_fern', 'f_fern']), x, y, 0); }
+    else if (G.clear(i) && q < .05 + .2*R) PL.put(r.pick(['f_fern', 'f_bracken', 'f_flowers', 'f_fern', 'f_weeds2', 'f_rock_moss']), x, y, 0); else if (q > .9) decals.push({c: x, r: y, type: 'd_moss'}); });
+  s.cover = [s.postW.slice(), s.postE.slice(), s.bench.slice(), s.butt.slice()];
+  return G.done({spots: s, terrain: 'wood', region: 'deepweald', crossing: null, bg: null, sight: {k: 'stairoak', cam: uv(34.4, -.7)}}); }
+
+export const SIGHT_MAPS = {st_gullhole: gullhole, st_ninemaids: ninemaids, st_blacksands: blacksands, st_wykehall: wykehall, st_ashlow: ashlow, st_whitehorse: whitehorse, st_beaconhill: beaconhill, st_drownedtower: drownedtower, st_gulllighthouse: gulllighthouse, st_stbrede: stbrede, st_kellwood: kellwood, st_slaggiant: slaggiant, st_eyreforce: eyreforce, st_whitepools: whitepools, st_whalestrand: whalestrand, st_stairoak: stairoak};
 /* what grows wild there is kept apart from the props: each is drawn on its own (view/wildplants.js), and nothing stands in anybody's way */
 const WILD_PROP = /^f_(tallgrass|weeds2?|fern|bracken|bush|reeds|flowers|rocks|rock_moss|rock_snow)$/;
 export const sightMap = (seed, map) => { const d = SIGHT_MAPS[map](seed); d.wild = d.props.filter(p => WILD_PROP.test(p.type)); d.props = d.props.filter(p => !WILD_PROP.test(p.type)); return d; };
