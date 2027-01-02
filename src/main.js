@@ -2,7 +2,10 @@
    The guild lives on the hall clock: parties walk out to a site, run it, walk home and rest, and the Steward picks the
    next contract. A live contract is a seeded run that replays exactly; time away is caught up on return (the contract
    under way in full detail, later ones by the summary model) and reported in "Since you left". */
-import { TRIAL, askTrial, trialParty, trialOver } from './view/trial.js';
+import { TRIAL, askTrial, trialParty, trialSecond, trialOver } from './view/trial.js';
+import { LEGEND } from './sim/ownhook.js';
+import { startLegend, fixLegend } from './sim/legend.js';
+import { isHealer, isTank } from './sim/classes.js';
 import { towerSight } from './view/towerlife.js';
 import { sightFrame } from './view/sightview.js';
 import { landingFrame } from './view/landing.js';
@@ -48,7 +51,7 @@ import { grownOf } from './world/grow.js';
 import { placeById as placeOf, PLACES, WORLD_NODES as WN } from './sim/world.js';      // (a guild village's stage keys its town scene, Treasury II)
 import { ready, painted, META } from './gfx/draw.js';
 import { DEPTH } from './gfx/depth.js';
-import { epicOn, epicHolds, climbAwayStart, climbAwayEnd, epicDeepOpts, epicAfterDeep, epicShift, epicSceneNow, epicCard, answerCard, fixEpics, EPIC_TUNE } from './sim/epic.js';      // epic journeys (iq-m5-187)
+import { epicOn, epicBegin, epicStep, epicHolds, climbAwayStart, climbAwayEnd, epicDeepOpts, epicAfterDeep, epicShift, epicSceneNow, epicCard, answerCard, fixEpics, EPICS, EPIC_TUNE } from './sim/epic.js';      // epic journeys (iq-m5-187)
 import { newRun, step, DT, newRaid, raidStep, newScene, sceneStep, resolveScene } from './sim/run.js';
 import { floorLook } from './view/settinglook.js';
 import { propsOf } from './view/dundress.js';      // (a dungeon's view-only dressing, for its pieces in 3D under the open sky, iq-m5-216)
@@ -463,7 +466,7 @@ function startRun(){
 /* a stretch of an epic's grand dungeon (sim/epic.js epicDeepOpts): a contract like any other, saved as its seed and ticks */
 function startEpicDeep(){
   const T = trip(), opts = epicDeepOpts(guild); if (!opts) return; const gs = startOf(guild, null, T.party);
-  run = keepChron(newRun(Object.assign({seed: T.seed, heard, know, growth, guild: gs}, opts)));
+  run = keepChron(newRun(TRIAL.on ? Object.assign({seed: T.seed, heard: [], know: {}, growth: {}}, opts, {party: trialParty(guild, partyEntry)}) : Object.assign({seed: T.seed, heard, know, growth, guild: gs}, opts)));
   run.site = null; run.epic = opts.epic; run.ropts = opts; run.guildStart = gs; run.knowAtStart = Object.assign({}, know); run.growthAtStart = Object.assign({}, growth);
   view.cam = null; hud.toast = null; hud.showResult = null; hud.arrived = {name: opts.name, t: 0}; hud.watchScene = false; hud.sceneHeld = false; if (epicWatched) hud.modal = null;
   save();
@@ -797,12 +800,25 @@ function epicFrame(){
 const raidBehind = () => monBehind(guild) && !monPrep(guild, RAID_CATCH.ms, true) && monBehind(guild);
 const PREP_MS = (dt, fast) => Math.min(WARPREP.max, Math.max(WARPREP.ms, dt*1000*(fast ? WARPREP.fast : WARPREP.share)));      /* (what such work may take of a frame) */
 /* THE GREAT HALL tried (view/trial.js): this page's own copy of the guild sends the Company into it, and the end is seen */
-function beginTrial(){ const site = siteById(TRIAL.site), party = trialParty(guild, partyEntry), opts = Object.assign(contractOpts(guild, site), {from: TRIAL.from, party, quest: null, allies: null, clock0: DAY*6.5/24}); delete opts.guild;
+function beginTrial(){ if (TRIAL.kind === 'down') return beginDown(); const site = siteById(TRIAL.site), party = trialParty(guild, partyEntry), opts = Object.assign(contractOpts(guild, site), {from: TRIAL.from, party, quest: null, allies: null, clock0: DAY*6.5/24}); delete opts.guild;
   run = keepChron(newRun(Object.assign({seed: 7927 + 7919*(TRIAL.n++ % 5), heard: [], know: {}, growth: {}}, opts))); run.ropts = opts; run.site = site.id; TRIAL.over = null; TRIAL.begun = true; setSetting(guild, 'meter', 1);
   guild.realm.trip = {phase: 'delve', seed: run.seed, site: site.id, party: party.map(p => p.name)}; hud.modal = null; hud.showResult = null; speed = 1; acc = 0; }
-function trialTick(){ if (catchUp) catchUp = null; if (START.on || restoring) return; if (!TRIAL.begun) beginTrial(); else if (!TRIAL.over) TRIAL.over = trialOver(run); }
+/* the first legendary dungeon's first part tried: the epic engine itself on this page's own copy of the guild, floor by floor to its first camp */
+function beginDown(){ const g = guild, party = trialParty(g, partyEntry), names = party.map(p => p.name), B = trialSecond(g, names, isHealer, isTank);
+  for (const n of names.concat(B && B.own ? B.heroes.map(h => h.name) : [])){ const h = g.heroes[n]; h.lv = TRIAL.level; h.xp = 0; h.injuredUntil = h.graveUntil = 0; }
+  LEGEND.trial = true; const E = fixEpics(g); E.on = null; E.ask = null; E.left = {}; fixLegend(g).sites = {}; g.company.members = names; g.realm.trip = {phase: 'home', place: 'cinderhold'}; run = null;
+  TRIAL.begun = true; TRIAL.over = null; if (!B || startLegend(g, 'crucible', {allies: [B]})){ TRIAL.over = 'downBeaten'; return; } epicBegin(g); E.on.seed = (E.on.seed + 7919*TRIAL.n++) >>> 0; E.on.queue.length || epicStep(g); setSetting(g, 'meter', 1); hud.modal = null; hud.showResult = null; speed = 1; acc = 0; }
+function downTick(){ if (TRIAL.over) return; const O = epicOn(guild), C = O && O.cur; TRIAL.camp = !!O && (EPICS[O.id].stages[O.si] || {}).k === 'haven'; if (!O){ TRIAL.over = 'downBeaten'; return; } if (C && C.k === 'card' && C.haven){ TRIAL.over = 'downThrough'; return; }
+  if (run && run.result && guild.applied !== run.seed){ guild.applied = run.seed; epicAfterDeep(guild, run); }
+  if (epicStep(guild) === 'delve'){ startEpicDeep(); hud.modal = null; } }
+/* on to the next floor at once, this one counted as walked; from the camp, the end of the trial */
+function downSkip(){ const O = epicOn(guild); if (!O || TRIAL.over) return; if ((EPICS[O.id].stages[O.si] || {}).k === 'haven'){ TRIAL.over = 'downThrough'; return; }
+  if (O.cur && O.cur.k === 'deep'){ if (!run || run.result) return; run.result = {won: true, time: run.t, fallen: [], injured: [], skipped: true}; guild.applied = run.seed; epicAfterDeep(guild, run); O.queue = []; return; }
+  O.cur = null; while (O.queue.length && O.queue[0].k !== 'deep') O.queue.shift(); }
+function trialTick(){ if (catchUp) catchUp = null; if (START.on || restoring) return; if (!TRIAL.begun) beginTrial(); else if (TRIAL.kind === 'down') downTick(); else if (!TRIAL.over) TRIAL.over = trialOver(run); }
 function hallTime(){
-  if (TRIAL.on){ guild.at = Date.now(); return; }      /* (the realm waits while the great hall is tried) */
+  if (TRIAL.on){ const d = Math.min(1, Math.max(0, (Date.now() - (guild.at || Date.now()))/1000)); guild.at = Date.now();      /* (the realm waits while the great hall is tried; on the way down only the clock its scenes and its camp go by runs) */
+    if (TRIAL.kind === 'down' && TRIAL.begun && !TRIAL.over){ epicFrame(); if (!paused && !hud.deciding && epicOn(guild)){ epicShift(guild, epicWatched, 0); guild.clock = (guild.clock || 0) + d*(speed || 0)*PACE*campPace(); } } return; }
   const now = Date.now(); let d = Math.min(60, Math.max(0, (now - (guild.at || now)) / 1000)); guild.at = now;
   epicFrame();
   if (paused || restoring || cloud.gate || !d || catchUp || hud.deciding) return;      // a decision card open: time waits for the answer
@@ -1646,8 +1662,8 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
   hud.onWatchRaid = at => watchRaid(at);
   // the version as a button (iq-m5-241, view/update.js): a newer build saved into, then reloaded; never while time away
   // is settling or the two saves are being swapped
-  hud.onTrial = async what => { if (what === 'again') return beginTrial(); if (what === 'leave'){ location.reload(); return; }      /* the great hall (view/trial.js): in, round again, and home; the game is saved first and the cloud's copy sent */
-    if (swapping || restoring || catchUp || !storeLocal(true)) return; guild.leftAt = null; saveHeard(); try { cloud.push(true); await Promise.race([cloud.flush(), new Promise(q => setTimeout(q, 2000))]); } catch (e) {} if (askTrial()) location.reload(); };
+  hud.onTrial = async what => { if (what === 'again') return beginTrial(); if (what === 'next') return downSkip(); if (what === 'leave'){ location.reload(); return; }      /* the great hall (view/trial.js): in, round again, and home; the game is saved first and the cloud's copy sent */
+    if (swapping || restoring || catchUp || !storeLocal(true)) return; guild.leftAt = null; saveHeard(); try { cloud.push(true); await Promise.race([cloud.flush(), new Promise(q => setTimeout(q, 2000))]); } catch (e) {} if (askTrial(what)) location.reload(); };
   hud.onVersion = START.onVersion = () => checkUpdate({busy: () => catchUp ? 'time away is still being settled' : swapping ? 'the saves are being swapped' : null,
     save: () => { if (!swapping) storeLocal(true); saveHeard(); cloud.push(); }, flush: () => cloud.flush()});
   hud.onWatchWar = (at, live) => watchWar(at, live);      // our warband's raid, live or again (iq-m5-276)

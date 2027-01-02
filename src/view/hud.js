@@ -608,7 +608,7 @@ export class Hud {
     if (this.mode === 'town' && this.arriving){ A.mode = 0; g.fillStyle = '#07060a'; g.fillRect(0, 0, W, H); T(g, `Entering ${placeName(this.arriving)}`, W/2, H/2 - 4, DIM, 'center'); return; }
     // a change of scene (realm, hall, town, dungeon) fades in from dark rather than cutting
     if (A.mode < 1){ g.fillStyle = `rgba(8,9,11,${(.85*(1 - ease(A.mode))).toFixed(3)})`; g.fillRect(0, 0, W, H); }
-    this.drawScreen(g, run, W, H, top, speed, cloud);
+    this.drawScreen(g, run, W, H, top, speed, cloud); if (TRIAL.on && TRIAL.over) this.trialCard(g, W, H);
     // a quest's choice waiting (iq-m5-111): over the realm, the town or the hall, above everything, the screen dimmed behind
     // it (time stands still while it is up); only over the place's own view, never over an open sheet
     if (['realm', 'town', 'hall'].includes(this.mode) && this.modal && ['realm', 'town', 'hallmap'].includes(this.modal.k) && !this.catchUp){ const Q = this.questAskGeom(W, H, 0);
@@ -789,7 +789,7 @@ export class Hud {
     // QUESTS under the card (iq-m5-289, the user, 14 Nov: "quests tab should be more easily seen and found"): the whole quest
     // book one tap from the dungeon too, as from the Company's card everywhere else; its dot while a quest is offered
     const qy = y0 + 8 + cardH + 5, QH = 26;      /* (room for a thumb's tap above the loot toast, iq-m5-215) */
-    { const c0 = chip(this, g, 4, qy, 'QUESTS', () => this.open({k: 'quests'})); this.withTip('quests'); this.tallLast(); this.dotIf(g, 'company', 'QUESTS', 4 + c0, qy);
+    { const c0 = TRIAL.on ? -6 : chip(this, g, 4, qy, 'QUESTS', () => this.open({k: 'quests'})); if (!TRIAL.on){ this.withTip('quests'); this.tallLast(); this.dotIf(g, 'company', 'QUESTS', 4 + c0, qy); }
       if ((run.allies || []).length){ const A = run.allies, i = A.findIndex(a => a.id === this.watchWing), cur = i >= 0 ? A[i] : null;      /* WATCH a party beside the Company: the camera follows it, then the next, then back to all (iq-m5-353, GR_HOOKS.watchWing) */
         const lab = cur ? `WATCHING ${cur.name.replace(/^The /, '').toUpperCase()}` : 'WATCH A PARTY';
         if (textWidth(lab) + 30 + c0 < cw){ chip(this, g, 4 + c0 + 6, qy, lab, () => { this.watchWing = i + 1 < A.length ? A[i + 1].id : null; }); this.withTip('watchWing'); this.tallLast(); } } }
@@ -822,10 +822,6 @@ export class Hud {
        smallest the interface draws (view/uiengine.js TEXT_MIN: 7.5 CSS px capitals on the iPhone 16 Pro) */
     if (meterOn){ const mx = W - 107, my = y0 + 32 + 82 + 2, foot = H - 40 - (this.bottom || 0) - 34 - 74 - 72;
       this.meterBox = this._meterDock = drawMeter(this, g, run, mx, my, foot - my, {whole: true, w: 103}); }      /* (_meterDock: last frame's, for the banner drawn before it) */
-    if (TRIAL.on && TRIAL.over){ const w = Math.min(W - 24, 250), x = Math.round((W - w)/2), A = wrap(TRIAL_WORDS[TRIAL.over], w - 20), K = wrap(TRIAL_WORDS.kept, w - 20), TB = this.thumb(0), bw = Math.floor((w - 30)/2), h = (A.length + 1 + K.length)*10 + TB + 30, y = Math.round(H*.36);      /* the great hall tried and done (view/trial.js) */
-      panel(g, x, y, w, h, 'THE GREAT HALL'); A.forEach((l, i) => T(g, l, x + 10, y + 14 + i*10, CREAM)); K.forEach((l, i) => T(g, l, x + 10, y + 24 + (A.length + i)*10, DIM));
-      [['GO ROUND AGAIN', 'again'], ['BACK TO YOUR GUILD', 'leave']].forEach(([t, k], i) => { const bx = x + 10 + i*(bw + 10), by = y + h - TB - 8;
-        g.fillStyle = '#2a2638'; g.fillRect(bx, by, bw, TB); g.fillStyle = '#4a4460'; g.fillRect(bx, by, bw, 1); T(g, t, bx + bw/2, by + Math.round((TB - 8)/2), i ? GOLD : CREAM, 'center'); this.hits.unshift({x: bx, y: by, w: bw, h: TB, fn: () => this.onTrial && this.onTrial(k)}); }); }
     // the lair door of a Deathmark battle (sim/run.js startDoor; iq-m5-330c, the user): the Steward's call said in words,
     // neither button lit; what each does under it; the bar's countdown said; left alone, the Steward's call goes ahead when it
     // runs out; a press asks first (CONFIRM / NOT YET), time standing still while it asks; CONFIRM acts at once (main.js onDoor)
@@ -913,11 +909,17 @@ export class Hud {
     if (cloud && cloud.overlay) this.cloudOverlay(g, cloud.overlay, W, H);
   }
 
+  /* a trial's end (view/trial.js), over whatever was on the screen */
+  trialCard(g, W, H){ const w = Math.min(W - 24, 250), x = Math.round((W - w)/2), A = wrap(TRIAL_WORDS[TRIAL.over], w - 20), K = wrap(TRIAL_WORDS.kept, w - 20), TB = this.thumb(0), bw = Math.floor((w - 30)/2), h = (A.length + 1 + K.length)*10 + TB + 30, y = Math.round(H*.36);      /* the great hall tried and done (view/trial.js) */
+      panel(g, x, y, w, h, TRIAL.kind === 'down' ? 'THE TRIAL IS OVER' : 'THE GREAT HALL'); A.forEach((l, i) => T(g, l, x + 10, y + 14 + i*10, CREAM)); K.forEach((l, i) => T(g, l, x + 10, y + 24 + (A.length + i)*10, DIM));
+      [[TRIAL.kind === 'down' ? 'FROM THE TOP' : 'GO ROUND AGAIN', 'again'], ['BACK TO YOUR GUILD', 'leave']].forEach(([t, k], i) => { const bx = x + 10 + i*(bw + 10), by = y + h - TB - 8;
+        g.fillStyle = '#2a2638'; g.fillRect(bx, by, bw, TB); g.fillStyle = '#4a4460'; g.fillRect(bx, by, bw, 1); T(g, t, bx + bw/2, by + Math.round((TB - 8)/2), i ? GOLD : CREAM, 'center'); this.hits.unshift({x: bx, y: by, w: bw, h: TB, fn: () => this.onTrial && this.onTrial(k)}); }); }
   /* the tab bar along the bottom; also sets the tab tap targets (this.navHits). iq-m5-172 (the UI redesign's second
      build, the user's A1): COMPANY · HEROES · MAP · HALL · GUILD */
   drawNav(g, W, H, navY){
     nine(g, 'slate', 0, navY, W, H - navY + 6, 5, 'nav'); this.navY = navY; this._navOn = true;
     if (TRIAL.on){ this.navLit = 'company'; this.navDots = [];      /* the great hall being tried: one way out in place of the tabs (view/trial.js) */
+      if (TRIAL.kind === 'down'){ const bw = (W - 30)/2; this.navHits = [['LEAVE', 'leave'], [TRIAL.camp ? 'END THE TRIAL' : 'NEXT FLOOR', 'next']].map(([t, k], i) => { const bx = Math.round(10 + i*(bw + 10)); nine(g, 'plate', bx, navY + 4, Math.round(bw), 30, 4, 'tabOn'); T(g, t, bx + bw/2, navY + 14, i ? CREAM : GOLD, 'center'); return {x: i ? bx - 5 : 0, y: navY, w: W/2, h: H - navY, fn: () => this.onTrial && this.onTrial(k), tip: 'wayDown'}; }); return; }
       nine(g, 'plate', 10, navY + 4, W - 20, 30, 4, 'tabOn'); T(g, 'LEAVE THE HALL', W/2, navY + 14, GOLD, 'center'); this.navHits = [{x: 0, y: navY, w: W, h: H - navY, fn: () => this.onTrial && this.onTrial('leave'), tip: 'greatHall'}]; return; }
     // the tab that owns what is on screen, from the table of sheets (view/sheets.js, iq-m5-162): the sheet's own, else
     // what opened it, else the screen behind
@@ -3234,6 +3236,7 @@ export class Hud {
       const v = Math.max(0, h.hp / h.maxHp); g.fillStyle = '#c83a3a'; g.fillRect(x + 23, y + 11, Math.round((bw - 2)*v), 3); g.fillStyle = '#ee6a5a'; g.fillRect(x + 23, y + 11, Math.round((bw - 2)*v), 1); });
     // how it ended (iq-m5-064, the user's point 4): once the scene has played out, a card says what was gained or lost,
     // who was hurt and what it means; CONTINUE goes back
+    if (EPIC && TRIAL.on){ this.drawNav(g, W, H, navY); this.hits.push(...this.navHits); if (!TRIAL.over) epicCards(this, g, W, H); this.drawNote(g, W, navY); return; }
     if (EPIC){ if (epicCards(this, g, W, H)){ this.drawNote(g, W, navY); return; }
       const bws = Math.floor((W - 30)/2); [['THE WAY SO FAR', () => this.open({k: 'epic', back: null})], ['THE MAP', () => { this.watchScene = false; this.open({k: 'realm', co: true}); }]].forEach(([t, fn], i) => { const bx = 10 + i*(bws + 10);
         nine(g, 'plate', bx, navY + 6, bws, 18, 4); T(g, t, bx + bws/2, navY + 11, i ? DIM : GOLD, 'center'); this.hits.push({x: bx - 2, y: navY + 2, w: bws + 4, h: 26, fn, tip: i ? 'epicWaits' : 'epicWay'}); });
@@ -3436,6 +3439,12 @@ export class Hud {
     ly += 6; this.tipT(g, 'THE GREAT HALL (TO TRY)', x + 10, ly, GOLD, 'left', 'greatHall'); ly += 12;
     { const TB = this.thumb(0), lbl = 'TRY THE GREAT HALL'; const at = ly + Math.floor((TB - 20)/2); chip(this, g, x + 10, at, lbl, () => this.onTrial && this.onTrial('go'), GOLD, 20); this.hits[this.hits.length - 1].tip = 'greatHall'; this.tallLast(); ly = at + 20 + Math.ceil((TB - 20)/2); }
     para('A hall far larger than any yet, walked by your Company at level 100. The game starts again in it, and nothing there is kept.', DIM);
+    });
+    sec(g => {
+    // the first legendary dungeon's first part to try, nothing kept (view/trial.js)
+    ly += 6; this.tipT(g, 'A LEGENDARY DUNGEON (TO TRY)', x + 10, ly, GOLD, 'left', 'wayDown'); ly += 12;
+    { const TB = this.thumb(0), at = ly + Math.floor((TB - 20)/2); chip(this, g, x + 10, at, 'TRY THE FIRST PART', () => this.onTrial && this.onTrial('down'), GOLD, 20); this.hits[this.hits.length - 1].tip = 'wayDown'; this.tallLast(); ly = at + 20 + Math.ceil((TB - 20)/2); }
+    para('The Crucible Under Karn: four floors and a camp, with your Company and a second party at level 100. It is only a trial: nothing counts, and nothing there is kept.', DIM);
     });
     sec(g => {
     // how the world is drawn (WebGL stage 1, gfx/glbatch.js): CLASSIC (Canvas 2D) or the graphics chip, on this device, from the game's next start
