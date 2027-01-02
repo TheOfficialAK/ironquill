@@ -1359,7 +1359,9 @@ function roadCamp(c, S, wx, wy, dx, dy, looks, t, ph, lamps, beasts, sleep){
   for (let i = 0; i < (beasts || 0); i++) list.push({y: y - 6 + i*3, d: () => putSprite(c, A.mule(Math.floor(ph*7) + i, 0), x - 12 - i*6, y - 6 + i*3, false, 9)});      // the mules hobbled by the fire
   list.sort((a, b) => a.y - b.y); for (const it of list) it.d();
 }
-function regionLabel(name){ const w = textWidth(name) + 4, c = document.createElement('canvas'); c.width = w; c.height = 11; const g = c.getContext('2d'); for (const [x, y] of [[1, 2], [3, 2], [2, 1], [1, 1], [3, 1], [1, 3]]) ftext(g, name, x, y, '#1c140c', 'left', 'rgba(20,14,8,0)'); ftext(g, name, 2, 2, '#f4ecd8', 'left', 'rgba(20,14,8,.9)'); return c; }      /* (a dark edge all round, so a name reads over ice and snow too) */
+function regionLabel(name){ const L = [...name], adv = L.map(ch => textWidth(ch) + 2), w = adv.reduce((a, b) => a + b, 0) + 3, c = document.createElement('canvas'); c.width = w; c.height = 12; const g = c.getContext('2d');      /* letters set a little apart, each with a dark edge of its own, so a name reads over ice and snow and never as a box */
+  const say = (dx, dy, col) => { let x = 2 + dx; L.forEach((ch, k) => { ftext(g, ch, x, 2 + dy, col, 'left', 'rgba(20,14,8,0)'); x += adv[k]; }); };
+  for (const [x, y] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1]]) say(x, y, '#1c140c'); say(0, 0, '#f4ecd8'); return c; }
 
 /* the chunks whose canvases reach within r screen pixels of a view at (ox, oy) of vw x vh, in the order the view walks
    them (iq-m5-340: the chunks baked ahead of a pan and the two layers read the same cells) */
