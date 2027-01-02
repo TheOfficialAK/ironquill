@@ -14,10 +14,10 @@ import { rng, hashSeed } from './rng.js';
 
 const KIT_ARM = {knight: 'plate', paladin: 'plate', berserker: 'leather', ranger: 'leather', rogue: 'leather', bard: 'leather', mage: 'cloth', warlock: 'cloth', cleric: 'cloth'};
 /* every named epic and masterwork the guild holds (worn, in the stash, the pack, a forward camp's stash) */
-export function heldRenowned(g){ const out = new Set(), see = it => { if (it && (it.named || it.mw)) out.add(it.named || it.mw); };
+export function eachHeld(g, see){
   for (const h of Object.values(g.heroes || {})) for (const sl of SLOTS) see((h.gear || {})[sl]);
-  for (const it of g.stash || []) see(it); for (const it of (((g.company || {}).pack || {}).items) || []) see(it); for (const it of (((g.realm || {}).camp || {}).stash) || []) see(it);
-  return out; }
+  for (const it of g.stash || []) see(it); for (const it of (((g.company || {}).pack || {}).items) || []) see(it); for (const it of (((g.realm || {}).camp || {}).stash) || []) see(it); }
+export function heldRenowned(g){ const out = new Set(); eachHeld(g, it => { if (it && (it.named || it.mw)) out.add(it.named || it.mw); }); return out; }
 /* this visit's master's own piece, or null ({id}) */
 export function planNamed(g, site, seed){ const id = site && NAMED_AT[site.id]; if (!id || heldRenowned(g).has(id)) return null;
   const st = g.realm && g.realm.sites && g.realm.sites[site.id], first = !(st && st.clears), r = rng(hashSeed(seed >>> 0, 'named', site.id));

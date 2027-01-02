@@ -52,7 +52,7 @@ import { greatStarSince } from './northplaces.js';
 import { keepOfEpic, keepHeld, makeKeepsake, KEEPSAKES } from './keepsakes.js';      // the epics' keepsakes (R8 G24)
 import { itemPower, slotFor } from './items.js';
 import { fixNorth } from './northways.js';      // (the Starfall epic follows a great star, N7)
-import { OWN, CLIMB } from './ownhook.js';      // the heroes' own quests (sim/ownquest.js, R9)
+import { OWN, CLIMB, LEGEND } from './ownhook.js';      // the heroes' own quests (sim/ownquest.js, R9)
 import { applyHeat } from './heat.js';
 import { planLadder } from './ladder.js';
 import { crowdOf, headsOf } from './parties.js';      // parties together in a climb (R10 U6)
@@ -524,7 +524,7 @@ const STAGE_WORD = {trek: 'TREK', set: 'SET PIECE', deep: 'THE DEEP', haven: 'HA
 export const stageWord = k => STAGE_WORD[k] || '';
 
 /* ------------------------------------------------------------------ state */
-export function fixEpics(g){ const R = g.realm || (g.realm = {}); const E = R.epics || (R.epics = {}); if (OWN.fill && !OWN.busy){ OWN.busy = true; try { OWN.fill(g); } finally { OWN.busy = false; } } if (CLIMB.fill && !CLIMB.busy && R.epics){ CLIMB.busy = true; try { CLIMB.fill(g); } finally { CLIMB.busy = false; } }
+export function fixEpics(g){ const R = g.realm || (g.realm = {}); const E = R.epics || (R.epics = {}); if (OWN.fill && !OWN.busy){ OWN.busy = true; try { OWN.fill(g); } finally { OWN.busy = false; } } if (CLIMB.fill && !CLIMB.busy && R.epics){ CLIMB.busy = true; try { CLIMB.fill(g); } finally { CLIMB.busy = false; } } if (LEGEND.fill && !LEGEND.busy){ LEGEND.busy = true; try { LEGEND.fill(g); } finally { LEGEND.busy = false; } }      /* (the legendary dungeons, sim/legend.js) */
   for (const [k, v] of Object.entries({on: null, done: {}, walked: {}, reached: {}, left: {}, ask: null, said: {}, go: null, lit: {}, kit: {}})) if (E[k] === undefined) E[k] = v; return E; }
 export const epicOn = g => { const E = g && g.realm && g.realm.epics; if (E && E.on && !E.on.grown) regrow(E.on); return E && E.on ? E.on : null; };
 /* N6 (R8): the northern epics doubled. A stage on one way only (way: [the stage where it was chosen, the choice]) is
@@ -546,9 +546,12 @@ function regrow(O){ O.grown = 1; const was = STAGES_WAS[O.id], P = EPICS[O.id]; 
 /* a climb of the Unending never holds the game: an absence ends its stint (main.js beginAway marks it, epicStep takes the
    lift down at the next point between floors, the user's word of 1 Dec: "heroes go and do other dungeons while away") */
 export const isClimb = g => { const O = epicOn(g); return !!O && !!EPICS[O.id] && EPICS[O.id].kind === 'climb'; };
-export const epicHolds = g => !!epicOn(g) && !isClimb(g);
-export function climbAwayStart(g){ const O = epicOn(g); if (O && isClimb(g)) O.awayLeave = true; }
-export function climbAwayEnd(g){ const O = epicOn(g); if (O) delete O.awayLeave; }
+/* the rules a journey of another kind brings (the Unending's climbs, the legendary dungeons), or null for an epic proper */
+const hookOf = P => !P ? null : P.kind === 'climb' ? CLIMB : P.kind === 'legend' ? LEGEND : null;
+export const isLegend = g => { const O = epicOn(g); return !!O && !!EPICS[O.id] && EPICS[O.id].kind === 'legend'; };
+export const epicHolds = g => !!epicOn(g) && !isClimb(g) && !isLegend(g);
+export function climbAwayStart(g){ const O = epicOn(g); if (O && isClimb(g)) O.awayLeave = true; if (O && isLegend(g)) O.awayHold = true; }      /* (a legendary dungeon: they wait between two floors while you are away, and the realm goes on) */
+export function climbAwayEnd(g){ const O = epicOn(g); if (O){ delete O.awayLeave; delete O.awayHold; } }
 const hourOf = g => Math.floor((g.clock || 0) / HOUR);
 const feed = (g, text, o) => { const R = g.realm; R.feed.push(Object.assign({day: dayNo(g), text}, o || {})); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); };
 const listOf = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0] || '';
@@ -561,7 +564,7 @@ export const storyWaits = (g, id) => Object.values(((g && g.arcs) || {}).on || {
 /* ------------------------------------------------------------------ is the guild ready (Osric's read) */
 /* opened: the epic's grade within the guild's rank, its season, built and not done (an epic is one of a kind) */
 export function epicOpen(g, id){ const P = EPICS[id]; if (!P || !P.built) return false; const E = fixEpics(g); if (E.done[id]) return false; if (P.when && !P.when(g)) return false;
-  if (P.kind === 'climb') return false;      /* (the Unending's climbs: only by your yes on THE UNENDING page, never offered by Osric, R10) */
+  if (P.kind === 'climb' || P.kind === 'legend') return false;      /* (the Unending's climbs: only by your yes on THE UNENDING page, never offered by Osric, R10) */
   if (P.kind === 'story') return storyWaits(g, id);
   if (P.kind === 'own'){ const h = (g.heroes || {})[P.hero]; return !!(h && h.asc && (P.echo ? h.asc.done : !h.asc.done) && members(g).includes(P.hero)); }      /* a hero's own quest: theirs at 100, walked by the Company with them in it (R9) */      // (the story's epics: while their act waits on them, 7B)
   const rk = rankIndex((g.realm || {}).rank || 'F'); if (rk + 1 < Math.min(8, P.grade)) return false;      // (rank F opens Grade I, ... the same ladder as the dungeons)
@@ -583,7 +586,7 @@ export function epicReady(g, id){ const P = EPICS[id], why = []; if (!P) return 
   return why; }
 /* the two reasons that waiting at the trailhead never settles: the Company's level (a green hero in a seat) and the season */
 function tooLow(g, id){ const P = EPICS[id], temp = (g.charter || {}).temperament || 'Steady', need = P.level + (EPIC_TUNE.lead[temp] || 0), lv = coLevel(g);
-  return lv < need && P.kind !== 'climb' ? `the Company is level ${lv}; Osric wants ${need} for this one${temp !== 'Bold' ? ` under a ${temp} Charter` : ''}` : null; }
+  return lv < need && !hookOf(P) ? `the Company is level ${lv}; Osric wants ${need} for this one${temp !== 'Bold' ? ` under a ${temp} Charter` : ''}` : null; }
 const outOfSeason = id => `it is the wrong season (it can be begun in ${(EPICS[id].season || []).map(i => MONTHS[i] && MONTHS[i].name).filter(Boolean).slice(0, 1).join('')} and the months after)`;
 /* the Charter's EPICS switch: ASK ME (Osric suggests one when the Company is ready) or NEVER SUGGEST */
 export const epicsMode = g => ((g.charter || {}).epics === 'never' ? 'never' : 'ask');
@@ -646,10 +649,10 @@ export function epicBegin(g){
   const kit = buyKit(g, id), left = E.left[id], si = left ? left.stage : 0;
   E.on = {id, si, lv: left ? left.lv || P.level : coLevel(g), grown: 1, seq: 0, try: 0, seed: hashSeed('epic', g.realm.seed || 0, id, (g.clock || 0) | 0) >>> 0, t0: g.clock || 0, party: names, bud: kit.B, kitK: kit.k,
     way: left ? left.way.slice() : [], haven: left ? left.haven : -1, havenAt: left ? left.havenAt : null, remember: left ? Object.assign({}, left.remember) : {}, paid: {deepT: 0, xp: 0, gold: 0, renown: 0, sceneT: 0, owed: 0}, saves: 0, cur: null, queue: [], back: !!left, fresh: true, name: P.name};
-  delete E.left[id]; E.go = null;
+  delete E.left[id]; E.go = null; if (P.kind === 'legend') LEGEND.begin(g, E.on);
   g.realm.trip = {phase: 'epic', kind: 'epic', epic: id, from: P.from, dest: P.to, place: null, site: null, party: names, carry: [], start: g.clock || 0, mods: {}, events: []};
   g.realm.next = null;
-  feed(g, `${listOf(names)} set out from ${trailheadName(P.from)} on ${P.name}${kit.cost ? `, with ${(P.kit || []).map(k => KIT[k].name).slice(0, 3).join(', ')} bought for ${kit.cost} gold` : ''}.${left ? ' They go in by the way they know, to the furthest haven they reached.' : ''}`, {good: true});
+  feed(g, `${listOf(names)} set out from ${trailheadName(P.from)} ${P.kind === 'legend' ? `for ${P.name.replace(/^The /, 'the ')}` : `on ${P.name}`}${kit.cost ? `, with ${(P.kit || []).map(k => KIT[k].name).slice(0, 3).join(', ')} bought for ${kit.cost} gold` : ''}.${left ? ' They go in by the way they know, to the furthest haven they reached.' : ''}`, {good: true});
   queueStage(g); return true; }
 /* the segments of the current stage, from its spec */
 function queueStage(g){ const O = epicOn(g), P = EPICS[O.id], S = P.stages[O.si]; O.queue = []; O.seq++; O.city = null; O.sid = S ? S.id : null;      /* (the stage's id, for the talk: sim/talkbank.js epic_grown) */
@@ -662,7 +665,7 @@ function queueStage(g){ const O = epicOn(g), P = EPICS[O.id], S = P.stages[O.si]
   else if (S.k === 'master') O.queue.push({k: 'scene', kind: 'approach'}, {k: 'card', card: 'lair'}, {k: 'deep', master: true}, {k: 'scene', kind: 'after'});
   O.queue.push({k: 'card', card: 'stop'}); }
 /* the epic's hour: the budgets burn by the country walked (only while it plays: held, it waits) */
-function burn(g, O, secs){ const P = EPICS[O.id], S = P.stages[O.si] || {}, B = BURN[S.country || 'road'] || BURN.road, h = secs/HOUR;
+function burn(g, O, secs){ if (EPICS[O.id].kind === 'legend') return; const P = EPICS[O.id], S = P.stages[O.si] || {}, B = BURN[S.country || 'road'] || BURN.road, h = secs/HOUR;
   const mist = O.party.filter(n => { const H = g.heroes[n]; return H && Object.values(H.gear || {}).some(it => it && it.pw && it.pw.id === 'unseen'); }).length/Math.max(1, O.party.length);      // (the Mistweave Cloak counts as warm kit, iq-m5-219)
   for (const b of BUDGETS) O.bud[b] = Math.max(0, Math.round((O.bud[b] - (B[b] || 0)*h*(b === 'warm' ? 1 - .5*mist : 1))*1000)/1000); }
 export const lowBudget = O => BUDGETS.filter(b => O.bud[b] < EPIC_TUNE.low);
@@ -670,7 +673,7 @@ export const lowBudget = O => BUDGETS.filter(b => O.bud[b] < EPIC_TUNE.low);
    begins (main.js starts the contract), else null */
 export function epicStep(g){
   const O0 = epicOn(g); if (O0 && O0.awayLeave && g.realm.trip.phase === 'epic' && !(O0.cur && O0.cur.k === 'deep')){ if (CLIMB.leave) CLIMB.leave(g, O0); epicLeft(g); return null; }      // (away mid-climb: down by the lift, the climb's floor kept)
-  const O = epicOn(g); if (!O || O.held || g.realm.trip.phase !== 'epic') return null;
+  const O = epicOn(g); if (!O || O.held || g.realm.trip.phase !== 'epic' || O.awayHold && !(O.cur && O.cur.k === 'deep')) return null;
   const c = g.clock || 0;
   if (O.cur){ const C = O.cur;
     if (C.k === 'scene'){ if (c < C.at + C.time) return null; sceneDone(g, O, C); }
@@ -685,7 +688,7 @@ export function epicStep(g){
   if (N.k === 'scene'){ const o = sceneOpts(g, O, N); const R = resolveScene(o).result; O.cur = {k: 'scene', kind: N.kind, i: N.i, last: N.last, o, time: Math.max(4, R.time), at: c, res: {hp: R.hp, downed: R.downed, lost: R.lost, fought: R.fought, slain: R.slain}}; burn(g, O, O.cur.time); return null; }
   if (N.k === 'rest'){ O.cur = {k: 'rest', until: c + N.h, at: c, h: N.h, why: N.why || 'rest'}; return null; }
   if (N.k === 'card'){ O.cur = {k: 'card', card: N.card, at: c, def: cardDefault(g, O, N.card), haven: (EPICS[O.id].stages[O.si] || {}).k === 'haven'}; O.saves++; return null; }
-  if (N.k === 'deep'){ const P0 = EPICS[O.id], cs = P0 && P0.kind === 'climb' && CLIMB.seed ? CLIMB.seed(g, P0, P0.stages[O.si], O.try) : null;      /* (a climb's floor by the season and the floor, U9) */
+  if (N.k === 'deep'){ const P0 = EPICS[O.id], cs = hookOf(P0) && hookOf(P0).seed ? hookOf(P0).seed(g, P0, P0.stages[O.si], O.try) : null;      /* (a climb's floor by the season and the floor, U9) */
     O.cur = {k: 'deep', at: c, master: !!N.master, seed: cs != null ? cs : hashSeed(O.seed, 'deep', O.si, O.try, O.seq) >>> 0}; const T = g.realm.trip; T.seed = O.cur.seed; T.epicDeep = true; T.mods = {hpOf: O.pressed ? Object.fromEntries(O.party.map(n => [n, EPIC_TUNE.press.hp])) : Object.assign({}, O.hp || {})}; return 'delve'; }
   return null; }
 /* a scene that has played out: its hurts carried on (the downed got up and dressed), and its time paid at the rate */
@@ -704,18 +707,18 @@ function regardIn(g, pid, n){ const L = g.life && g.life.places; if (!L) return;
 function noteWay(g, O, S){ if (!S || O.way.some(w => w.id === S.id)) return; O.way.push({id: S.id, name: S.name, k: S.k, day: dayNo(g), words: S.words || ''}); O.saves++; }
 /* (a haven's hours are the journey's as much as the walking: paid at the same pace) */
 function restDone(g, O, C){ O.saves++; restAfter(g, O);
-  if (C.why === 'wipe' && EPICS[O.id].kind !== 'climb') mendAll(g, O);      /* (the haven's healers after a beating too: they went back in still wounded, at seven tenths of their health, though the feed said back on their feet, 459; a climb ends there, as it did) */
-  payScene(g, O, C.h || 0); if (C.why === 'wipe') feed(g, `The Company is back on its feet at ${O.havenAt || 'the haven'}, and ready to try again.`); }
+  if (C.why === 'wipe' && !hookOf(EPICS[O.id])) mendAll(g, O);      /* (the haven's healers after a beating too: they went back in still wounded, at seven tenths of their health, though the feed said back on their feet, 459; a climb ends there, as it did) */
+  payScene(g, O, C.h || 0); if (C.why === 'wipe' && EPICS[O.id].kind !== 'legend') feed(g, `The Company is back on its feet at ${O.havenAt || 'the haven'}, and ready to try again.`); }
 function cardDefault(g, O, card){ const temp = (g.charter || {}).temperament || 'Steady';
   if (card === 'lair'){ const careful = temp === 'Careful' && (O.remember[O.si] || 0) >= 2; return careful ? 'back' : 'in'; }
-  if (card === 'stop') return 'on';
+  if (card === 'stop') return isLegend(g) && (EPICS[O.id].stages[O.si] || {}).k === 'haven' ? LEGEND.advice(g, O).v : 'on';
   if (card === 'choice'){ const S = EPICS[O.id].stages[O.si] || {}, C = S.choice; return C ? C.def[temp] || C.opts[0][1] : 'on'; }
   if (card === 'low') return temp === 'Bold' ? 'press' : 'turn';
   return 'on'; }
 /* the player's answer (or the Charter's, when the card has waited long enough: main.js) */
 export function answerCard(g, v){ const O = epicOn(g); if (!O || !O.cur || O.cur.k !== 'card' || O.cur.answer) return false; O.cur.answer = v || O.cur.def; O.saves++; return true; }
 function cardDone(g, O, C){ const v = C.answer, P = EPICS[O.id];
-  if (C.card === 'stop'){
+  if (C.card === 'stop'){ if (C.haven) O.leg = null;      /* (a new leg begins) */
     if (v === 'leave' && C.haven){ O.queue = [{k: 'scene', kind: 'walkout'}]; return; }
     // the budgets, said at every stage's end: one running low turns the Company back to its haven, or under a Bold Charter
     // it presses on at a cost (the next stretch begun the worse for it)
@@ -734,11 +737,11 @@ function restAfter(g, O){ if (O.refill){ O.refill = false; for (const b of BUDGE
 /* a stretch of grand dungeon in the epic's own setting: its families, the master at the bottom where the stage has one */
 export function epicDeepOpts(g){
   const O = epicOn(g); if (!O || !O.cur || O.cur.k !== 'deep') return null;
-  const P = EPICS[O.id], S0 = P.stages[O.si], clim = P.kind === 'climb' && !!CLIMB.deep, AL = clim && CLIMB.allies ? CLIMB.allies(g, S0, P.way) : null,      /* (other guilds' parties beside the Company, a wing a party on an ordinary floor, R10 U6) */
+  const P = EPICS[O.id], S0 = P.stages[O.si], clim = P.kind === 'climb' && !!CLIMB.deep, LG = P.kind === 'legend', HK = hookOf(P), AL = HK && HK.allies ? HK.allies(g, S0, P.way) : null,      /* (other guilds' parties beside the Company, a wing a party on an ordinary floor, R10 U6) */
     XO = clim && CLIMB.odd ? CLIMB.odd(g, P.way, S0, O.cur.seed, AL && AL.graid, CLIMB.bands && CLIMB.bands[P.way]) : null, S = XO ? XO.stage : S0,      /* (a surprise floor, sim/towerodd.js, iq-m5-450) */
     /* (O.lv: the journey keeps the level the Company first took it on at, or its own if higher, so levels gained since, on
        the way or after walking back out, are a way on; its foes used to grow with every level of theirs; a journey under way in an older save keeps today's, 459) */
-    CD = clim ? CLIMB.deep(S) : null, lv = CD ? CD.level : Math.max(S.level || P.level, O.lv = O.lv || coLevel(g)), seed = O.cur.seed, grade = CD ? CD.grade : S.grade || P.grade;      /* (a stage at its own grade: a hero's own quest's mythic ending, sim/ownquest.js AS7) */      /* (a climb's floor its own grade and level, R10) */
+    CD = HK && HK.deep ? HK.deep(S, O) : null, lv = CD ? CD.level : Math.max(S.level || P.level, O.lv = O.lv || coLevel(g)), seed = O.cur.seed, grade = CD ? CD.grade : S.grade || P.grade;      /* (a stage at its own grade: a hero's own quest's mythic ending, sim/ownquest.js AS7) */      /* (a climb's floor its own grade and level, R10) */
   const Wh = Object.assign({kind: 'mine', terrain: 'peaks', region: 'frostspine'}, P.where || {}, S.where || {});      // (each epic's own country under its deeps, iq-m5-219)
   const set = SETTINGS[S.set || P.set] ? S.set || P.set : 'mine', fams = (S.fams || P.fams || []).filter(f => (MON.FAMILIES || {})[f] || f === 'construct' || f === 'drowned');
   const site = {id: 'epic:' + O.id + ':' + S.id, name: S.name, grade, level: lv, kind: Wh.kind, set, terrain: Wh.terrain, region: Wh.region, fams: fams.length ? fams : ['construct', 'beast', 'gloom'], floors: S.floors || 1};
@@ -752,8 +755,8 @@ export function epicDeepOpts(g){
     deathmark: S.k === 'master', lts: NF > 1 ? lts : null, name: S.name, site: null, ent: 0, entName: S.name,
     monsters: monsters || undefined, weather: W, bosses: final ? {final, lts: []} : null, daylight: false,
     temperament: (g.charter || {}).temperament || 'Steady', remember: Math.min(3, O.remember[O.si] || 0), survey: false, meet: XO ? XO.meet : null,
-    where: {kind: Wh.kind, set, terrain: Wh.terrain, region: Wh.region, band: S.band || undefined, warden: S.band && S.k === 'master' ? true : undefined, way: S.band ? P.way : undefined, n: S.band ? S.n : undefined},      /* (way and n: the tower's floor for the dungeon card, view only) */ pzAvoid: [], ladder: CD ? Object.assign(CD.heat ? applyHeat(planLadder({grade, floors: NF, seed, site: site.id}), CD.heat, NF, seed) : planLadder({grade, floors: NF, seed, site: site.id}), XO ? {odd: XO.odd} : {}, XO && XO.odd === 'hunted' ? {hunted: {floor: 0}} : {}, {hz: CD.hz, mods: Array.from({length: NF}, () => CD.conds && CD.conds.length ? CD.conds.slice() : null)}) : null, heat: CD ? CD.heat : null, quest: null, lantern: O.bud.light >= EPIC_TUNE.low && (P.kit || []).includes('lantern'),      // (the epic's own setting and puzzles, sim/settings.js; lanterns up, the Lightless pull their blows: sim/epicfoes.js)
-    allies: AL ? AL.allies.map(A => said(g, A)) : null, crowd: AL ? Math.min(1, crowdOf(headsOf(O.party.length, AL.allies))) : 0,      /* (a tower floor laid for a modest crowd at most: three wings of the largest crowd's floors wore three parties down by floor 2, R10 U6) */ graid: AL ? AL.graid : null, allyShort: AL ? AL.short : 0, allyLater: AL ? .3 : 1, tower: P.kind === 'climb' ? {way: P.way, felled: ((((g.realm.unending || {}).bands) || {})[P.way] || []).length} : null,      /* (on the tower a third party grows the foes less, so three parties climb at least as far as two: the user's A, R10 U6) */
+    where: {kind: Wh.kind, set, terrain: Wh.terrain, region: Wh.region, ...(LG ? LEGEND.where(S) : {}), band: S.band || undefined, warden: S.band && S.k === 'master' ? true : undefined, way: S.band ? P.way : undefined, n: S.band ? S.n : undefined},      /* (way and n: the tower's floor for the dungeon card, view only) */ pzAvoid: [], ladder: CD ? Object.assign(CD.heat ? applyHeat(planLadder({grade, floors: NF, seed, site: site.id}), CD.heat, NF, seed) : planLadder({grade, floors: NF, seed, site: site.id}), XO ? {odd: XO.odd} : {}, XO && XO.odd === 'hunted' ? {hunted: {floor: 0}} : {}, {hz: CD.hz, mods: Array.from({length: NF}, () => CD.conds && CD.conds.length ? CD.conds.slice() : null)}) : null, heat: CD ? CD.heat : null, quest: null, lantern: O.bud.light >= EPIC_TUNE.low && (P.kit || []).includes('lantern'),      // (the epic's own setting and puzzles, sim/settings.js; lanterns up, the Lightless pull their blows: sim/epicfoes.js)
+    allies: AL ? AL.allies.map(A => said(g, A)) : null, crowd: AL ? Math.min(1, crowdOf(headsOf(O.party.length, AL.allies))) : 0,      /* (a tower floor laid for a modest crowd at most: three wings of the largest crowd's floors wore three parties down by floor 2, R10 U6) */ graid: AL ? AL.graid : null, allyShort: AL ? AL.short : 0, allyLater: AL ? .3 : 1, sprawl: LG || undefined, tower: P.kind === 'climb' ? {way: P.way, felled: ((((g.realm.unending || {}).bands) || {})[P.way] || []).length} : null,      /* (on the tower a third party grows the foes less, so three parties climb at least as far as two: the user's A, R10 U6) */
     epic: {id: O.id, stage: S.id, master: S.k === 'master', light: O.bud.light, kit: kitOf(P, S)}};
 }
 /* a deep has been played and settled (main.js settleRun then sim/trip.js tripBack hands it here) */
@@ -763,11 +766,11 @@ export function epicAfterDeep(g, run){
   T.phase = 'epic'; delete T.epicDeep; O.pressed = false; O.hp = {};
   const secs = Math.max(1, R.time || run.t || 0), xp = (run.stats && run.stats.xp) || 0, gold = R.gold || 0;
   // the renown a repeat clear of so much of a contract at this grade would bring (settleSite pays none: it has no site)
-  const rn = R.won ? Math.round(renownFor({grade: P.grade, floors: GRADES[P.grade].floors}, {won: true, floors: S.floors, stats: R.stats}, false) * Math.min(1, (S.floors || 1)/Math.max(1, GRADES[P.grade].floors)) * (S.k === 'master' ? 2 : 1) * 1.2) : 0;      // (a grand place's clear is a fifth more, as sim/guild.js GRAND_RENOWN pays at the grandest)
+  const rn = !R.won ? 0 : P.kind === 'legend' ? Math.round(renownFor({grade: P.grade, floors: GRADES[P.grade].floors}, {won: true, floors: GRADES[P.grade].floors, stats: R.stats}, false)/P.stages.filter(q => q.k !== 'haven').length) : /* (a legendary dungeon whole pays one win at its grade, a floor its share) */ Math.round(renownFor({grade: P.grade, floors: GRADES[P.grade].floors}, {won: true, floors: S.floors, stats: R.stats}, false) * Math.min(1, (S.floors || 1)/Math.max(1, GRADES[P.grade].floors)) * (S.k === 'master' ? 2 : 1) * 1.2);      // (a grand place's clear is a fifth more, as sim/guild.js GRAND_RENOWN pays at the grandest)
   if (rn){ g.realm.renown = (g.realm.renown || 0) + rn; R.renown = (R.renown || 0) + rn; }
   O.paid.deepT += secs; O.paid.xp += xp; O.paid.gold += gold; O.paid.renown += rn;
   burn(g, O, secs);
-  if (P.kind === 'climb' && CLIMB.after) CLIMB.after(g, O, S, !!R.won, run);      /* the climb's record (sim/climb.js) */
+  if (hookOf(P) && hookOf(P).after) hookOf(P).after(g, O, S, !!R.won, run);      /* the climb's record (sim/climb.js) */
   if (R.won){ if (S.relight) O.bud.light = Math.min(1, O.bud.light + S.relight); if (S.relight) O.lit = (O.lit || 0) + 1;
     feed(g, `${P.name}: ${S.name} is behind the Company${rn ? `, +${rn} renown` : ''}.${S.rescued ? ` They bring ${S.rescued} out with them.` : ''}`, {good: true}); if (S.rescued) O.rescued = (O.rescued || []).concat([S.rescued]);
     if (S.k === 'master'){ O.slain = true; O.saves++; const top = (run.heroes || []).filter(h => !h.ally && g.heroes[h.name]).sort((a, b) => (b.kills || 0) - (a.kills || 0) || (b.lv || 0) - (a.lv || 0))[0]; if (top) O.best = top.name;      // (who did most in the last fight: the keepsake's, R8 G24)
@@ -778,8 +781,8 @@ export function epicAfterDeep(g, run){
   // (the master remembers every beating, kept across a walk-out; the Steward's give-up count is this attempt's alone, so each
   //  fresh TAKE IT ON gets its full tries: Alastair, 20 Dec, "1 as you suggest". Not carried in E.left.)
   O.beat = O.beat || {}; O.beat[O.si] = (O.beat[O.si] || 0) + 1;
-  if (P.kind === 'climb'){      // the Unending (R10, design: Falling): carried down to the last landing by the Keepers, the climb ends there, a day lost
-    feed(g, `${P.name}: the Company goes down on ${S.name}. The Keepers of the Stair carry them ${O.haven >= 0 ? `to ${O.havenAt}` : 'down to the Foot'}; part of what they found is left behind. The climb ends there.`, {bad: true});
+  if (hookOf(P)){      // the Unending (R10, design: Falling): carried down to the last landing by the Keepers, the climb ends there, a day lost; a legendary dungeon: both parties out together
+    feed(g, P.kind === 'legend' ? LEGEND.words.fell(P, S, O) : `${P.name}: the Company goes down on ${S.name}. The Keepers of the Stair carry them ${O.haven >= 0 ? `to ${O.havenAt}` : 'down to the Foot'}; part of what they found is left behind. The climb ends there.`, {bad: true});
     for (const n of O.party){ const h = g.heroes[n]; if (h && h.graveUntil) T.carry = [...new Set([...(T.carry || []), n])]; } T.party = walking(T);
     if (O.haven >= 0) O.si = O.haven; O.queue = [{k: 'scene', kind: 'carried'}, {k: 'rest', h: EPIC_TUNE.wipeRest, why: 'wipe'}, {k: 'scene', kind: 'walkout'}]; O.saves++; return; }
   const who = O.haven >= 0 ? (P.stages[O.haven].keeper ? P.stages[O.haven].keeper.name : P.rescuers || 'the people of the haven') : P.rescuers || 'treasure hunters on the stair';
@@ -813,10 +816,10 @@ function epicLeft(g, quiet){ const E = fixEpics(g), O = E.on, P = EPICS[O.id]; p
   E.left[O.id] = {stage: O.haven >= 0 ? O.haven : 0, haven: O.haven, havenAt: O.havenAt, way: O.way.slice(), remember: Object.assign({}, O.remember), lv: O.lv, day: dayNo(g)};
   E.on = null; if (quiet) E.said[O.id] = Object.assign({}, E.said[O.id], {no: g.clock || 0});      /* (beaten back out: Osric waits a week before he asks again, not an hour; the quest book takes it on any time) */ const T = g.realm.trip;
   g.realm.trip = {phase: 'home', place: P.from, party: walking(T), carry: T.carry || [], arrived: g.clock || 0, restUntil: (g.clock || 0) + 2*HOUR, readyAt: (g.clock || 0) + 3*HOUR, why: `rests in ${trailheadName(P.from)}, back from ${P.name} for now`};
-  if (!quiet) feed(g, P.kind === 'climb' ? `The Company rides the Keepers' rope lift down from ${O.havenAt || 'the stair'} to the Foot of the Unending. A new climb starts at floor 1, or at a band whose warden has fallen.` : `The Company walks back out of ${P.name} to ${trailheadName(P.from)}. The way to ${O.havenAt || 'the furthest haven'} is known: TAKE IT ON again in the quest book to go back in.`); }
+  if (!quiet) feed(g, P.kind === 'legend' ? LEGEND.words.left(P, O) : P.kind === 'climb' ? `The Company rides the Keepers' rope lift down from ${O.havenAt || 'the stair'} to the Foot of the Unending. A new climb starts at floor 1, or at a band whose warden has fallen.` : `The Company walks back out of ${P.name} to ${trailheadName(P.from)}. The way to ${O.havenAt || 'the furthest haven'} is known: TAKE IT ON again in the quest book to go back in.`); }
 function epicEnd(g){ const E = fixEpics(g), O = E.on, P = EPICS[O.id], Rw = P.rewards || {}; payOwed(g, O, true);
   noteBack(g, {names: (O.party || []).filter(n => g.heroes[n]), from: 'epic', since: O.t0});      // (for the talk, iq-m5-202)
-  E.done[O.id] = dayNo(g); E.walked[O.id] = true; if (P.kind === 'own' && OWN.done) OWN.done(g, O.id);      /* the hero Ascended (sim/ownquest.js) */ E.on = null; E.lit[O.id] = (O.lit || 0);
+  E.done[O.id] = dayNo(g); E.walked[O.id] = true; if (P.kind === 'own' && OWN.done) OWN.done(g, O.id); if (P.kind === 'legend') LEGEND.done(g, O);      /* the hero Ascended (sim/ownquest.js) */ E.on = null; E.lit[O.id] = (O.lit || 0);
   const lines = [];
   if (O.slain && Rw.trophy){ g.trophies = g.trophies || []; if (!g.trophies.some(t => t.site === 'epic:' + O.id)) g.trophies.push({site: 'epic:' + O.id, name: Rw.trophy, grade: P.grade, day: dayNo(g), fam: (P.fams || [])[0], look: 'fam:' + ((P.fams || [])[0] || 'beast')}); lines.push(Rw.trophy.replace(/^The /, 'the ').replace(/^A /, 'a ') + ' for the trophy hall'); }
   if (Rw.curio){ E.kit.keep = (E.kit.keep || []).concat([{name: Rw.curio, epic: O.id, day: dayNo(g)}]); lines.push(Rw.curio.replace(/^A /, 'a ')); }
@@ -840,7 +843,7 @@ function epicEnd(g){ const E = fixEpics(g), O = E.on, P = EPICS[O.id], Rw = P.re
   const T = g.realm.trip;
   g.realm.trip = {phase: 'home', place: P.to, party: walking(T), carry: T.carry || [], arrived: g.clock || 0, restUntil: (g.clock || 0) + 4*HOUR, readyAt: (g.clock || 0) + 8*HOUR, why: `rests in ${trailheadName(P.to)} after ${P.name}`};
   const stage = P.stages.find(S => S.k === 'master') || {};
-  feed(g, `${P.name} is done: the Company comes out at ${trailheadName(P.to)}${O.fled && stage.lair && stage.lair.left ? `, ${stage.lair.left}` : ''}. It brings back ${listOf(lines) || 'the tale'}.`, {good: true}); }
+  feed(g, P.kind === 'legend' ? LEGEND.words.end(P, O) : `${P.name} is done: the Company comes out at ${trailheadName(P.to)}${O.fled && stage.lair && stage.lair.left ? `, ${stage.lair.left}` : ''}. It brings back ${listOf(lines) || 'the tale'}.`, {good: true}); }
 /* skyiron (iq-m5-219): what the Long Dark brings back, and what a skyiron commission at the forge takes (sim/forge.js) */
 export const SKYIRON = {found: 4, need: 2};
 
@@ -863,6 +866,7 @@ export function cardWords(g, C){ const O = epicOn(g); if (!O || !C) return null;
     return {title: S.name.toUpperCase(), tip: 'epicLair', say: (L.say || 'The journey\'s great foe waits ahead{rem}. Go in and fight it, or fall back.').replace('{rem}', rem ? ', and it remembers the Company' : ''),
       opts: [['GO IN', 'in', L.in || 'Fight it.'], ['FALL BACK', 'back', L.back || 'Fall back: nobody is left behind.']]}; }
   if (C.card === 'choice' && S.choice) return {title: S.choice.title, tip: 'epicChoice', say: S.choice.say, opts: S.choice.opts.map(q => q.slice())};
+  if (P.kind === 'legend') return Object.assign({tip: 'legendCamp'}, LEGEND.words.card(g, O, S, C.haven));
   const low = lowBudget(O), opts = [['CONTINUE', 'on', C.haven ? 'Go on from the haven.' : 'Go on.']]; if (C.haven) opts.push(['LEAVE FOR NOW', 'leave', 'Walk back out to the trailhead; the way to this haven stays known.']);
   return {title: 'A GOOD PLACE TO STOP · SAVED', tip: 'epicStop', opts,
     say: `${S.name} is behind the Company.${C.haven ? (S.city ? ` This is ${trailheadName(S.city)}: the wounded are mended, the packs filled, and the makers' counters open while the Company stays.` : ' This is a haven: the wounded are mended and the packs filled.') : ''} The game is saved here.${low.length ? ` The ${low.map(b => BUDGET_NAME[b].toLowerCase()).join(' and the ')} running low.` : ''}`}; }
