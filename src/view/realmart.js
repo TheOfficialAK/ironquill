@@ -4,6 +4,8 @@
    so a building's footprint in map pixels becomes a diamond-sided box on screen. Cosmetic only. */
 
 import { downSightArt } from './downsightart.js';
+import { soundSiteArt, soundSightArt } from './soundart.js';
+import { meresSiteArt, meresSightArt } from './meresart.js';
 import { mapKit } from './travelkit.js';
 import { PixelLru } from '../gfx/lru.js';
 import { REALM_SCALE } from '../world/rules.js';
@@ -620,7 +622,7 @@ export function tent(v){ return memo(`N${v}`, () => { const c = cv(14, 11), g = 
    great timber barn beside it, a rick in the yard; win and smoke as a house's */
 const FARM = {heartland: {wall: 'white', roofs: ['red', 'red', 'brown'], barn: 'brown'}, vellmarch: {wall: 'timber', roofs: ['straw', 'brown', 'red'], barn: 'straw'},
   gloamfen: {wall: 'wood', roofs: ['straw', 'green'], barn: 'straw'}, frostspine: {wall: 'stone', roofs: ['turf', 'slate'], barn: 'turf'}, cinder: {wall: 'dark', roofs: ['dark', 'slate'], barn: 'dark'},
-  downs: {wall: 'flint', roofs: ['straw', 'brown', 'straw'], barn: 'straw'}};
+  downs: {wall: 'flint', roofs: ['straw', 'brown', 'straw'], barn: 'straw'}, sound: {wall: 'tar', roofs: ['red', 'slate', 'red'], barn: 'red'}, meres: {wall: 'oxblood', roofs: ['turf', 'shingle', 'turf'], barn: 'shingle'}};
 export function farmstead(v, region, snow, rick){
   return memo(`FS${v}|${region}|${snow === true ? 1 : snow || 0}|${rick ? 1 : 0}`, () => { const F = FARM[region] || FARM.heartland, r = rnd(v*991 + 3), roof = F.roofs[Math.floor(r()*F.roofs.length)];
     const home = house(10, 8, 7, 5, {wall: F.wall, roof, chimney: true, timber: F.wall === 'timber', snow, hip: r() < .35, tone: Math.floor(r()*3)}, v);
@@ -1307,6 +1309,7 @@ const SIGHT_ART = {
       meta.flag = [0, 0, H + GH + 2]; meta.label = E*.6; }); }
 };
 Object.assign(SIGHT_ART, downSightArt({cv, S, hh, relief, toneOf, rgbOf, outline, OUT, poly, boxQ, bush, tree, sprinkle, pathTo, ellipseQ, siteScene, GRASS, mix: (...a) => mix(...a)}));      // the White Downs'
+for (const f of [soundSightArt, meresSightArt]) Object.assign(SIGHT_ART, f({cv, S, hh, relief, toneOf, rgbOf, outline, OUT, poly, sprinkle, pathTo, ellipseQ, siteScene, GRASS, mix: (...a) => mix(...a)}));      // the Grey Sound's, the Hundred Meres'
 /* a sight's picture on the realm map (sim/sights.js SIGHTS[].kind) */
 export function sightSprite(kind, v){ return memo(`SG${kind}|${v}`, () => (SIGHT_ART[kind] || SIGHT_ART.stones)({v})); }
 export const SIGHT_KINDS = Object.keys(SIGHT_ART);
@@ -1665,8 +1668,6 @@ export function vessel(kind, v, head, furl){      /* furl: the sails brailed up 
       poly(g, pts.map(([u, s]) => Q(u, s, z1)), top); };
     const box = (u0, u1, s0, s1, z0, z1, P, top) => solid([[u0, s0], [u1, s0], [u1, s1], [u0, s1]].reverse(), z0, z1, P, top);
     const hull = K.flat ? [[-L/2, -B/2], [L/2, -B/2], [L/2, B/2], [-L/2, B/2]].reverse() : [[-L/2, B*.42], [-L/2, -B*.42], [L*.18, -B/2], [L/2, 0], [L*.18, B/2]].reverse();
-    // the wake's soft shadow on the water under it
-    g.fillStyle = 'rgba(8,20,32,.3)'; poly(g, hull.map(([u, s]) => Q(u*1.04, s*1.15, -.4)), 'rgba(8,20,32,.3)');
     solid(hull, 0, K.fb, ['#2a1a10', wood[0], wood[1]], wood[2], K.flat ? 1 : .82);
     // the planking along the deck
     for (let s = -B/2 + 1; s < B/2 - .5; s += 1.2){ const [a1, b1] = Q(-L/2 + .6, s, K.fb), [a2, b2] = Q(L*.3, s, K.fb), N = Math.max(1, Math.round(Math.hypot(a2 - a1, b2 - b1))); g.fillStyle = wood[1]; for (let k = 0; k <= N; k += 2) g.fillRect(Math.round(a1 + (a2 - a1)*k/N), Math.round(b1 + (b2 - b1)*k/N), 1, 1); }
@@ -1685,14 +1686,20 @@ export function vessel(kind, v, head, furl){      /* furl: the sails brailed up 
     if (K.fore){ const [u0, u1, hz] = K.fore; box(L*u0, L*u1*.8, -B*.3, B*.3, K.fb, K.fb + hz, P2, wood[3]); }
     if (kind === 'riverboat'){ for (const [u, s] of [[.12, -.25], [.22, .2], [.3, -.1]]){ const [ba, bb] = Q(L*u, B*s, K.fb + 1); g.fillStyle = ['#c8b48a', '#a89a6a', '#b0a080'][(v + Math.round(u*10)) % 3]; g.fillRect(Math.round(ba) - 1, Math.round(bb) - 1, 3, 2); } }
     outline(c, OUT);
+    /* in the water, not on it: no hard line along her foot but the wet of the planks, her sides broken up in the water under
+       her, and one still shadow on it away from the light, as the houses cast theirs */
+    { const I = g.getImageData(0, 0, w, h), D0 = I.data, foot = []; for (let x = 0; x < w; x++){ let y = h - 1; while (y >= 0 && D0[(y*w + x)*4 + 3] < 128) y--; foot.push(y); if (y < 0) continue; const k = (y*w + x)*4; D0[k] = 20; D0[k + 1] = 38; D0[k + 2] = 52; D0[k + 3] = 150; } g.putImageData(I, 0, 0); g.globalCompositeOperation = 'destination-over';
+      for (let x = 0; x < w; x++) if (foot[x] >= 0) for (let q = 1; q <= Math.round(K.fb); q++) if ((x + q*2) % 5 > q - 1){ g.fillStyle = `rgba(58,40,30,${(.42 - q*.09).toFixed(2)})`; g.fillRect(x, foot[x] + q, 1, 1); }      /* (drawlint: painted once into the vessel's kept picture) */
+      const cast = (P, z) => { const X = z*.9, Y = z*.27; for (const f of [1, .5]) poly(g, P.map(([u, s]) => { const [a0, b0] = Q(u, s, 0); return [a0 + (X - Y)*f, b0 + (X + Y)*f/2]; }), 'rgba(8,20,32,.26)'); };
+      cast(hull, K.fb + 1); if (K.house){ const [u0, u1, hz] = K.house; cast([[L*u0, -B*.42], [L*u1, -B*.42], [L*u1, B*.42], [L*u0, B*.42]].reverse(), K.fb + hz); } g.globalCompositeOperation = 'source-over'; }
     // masts, yards and square sails across the ship (drawn after the outline, so the rigging stays one pixel)
     const SAIL = v % 2 ? ['#f0e8d0', '#d0c4a4'] : ['#e8dcc0', '#c4b48c'], facing = ca + sa > 0;
     for (const mu of K.masts){ const u = L*mu, top = K.fb + mast*(mu === K.masts[0] ? 1 : .8), [m1, n1] = Q(u, 0, K.fb), [m2, n2] = Q(u, 0, top);
       g.fillStyle = '#2a1a10'; g.fillRect(Math.round(m1), Math.round(n2), 1, Math.round(n1 - n2));
-      const sw = B*K.sail*.9, z1 = top - 1.5, z2 = K.fb + mast*.28 + 1, belly = .8, pts = [Q(u, -sw, z1), Q(u, sw, z1), Q(u + belly, sw*.9, z2), Q(u + belly, -sw*.9, z2)];
+      const sw = B*K.sail*.9, z1 = top - 1.5, z2 = K.fb + mast*.28 + 1, belly = 1.5, H = (s, t) => Q(u + belly*Math.sin(Math.PI*(.12 + t*.8)), s*sw*(1 + .1*Math.sin(Math.PI*t) - .08*t), z1 + (z2 - z1)*t + (t === 1 ? 1.4*(1 - s*s) : 0)), side = (a, b) => [H(a, 0), H((a + b)/2, 0), H(b, 0), H(b, .3), H(b, .65), H(b, 1), H((a + b)/2, 1), H(a, 1), H(a, .65), H(a, .3)];      /* (canvas full of wind: its foot and its sides curved, one half in its own shade) */
       const [ya, yb] = Q(u, -sw - .4, z1 + .4), [yc, yd] = Q(u, sw + .4, z1 + .4); g.fillStyle = '#3a2416'; const N = Math.max(1, Math.round(Math.hypot(yc - ya, yd - yb))); for (let k = 0; k <= N; k++) g.fillRect(Math.round(ya + (yc - ya)*k/N), Math.round(yb + (yd - yb)*k/N), 1, 1);
       if (furl){ g.fillStyle = SAIL[1]; for (let k = 0; k <= N; k++){ const fx = Math.round(ya + (yc - ya)*k/N), fy = Math.round(yb + (yd - yb)*k/N); g.fillRect(fx, fy + 1, 1, 1); if (k % 3) g.fillRect(fx, fy + 2, 1, 1); } g.fillStyle = ['#a03a2a', '#2a5a9a', '#e8b04a'][v % 3]; g.fillRect(Math.round(m2), Math.round(n2) - 2, 3, 2); continue; }      // brailed up: a roll of canvas along the yard
-      poly(g, pts, facing ? SAIL[0] : SAIL[1]); const [s1, t1] = Q(u + belly*.5, 0, (z1 + z2)/2); g.fillStyle = facing ? SAIL[1] : mix(SAIL[1], '#000000', .15); g.fillRect(Math.round(s1), Math.round(t1) - 2, 1, 4);
+      poly(g, side(-1, 1), facing ? SAIL[0] : SAIL[1]); { const [l0] = H(-1, .5), [r0] = H(1, .5), dk = r0 > l0 ? 1 : -1; poly(g, side(...(dk > 0 ? [.25, 1] : [-1, -.25])), facing ? mix(SAIL[0], SAIL[1], .6) : mix(SAIL[1], '#000000', .1)); } const [s1, t1] = Q(u + belly*.5, 0, (z1 + z2)/2); g.fillStyle = facing ? SAIL[1] : mix(SAIL[1], '#000000', .15); g.fillRect(Math.round(s1), Math.round(t1) - 2, 1, 4);
       if (kind === 'carrack' && v % 3 === 0 && mu === K.masts[0]){ g.fillStyle = '#a03a2a'; g.fillRect(Math.round(s1) - 1, Math.round(t1) - 1, 3, 2); }
       g.fillStyle = ['#a03a2a', '#2a5a9a', '#e8b04a'][v % 3]; g.fillRect(Math.round(m2), Math.round(n2) - 2, 3, 2); }
     if (K.sprit){ const [b1, c1] = Q(L/2 - .5, 0, K.fb + 1), [b2, c2] = Q(L/2 + 4, 0, K.fb + 4); g.fillStyle = '#3a2416'; const N = Math.max(1, Math.round(Math.hypot(b2 - b1, c2 - c1))); for (let k = 0; k <= N; k++) g.fillRect(Math.round(b1 + (b2 - b1)*k/N), Math.round(c1 + (c2 - c1)*k/N), 1, 1); }
@@ -2387,6 +2394,7 @@ const radRoots = (key, R, n, H, v, ramp) => relief(key, R, R*.85, H, (x, y) => {
     best = Math.max(best, H*Math.sin((t - .15)/.85*Math.PI)*(.6 + .4*(1 - t))*Math.sqrt(1 - (w/wid)**2)); }
   return best; }, (x, y, z, lt) => toneOf(ramp, lt, x, y, .12));
 const plate = (h, v) => relief(`nplt${h}|${v}`, 2.6, 1.6, h, (x, y) => { if (Math.abs(x) > 2.4 || Math.abs(y) > 1.4) return 0; return h*(1 - Math.abs(x)/2.6)*(.8 + hh(v, Math.round(x))*.3) - (y > 0 ? y*2 : 0); }, (x, y, z, lt) => toneOf(RED.slice(1), lt, x, y, .1));
+for (const f of [soundSiteArt, meresSiteArt]) Object.assign(SITE_ART, f({cv, S, hh, relief, toneOf, rgbOf, outline, OUT, poly, sprinkle, pathTo, ellipseQ, siteScene, GRASS, mist, mix: (...a) => mix(...a)}));
 Object.assign(SITE_ART, {
   crater({sz, tier, dread, calm, v}){ const R = Math.round(15*sz) + tier*2, E = R + 8;
     return siteScene(E, ({put, ground, over, light, meta}) => {

@@ -48,7 +48,7 @@ import { ashCursed } from './ashcult.js';      // the Cult's web (iq-m5-346)
 import { taleFor } from './tales.js';
 import { offerMaster } from './forge.js';
 import { relicPower } from './relics.js';
-import { coCalled, fixCompany, companyParty, nextStop, stewardNext, pathBetween, legHours, placeName, isStop, placePt, movedFrac, questSite, rankSite, rankWhy, questWait, freshFirst, gearEase, EASE_WHY, placeNode, setNext, placeEnds, easyRun } from './company.js';
+import { coCalled, fixCompany, companyParty, nextStop, stewardNext, pathBetween, legHours, placeName, isStop, placePt, movedFrac, questSite, rankSite, rankWhy, questWait, freshFirst, pickNear, gearEase, EASE_WHY, placeNode, setNext, placeEnds, easyRun } from './company.js';
 import { spend } from './ledger.js';
 import { isCamp, campStands, campArrive, campWork, campGave, campRan, theCamp, nearCamp, CAMP_TUNE as FC_TUNE } from './camps.js';
 import { releaseLeavers, rejoinOf, sendToMend } from './rejoin.js';
@@ -88,7 +88,7 @@ export const CAMP_TUNE = {k: .1};
 /* the options a contract at this site runs with */
 /* the dungeons that grow for a Company of five or six: some of the great built places (not the barrows, towers, sewers,
    wrecks and quarries), from Grade III, lasting sites only; 1 for five, 2 for six (a floor deeper too). Never shown as a room count */
-export const BIG_KINDS = new Set(['crypt', 'abbey', 'mine', 'gate', 'fort', 'temple', 'giant', 'vault', 'forge', 'feyhall', 'chalk', 'banks', 'seacave', 'crater', 'rootdeep']);      // (the last five: only the new lands' sites are south of the north and of these kinds)
+export const BIG_KINDS = new Set(['crypt', 'abbey', 'mine', 'gate', 'fort', 'temple', 'giant', 'vault', 'forge', 'feyhall', 'chalk', 'banks', 'seacave', 'crater', 'rootdeep', 'staithe', 'saltern', 'shiphowe', 'undermere', 'logworks']);      // (the last eight: only the new lands' sites are south of the north and of these kinds)
 export const isGreat = site => !!site && (site.north ? !!(SITE_SET[site.id] || {}).grand : site.grade >= 3 && !site.dyn && BIG_KINDS.has(siteKindOf(site)) && hashSeed(site.id, 'great') % 5 < 2);      /* (the north's twelve grand ones by name, sim/northdungeons.js, M6.8) */      // (about two in five of them: the larger ones feel special)
 /* the large dungeons (438; the user, 26 Dec: "we definitely need more large dungeons"): those great places and more of their
    kinds, from Grade II in the south and all over the north. Only their size, their marks and their longer clear go by it;
@@ -542,7 +542,7 @@ export function tripStep(g){
     // the Steward favours a dungeon an open quest needs cleared, when it is within reach of the party's level (sim/life.js)
     const rsite = dest ? null : riftNear(g, lv, place);      // a Hollow Rift open near by, there and done before it closes: three days only, ahead of the quests that wait (iq-m5-327)
     const qs0 = dest || rsite ? null : questSite(g, lv), cf = questWait(g, lv, qs0), nw = cf ? null : freshFirst(g, lv, qs0, place, pickSalt(T)), qsite = cf || nw ? null : qs0;      /* (nw: a new dungeon before a set's again) */      // (sim/company.js: a story's dungeon even when the Company has outgrown it, iq-m5-060; a forward camp's own work first, sim/camps.js campFirst)
-    const cw = dest || qsite || rsite || nw ? null : cf || campWork(g, lv), ease = gearEase(g, F.names), site = dest ? siteById(dest) : rsite || nw || qsite || cw || pickContract(g, lv, null, placePt(place), pickSalt(T), null, ease);      // working from a forward camp: work near it first (sim/camps.js)
+    const cw = dest || qsite || rsite || nw ? null : cf || campWork(g, lv), ease = gearEase(g, F.names), site = dest ? siteById(dest) : rsite || nw || qsite || cw || pickNear(g, lv, placePt(place), pickSalt(T), ease);      // working from a forward camp: work near it first (sim/camps.js)
     // why the Steward chose it, said in the feed (the user's points 13 and 25, 31 Oct)
     const sWhy = !site ? null : dest ? (pick ? null : why) : rsite ? `a Hollow Rift is open at ${site.name}, and the Company can be in and out before it closes` : nw ? `new to the Company, and ${the(qs0.name)} can wait for one contract` : qsite ? (qsite === rankSite(g, lv) ? rankWhy(g) : `a quest wants ${site.name} cleared`) : cw ? 'work near the forward camp' : (ease && siteLevel(g, site) < lv ? EASE_WHY + `, at level ${siteLevel(g, site)}, near ${placeName(place)}` : `a contract at level ${siteLevel(g, site)} to suit the Company's level (${lv}) near ${placeName(place)}`) + ((c => c ? ', ' + leanWords(c) : '')(commLean(g, site).c)) + adaptWord(g, famsOf(site), f => (FAMILIES[f] || {}).plural || f);      // (a family there that has adapted, sim/adapt.js, M6.5)      // (a site the Steward named itself: the quest the player tracks, sim/questlog.js)
     if (!site){ R.trip = Object.assign({}, T || {}, {phase: 'home', place, party: F.names, carry, readyAt: g.clock + HOUR, restUntil: null, why: 'has no contract it can take yet'}); return null; }      // the wounded stay with it (T.carry)

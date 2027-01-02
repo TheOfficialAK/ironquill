@@ -1,3 +1,5 @@
+import { LUGGER_DAY } from '../soundtalk.js';
+import { LONGROW_DAY } from '../merestalk.js';
 /* Talk lines for feasts and the Treasury's spending (the talk hook's banks). Private: never quoted. */
 export const KINDS = {
  "feast:eelrun": {
@@ -594,6 +596,7 @@ export const KINDS = {
   },
   folk: ["Wayfarers' Feast was full this year. Guild folk at the long table."]
  },
+ "feast:luggerday": LUGGER_DAY, "feast:longrow": LONGROW_DAY,
  "feast:flockfair": {
   say: {
    gruff: ["Seven flocks and one gate. Somebody planned that.", "A ram stood on my foot. We've agreed to forget it."],

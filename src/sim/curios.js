@@ -14,6 +14,8 @@ import { dayNo } from './realm.js';
 import { packGear, companyAway } from './pack.js';
 import { KEEPSAKES } from './legends.js';
 import { DOWNS_KEEPS } from './downsights.js';
+import { SOUND_KEEPS } from './soundsights.js';
+import { MERES_KEEPS } from './meressights.js';
 import { NORTH_CURIOS, NORTH_CURIO_SETS, NORTH_PRIZES } from './northcurios.js';      // the north's six regional sets (CG3, M6.11e)
 
 /* [id, name, set, where (a place id, 'village:<id>', 'fair', or '*' for the set's region), the activities that find it,
@@ -126,7 +128,7 @@ C.push(...KEEPSAKES);
 C.push(...PRIZES);
 // the keepsakes of the sights by the roads (iq-m5-309, sim/sights.js): a shelf of their own, each found now and then when
 // the Company stops at its sight (never by a place's activity, never bought)
-C.push(...DOWNS_KEEPS,
+C.push(...DOWNS_KEEPS, ...SOUND_KEEPS, ...MERES_KEEPS,
   ['sg_maidspebble', 'A pebble from the Nine Maids', 'sights', 'highmoor', ['sight'], 'stone', ['#e8e4dc', '#7a7484'], 'A white quartz pebble from the middle of the Ring of the Nine Maids, where nothing grows.'],
   ['sg_ashlowhead', 'An arrowhead from Ashlow', 'sights', 'highmoor', ['sight'], 'nail', ['#8a6a4a', '#4a3a30'], 'A rusted bodkin arrowhead turned up by the plough on Ashlow field, from the day the old kings broke the northern host.'],
   ['sg_hermitcord', 'The hermit\'s knotted cord', 'sights', 'thornby', ['sight'], 'cord', ['#c8a46e', '#5a3a20'], 'A cord the hermit of Kell Wood knots a blessing into for travellers, one knot for each mile of the road.'],

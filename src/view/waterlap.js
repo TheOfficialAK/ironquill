@@ -28,9 +28,9 @@ export const stillWater = () => { if (LAP.still != null) return !!LAP.still; if 
 export function boatBob(o, now){ if (!LAP.bob || stillWater()) return 0; const k = hsh(o.x + .37, o.y + .71);
   return Math.round(Math.sin(now*LAP.bobSpeed*(.8 + .4*k) + k*6.283)*LAP.bob); }
 /* the boats of a town's map lying wholly afloat (a rowing boat or a punt), once per map */
-const FLOATS = new WeakMap();
+const FLOATS = new WeakMap(), AFLOAT = /^(skiff|punt|smack|oreboat|px_reedpunt|px_marketboat|px_lightship)$/;
 export function floating(d){ let F = FLOATS.get(d); if (F) return F; F = new Set(); FLOATS.set(d, F); if (!d || !d.tiles) return F; const W = d.W;
-  for (const o of d.objs || []){ if (!/^(skiff|punt)$/.test(o.type) || o.in) continue; let all = true; for (let y = o.y; y < o.y + (o.h || 1) && all; y++) for (let x = o.x; x < o.x + (o.w || 1); x++) if (d.tiles[y*W + x] !== 2){ all = false; break; }
+  for (const o of d.objs || []){ if (!AFLOAT.test(o.type) || o.in) continue; let all = true; for (let y = o.y; y < o.y + (o.h || 1) && all; y++) for (let x = o.x; x < o.x + (o.w || 1); x++) if (d.tiles[y*W + x] !== 2){ all = false; break; }
     if (all) F.add(o); }
   return F; }
 /* the boat a mooring line's end lies on (its cell inside the boat's footprint), for the line to follow its bob */

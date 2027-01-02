@@ -17,9 +17,10 @@ import { FOUNDER_PART } from '../sim/classes.js'; import { voiceFor } from '../s
 import { ctxOf } from '../sim/everyday.js'; import { weatherAt } from '../sim/realm.js'; import { companyHome, squadsOut, falseClaim } from '../sim/talktruth.js'; import { factsOf, parseTalk, first, CRITTER, NEVER_WED } from '../sim/lifefacts.js';
 import { jokeLibrary, JOKE } from '../sim/jokes.js'; import { warmth, mateOf as mateIn } from '../sim/fellows.js';
 import { placeCond, breaths } from '../sim/placetalk.js'; import p1 from '../sim/talklines/places1.js'; import p2 from '../sim/talklines/places2.js'; import p3 from '../sim/talklines/places3.js';
+import q1 from '../sim/talklines/soundplaces1.js'; import r1 from '../sim/talklines/meresplaces1.js';
 import { mid } from '../sim/squadnames.js'; import { ranWith } from '../sim/newtalk.js'; import { GT } from '../sim/guildname.js';
 export { factsOf };
-const FILES = [w1, l1, l2, l3, l4, l5, l6, l7, l8, l9, l10, l11, cr2, l12, p1, p2, p3], DAY = 1800, HOUR = 75;
+const FILES = [w1, l1, l2, l3, l4, l5, l6, l7, l8, l9, l10, l11, cr2, l12, p1, p2, p3, q1, r1], DAY = 1800, HOUR = 75;
 export const LIFE = {max: 84, tries: 14, lately: 2, joke: .06, w: {now: 3, sky: 1.2, place: 1.6, plain: 1, saw: 7, at: 12, wild: 60}};
 /* ---------------------------------------------------------------- the conditions */
 const hourOf = g => ((g.clock || 0) % DAY)/HOUR, dayOf = g => Math.floor((g.clock || 0)/DAY) + 1, H = p => p.h || null, warmOf = (g, a, b) => warmth(g, a.name, b.name);
@@ -82,7 +83,7 @@ function fill(s, X, used){ let miss = false; const out = s.replace(/\{([\w.]+)\}
 let LIB = null;
 export function library(){ if (!LIB){ LIB = parseTalk(FILES); for (const T of LIB) T.w = weigh(T); } return LIB; }
 const NOWS = /^(now|guild|mood|kin|founders|f|pair|staff|hero|osric|nell|hadrik|ysa|nurses|aldo|mira|pell|dunmore|tobiah|gate|guards|household|grooms|courier|apprentice|scout|three|lately|same)\./, SKY = /^(weather|season|stars)\./, HERE = /^(town|camp|road|meal|dog|hens|horses|breakfast|supper)\b/;
-function weigh(T){ const L = LIFE.w; return /^wild\./.test(T.id) ? L.wild : /^saw\./.test(T.id) ? L.saw : /^at\./.test(T.id) ? L.at : /^(now|guild|lately|callers|hired)\./.test(T.id) ? L.now : NOWS.test(T.id) ? 1.5 : SKY.test(T.id) ? L.sky : HERE.test(T.id) ? L.place : L.plain; }
+function weigh(T){ const L = LIFE.w; return /^wild\./.test(T.id) ? L.wild : /^saw\./.test(T.id) ? L.saw : /^at\./.test(T.id) ? L.at : /^saw\./.test(T.id) ? L.saw : /^at\./.test(T.id) ? L.at : /^(now|guild|lately|callers|hired)\./.test(T.id) ? L.now : NOWS.test(T.id) ? 1.5 : SKY.test(T.id) ? L.sky : HERE.test(T.id) ? L.place : L.plain; }
 export const lifeCounts = () => { const L = library(); return {topics: L.length, conversations: L.reduce((n, T) => n + T.lines.length, 0)}; };
 
 /* what these people have talked of, in memory only: a conversation comes once a day, a topic once a day to a pair */

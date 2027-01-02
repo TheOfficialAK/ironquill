@@ -3,6 +3,7 @@
    that rocks on the frame, chained to the leaf's far end and weighted with stone at the other, so two people can wind it
    up. The beam and the leaf turn by the same angle, so the chain hangs straight. Hartsmend's pens hold beasts that are
    mending: each breathes, looks about, twitches an ear (P.easeNext), none alike. */
+import { boatSolids } from '../boats.js';
 /* the bridge's stages, down (0) to stood on end (LIFT_N), and its angle at each (degrees) */
 export const LIFT_N = 8, LIFT_TOP = 74, liftAngle = v => LIFT_TOP*(1 - Math.cos(Math.PI*Math.min(1, v/LIFT_N)))/2;
 /* the lighthouse's measures, read by its painter for the lamp, the windows and whoever is up on the ring (view/sightview.js) */
@@ -59,9 +60,7 @@ export function placesModels(MODELS, MAT, P){
   // an ore barge going down the river along +y, three cells wide and six long: a tarred hull riding deep under a coloured
   // strake, its cargo heaped amidships (the look's low two bits: iron ore, sawn timber, casks and sacks for the capital),
   // a cuddy with a stovepipe astern, a mast with its sail furled on the yard (why the bar has to be lifted at all)
-  MODELS.px_barge = (lk, sd) => { const k = (lk & 3) % 3, s = [], deck = 11, top = {cut: [box(-2, -2, deck, 6, 9, 90, 'wood'), ell(1.5, 3, deck + 5, 1.04, 2.6, 14, 'wood')]};
-    s.push(ell(1.5, 3, deck, 1.24, 2.88, 16, 'black', top), ell(1.5, 3, deck, 1.27, 2.91, 16, ['pred', 'pgreen', 'pblue'][k], {noLine: true, cut: [...top.cut, box(-2, -2, -30, 6, 9, deck - 3, 'wood')]}));
-    s.push(box(.62, 1.1, 3, 2.38, 4.5, 4.6, 'oak', NL));
+  MODELS.px_barge = (lk, sd) => { const k = (lk & 3) % 3, s = boatSolids('barge', [2, 3, 1][k], 1, 1.5, 3, -Math.PI/2), deck = 11;
     for (const y of [.95, 4.35]) s.push(box(.42, y, 6, 2.58, y + .22, deck + .4, 'oak'));
     if (k === 0) for (let i = 0; i < 34; i++){ const u = ((i*37) % 31)/31, w = ((i*23) % 19)/19 - .5; s.push(ell(1.5 + w*1.2, 1.35 + u*2.8, 8 + 5*(1 - Math.abs(w)*1.5), .22, .25, 4, ['slagrust', 'slag', 'bark', 'russet', 'slag'][i % 5])); }
     else if (k === 1) for (let r = 0; r < 3; r++) for (let i = 0; i < 6 - r; i++) s.push(rod([.82 + i*.27 + r*.13, 1.3 + (i % 2)*.09, 7.4 + r*4.6], [.82 + i*.27 + r*.13, 4.2 - (i*3 % 4)*.05, 7.4 + r*4.6], 2.5, i % 2 ? 'birch' : 'newwood'));
@@ -69,8 +68,8 @@ export function placesModels(MODELS, MAT, P){
     s.push(box(.78, 4.6, 5, 2.22, 5.3, 18, 'wood'), box(.7, 4.52, 18, 2.3, 5.38, 19.8, 'tarcloth'), box(1.3, 5.29, 7, 1.7, 5.33, 15, 'oak', NL), cyl(1.98, 4.8, .07, 19, 27, 'iron'), cyl(1.98, 4.8, .1, 27, 28.2, 'iron', NL));
     s.push(rod([1.5, .72, 8], [1.5, .72, 66], 1.4, 'oak'), rod([.92, .3, 50], [2.1, 1.16, 58], .8, 'oak'), rod([.98, .36, 48.4], [2.02, 1.1, 55.4], 2.2, 'sail')); for (let i = 0; i < 4; i++) s.push(sph(1.1 + i*.27, .45 + i*.19, 49.4 + i*1.75, 2.3, 'rope', NL));
     s.push(rod([1.5, .72, 64], [1.5, .2, 12], .25, 'rope', NN), rod([1.5, .72, 64], [.5, 1.6, 12], .25, 'rope', NN), rod([1.5, .72, 64], [2.5, 1.6, 12], .25, 'rope', NN), box(1.48, .72, 62, 1.52, 1.2, 65, ['pred', 'pgreen', 'pblue'][k], NN));
-    s.push(rod([1.5, .28, deck], [1.5, .2, 19], .8, 'oak'), box(1.4, .1, 17, 1.6, .3, 21, 'lampglass', NN), rod([1.5, 5.5, deck], [1.5, 5.86, 18], 1.4, 'oak'));
-    return {w: 3, h: 6, solids: s}; };
+    s.push(rod([1.5, .3, deck], [1.5, .2, 19], .8, 'oak'), box(1.4, .1, 17, 1.6, .3, 21, 'lampglass', NN), rod([1.5, 5.5, deck], [1.5, 5.86, 18], 1.4, 'oak'));
+    return {w: 3, h: 6, solids: s, water: true}; };
 
   /* ---------------------------------------------------------------- Hartsmend */
   // a low hurdle of split ash and woven withies from (x0, y0) to (x1, y1)

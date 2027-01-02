@@ -32,9 +32,9 @@ export const CAMPS = {
   high: {hearth: 9, z: 4, fire: 2, c: '255,170,92', r: 118, fuel: 1, pot: 1, mat: 1, mark: 6, tent: ['leanto', 3]}
 };
 /* which camp a place gets: by its setting first, then its kind (sim/settings.js) */
-const BY = {crypt: 'tomb', barrow: 'barrow', vault: 'gate', gate: 'gate', tower: 'cloister', abbey: 'cloister', temple: 'temple', sewer: 'wet', wreck: 'wet', seacave: 'wet', shiphowe: 'wet',
+const BY = {crypt: 'tomb', barrow: 'barrow', vault: 'gate', gate: 'gate', tower: 'cloister', abbey: 'cloister', temple: 'temple', sewer: 'wet', wreck: 'wet', seacave: 'wet', staithe: 'wet', undermere: 'wet', shiphowe: 'wet',
   feyhall: 'roots', canopy: 'roots', rootdeep: 'roots', weald: 'roots', forge: 'forge', karrow: 'forge', frost: 'frost', rimeice: 'frost', icecave: 'frost', icecity: 'frost', lightsring: 'high', fells: 'high', eyrie: 'high',
-  fort: 'fort', banks: 'barrow', mine: 'mine', chalk: 'mine', quarry: 'mine', tenement: 'mine', giant: 'giant', cave: 'rock', den: 'rock', dig: 'rock', crater: 'rock'};
+  fort: 'fort', banks: 'barrow', mine: 'mine', chalk: 'mine', saltern: 'mine', logworks: 'mine', quarry: 'mine', tenement: 'mine', giant: 'giant', cave: 'rock', den: 'rock', dig: 'rock', crater: 'rock'};
 export function campKind(run, N){ const w = run.where || {}, k = w.kind || 'crypt', own = w.set && w.set !== 'crypt' && BY[w.set] || BY[k] || BY[w.set] || (N && N.style === 'wild' ? 'rock' : 'tomb'), wx = run.weather && run.weather.k;
   return wx === 'flood' && own !== 'temple' && own !== 'roots' ? 'wet' : own; }      /* (water on the floor: the coals and the beds up off it, wherever it is) */
 export const campOf = (run, N) => CAMPS[campKind(run, N)];

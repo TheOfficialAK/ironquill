@@ -290,7 +290,7 @@ set('f_birch_snow', {season3d: 'winter'});
 // '3d' check of tools/police/flat216.mjs): indoors a room keeps its sprites; a road scene's and a camp's woods stay
 // sprites; what a dungeon searches and changes keeps its sprite; a namesake of another size is not its 3D form
 for (const e of Object.values(C)) if (e.k === 'sprite' && e.as3d) e.flat = e.tree3d ? ['woods'] : ['indoors'].concat(e.after ? ['searched'] : []);
-set('f_quench', {flat: ['indoors']}); set('f_fountain', {flat: ['scale']}); set('f_boat', {flat: ['scale']});
+set('f_quench', {flat: ['indoors']}); set('f_fountain', {flat: ['scale']}); set('f_boat', {d3: ['skiff', 0, 'afloat']});
 // (the beds' in3d is set further on, with their models: their reason with it)
 // the dungeon's first 3D pieces (iq-m5-034): a crypt's pillars stand as dark stone columns (a broken one fallen in), its
 // anvils in 3D; the floor plan, what blocks and every fight are exactly as before (drawn so, not placed so)
@@ -507,7 +507,7 @@ set('tryworks', {light: {k: 'fire', z: 6, sched: 'always'}}); set('glassoven', {
 for (const id of ['whalearch', 'oillamp', 'firebasket', 'stavecross', 'mootpole', 'armillary', 'starstone', 'runestone']) set(id, {solo: true});
 /* twice the art (15 Dec, src/world/more/): every zone's new pieces, each its group, footprint, facings, light and what
    people will do with it */
-for (const [id, e] of Object.entries(MORE)){ if (C[id]) throw new Error('more: ' + id + ' is already in the catalogue'); M(e.g, id); set(id, Object.assign({foot: e.foot}, e.turns >= 2 ? {turn: 4} : {}, e.wet ? {wet: true} : {}));
+for (const [id, e] of Object.entries(MORE)){ if (C[id]) throw new Error('more: ' + id + ' is already in the catalogue'); M(e.g, id); set(id, Object.assign({foot: e.foot}, e.turns >= 2 ? {turn: 4} : {}, e.wet ? {wet: true} : {}, e.afloat ? {afloat: true} : {}));
   for (const k of ['solo', 'space', 'aff', 'biomes', 'season', 'cond', 'life', 'low']) if (e[k] != null) set(id, {[k]: e[k]});
   if (e.light) set(id, {light: typeof e.light === 'string' ? LIGHT[e.light] : e.light}); if (e.b) set(id, {b: e.b});
   FRONT[id] = e.front || [0, 'free']; }
@@ -592,7 +592,7 @@ export const BED_DK = -.02;
    heap: 0 soiled straw with a hide, 1 pelts, 2 a nest of kelp and rags, 3 roots and moss, 4 a filthy pallet, 5 a rotted
    pallet under a grave-cloth. Not in the guild's own hall nor a raided hall, where people sleep in beds */
 export const LAIR_BEDS = {crypt: [5, 4], sewer: [2, 4, 0], mine: [1, 0, 5], feyhall: [3], forge: [4], frost: [1, 5], fort: [4, 5, 1], quarry: [1, 0], temple: [3, 0], wreck: [2, 5], giant: [1, 0],
-  karrow: [5, 2], rimeice: [1], weald: [3], fells: [1], crater: [5, 1], rootdeep: [3, 0], canopy: [3], eyrie: [0, 1], icecity: [1, 5], shiphowe: [5, 2], seacave: [2], lightsring: [1, 3], chalk: [0, 1], banks: [1, 5]};
+  karrow: [5, 2], rimeice: [1], weald: [3], fells: [1], crater: [5, 1], rootdeep: [3, 0], canopy: [3], eyrie: [0, 1], icecity: [1, 5], shiphowe: [5, 2], seacave: [2], lightsring: [1, 3], chalk: [0, 1], banks: [1, 5], staithe: [2], saltern: [0, 1], undermere: [2, 0], logworks: [2]};
 export function lairBedding(props, set){ const L = LAIR_BEDS[set] || [0, 1];
   for (const p of props){ if (p.type !== 'f_bunk' || p.m3 || p.r3) continue; const h = ((Math.floor(p.x)*73856093) ^ (Math.floor(p.y)*19349663)) >>> 0; p.m3 = 'lairbed'; p.m3v = L[h % L.length] + 6*((h >> 4) % 4); }
   return props; }
@@ -638,7 +638,7 @@ export function dungeon3d(props){ const out = []; for (const p of props){
     if (p.big){ p.r3 = true; out.push({type: p.big, v: p.big === 'sarcophagus' && p.searched ? (p.bv | 8) : p.bv, x: Math.floor(p.x), y: Math.floor(p.y), w: p.bw, h: p.bh, from: p}); continue; }
     if (p.plinth && p.type === 'statue'){ p.r3 = true; out.push({type: 'statueplinth', v: faced(0, p.prot | 0), x: Math.floor(p.x), y: Math.floor(p.y), w: 1, h: 1, from: p}); continue; }
     const e = C[p.type]; if (!e || !e.d3) continue; p.r3 = true;
-  out.push({type: e.d3[0], v: e.d3[1], cond: e.d3[2] || null, x: Math.floor(p.x), y: Math.floor(p.y), w: 1, h: 1, from: p}); } return out; }
+  const [w, h] = e.water ? footOf(e.d3[0], e.d3[1]) : [1, 1]; out.push({type: e.d3[0], v: e.d3[1], cond: e.d3[2] || null, x: Math.floor(p.x) - (w - 1)/2, y: Math.floor(p.y), w, h, from: p}); } return out; }
 /* a dungeon floor's things drawn in 3D as the view draws them (src/main.js; read the same by tools/police/flat216.mjs):
    its crypt pieces (d3), what a person lies on (inside3d, from lie: a giant's floor leaves its graves as they are), and,
    under the open sky (a ruined fort, a quarry, a temple court, a wreck, a giant's barrow: sim/settings.js open, iq-m5-216),
@@ -652,5 +652,7 @@ export function dungeonPieces(props, isFloor, o){ o = o || {}; let out = dungeon
 export const flatWhy = (id, why) => (C[id] && C[id].flat && C[id].flat.includes(why)) ? why : null;
 /* the dungeon's furniture table (sim/dungeon.js): what blocks, what is searched and its look after, what gives light */
 export function furn(id){ const e = C[id]; if (!e) return {}; const o = {}; if (e.b === 'solid') o.solid = 1; if (e.search){ o.search = e.search; o.after = e.after; } const L = lightOf(id); if (L) o.light = L; return o; }
+/* the Hundred Meres grow what the woods grow (world/rules.js NATURE.mere) */
+for (const e of Object.values(C)) if (e.biomes && e.biomes.includes('wood') && !e.biomes.includes('mere')) e.biomes = e.biomes.concat('mere');
 /* every id of a kind ('sprite', 'model', 'wall', 'decal', 'ground', 'building'...) */
 export const idsOf = k => Object.keys(C).filter(id => C[id].k === k);

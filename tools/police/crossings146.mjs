@@ -15,6 +15,8 @@
 //   propose    what the World Builder would add next (engines propose)
 import { F } from './lib.mjs';
 const imp = p => import(new URL('../../' + p, import.meta.url));
+/* a garden that floats (sim/meressightmaps.js floatgardens `beds`): what grows on it goes where it goes, never in the water */
+const onBed = (d, x, y) => !!(d.sight && d.sight.beds || []).some(([a, b, n]) => x >= a && x < a + n && y >= b && y < b + 3);
 const LANDS = [{terrain: 'farm', region: 'vellmarch'}, {terrain: 'farm', region: 'heartland'}, {terrain: 'hills', region: 'heartland'}, {terrain: 'marsh', region: 'gloamfen'}, {terrain: 'ash', region: 'cinder'}, {terrain: 'peaks', region: 'frostspine'}, {terrain: 'forest', region: 'vellmarch'}];
 const STRUCT = new Set(['landing', 'bridgestub', 'bridgewall', 'bridgedeck', 'bridgework', 'depthpost']), RUNS = /fence|wall|hedge|paling/;      // (iq-m5-216: the new span, the work in the stream, a ford's depth post)
 // what stands in 3D outdoors (a cart is never a sticker beside a 3D cart): sprites of these kinds must have a model
@@ -57,14 +59,14 @@ export async function scenes({quick} = {}){
     for (const p of d.props || []){ const x = Math.floor(p.x), y = Math.floor(p.y), i = y*W + x, E = C.entry(p.type) || {};
       if (x < 0 || y < 0 || x >= W || y >= H){ say('error', `${where}: "${p.type}" stands past the map's edge (${x},${y}).`); continue; }
       const e = d.bank ? d.bank[i] : St ? Math.abs(ST.streamS(St, p.x, p.y)) - St.hw : 9, wet = iw(i) || e < 0;      // (a map from before the banks were kept: from the painted course)
-      if (wet && !E.wet && !E.afloat) say('error', `${where}: "${p.type}" stands in the water at ${x},${y}.`);
+      if (wet && !E.wet && !E.afloat && !onBed(d, x, y)) say('error', `${where}: "${p.type}" stands in the water at ${x},${y}.`);
       else if (!E.wet && E.g === 'nature' && d.bank && e < (E.tree ? 1.5 : .8)) say('error', `${where}: "${p.type}" at the water's edge (${e.toFixed(2)} from it) at ${x},${y}: ${E.tree ? 'its crown over the river' : 'in the bank'}.`);
       if (MUST3D.test(p.type) && !E.as3d) say('error', `${where}: "${p.type}" is a flat sprite where its 3D model is wanted outdoors.`, 'src/world/catalogue.js');
       if (!E.as3d && !E.in3d && E.k === 'sprite' && PA.MODELS[p.type.replace(/^f_/, '')]) say('warn', `${where}: "${p.type}" is drawn flat outdoors though a 3D "${p.type.replace(/^f_/, '')}" exists: give it as3d or say why.`, 'src/world/catalogue.js'); }
     for (const o of d.objs || []){ const E = C.entry(o.type) || {}, w = o.w || 1, h = o.h || 1;
       if (o.x < 0 || o.y < 0 || o.x + w > W || o.y + h > H){ say('error', `${where}: "${o.type}" runs past the map's edge (${o.x},${o.y} ${w}x${h}).`); continue; }
       let inW = false; for (let y = o.y; y < o.y + h; y++) for (let x = o.x; x < o.x + w; x++) if (iw(y*W + x)) inW = true;
-      if (inW && !E.afloat && !STRUCT.has(o.type)) say('error', `${where}: "${o.type}" stands in the water at ${o.x},${o.y}.`);
+      if (inW && !E.afloat && !STRUCT.has(o.type) && !onBed(d, o.x, o.y)) say('error', `${where}: "${o.type}" stands in the water at ${o.x},${o.y}.`);
       if (E.g === 'vehicle' && E.k !== 'model') say('error', `${where}: the vehicle "${o.type}" is not a 3D model.`);
       if (RUNS.test(o.type) && o.type !== 'citywall' && (o.x === 0 || o.y === 0 || o.x + w === W || o.y + h === H)) say('warn', `${where}: the ${o.type} at ${o.x},${o.y} runs into the map's edge and stops there.`); }
   }

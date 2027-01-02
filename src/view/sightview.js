@@ -9,8 +9,10 @@ import { faced } from '../world/catalogue.js';
 import { TOWER, towerR } from './more/places.js';
 import { LIGHTROCK } from '../sim/sightmap.js';
 import { dayK } from './towerlife.js';
-import { groundSnowKey } from './ground.js';
 import { downsPainters } from './downsightview.js';
+import { soundPainters } from './soundsightview.js';
+import { meresPainters } from './meressightview.js';
+import { groundSnowKey } from './ground.js';
 import { T as TILE } from '../sim/dungeon.js';
 
 const hh = (a, b) => { const s = Math.sin(a*127.1 + b*311.7)*43758.5453; return s - Math.floor(s); }, TAU = Math.PI*2;
@@ -373,7 +375,7 @@ function opennave(F, sr, d, h, sky, now){ const C = KEPT.get(d) || (KEPT.set(d, 
     if (k > .35 && !wet && G.gable) for (let i = 0; i < (fight ? 6 : 4); i++){ const [X, Y] = S(G.gable[0], G.gable[1]), a = now*(.8 + .12*i)*(i % 2 ? 1 : -1) + i*1.9; crow(g, X + Math.cos(a)*(46 + 13*i), Y - 74 - 8*i + Math.sin(a*1.3)*16, now*1.5 + i*.6, true); } };
   return F; }
 
-const PLACE = {seacave, stonering, strand: blackstrand, roofless, gravefield, chalkhorse, beaconcrown, drownedpool, searock, opennave, ...downsPainters({hh, gull, dayK, speck, KEPT})};
+const PLACE = {seacave, stonering, strand: blackstrand, roofless, gravefield, chalkhorse, beaconcrown, drownedpool, searock, opennave, ...downsPainters({hh, gull, dayK, speck, KEPT}), ...soundPainters({hh, gull, dayK, speck, KEPT}), ...meresPainters({hh, gull, dayK, speck, KEPT})};
 /* day: the light of the hour, for a place with no roof on it (d.sight.where is only a roofed place's) */
 export function sightFrame(sr, d, foes, cam, buildings, h, sky, now, day){
   const roofed = !!d.sight.where, F = Object.assign(Object.create(sr), {heroes: [...sr.heroes, ...sr.npcs], foes, home: !roofed, bars: true, cam, buildings, sky: roofed ? {k: 'clear', sev: 0} : sky, ambient: roofed ? undefined : day});

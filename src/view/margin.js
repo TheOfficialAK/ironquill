@@ -17,9 +17,10 @@ const COUNTRY = {
   ash:   {trees: ['f_charred', 'f_deadtree'], under: ['f_rocks'], dens: .12},
   fen:   {trees: ['f_willow', 'f_birch', 'f_deadtree'], under: ['f_reeds', 'f_reeds', 'f_bush'], dens: .2},
   deep:  {tones: [[52, 45, 40], [43, 37, 33], [35, 30, 27], [27, 23, 21]], trees: [], under: [], dens: 0},      // (the rock of the deep round a gallery, never page black: iq-m5-122)
+  mere:  {trees: ['f_pine', 'f_pine', 'f_spruce', 'f_birch'], under: ['f_bracken', 'f_tallgrass'], dens: .3},      // (the Hundred Meres: pine and birch)
   paving: {trees: [], under: [], dens: 0},
   sea: {trees: [], under: [], dens: 0}};      // (open sea round Gull Rock, iq-m5-189; the quay runs on into Saltmere: d.marginLand)
-export function countryOf(d){ if (d.under) return 'deep'; if (d.sea) return 'sea'; if (d.map === 'lists' || d.map === 'oval') return 'paving'; if (d.rock === 'snow') return 'snow'; if (d.rock === 'ash') return 'ash'; if (d.region === 'gloamfen' || d.map === 'fen') return 'fen'; return 'grass'; }
+export function countryOf(d){ if (d.under) return 'deep'; if (d.sea) return 'sea'; if (d.map === 'lists' || d.map === 'oval') return 'paving'; if (d.rock === 'snow') return 'snow'; if (d.rock === 'ash') return 'ash'; if (d.region === 'gloamfen' || d.map === 'fen') return 'fen'; if (d.region === 'meres') return 'mere'; return 'grass'; }
 /* the woods thin out from half way, never at a line: 1 near the edge, 0 at M cells or a few before it */
 const thin = (c, r, away, M, sd) => Math.max(0, Math.min(1, (M - away - vn(c, r, 7, sd + 21)*10)/(M*.6)));
 /* the margin of scene d: {cv} (a swatch of the country's plain tone, laid over the whole screen under the ground) and its trees */
@@ -36,7 +37,7 @@ export function marginOf(d){
 function swatch(E, tone){ E.tone = tone; E.cv.width = E.cv.height = 4; const g = E.cv.getContext('2d'); g.fillStyle = tone; g.fillRect(0, 0, 4, 4); }
 /* past a town's edge (427): its country's woods in groves with open land between, clear of the streets, the rivers and the
    shore that run on */
-const TOWN_WOODS = {field: 'grass', wood: 'grass', weald: 'grass', alpine: 'high', snow: 'snow', glacier: 'snow', coast: 'high', tundra: 'bare', shatter: 'ash', ash: 'ash', fen: 'fen'};
+const TOWN_WOODS = {field: 'grass', wood: 'grass', weald: 'grass', alpine: 'high', snow: 'snow', glacier: 'snow', coast: 'high', tundra: 'bare', shatter: 'ash', ash: 'ash', fen: 'fen', mere: 'mere'};
 Object.assign(COUNTRY, {high: {trees: ['f_pine', 'f_spruce', 'f_birch'], under: ['f_rocks', 'f_bracken'], dens: .16}, bare: {trees: [], under: ['f_rock_snow'], dens: 0}});
 const TOWNS = new WeakMap();
 export function townMargin(d){ let E = TOWNS.get(d); if (E) return E; const M = M0, W = d.W, H = d.H, sd = (W*13 + H*5) | 0, K = COUNTRY[TOWN_WOODS[d.outland.country] || 'grass'], trees = [], k0 = K.dens/.32;

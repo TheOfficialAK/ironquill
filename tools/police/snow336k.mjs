@@ -83,7 +83,7 @@ export async function check(){ const out = [], err = t => out.push(F('error', NA
   // wired
   if (/rgba\(234,239,246/.test(read('src/view/weather.js'))) err('The old flat wash of snow is still laid over the ground (view/weather.js).');
   if (!/seasonOf\(\)/.test(read('src/view/hallmap.js')) || !/painted\(bk, sea \?/.test(read('src/view/hallmap.js'))) err('The Guild Quarter\'s buildings and things are not drawn in the month\'s season (view/hallmap.js view).');
-  if (!/art\(o\.type, o\.v, null, d\.sky && !d\.sky\[/.test(read('src/main.js'))) err('A road scene\'s 3D things are not drawn in the month\'s season (main.js).');
+  if (!/art\(o\.type, o\.v, (?:null|floating\(d\)\.has\(o\) \? 'afloat' : null), d\.sky && !d\.sky\[/.test(read('src/main.js'))) err('A road scene\'s 3D things are not drawn in the month\'s season (main.js).');
   if (!/d\.cinder \? 'cinder' : SEASON\.now/.test(read('src/view/world.js'))) err('The low things baked with the ground are not drawn in the month\'s season (view/world.js).');
   return out; }
 /* the canary: the old flat wash over the lawn (white at .69 over the ground as it was) and a blossom tree painted in

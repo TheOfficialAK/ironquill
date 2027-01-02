@@ -8,6 +8,7 @@ import { homeForm, homeModels } from './homeart.js';      // world growth 4: hom
 export const COUNTRIES = {
   heart: {name: 'the Heartland', wall: 'plaster', frame: 'oak', base: 'stone', roof: 'tile', trim: 'trimstone', chim: 'brick', sign: 'cred', snow: false, jetty: true},
   coast: {name: 'the Coast', wall: 'lime', frame: 'dark', base: 'pale', roof: 'slate', trim: 'pale', chim: 'pale', sign: 'cblue', snow: false, jetty: false},
+  mere: {name: 'the Hundred Meres', wall: 'redboard', frame: 'lime', base: 'rstone2', roof: 'shingle', trim: 'lime', chim: 'brick', sign: 'cgreen', snow: false, jetty: false},
   north: {name: 'the North', gend: 'logs', wall: 'logs', frame: 'dark', base: 'rstone2', roof: 'shingle', trim: 'rstone3', chim: 'rstone2', sign: 'crimson', snow: true, jetty: false, logs: true, dragon: true},
   fen: {name: 'the Fens', wall: 'plaster', frame: 'wood', base: 'stone', roof: 'thatch', trim: 'stone', chim: 'brick', sign: 'cgreen', snow: false, jetty: false},
   quarter: {name: 'the Guild Quarter', wall: 'quarterstone', frame: 'dark', base: 'quarterstone', roof: 'darktile', trim: 'pale', chim: 'quarterstone', sign: 'crimson', snow: false, jetty: false, secMax: 3},
@@ -78,7 +79,7 @@ export function rangeModels(P){ const {box, cyl, cone, rod, polyOf, ell, K, hexM
      painter, view/propart.js roofPix), its end in the walls' stuff under the verge, a lit ridge cap sagging a pixel or two,
      the hip lines capped where it is half-hipped, carved bargeboards and a finial on the gable seen, a thatch's thick eave
      and ridge roll, snow on the ridge in the north */
-  const CAP = {cindertile: 'basalt', turf: 'turf', tile: 'tanbark', browntile: 'tile', slate: 'grey', bluetile: 'grey', darktile: 'grey', thatch: 'thatch', sootthatch: 'sootthatch', shingle: 'newwood'}, NL = {noLine: true};      /* (a ridge cap lit, a shade lighter than its roof, never outlined dark) */
+  const CAP = {cindertile: 'basalt', turf: 'turf', mossturf: 'mossturf', tile: 'tanbark', browntile: 'tile', slate: 'grey', bluetile: 'grey', darktile: 'grey', thatch: 'thatch', sootthatch: 'sootthatch', shingle: 'newwood'}, NL = {noLine: true};      /* (a ridge cap lit, a shade lighter than its roof, never outlined dark) */
   const roofOn = (s, x0, y0, x1, y1, z0, z1, ax, C, o = {}) => { const h = {h0: o.h0, h1: o.h1}, th = /thatch$/.test(C.roof), cap = CAP[C.roof] || 'grey', X1 = ax === 'x' ? x1 : y1, X0 = ax === 'x' ? x0 : y0, a = ax === 'x' ? (y0 + y1)/2 : (x0 + x1)/2, hw = (ax === 'x' ? y1 - y0 : x1 - x0)/2;
     const P = (u, v, z) => ax === 'x' ? [u, v, z] : [v, u, z], rs = z1 - z0, sl = rs/(hw*K), run = f => rs*f/sl/K;
     s.push(gable(x0, y0, x1, y1, z0, z1, ax, C.roof, h));
@@ -266,9 +267,10 @@ export function rangeModels(P){ const {box, cyl, cone, rod, polyOf, ell, K, hexM
     for (let u = .8; u < ne - .5; u += 1.6){ const v = nv + nw + al; s.push(bx(u, v, 0, u + .26, v + .3, 34, C.base)); const [gx0, gy0, gx1, gy1] = at(u + .5, nv + nw - .01, u + .8, nv + nw + .02); s.push(box(gx0, gy0, 46, gx1, gy1, 66, 'lampglass', {noLine: true, glass: true})); }
     if (o === 'A'){ const tc = nv + nw/2, tw = Math.min(1.3, nw/2), [x0, y0, x1, y1] = at(L - 2*tw, tc - tw, L, tc + tw), cx = (x0 + x1)/2, cy = (y0 + y1)/2; s.push(box(x0, y0, 0, x1, y1, 130, C.base));
       for (const z of [84, 108]) s.push(ax === 'y' ? box(cx - .3, y1 - .02, z, cx + .3, y1 + .02, z + 16, 'dark', {noLine: true}) : box(x1 - .02, cy - .3, z, x1 + .02, cy + .3, z + 16, 'dark', {noLine: true}));
-      s.push(polyOf([[0, 0, -1, -130]].concat([[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => { const hw = (tw + .05)*K, n = n3([a*90, b*90, hw]); return [n[0], n[1], n[2], n[0]*cx*K + n[1]*cy*K + n[2]*220]; })), [x0 - .05, y0 - .05, 130, x1 + .05, y1 + .05, 220], C.roof)); }
+      s.push(polyOf([[0, 0, -1, -130]].concat([[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => { const hw = (tw + .05)*K, n = n3([a*90, b*90, hw]); return [n[0], n[1], n[2], n[0]*cx*K + n[1]*cy*K + n[2]*220]; })), [x0 - .05, y0 - .05, 130, x1 + .05, y1 + .05, 220], C.roof, {roof: {cone: [cx, cy, tw + .05], z0: 130, z1: 220, mat: C.roof}})); }      /* (the tower's cap in the roof's own courses: it was one plain brown) */
     else { const [cx, cy] = ax === 'y' ? [nv + nw/2, ne] : [ne, nv + nw/2]; s.push(bx(ne, 0, 0, L, S, 1, 'stone', {noShadow: true, noLine: true}));      /* (the plot either side of the round end paved, as a shop's yard is: it lay bare and dark) */
-      s.push(cyl(cx, cy, nw/2 - .02, 0, 62, C.base), ...steeple(cx, cy, nw/2 + .1, 62, 92, C.roof)); const [tx, ty] = ax === 'y' ? [nv + nw/2, ne*.4 + 1.4] : [ne*.4 + 1.4, nv + nw/2]; s.push(box(tx - 1.4, ty - 1.4, top - 4, tx + 1.4, ty + 1.4, top + 34, C.base)); tower(s, tx, ty, .01, top + 34, top + 34, C, false); }
+      s.push(cyl(cx, cy, nw/2 - .02, 0, 62, C.base), ...steeple(cx, cy, nw/2 + .1, 62, 92, C.roof)); const [tx, ty] = ax === 'y' ? [nv + nw/2, ne*.4 + 1.4] : [ne*.4 + 1.4, nv + nw/2]; s.push(box(tx - 1.4, ty - 1.4, top - 4, tx + 1.4, ty + 1.4, top + 34, C.base)); tower(s, tx, ty, .01, top + 34, top + 34, C, false);
+      if (C.name === 'the Hundred Meres'){ const t2 = 1.48, n4 = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => { const hw = t2*K, n = n3([a*34, b*34, hw]); return [n[0], n[1], n[2], n[0]*tx*K + n[1]*ty*K + n[2]*(top + 68)]; }); s.push(polyOf([[0, 0, -1, -(top + 34)]].concat(n4), [tx - t2, ty - t2, top + 34, tx + t2, ty + t2, top + 68], C.roof, {roof: {cone: [tx, ty, t2], z0: top + 34, z1: top + 68, mat: C.roof}})); } }      /* (a boarded tower wants a roof: a flat top is for stone and lead) */
     { const ch = S - (nv + nw + al) > .6, v = ch ? S : nv + nw + al, zt = ch ? 22 : 32, cols = ['cblue', 'cred', 'gold'];      /* (on the outermost wall: the chapels' when they stand in front of the aisle) */      /* (stained glass: tall lancets between the buttresses, each in leaded colours, its pointed head) */
       for (let u = .8; u < ne - .9; u += 1.6){ const a = u + .55, [x0, y0, x1, y1] = at(a, v - .02, a + .42, v + .03); s.push(box(x0, y0, 6, x1, y1, zt, 'dark', NL));
         for (let k = 0; k < 3; k++){ const [p0, q0, p1, q1] = at(a + .04 + k*.12, v + .02, a + .14 + k*.12, v + .035); s.push(box(p0, q0, 8, p1, q1, zt - 3, cols[(k + Math.round(u)) % 3], {noLine: true, glass: true})); } }
@@ -392,11 +394,11 @@ export function rangeModels(P){ const {box, cyl, cone, rod, polyOf, ell, K, hexM
    elsewhere a gable and its counter (B); a temple its spire (A), a shrine its apse (B); a guildhall on its arcade (A), a
    lawhouse or militia hall stepped and turreted (B). Null: the old painting (burned and ruined buildings, poor huts, a
    great city's landmarks, the north's own styles, camps and fairs, the Guild Quarter) */
-const LAND = {village: 'heart', town: 'heart', capital: 'heart', port: 'coast', stilt: 'fen', hold: 'north', mining: 'cinder', fells: 'north', wealdedge: 'heart', downs: 'heart'};      /* (the north's log halls, M6.7, and the Cinder Reach's sooted stone and furnaces, iq-m5-085, keep their own) */
-const WALL = {plaster: 'plaster', whitewash: 'whitewash', wattle: 'plaster', stone: 'stone', darkstone: 'basalt', logs: 'logs', planks: 'wood', brick: 'brick', flint: 'knapped'};
+const LAND = {village: 'heart', town: 'heart', capital: 'heart', port: 'coast', stilt: 'fen', hold: 'north', mining: 'cinder', fells: 'north', wealdedge: 'heart', downs: 'heart', sound: 'coast', meres: 'mere'};      /* (the north's log halls, M6.7, and the Cinder Reach's sooted stone and furnaces, iq-m5-085, keep their own) */
+const WALL = {plaster: 'plaster', whitewash: 'whitewash', wattle: 'plaster', stone: 'stone', darkstone: 'basalt', logs: 'logs', planks: 'wood', brick: 'brick', flint: 'knapped', tideboard: 'tideboard', redboard: 'redboard'};
 const ROOF = {tile: 'tile', tilebrown: 'browntile', slate: 'slate', darkslate: 'darktile', blue: 'bluetile', thatch: 'thatch'};
 /* the materials of a building's own spec (src/world/rules.js PLACE_STYLE) in the props' names */
-export const rangeMats = sp => ({wall: WALL[sp.wall], base: WALL[sp.base], roof: ROOF[sp.roofMat]});
+export const rangeMats = sp => ({wall: WALL[sp.wall], base: WALL[sp.base], roof: ROOF[sp.roofMat] || (sp.style === 'meres' ? sp.roofMat === 'turf' ? 'mossturf' : sp.roofMat : undefined)});
 const SHOP = new Set(['apothecary', 'jeweller', 'tailor', 'market', 'tradepost', 'arms', 'armoury', 'bakery', 'store', 'chandlery', 'herbhouse']);
 /* a Guild Quarter building's model by its use (R10b): null keeps the old painting */
 const QKIND = {g_great: ['qhall'], g_barracks: ['quarter', 'bays'], g_bunkhouse: ['quarter', 'bays'], g_dormer: ['quarter', 'bays'], g_longbarracks: ['quarter', 'bays'], g_staffhouse: ['quarter', 'bays'], g_keep: ['quarter', 'tower'], g_guest: ['quarter', 'bays'], g_lodge: ['quarter', 'bays'],
@@ -412,7 +414,7 @@ const CIVIC = {forge: /^(smithy|forge|anvilhall|furnacehouse|bellfoundry|glasswo
   bays: /^(barracks|lodge|passhouse|watchhut|bellhut|icehut|herbhouse)$/, tower: /^(castle|manor)$/};
 export function rangeOf(sp){ const land = LAND[sp.style], w = sp.w, d = sp.h, svc = sp.svc; if (!land || !svc || sp.grand || Math.min(w, d) < 3) return null;      /* (a building with no trade named keeps the old painting) */
   const row = /^(town|capital|port|mining)$/.test(sp.style), city = sp.style === 'capital' || sp.style === 'port', pick = (kind, o) => ({kind, o, land});
-  if (svc === 'home'){ const f = homeForm(land, sp); if (f) return pick('home', f); }      /* (its country's and its means' own form, view/homeart.js) */
+  if (svc === 'home'){ const f = homeForm(land === 'mere' ? 'heart' : land, sp); if (f) return pick('home', f); }      /* (its country's and its means' own form, view/homeart.js) */
   if (svc === 'home') return land === 'fen' && Math.max(w, d) <= 6 ? pick('fenhome', 'B') : pick('house', row && w >= 4 && !sp.poor ? 'A' : 'B');      /* (a poor home alone, in its wattle and thatch, rangeMats) */
   if (land === 'fen' && Math.max(w, d) <= 7 && !CIVIC.forge.test(svc)) return pick('fenhome', 'A');      /* (the fens' small halls their own reed-thatched gable) */
   if (!sp.poor){

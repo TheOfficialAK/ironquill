@@ -76,7 +76,11 @@ const MAT = {
   // the Skerry Coast: tarred upright timber, glossy black-brown
   tarred: ['#6a5040', '#4e3a2e', '#3a2a22', '#2a1e18', '#140e0a'],
   // the White Downs (Dec 2026): flints knapped flat and set in white lime, some grey as smoke, some near black
-  flint: ['#dcd8cc', '#a4a6a8', '#7e828a', '#5a5e68', '#3a3d46']};
+  flint: ['#dcd8cc', '#a4a6a8', '#7e828a', '#5a5e68', '#3a3d46'],
+  // the Grey Sound (Dec 2026): boards laid lengthways, tarred, and silvered by the salt where the tar has worn
+  tideboard: ['#7c8280', '#565c5c', '#40464a', '#2e3338', '#1a1d22'],
+  // the Hundred Meres (Dec 2026): upright boards and battens in the mine's red ochre, gone brown and pink where the sun has had it
+  redboard: ['#c87058', '#a8503e', '#8c3e32', '#6e2e28', '#3e1a1a']};
 /* the north's (M6.7): ramps its patterns borrow (the fieldstones on a turf roof, a whale's rib in a turf wall, canvas) */
 const MAT_RAMP_FS = ramp(MAT.fellstone, 1), MAT_RAMP_WB = ramp(MAT.whalebone, 1), MAT_RAMP_CV = ramp(MAT.canvas, 1), MAT_RAMP_BR = ramp(MAT.brick, 1);
 const SHUTTER = ['#4a7a5a', '#4a6a9a', '#9a4a3a', '#6a5a3a', '#3a6a6a', '#7a5a8a'];
@@ -93,7 +97,7 @@ const STYLE_KEY = new Map(Object.entries(STYLE).map(([k, v]) => [v, k]));
    colour, how high it climbs, how strong), the streaks run down from the eaves (streak, streakK), broad stains (stain),
    and how often a patch of plaster has fallen to show the wattle or the stone under it (fall) */
 export const TRIM_OF = {plaster: 'timber', wattle: 'timber', logs: 'timber', planks: 'timber', whitewash: 'stone', stone: 'stone', brick: 'stone', darkstone: 'cindertrim', livewood: 'carved', carved: 'carved',
-  fellstone: 'stone', slatewall: 'slate', felt: 'timber', bark: 'timber', clapboard: 'timber', rawplank: 'planks', redstone: 'stone', sod: 'whalebone', tarred: 'tarred', flint: 'stone'};
+  fellstone: 'stone', slatewall: 'slate', felt: 'timber', bark: 'timber', clapboard: 'timber', rawplank: 'planks', redstone: 'stone', sod: 'whalebone', tarred: 'tarred', flint: 'stone', tideboard: 'whitewash', redboard: 'whitewash'};
 const CHINK = [pack(166, 152, 124), pack(112, 120, 84)];      // (the logs' chinking: clay, and moss in it)
 export const WEATHERING = {
   town: {foot: [92, 96, 62], footH: 10, footK: .42, streak: [58, 56, 60], streakK: .5, stain: .26, fall: .6},
@@ -101,6 +105,9 @@ export const WEATHERING = {
   port: {foot: [66, 102, 90], footH: 11, footK: .44, salt: [236, 234, 222], streak: [92, 100, 96], streakK: .45, stain: .2, fall: .55},
   hold: {foot: [226, 232, 244], footH: 7, footK: .5, streak: [62, 52, 46], streakK: .4, stain: .3, fall: 0},
   stilt: {foot: [56, 88, 50], footH: 16, footK: .56, streak: [52, 60, 48], streakK: .5, stain: .42, fall: 0},
+  sound: {foot: [70, 92, 78], footH: 12, footK: .42, salt: [214, 216, 208], streak: [126, 132, 128], streakK: .3, stain: .16, fall: 0},
+  meres: {foot: [58, 70, 52], footH: 9, footK: .44, streak: [70, 40, 36], streakK: .34, stain: .2, fall: 0},      /* (the ochre run down and gone green by the water) */
+  /* (the Sound: weed-green where the big tides reach, salt above it) */
   downs: {foot: [212, 208, 190], footH: 7, footK: .34, streak: [84, 88, 78], streakK: .34, stain: .18, fall: 0},      /* (chalk splashed up from the lanes) */
   village: {foot: [116, 92, 62], footH: 9, footK: .4, streak: [66, 62, 54], streakK: .4, stain: .28, fall: .8},
   // Merchants' Rise (world-growth/new-places.md): limewash kept up by its owners: garden damp at the foot, a little of the tile's red run down
@@ -790,6 +797,16 @@ export function paint(sp){
            worn back to grey wood in streaks */
         const bz = 3.2, row = Math.floor(z/bz), pz = z - row*bz; if (pz < .8) return R[4]; let c = R[pz > 2.6 ? 0 : pz > 1.6 ? 1 : 2];
         if (hh(Math.floor(u/5), row, sd + 305) < .07) c = tintc(c, 150, 140, 128, .55); return c; }
+      case 'tideboard': { /* the Sound's boards: broad ones laid lengthways, each lapped over the next and throwing a line of shade, the
+           tar worn through to silver in long streaks along the grain, an iron nail rusting here and there */
+        const bz = 4, row = Math.floor(z/bz), pz = z - row*bz; if (pz < .9) return R[4]; if (Math.floor(u + hh(row, 41, sd)*23) % 23 === 0) return R[3];
+        const k = hh(Math.floor((u + row*5)/9), row, sd + 320); if (pz > 1.6 && pz < 2.6 && hh(Math.floor(u), row, sd + 321) < .025) return tintc(R[2], 150, 84, 52, .6);
+        return R[pz > 3 ? (k < .3 ? 0 : 1) : k < .16 ? 0 : k < .42 ? 1 : 2]; }
+      case 'redboard': { /* the Meres' boards: set upright, a narrow batten nailed over every joint and throwing its line of shade, the red
+           ochre chalked paler on some boards, a grey one where it has worn off, a new one not yet faded */
+        const bw = 7, bi = Math.floor(u/bw), pu = u - bi*bw, t = hh(bi, 3, sd + 330); if (pu < 1) return R[0]; if (pu < 1.9) return R[1]; if (pu < 2.7) return R[4];
+        const g = hh(u | 0, Math.floor(z/8), sd + 331); let c = R[g < .1 ? 3 : t < .3 ? 1 : 2];
+        if (t > .94) c = tintc(c, 142, 134, 124, .5); else if (hh(bi, Math.floor(z/5), sd + 332) < .05) c = tintc(c, 208, 160, 144, .3); return c; }
       case 'rawplank': { /* fresh-sawn planks nailed upright, pale and raw, a knot, the odd gap and a resin run */
         const bw = 6, bi = Math.floor(u/bw), pu = u - bi*bw, t2 = hh(bi, 5, sd + 306); if (pu < .9) return R[t2 < .2 ? 4 : 3];
         if (hh(bi, Math.floor(z/11), sd + 307) < .05 && pu > 2 && pu < 4) return R[4]; return R[pu < 2 ? 0 : t2 < .5 ? 1 : 2]; }
@@ -2203,11 +2220,11 @@ function snowLying(buf, tb, zb, CW, CH, W, sd, warm, tent){
   buf.set(out); }
 
 /* the night layer: the lit windows' glass, warm */
-export function nightLayer(B){
+export function nightLayer(B, shut){
   const cv = document.createElement('canvas'); cv.width = B.cw; cv.height = B.ch; const q = cv.getContext('2d'), im = q.createImageData(B.cw, B.ch), u = new Uint32Array(im.data.buffer);
-  const C = [pack(255, 214, 130), pack(255, 196, 104), pack(255, 228, 160)];
-  for (const i of B.glass){ const x = i % B.cw, y = (i / B.cw) | 0; u[i] = C[(x + y*3) % 7 === 0 ? 2 : (y & 1)]; }
-  if (B.hot) for (let j = 0; j < B.hot.length; j += 2){ const c = B.hot[j + 1]; u[B.hot[j]] = pack((c & 255)*1.1 + 12, ((c >> 8) & 255)*1.08 + 8, ((c >> 16) & 255)*1.05); }      // a furnace mouth blazing in the dark (iq-m5-085)
+  const C = shut ? [pack(27, 34, 50), pack(22, 28, 43), pack(33, 42, 60)] : [pack(255, 214, 130), pack(255, 196, 104), pack(255, 228, 160)];      // (a house shut up for the night: dark panes with a little sky in them, never the day's pale glass)
+  for (const i of B.glass){ const x = i % B.cw, y = (i / B.cw) | 0; u[i] = C[shut ? ((x + y) >> 2) % 5 === 0 ? 2 : (x + y >> 1) & 1 : (x + y*3) % 7 === 0 ? 2 : (y & 1)]; }
+  if (B.hot && !shut) for (let j = 0; j < B.hot.length; j += 2){ const c = B.hot[j + 1]; u[B.hot[j]] = pack((c & 255)*1.1 + 12, ((c >> 8) & 255)*1.08 + 8, ((c >> 16) & 255)*1.05); }      // a furnace mouth blazing in the dark (iq-m5-085)
   q.putImageData(im, 0, 0); return cv;
 }
 
@@ -2220,16 +2237,16 @@ const CACHE = new Map(); let PX = 0; const BUDGET = 8e6;      // (433: six held 
 const DYING = []; export const LETGO = globalThis.__IQ_BLETGO = {on: true, after: 3, n: 0};
 const empty = c => { if (c && c.width && !c.close) { c.width = 0; c.height = 0; } };      // (a picture with no context, gfx/picture.js, is let go as it is: its pixels go with it, and a list still holding it can still draw it)
 function letGo(B){ if (LETGO.on) DYING.push([B, LRU_CLOCK.t]); }
-function sweepGone(){ const t = LRU_CLOCK.t; while (DYING.length && t - DYING[0][1] >= LETGO.after){ const [B] = DYING.shift(); empty(B.cv); empty(B.night); empty(B.ember); if (B.sh) empty(B.sh.cv); if (B._shade) empty(B._shade.cv); LETGO.n++; } }
+function sweepGone(){ const t = LRU_CLOCK.t; while (DYING.length && t - DYING[0][1] >= LETGO.after){ const [B] = DYING.shift(); empty(B.cv); empty(B.night); empty(B.shut); empty(B.ember); if (B.sh) empty(B.sh.cv); if (B._shade) empty(B._shade.cv); LETGO.n++; } }
 export function painted(key, sp){
   let B = CACHE.get(key);
   if (B){ CACHE.delete(key); CACHE.set(key, B); B._t = LRU_CLOCK.t; return B; }
   const t0 = PAINT_COST.on ? performance.now() : 0; B = paint(sp); if (PAINT_COST.on){ const d = performance.now() - t0; PAINT_COST.ms += d; if (d > PAINT_COST.big[1]) PAINT_COST.big = [key, d]; } return keep(key, B); }
 export function keep(key, B){ B._t = LRU_CLOCK.t; CACHE.set(key, B); PX += B.px;
-  for (const [k, v] of CACHE){ if (PX <= BUDGET || lruFresh(v._t)) break; if (k === key) continue; CACHE.delete(k); PX -= v.px + (v.night ? v.px : 0) + (v.ember ? v.px : 0); letGo(v); }
+  for (const [k, v] of CACHE){ if (PX <= BUDGET || lruFresh(v._t)) break; if (k === key) continue; CACHE.delete(k); PX -= v.px + (v.night ? v.px : 0) + (v.shut ? v.px : 0) + (v.ember ? v.px : 0); letGo(v); }
   sweepGone(); return B;
 }
-export function cachedNight(B){ if (!B.night){ B.night = nightLayer(B); PX += B.px; } return B.night; }
+export function cachedNight(B, shut){ const k = shut ? 'shut' : 'night'; if (!B[k]){ B[k] = nightLayer(B, shut); PX += B.px; } return B[k]; }
 export const isPainted = key => CACHE.has(key);
 /* a building in ranges (R10b) painted a slice at a time (the user, 1 Dec: no frame over budget when a town opens or
    pans): paintStep goes on with its painting until the clock passes `until` and says true once it is in the cache;

@@ -85,7 +85,7 @@ export function buildIsle(seed, land){
     const q = r(); if (fk[i] === SFK.grass){ if (q < .03 && !wet) put('f_rocks', x, y); else if (q < .11) decal(r.pick(['d_weeds', 'd_moss', 'd_weeds', 'd_leaves']), x, y); }
     else if (fk[i] === SFK.stone){ if (q < .3 && !wet) put('f_rocks', x, y); else if (q < .5) decal('d_moss', x, y); }
     else if (q < .06 && !wet) put('f_rocks', x, y); else if (q < .12) decal(r.pick(['d_dirt', 'd_moss']), x, y); }
-  const d = {W, H, tiles, block, fk, wk, sky, decals, props, deco: [], traps: [], gates: [], objs, low: objs.slice(), hide: null, lastFloor: false, kind: 'scene', map: 'gullrock', under: false, region: (land && land.region) || 'heartland', rock: 'plain',
+  const d = {W, H, tiles, block, fk, wk, sky, decals, props, deco: [], traps: [], gates: [], objs, low: objs.slice(), hide: null, lastFloor: false, kind: 'scene', map: 'gullrock', reef: true, under: false, region: (land && land.region) || 'heartland', rock: 'plain',
     bg: '#1c4060', rooms: [{id: 0, x: 0, y: 0, w: W, h: H, cx: W/2, cy: H/2}], roomOf: new Int16Array(W*H), start: spots.start, stairs: null, exit: -1, spots, road, line: null, ford: [], stream: null,
     crossing: 'ferry', sea: true, marginLand: [[-16, yc - 5, 0, yc + 5]],      // (past the west edge the quay runs on into the town: view/margin.js)
     // the smack's run: the quay's landing to the island's (sim/run.js ferryBeat), its boat the gullsmack under sail

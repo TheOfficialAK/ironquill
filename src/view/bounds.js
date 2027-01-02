@@ -14,10 +14,12 @@ export const LANDS = {
   heart: {}, weald: {fence: 'logs', paling: 'logs'}, city: {wall_lo: 'brickwall'},
   coast: {wall_lo: 'whitewall', paling: 'driftwood', fence: 'driftwood', hedge: 'driftwood'},
   port: {wall_lo: 'whitewall', paling: 'driftwood', fence: 'driftwood'},
+  meres: {wall_lo: 'logs', paling: 'palisade', fence: 'logs', hedge: 'logs'},
+  sound: {wall_lo: 'brickwall', paling: 'tarboards', fence: 'driftwood', hedge: 'driftwood'},
   fen: {hedge: 'wattle', fence: 'wattle', paling: 'wattle'},
   cinder: {fence: 'tarboards', paling: ['tarboards', 'brickwall'], hedge: 'drystone'},
   north: {fence: ['logs', 'palisade'], paling: 'palisade', hedge: 'drystone', wall_lo: 'drystone'}, fells: {hedge: 'drystone', paling: 'drystone', fence: 'logs', wall_lo: 'drystone'}};
-const STYLE = {capital: 'city', port: 'port', stilt: 'fen', hold: 'north', mining: 'cinder', fells: 'fells', wealdedge: 'weald'};
+const STYLE = {capital: 'city', port: 'port', stilt: 'fen', hold: 'north', mining: 'cinder', fells: 'fells', wealdedge: 'weald', sound: 'sound', meres: 'meres'};
 export const boundLand = (style, P) => STYLE[style] || (style === 'village' && (P.services || []).some(s => s === 'docks' || s === 'fishmarket') ? 'coast' : 'heart');
 const KINDS = new Set(['hedge', 'fence', 'paling', 'wall_lo']);
 const hash = (x, y, k) => { let h = Math.imul(x + 97, 374761393) ^ Math.imul(y + 13, 668265263) ^ Math.imul(k + 7, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return (h ^ (h >>> 16)) >>> 0; };

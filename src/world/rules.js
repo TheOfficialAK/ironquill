@@ -81,6 +81,10 @@ export const NATURE = {
     town: {wild: [['willow', 0], ['birch', 0], ['birch', 1], ['willow', 1]], green: [['willow', 1], ['birch', 1]], garden: [['willow', 0], ['blossom', 1]], yard: [['birch', 0], ['birch', 1]], avenue: [['birch', 0]]}},
   hills: {trees: [['spruce', 2], ['pine', 2], ['birch', 2], ['oak', 1], ['tree2', 1], ['sapling', 1]], under: [['f_rocks', 2], ['f_rock_moss', 2], ['f_bracken', 2], ['f_bush', 1], ['f_tallgrass', 1], ['boulder', 1]],
     forest: [['oak', 4], ['tree', 3], ['birch', 1.5], ['pine', 1]], open: ['tree2', 'tree'], town: Object.assign({avenue: [['birch', 0]]}, TOWN)},
+  // the Hundred Meres (sim/meres.js): pine and birch down to the water, bilberry and bracken under them
+  mere: {trees: [['pine', 4], ['spruce', 3], ['birch', 3], ['sapling', 1]], under: [['f_bracken', 3], ['f_tallgrass', 2], ['f_rock_moss', 2], ['f_rocks', 1], ['f_bush', 1]],
+    forest: [['pine', 4], ['birch', 2.5], ['spruce', 2]], open: ['birch', 'pine'],
+    town: {wild: [['pine', 0], ['spruce', 0], ['birch', 0], ['pine', 2]], green: [['birch', 0], ['birch', 1]], garden: [['birch', 1], ['blossom', 1]], yard: [['pine', 0], ['birch', 1]], avenue: [['birch', 0]]}},
   field: {trees: [['poplar', 3], ['oak', 2], ['tree', 1], ['autumn', 1], ['autumn2', 1], ['sapling', 1]], under: [['f_tallgrass', 3], ['f_bush_flower', 2], ['f_bush', 1], ['f_weeds2', 1], ['f_rocks', 1]],
     forest: [['oak', 4], ['tree', 3], ['birch', 1.5], ['pine', 1]], open: ['tree2', 'tree'], town: Object.assign({avenue: [['poplar', 0]]}, TOWN)},
   wood: {trees: [['oak', 3], ['tree', 2], ['tree2', 2], ['birch', 2], ['autumn', 1], ['autumn2', 1], ['poplar', 1], ['pine', 1], ['spruce', 1], ['sapling', 1]],
@@ -132,7 +136,7 @@ const LAND = {fells: 'alpine', alpine: 'alpine', snow: 'glacier', glacier: 'glac
 /* the trees along water, any country but the frozen and the burnt (the realm map) */
 export const WET = [['willow', 4], ['alder', 2], ['birch', 1]];
 /* the region's country, for the realm map's woods (the Vellmarch is wooded, the heartland open farmland) */
-export const REGION_COUNTRY = {vellmarch: 'wood', heartland: 'field', gloamfen: 'fen', frostspine: 'snow', cinder: 'ash', fells: 'alpine', rimefields: 'glacier', deepweald: 'weald', shatter: 'ash', hoarfast: 'glacier', skerry: 'snow', downs: 'field'};
+export const REGION_COUNTRY = {vellmarch: 'wood', heartland: 'field', gloamfen: 'fen', frostspine: 'snow', cinder: 'ash', fells: 'alpine', rimefields: 'glacier', deepweald: 'weald', shatter: 'ash', hoarfast: 'glacier', skerry: 'snow', downs: 'field', sound: 'fen', meres: 'mere'};
 /* a road scene's trees and undergrowth (sprites, or for the new country its 3D models).
    sceneFlora(c, o): c a country (snow, ash, fen, hills, field, wood, alpine, glacier, weald, under), or with o.land a trek
    map's land word (fells, snow, weald, under: iq-m5-187), so 'snow' asked as a land is the high snow (glacier) and a
@@ -257,7 +261,12 @@ export const PLACE_STYLE = {
   // the Skerry Coast: tarred timber stave halls under shingle
   stave: {wall: 'tarred', base: 'stone', roofs: ['shingle', 'shingle', 'turf'], imp: {wall: 'tarred', roof: 'shingle'}, poor: {wall: 'tarred', roof: 'turf'}, steep: 1.45},
   // the White Downs (Dec 2026): knapped flint between courses of red brick, thatch and brown tile, brick corners
-  downs: {wall: 'flint', base: 'brick', roofs: ['thatch', 'tilebrown', 'thatch'], imp: {wall: 'flint', roof: 'tilebrown'}, poor: {wall: 'flint', roof: 'thatch'}, steep: 1.1}};
+  downs: {wall: 'flint', base: 'brick', roofs: ['thatch', 'tilebrown', 'thatch'], imp: {wall: 'flint', roof: 'tilebrown'}, poor: {wall: 'flint', roof: 'thatch'}, steep: 1.1},
+  // the Grey Sound (Dec 2026): boards laid lengthways and tarred against the tide, silvered by salt, red pantiles and reed, brick feet
+  sound: {wall: 'tideboard', base: 'brick', roofs: ['tile', 'thatch', 'tile'], imp: {wall: 'tideboard', roof: 'tile'}, poor: {wall: 'tideboard', roof: 'thatch'}, steep: 1.2},
+  // the Hundred Meres (Dec 2026): boards set upright with a batten over every joint, painted red from the mine's ochre, white at the
+  // corners, silver shingle and turf overhead, all of it on logs that have stood in water
+  meres: {wall: 'redboard', base: 'logs', roofs: ['shingle', 'turf', 'shingle'], imp: {wall: 'redboard', roof: 'shingle'}, poor: {wall: 'logs', roof: 'turf'}, steep: 1.25}};
 /* a place's style: its kind, but villages, camps and fairs take after their region (snow and logs in the Frostspine,
    dark stone in the Cinder Reach, planks and thatch on the fen) */
 export function styleOf(P){
@@ -269,7 +278,7 @@ export function styleOf(P){
 export const REALM_ROOF = {tile: 'red', tilebrown: 'brown', thatch: 'straw', slate: 'slate', blue: 'blue', darkslate: 'dark', snow: 'turf', canvas: 'straw', guildslate: 'slate', leafshingle: 'turf', turf: 'turf',
   stoneturf: 'turf', felt: 'felt', shingle: 'shingle', barkroof: 'brown', tarpaper: 'dark'};
 export const REALM_WALL = {plaster: 'timber', whitewash: 'white', darkstone: 'dark', logs: 'wood', planks: 'wood', wattle: 'timber', stone: 'stone', canvas: 'white', greystone: 'stone', livewood: 'wood', carved: 'white',
-  fellstone: 'fell', slatewall: 'stone', felt: 'felt', bark: 'wood', clapboard: 'oxblood', rawplank: 'raw', redstone: 'redst', sod: 'sod', tarred: 'tar', flint: 'flint'};
+  fellstone: 'fell', slatewall: 'stone', felt: 'felt', bark: 'wood', clapboard: 'oxblood', rawplank: 'raw', redstone: 'redst', sod: 'sod', tarred: 'tar', flint: 'flint', tideboard: 'tar', redboard: 'oxblood'};
 
 /* ------------------------------------------------------------------ a town in brief (phase 3) */
 /* What a town's layout holds, for the realm map to draw the same place in little: how many buildings and homes, its
@@ -461,7 +470,7 @@ export const SCALE = {
   // the second batch (iq-m5-047): a cog's hull (its sterncastle well over a man; a little higher on the stocks), a rowing
   // boat's gunwale and stem post up to a man's thigh, a charcoal clamp to the waist, a barrow a little over the waist
   ferryhut: {h: [1.5, 2.1], across: [2, 2], door: DOORWAY}, ferrybell: {h: [1.2, 1.7]}, depthpost: {h: [.9, 1.4]}, waycross: {h: [1.1, 1.6]}, bridgedeck: {h: [.6, 1.2], across: [2, 2]}, bridgework: {h: [.7, 1.3], across: [2, 2]}, banktimber: {h: [.3, .7], across: [2, 2]},      // (iq-m5-216: the crossings' proposals: the hut a man and a half to its chimney, its door a man's height; the bell's lip at his chest, its frame a head over him; the depth post a man high out of the water; the new span at the stubs' height)
-  reeds: {h: [.4, .8]}, landing: {h: [.9, 1.4], across: [2, 2]}, bridgestub: {h: [.6, 1.2], across: [2, 2]}, ferryboat: {h: [.25, .8], across: [3, 3]}, gullsmack: {h: [2.2, 3.4], across: [4, 4]}, riverboat: {h: [.25, .6], across: [15, 15]}, shipdeck: {h: [.6, 1.4], across: [20, 20]}, mast: {h: [2.1, 4.4]}, deckhouse: {h: [1.2, 1.7], across: [2, 2]}, seal: {h: [.15, .5], across: [1.5, 2.2]}, wreck: {h: [.6, 1.4], across: [4, 4]}, seacave: {h: [1.2, 2], across: [3, 3]}, hermitcell: {h: [1.2, 1.7], across: [2, 2]},      // (Gull Rock, iq-m5-189: the smack's mast three men up, a grey seal longer than a man lying)      // (iq-m5-146: a road scene's crossings; the ferry's rope post a head over a man, the boat's sides to his knee)      // (iq-m5-256: a barge's sides to a man's knee, a ship's rail to his chest; masts two to four men up)
+  reeds: {h: [.4, .8]}, landing: {h: [.9, 1.4], across: [2, 2]}, bridgestub: {h: [.6, 1.2], across: [2, 2]}, ferryboat: {h: [.25, .8], across: [3, 3]}, gullsmack: {h: [2.2, 3.4], across: [4, 4]}, riverboat: {h: [.25, .9], across: [15, 15]}, shipdeck: {h: [.6, 1.4], across: [20, 20]}, mast: {h: [2.6, 6]}, deckhouse: {h: [1.2, 1.7], across: [2, 2]}, seal: {h: [.15, .5], across: [1.5, 2.2]}, wreck: {h: [.6, 1.4], across: [4, 4]}, seacave: {h: [1.2, 2], across: [3, 3]}, hermitcell: {h: [1.2, 1.7], across: [2, 2]},      // (Gull Rock, iq-m5-189: the smack's mast three men up, a grey seal longer than a man lying)      // (iq-m5-146: a road scene's crossings; the ferry's rope post a head over a man, the boat's sides to his knee)      // (iq-m5-256: a barge's sides to a man's knee, a ship's rail to his chest; masts two to four men up)
   trophyboard: {h: [.45, .8]}, trophyroundel: {h: [.3, .6]}, trophyplaque: {h: [.25, .5]}, trophygreat: {h: [1.1, 1.8]}, trophycase: {h: [.7, 1]}, trophystand: {h: [.6, 1.15]}, shardcase: {h: [.7, 1]}, trophyplinth: {h: [.7, 1.2]}, trophyrack: {h: [1, 1.4]}, trophychest: {h: [.45, .8]},      // the trophy hall's pieces (iq-m5-337b)
   hull: {h: [1.2, 2.5], across: [4, 4]}, skiff: {h: [.25, .7], across: [2, 2]}, netrack: {h: [.8, 1.1]}, mooring: {h: [.35, .75]}, creels: {h: [.2, .6]}, punt: {h: [.1, .4], across: [2, 2]}, boatshed: {h: [1.4, 2.2]}, plinth: {h: [.5, .75]}, showstand: {h: [.65, 1]}, showcase: {h: [.55, .8]}, clamp: {h: [.4, .8]}, barrowmound: {h: [.55, 1]},
   // round 6: a bridge's parapet at a man's hip (its newels at the ends to his shoulder); a cast bell in its frame a head

@@ -94,8 +94,8 @@ export function thirdBatch(CROWD, K){
     A.talk = [[() => A.k0, ['Who comes to my court?', 'My children see everything.', 'A coin for the king, and you shall hear.', 'The Warrens remember.'], 2], [() => pick(A.crowd), ['Long live the king!', 'Alms, alms.', 'Warm your hands, friend.', 'Hush, he speaks.'], 1]];
     A.centre = c0.slice(); A.ready = true; };
   // ---- Saltmere: the night shore, a boat without a light, sacks up the steps, the customs man's lantern
-  CROWD.freetrade = (S, A, g, x, y) => { const d = at(S, A, x, y), wat = nearWater(S, d[0], d[1], 16), bank = wat ? S.near(wat[0], wat[1], 3, true) || d : S.near(d[0] + 2, d[1] + 2, 3, true) || d; A.focus = bank.slice();
-    if (wat){ const dx = wat[0] - bank[0], dy = wat[1] - bank[1], rot = rotToward('skiff', 0, -dx, -dy, [0, 1, 2, 3]), v = faced(0, rot), [fw, fh] = footOf('skiff', v); A.float = [{type: 'skiff', v, x: wat[0] - fw/2 + dx*.6, y: wat[1] - fh/2 + dy*.6, w: fw, h: fh}]; }
+  CROWD.freetrade = (S, A, g, x, y) => { const d = at(S, A, x, y), wat = nearWater(S, d[0], d[1], 34), bank = wat ? S.near(wat[0], wat[1], 3, true) || d : S.near(d[0] + 2, d[1] + 2, 3, true) || d; A.focus = bank.slice();
+    const O = S.c.fleet && waterRun(S, bank[0], bank[1], 14, .8); if (O) A.boat = S.c.fleet.guest(A, 'row', 0, O.m[0], O.m[1], O.dx ? 0 : Math.PI/2);      // (lying off, no light on her)
     const stash = S.near(d[0] + .6, d[1] + .6, 2, true) || d; A.crowd = [];
     for (let i = 0; i < 2; i++){ const w = mk(S, A, i ? 'tf_docker' : 'tf_sailor', S.entry(bank[0], bank[1])); w.job = i; S.go(w, bank[0] + i*.6, bank[1], 1); A.crowd.push(w); }
     A.cm = mk(S, A, 'tf_guard', d); A.cm.hold = holdLantern; const cp = S.near(d[0] - 1.5, d[1] + 1, 2, true) || d; S.go(A.cm, cp[0], cp[1], .8); A.cm.look = bank.slice(); A.crowd.push(A.cm);
@@ -168,9 +168,9 @@ export function thirdBatch(CROWD, K){
     A.draws.push({x: f[0] + .6, y: f[1] - .6, dk: -.02, draw: (g2, sx, sy, now) => { const X = Math.round(sx), Y = Math.round(sy); g2.fillStyle = 'rgba(20,16,34,.3)'; g2.fillRect(X - 9, Y, 20, 2); g2.fillStyle = '#6a4a2a'; g2.fillRect(X - 9, Y - 24, 1, 24); g2.fillRect(X + 9, Y - 24, 1, 24); g2.fillStyle = '#8a6a40'; g2.fillRect(X - 9, Y - 25, 19, 2);
       const C = ['#c8a46a', '#8a3a2a', '#d8ccb0', '#4a6a8a', '#c8a46a', '#6a8a4a']; for (let k = 0; k < 6; k++){ const cx = X - 7 + k*3, sw = Math.round(Math.sin(now*1.3 + k)*.6); g2.fillStyle = C[k]; g2.fillRect(cx + sw, Y - 23, 1, 14 + (k % 3)*2); for (let n = 0; n < 3; n++) g2.fillRect(cx - 1 + sw, Y - 20 + n*4 + (k % 2), 3, 1); } }}); };
   // low water: the top of the drowned bell tower out of the water, a punt poled out to it and back, the town on the bank
-  CROWD.lowwater = (S, A, g, x, y) => { const d = at(S, A, x, y), run = waterRun(S, d[0], d[1], 18), bank = run ? S.near(run.a[0], run.a[1], 3, true) || d : S.near(d[0] + 1, d[1] + 1, 3, true) || d; A.focus = (run ? run.m : bank).slice();
-    A.tw = run ? run.b.slice() : [bank[0] + 3, bank[1] + 2]; A.float = [];
-    if (run){ const rot = rotToward('punt', 0, run.dx, run.dy, [0, 1, 2, 3]), v = faced(0, rot), [fw, fh] = footOf('punt', v); A.boat = {type: 'punt', v, x: run.a[0] - fw/2, y: run.a[1] - fh/2, w: fw, h: fh}; A.float.push(A.boat); }
+  CROWD.lowwater = (S, A, g, x, y) => { const d = at(S, A, x, y), run = waterRun(S, d[0], d[1], 22, .7) || waterRun(S, d[0], d[1], 18), bank = run ? S.near(run.a[0], run.a[1], 3, true) || d : S.near(d[0] + 1, d[1] + 1, 3, true) || d; A.focus = (run ? run.m : bank).slice();
+    A.tw = run ? run.b.slice() : [bank[0] + 3, bank[1] + 2];
+    if (run && S.c.fleet) A.boat = S.c.fleet.guest(A, 'punt', 1, run.a[0] + run.dx*2, run.a[1] + run.dy*2, Math.atan2(run.dy, run.dx));
     A.draws.push({x: A.tw[0], y: A.tw[1], dk: .1, draw: (g2, sx, sy, now, H) => { const X = Math.round(sx), Y = Math.round(sy), lv = Math.round((1 - fireAt(A.k, 0, .2, .8, 1))*6);
       g2.fillStyle = '#6a6470'; g2.fillRect(X - 9, Y - 26 + lv, 18, 26 - lv); g2.fillStyle = '#8a8490'; g2.fillRect(X - 9, Y - 26 + lv, 6, 26 - lv); g2.fillStyle = '#4a4450'; g2.fillRect(X + 5, Y - 26 + lv, 4, 26 - lv);
       g2.fillStyle = '#2a2430'; g2.fillRect(X - 4, Y - 22 + lv, 8, 10); g2.fillStyle = '#a8803a'; g2.fillRect(X - 3, Y - 17 + lv, 6, 4); g2.fillStyle = '#d8b060'; g2.fillRect(X - 3, Y - 17 + lv, 2, 1);
@@ -178,7 +178,7 @@ export function thirdBatch(CROWD, K){
       g2.strokeStyle = 'rgba(220,236,246,.55)'; g2.lineWidth = 1; const t = (now*.5) % 1; g2.beginPath(); g2.ellipse(X, Y, 12 + t*6, 4 + t*2, 0, 0, 7); g2.stroke(); }});
     gather(S, A, 9, bank[0], bank[1], 1.8, null); for (const w of A.crowd) w.look = A.tw.slice();
     A.talk = [[() => pick(A.crowd), ['There! The bell arch!', 'Lowest I have seen it.', 'Quick, before the water turns.', 'Did you hear it ring?', 'Mind the beam!'], 2]];
-    A.tick = () => { if (!A.boat || !run) return; const f = A.k < .45 ? clamp(A.k/.35, 0, 1) : clamp(1 - (A.k - .6)/.3, 0, 1); A.boat.x = run.a[0] + (run.b[0] - run.a[0])*f*.75 - A.boat.w/2; A.boat.y = run.a[1] + (run.b[1] - run.a[1])*f*.75 - A.boat.h/2; };
+    A.tick = dt => { const q = A.boat, F = S.c.fleet; if (!q) return; const by = [run.b[0] - run.dx*3.2, run.b[1] - run.dy*3.2]; if (!A.met){ if (F.go(q, by[0], by[1], .8, dt) < .3) A.met = A.t; } else if (A.t - A.met > 10) F.go(q, q.home[0], q.home[1], .8, dt); else F.go(q, by[0], by[1], .1, dt); };
     A.centre = bank.slice(); A.ready = true; };
   // ---- Greywater: the militia on the green with pikes, the sergeant calling
   CROWD.militia = (S, A, g, x, y) => ranks(S, A, x, y, {looks: ['tf_man_a', 'tf_farmer', 'tf_man_b', 'tf_porter', 'tf_man_c', 'tf_smith', 'tf_docker', 'tf_man_d'], shield: false, watch: 5,

@@ -587,7 +587,7 @@ function stageScenes(g, out, c, dest, r){
       foes: id === 'waylay' && rv ? ambushParty(g, rv, level).heroes.map(h => Object.assign({kind: 'rival', n: 1, cls: h.cls, at: 'end'}, h.stolen ? {name: h.name, k: stolenK(h)} : {})) : S.foes ? S.foes(sc) : [], npcs: e.npcs || (S.npcs ? S.npcs(sc) : []), vars: Object.assign({rivalCols: rv && rv.banner ? rv.banner.cols : null}, e.vars)};      // (an ambush: the hero who holds a stolen piece by name, as strong as it makes them, sim/theft.js, 413)
     if (res.foeK) o.foeK = res.foeK;      // an ambushed guild's heroes fight at their own level against the Company's
     const pt = placePast(g, id, c.party, dayNo(g), c.wx); if (pt) Object.assign(o, pt);      /* (the talk round the scene: who was there before, what was said, sim/placetalk.js) */
-    const R = resolveScene(o).result; if (e.later) e.said = R.said || []; else noteHeard(g, R.said);      /* (a sight's stop is only planned here: heard once the Company has been there, sim/sights.js sightFire) */
+    const R = resolveScene(o).result; if (e.later) e.said = R.said || []; else noteHeard(g, R.said);      /* (a sight's stop is only planned here: heard once the Company has been there, sim/sights.js sightFire) */ noteHeard(g, R.said);
     e.scene = {o, time: R.time, fought: !!R.fought, ...(R.fought && CAUSE[id] ? {end: {lost: R.lost, duelWon: R.duelWon, downed: R.downed.slice()}} : null)}; if (R.wild || 'wild' in e) e.wild = R.wild || undefined; e.halt = R.time; if (e.call) e.hp = R.hp;      /* (a squad's answer to a call keeps who went down, sim/callsquads.js) */      /* (fought: iq-m5-296, only a fight is shown as a scene) */
     if (R.fought){ res.fx = Object.assign({}, res.fx); delete res.fx.hp; res.hpOf = {};
       for (const [n, f] of Object.entries(R.hp)) res.hpOf[n] = Math.round((1 - (1 - f)*.6)*100)/100;      // bandaged and walked off a little before the next stop
@@ -749,6 +749,8 @@ export const FEAST_LINE = {eelrun: P => `The eels run at the dark of the moon: a
   loafmass: P => `It is Loaf Mass at ${P.name}: House Varrow blesses the first loaves of the new flour, and the whole village eats in its great hall.`,
   roadfeast: P => `House Ashcombe keeps the Wayfarers' Feast at ${P.name}: its tables are set for everyone on the road today.`,
   holdnight: P => `It is Hold Night at ${P.name}: House Morrandt drinks to everyone who held the north this year, under its banners in the great hall.`,
+  longrow: P => `It is the Row Home at ${P.name}: five parishes are coming home from church by water, and every window has somebody leaning out of it.`,
+  luggerday: P => `It is the Lugger Day at ${P.name}: the whole port is out on the quay, looking down the harbour, and nobody is minding the shops.`,
   flockfair: P => `It is the Flock Fair at ${P.name}: every flock on the Downs is in the street, and the bells can be heard from the next hill.`,
   // the lasting places' own (iq-m5-189, sim/pursuits1.js)
   furnace: P => `It is Furnace Night in ${P.name}: the great furnace is relit, iron runs through the square, and the bold walk the fire-path.`,

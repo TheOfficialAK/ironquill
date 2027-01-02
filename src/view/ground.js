@@ -282,7 +282,7 @@ function info(d0, deep){
   /* (and a dungeon's pools, the user, 11 Dec: "there should never be any environmental asset that is straight cut": a
      pool's edge drawn by the same field, never along its cells' sides; the ground it leaves is the stone round it, dryOf) */
   const dunPool = !d.kind && !!d.rooms && d.exit != null; let dryOf = null;
-  if ((d.kind === 'scene' || dunPool) && !d.stream){ let any = false; for (let i = 0; i < N; i++) if (tiles[i] === TILE.WATER){ any = true; break; }
+  if ((d.kind === 'scene' || dunPool) && !d.stream && !d.waterside){ let any = false; for (let i = 0; i < N; i++) if (tiles[i] === TILE.WATER){ any = true; break; }
     if (any){ const dl = new Float32Array(N), dw = new Float32Array(N); for (let i = 0; i < N; i++){ const w = tiles[i] === TILE.WATER; dl[i] = w ? 0 : 4; dw[i] = w ? 4 : 0; }
       for (const D of [dl, dw]) for (let pass = 0; pass < 2; pass++){
         for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const i = y*W + x; let v = D[i]; if (!v) continue; if (x > 0) v = Math.min(v, D[i - 1] + 1); if (y > 0) v = Math.min(v, D[i - W] + 1); if (x > 0 && y > 0) v = Math.min(v, D[i - W - 1] + 1.41); if (x < W - 1 && y > 0) v = Math.min(v, D[i - W + 1] + 1.41); D[i] = v; }
@@ -337,7 +337,7 @@ function softMat(I, own, wc, wr, wet){
   const x = wx - .5, y = wy - .5, x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0;
   VOTE.fill(0); let other = 0;
   for (let k = 0; k < 4; k++){ const cx = x0 + (k & 1), cy = y0 + (k >> 1), w = ((k & 1) ? fx : 1 - fx)*((k >> 1) ? fy : 1 - fy);
-    const j = at(I, cx, cy); let m = j < 0 ? -1 : matOf(I, j); if (m < 0 || !SOFT[m] || I.ws && m !== own && (m === M_WATER || own === M_WATER) && (m === M_COBBLE || own === M_COBBLE)) m = own; VOTE[m] += w; if (m !== own) other += w; }      // (I.ws: a town's cobbled quay meets its water on a built edge, never a ragged one, iq-m5-195)
+    const j = at(I, cx, cy); let m = j < 0 ? -1 : matOf(I, j); if (m < 0 || !SOFT[m] || (I.ws || I.d.kind === 'scene') && m !== own && (m === M_WATER || own === M_WATER) && (m === M_COBBLE || own === M_COBBLE)) m = own; VOTE[m] += w; if (m !== own) other += w; }      // (I.ws: a town's cobbled quay meets its water on a built edge, never a ragged one, iq-m5-195)
   let best = own, bw = VOTE[own]; for (let m = 3; m < 8; m++) if (VOTE[m] > bw + 1e-6){ bw = VOTE[m]; best = m; }
   WEAR = other; return best;
 }
@@ -719,9 +719,11 @@ function deckFace(I, c, r, fu, fv, dW, dN, col){
    Below the face the water holds its reflection (the face mirrored, darkened and broken by ripples), the face's shadow,
    and a pale line where it laps at the foot (view/waterlap.js moves a lap along it each frame). Where the built edge
    looks away from the eye (the water beyond it, up the screen), the edge's arris catches the light and the water laps
-   pale along it. A town's soft banks (grass and earth meeting water) take a scene's cut banks (bankAt) from their own
+   pale along it. The water stands one metre down whatever is built (460, the user, 29 Dec: "id expect some stilts for the
+   wooden walkways or something"), so a wharf, a quay and a house's stilts beside each other meet it on one line; the face
+   hangs plumb over as many cells of water as it needs (upTo). A town's soft banks (grass and earth meeting water) take a scene's cut banks (bankAt) from their own
    distance field, kept off what is built. Baked with the ground, so it costs nothing a frame. Off with WSIDE.on. */
-export const WSIDE = {on: true, quay: 11, wall: 8, piles: 9, board: 3, stilt: 8, steps: 9, ladder: 7, ring: .3, refl: .8, lap: 1.2};
+export const WSIDE = {on: true, quay: 14, wall: 14, piles: 14, board: 4, stilt: 14, steps: 9, ladder: 7, ring: .3, refl: .8, lap: 1.2};
 const IRON = ramp(['#6e6a6a', '#4a4646', '#2e2a2c']), QF = ramp(['#c4bcaa', '#aaa290', '#908878', '#746d62', '#544f48']), WETQ = ramp(['#5a5850', '#46443e', '#36352f']), ALGAE = ramp(['#4e6a3a', '#3e5a32', '#2e4628']);
 const wsH = k => k === 1 ? WSIDE.piles : k === 2 ? WSIDE.quay : k === 3 ? WSIDE.wall : WSIDE.stilt;
 /* what a built edge's face shows at a pixel: al along the edge (in cells), d pixels below its edge, ln the edge's line
@@ -747,38 +749,52 @@ function faceAt(kind, al, d, ln, lit, s, col){
       if (rr > 1.15 && rr < 2.2) return scale(IRON[dy < 0 ? 0 : 1], lit + .1);
       if (Math.abs(dx) < .6 && dy > -3.2 && dy < -1.6) return IRON[2];
       if (Math.abs(dx) < .7 && dy > 2 && d < H - 1.5 && h2(k, ln, s + 312) < .6) return mix(scale(QUAYS[2], lit), P('#6a4a34'), .35); }      // rust run down from it
-    const dd = d - coping, row = Math.floor(dd/3), bw = .34 + h2(row, k, s + 301)*.16, u = (al + row*.47 + ln*.13)/bw, fr = u - Math.floor(u), bt = h2(Math.floor(u), row + ln*3, s + 302);
-    const joint = fr < .07 || dd - row*3 < .9;
+    const dd = d - coping, row = Math.floor(dd/4), bw = .4 + h2(row, k, s + 301)*.22, u = (al + row*.47 + ln*.13)/bw, fr = u - Math.floor(u), bt = h2(Math.floor(u), row + ln*3, s + 302);
+    const joint = fr < .06 || dd - row*4 < .9;
     let c0 = joint ? scale(QF[4], lit*.82) : scale(QF[1 + Math.floor(bt*2.4)], lit*(kind === 3 ? .92 : 1));
-    if (!joint && dd - row*3 < 1.9) c0 = scale(c0, 1.07);               // a block's worn upper corner catching the light
-    if (d > H - 2.6){ const w = vn(al*5, ln*1.3, s + 314); c0 = mix(scale(c0, .62), ALGAE[w > .55 ? 0 : 1], .3 + (d - (H - 2.6))*.12); }      // the wet band, weed in it
+    if (!joint && dd - row*4 < 1.9) c0 = scale(c0, 1.09);               // a block's worn upper corner catching the light
+    if (d > H - 4.2 + vn(al*3.1, ln*1.7, s + 324)*1.6){ const w = vn(al*5, ln*1.3, s + 314); c0 = mix(scale(c0, .62), ALGAE[w > .55 ? 0 : 1], .3 + (d - (H - 4.2))*.09); }      // the wet band, weed in it
     if (d > H - 1.1) c0 = mix(scale(WETQ[2], lit), ALGAE[2], .55);                    // the waterline
-    else if (d > H - 4 && !joint && vn(al*9, d*.4, s + 316) > .72) c0 = mix(c0, ALGAE[1], .3);      // weed reaching up the joints
+    else if (d > H - 7 && vn(al*9, d*.4, s + 316) > .7) c0 = mix(c0, ALGAE[1], .34);      // weed reaching up the joints
     return c0; }
-  if (kind === 4){      // the stilts under a house in the fen
-    const pp = (al*2) % 1, post = pp < .2;
-    if (post){ const sh = pp < .08 ? 0 : 1; return d > H - 2 ? mix(scale(PILE[2], lit), ALGAE[2], .5) : scale(PILE[sh + (d > H*.5 ? 1 : 0)], lit + .05); }
-    return scale(col, .38 + d/H*.2); }
+  if (kind === 4) return underDeck(al*2, k, ln, d, 0, H, lit, s, col, .11);      // the stilts under a house in the fen, two to a pace
   // 1: a timber wharf on piles
-  const T = PLANK[Math.floor(h2(Math.floor(al*2.2), ln, s + 303)*3)];
+  const T = PLANK[Math.floor(h2(Math.floor(al*2.2), ln, s + 303)*3)], B = WSIDE.board;
   // a ladder down to the water now and then
-  if (h2(k, ln, s + 317) < 1/WSIDE.ladder){ const x = (t - .5)*16; if (Math.abs(Math.abs(x) - 2.2) < .6) return scale(PILE[1], lit + .18); if (Math.abs(x) < 2 && d > WSIDE.board && (d % 2.2) < .8) return scale(PILE[0], lit + .1); }
-  // fenders: timbers standing down the face, where boats lie against it
-  for (const f of [.27, .77]) if (h2(k*2 + (f > .5 ? 1 : 0), ln, s + 318) < .55 && Math.abs((t - f)*16) < 1.3) return d > H - 2 ? mix(scale(PILE[2], lit), ALGAE[1], .5) : scale(PILE[(t - f)*16 < -.2 ? 0 : 1], lit + .14);
-  if (d < 1) return scale(T[0], lit + .12);                                           // the deck's lip, catching the light
-  if (d < WSIDE.board) return scale(d < 2 ? T[1] : T[2], lit*.86);                   // the edge board
-  const pp = t, post = pp < .14 || (h2(k, ln, s + 304) < .45 && Math.abs(pp - .55) < .07);
-  if (post){ const sh = pp < .07 || (pp > .5 && pp < .55) ? 0 : 1; return d > H - 2.2 ? mix(scale(PILE[2], lit), ALGAE[2], .5) : scale(PILE[Math.min(3, sh + (d > H*.6 ? 1 : 0))], lit + .1); }
-  // the cross-bracing between the piles, in the dark under the deck
-  if (h2(k, ln, s + 315) < .7){ const q = (pp - .14)/.86, a = WSIDE.board + q*(H - 1.5 - WSIDE.board), b = H - 1.5 - q*(H - 1.5 - WSIDE.board);
-    if (Math.abs(d - a) < .75 || (h2(k, ln, s + 319) < .4 && Math.abs(d - b) < .75)) return scale(PILE[2], lit*.95); }
-  return scale(col, .34 + (d - WSIDE.board)/(H - WSIDE.board)*.16); }      // under the deck, dark
-/* a water pixel below a built edge (kW, kN: what stands west and north of this water cell, -1 nothing built): the face,
-   then the reflection, the shadow and the lap at its foot. al is read straight up the screen to the edge (the cell's
-   own along, less d/16), so the face hangs plumb: its joints, posts and ladders stand upright */
-function townFace(I, c, r, fu, fv, kW, kN, col, Y){
-  const west = kW >= 0 && (kN < 0 || fu <= fv), kind = west ? kW : kN, s = I.seed;
-  const d = (west ? fu : fv)*16, al = (west ? r + fv : c + fu) - d/16, ln = west ? c : r, lit = west ? .8 : .96, H = wsH(kind);
+  if (h2(k, ln, s + 317) < 1/WSIDE.ladder){ const x = (t - .5)*16; if (Math.abs(Math.abs(x) - 2.4) < .6) return d > H - 3 ? mix(scale(PILE[1], lit), ALGAE[1], .5) : scale(PILE[0], lit + .3); if (Math.abs(x) < 2.2 && d > B && (d % 3) < .9) return scale(PILE[0], lit + .22); }
+  if (d < 1) return scale(T[0], lit + .16);                                           // the planks' cut ends, catching the light
+  if (d < 2) return (al*5.3 % 1) < .16 ? scale(PILE[2], lit) : scale(T[1], lit*.8);      // a dark gap between them
+  if (d < B) return scale(d < 3 ? PILE[0] : PILE[1], lit + (d < 3 ? .12 : 0));      // the edge beam they lie on
+  return underDeck(al, k, ln, d, B, H, lit, s, col, .1); }
+/* what stands under a deck d pixels below its edge, from the beam at B down to the water at H: a round pile every pace
+   (u along the edge in paces, w half a pile's width), lit up its left side, dark, wet and weedy towards the water; its
+   fellow of the pair at the back, further in the dark; a brace across between most; between them the pool in the deck's
+   shade, a little paler where the light comes in low */
+function underDeck(u, k, ln, d, B, H, lit, s, col, w){
+  const j = Math.floor(u + .5), x = u - j + (h2(j, ln, s + 304) - .5)*.08, top = d - B;
+  if (Math.abs(x) < w){ const sh = x < -w*.35 ? 0 : x < w*.4 ? 1 : 2, c = scale(PILE[sh], lit + (sh ? .16 : .4));
+    if (top < 1.2) return scale(c, .6);                                              // in the beam's own shade
+    return d > H - 1.6 ? mix(scale(PILE[2], lit), ALGAE[2], .55) : d > H - 5 ? mix(scale(c, .62), ALGAE[1], .4 + (h2(j, Math.floor(d), s + 325) < .4 ? .25 : 0)) : c; }
+  const q = u - Math.floor(u), span = (d - B - 1.5)/Math.max(1, H - B - 4.5);      // (how far down the braces' reach)
+  if (span > -.1 && span < 1.05 && h2(Math.floor(u), ln, s + 315) < .8){ const n = h2(Math.floor(u), ln, s + 319), a = n < .5 ? q : 1 - q;
+    if (Math.abs(a - span)*(H - B - 4.5) < .8 || n > .7 && Math.abs(1 - a - span)*(H - B - 4.5) < .8) return scale(PILE[1], lit*.98); }
+  const xb = u + .34 - Math.floor(u + .84); if (Math.abs(xb) < w*.7 && d < H - 3) return scale(PILE[3], lit*.9);      // the back pile, its foot further in
+  const f = top/(H - B); return d > H - 3.4 ? scale(col, .46 + f*.2) : scale(P('#171420'), .9 + f*.5); }
+/* the built edge straight up the screen from water pixel (fu, fv) of cell (c, r), over open water only, no more than max
+   pixels off: its kind, the side its face is on, how far below it the pixel lies, and where along it. Null with none */
+const UP = {kind: 0, west: false, d: 0, al: 0, ln: 0};
+function upTo(I, c, r, fu, fv, max, kindAt){
+  let t = 0; for (let n = 0; n < 6; n++){ const west = fu <= fv, q = west ? fu : fv; t += q; if (t*16 > max) return null;
+    const x = west ? c - 1 : c, y = west ? r : r - 1, k = kindAt(x, y);
+    if (k >= 0){ UP.kind = k; UP.west = west; UP.d = t*16; UP.al = west ? r + fv - q : c + fu - q; UP.ln = west ? c : r; return UP; }
+    const j = at(I, x, y); if (j < 0 || I.tiles[j] !== TILE.WATER || I.ws && I.ws.span && I.ws.span[j]) return null;      // (soft ground or a bridge first)
+    if (west){ fv -= q; fu = 1; } else { fu -= q; fv = 1; } c = x; r = y; }
+  return null; }
+const DEEP = 14*1.85;      // (the tallest face and its reflection)
+/* a water pixel below a built edge E (upTo): the face, then the reflection, the shadow and the lap at its foot. al is read
+   straight up the screen to the edge, so the face hangs plumb: its joints, posts and ladders stand upright */
+function townFace(I, E, col, Y){
+  const {kind, west, d, al, ln} = E, s = I.seed, lit = west ? .8 : .96, H = wsH(kind);
   const F = faceAt(kind, al, d, ln, lit, s, col); if (F >= 0) return F;
   const dd = d - H, R = H*WSIDE.refl;
   let out = col;
@@ -928,14 +944,20 @@ function paintCell(I, c, r, buf, w, h, bx, by, X0, Y0){
   let nearStream = false; const St = I.stream;
   if (St && own !== M_PLANK && SOFT[own]){ streamAt(St, c + .5, r + .5, I.seed); nearStream = Math.abs(STRS) < St.hw + 2.2; if (nearStream){ edge = true; if (Ln && !nearRoad){ roadAt(Ln, c + .5, r + .5, I.seed); nearRoad = Math.abs(ROADS) < Ln.hw + 2.4; } } }
   // a deck or a quay up against this water (iq-m5-143): its face shows, standing above the water on its piles
-  let deckW = -1, deckN = -1; if (EDGES.on && own === M_WATER && I.fk && !I.ws){ deckW = c > -I.P ? deckKind(matOf(I, i - 1)) : -1; deckN = r > -I.P ? deckKind(matOf(I, i - W)) : -1; }
+  let deckW = -1, deckN = -1; if (EDGES.on && own === M_WATER && I.fk && !I.ws){ deckW = c > -I.P ? deckKind(matOf(I, i - 1)) : -1; deckN = r > -I.P ? deckKind(matOf(I, i - W)) : -1;
+    if (I.d.kind === 'scene'){ if (deckW !== 1 || !I.d.vessel) deckW = -1; if (deckN !== 1 || !I.d.vessel) deckN = -1; } }
   // a town's waterside (iq-m5-195): what is built about this water (west and north: its face shows; east and south: its
   // lit arris and the lap along it), or about this built cell (the water west or north of it: its arris catches the light)
   let kW = -1, kN = -1, kE = -1, kS = -1, arW = false, arN = false;
   if (I.ws){ if (own === M_WATER){ const k = (x, y) => { const j = at(I, x, y); return j < 0 ? -1 : edgeKind(I, j); }; kW = k(c - 1, r); kN = k(c, r - 1); kE = k(c + 1, r); kS = k(c, r + 1); }
     else if (deckKind(own) >= 0 && !(I.ws.span && I.ws.span[i])){ const wj = at(I, c - 1, r), nj = at(I, c, r - 1); arW = wj >= 0 && I.tiles[wj] === TILE.WATER; arN = nj >= 0 && I.tiles[nj] === TILE.WATER; } }
+  // (460) a town's or a road scene's water with something built up the screen from it, near enough for its face or its reflection
+  const laidKind = j => { const m = matOf(I, j); return m === M_STONE && I.d.reef ? -1 : deckKind(m); };      // (Gull Rock's reef is rock, never a quay)
+  const inWs = !!I.ws, kindOf = (x, y) => { const j = at(I, x, y); if (j < 0) return -1; if (inWs) return edgeKind(I, j); const q = laidKind(j); return q === 1 && I.d.vessel ? -1 : q; };      // (a vessel's planks have her own sides, view/deckart.js, and a gangway no piles)
+  let deep = false; if (own === M_WATER && (inWs || EDGES.on && I.fk && I.d.kind === 'scene')) for (let dy = 0; dy <= 2 && !deep; dy++) for (let dx = 0; dx <= 2; dx++) if ((dx || dy) && kindOf(c - dx, r - dy) >= 0){ deep = true; break; }
   // (a soft bank's relief only where nothing built is about: a quay or a deck has its own face)
   let built = false; if (I.ws){ if (deckKind(own) >= 0) built = true; else if (own === M_WATER) for (let dy = -1; dy <= 1 && !built; dy++) for (let dx = -1; dx <= 1; dx++){ const j = at(I, c + dx, r + dy); if ((dx || dy) && j >= 0 && (edgeKind(I, j) >= 0 || I.ws.span && I.ws.span[j])){ built = true; break; } } }
+  else if (I.d.kind === 'scene' && I.fk && EDGES.on){ if (laidKind(i) >= 0) built = true; else if (own === M_WATER) for (let dy = -1; dy <= 1 && !built; dy++) for (let dx = -1; dx <= 1; dx++){ const j = at(I, c + dx, r + dy); if ((dx || dy) && j >= 0 && laidKind(j) >= 0){ built = true; break; } } }
   NEED.fill(0); corners(I, c, r, NEEDS[own]); if (I.cinder){ corners(I, c, r, STONE_F); corners(I, c, r, DIRT_F); } if (rag){ corners(I, c, r, STONE_F); corners(I, c, r, GRASS_F); corners(I, c, r, DIRT_F); }
   if (edge || nearRoad || nearWalk || I.land && own === M_STONE){ corners(I, c, r, GRASS_F); corners(I, c, r, DIRT_F); corners(I, c, r, WAT_F); corners(I, c, r, COB_F); }
   for (let n = 0; n < TINA.length; n++){ const k = TINA[n], px = k & 31, py = k >> 5, x = bx + px, y = by + py; if (x < 0 || y < 0 || x >= w || y >= h) continue;
@@ -980,9 +1002,10 @@ function paintCell(I, c, r, buf, w, h, bx, by, X0, Y0){
       default: col = 0; }
     if (I.land && col && !slabbed && !laid){ if (m === M_GRASS || m === M_SAND) col = LAND.over(I, i, m, col, wc, wr, X, Y); else if (m === M_WATER) col = LAND.weedOn(I, col, wc, wr, X, Y); }
     if ((deckW >= 0 || deckN >= 0) && m === M_WATER && col) col = deckFace(I, c, r, TU[k], TV[k], deckW, deckN, col);
+    if (!I.ws && deep && m === M_WATER && col){ const E = upTo(I, c, r, TU[k], TV[k], DEEP, kindOf); if (E) col = townFace(I, E, col, Y); }
     if (I.ws && col){ const fu = TU[k], fv = TV[k];
       if (own === M_WATER && m === M_WATER){
-        if (kW >= 0 || kN >= 0) col = townFace(I, c, r, fu, fv, kW, kN, col, Y);
+        if (deep){ const E = upTo(I, c, r, fu, fv, DEEP, kindOf); if (E) col = townFace(I, E, col, Y); }
         if ((kE >= 0 && fu > 1 - WSIDE.lap/16) || (kS >= 0 && fv > 1 - WSIDE.lap/16)) col = mix(col, SHALLOW[4], vn(wc*5, wr*5, I.seed + 323) > .3 ? .5 : .2); }      // the lap along an edge turned away
       else if ((arW && fu < 1/16) || (arN && fv < 1/16)) col = scale(col, 1.22);      // the arris of an edge turned away, catching the light
       else if ((arW && fu < 2/16) || (arN && fv < 2/16)) col = scale(col, .9); }

@@ -10,6 +10,8 @@ import { rng, hashSeed } from './rng.js';
 import { lightSpec, lightOf, faced } from '../world/catalogue.js';
 import { placer, keepLedger } from '../world/place.js';
 import { downsMaps } from './downsightmaps.js';
+import { soundMaps } from './soundsightmaps.js';
+import { meresMaps } from './meressightmaps.js';
 
 const SFK = {stone: 0, flag: 1, plank: 2, cobble: 3, grass: 4, sand: 5};      // (sim/scene.js SFK)
 const uv = (u, v) => [u + v, u - v];
@@ -224,5 +226,5 @@ function stbrede(seed){
   s.cover = [[31, 29.6], [33.8, 29.6], [32.4, 30.2], [30.2, 30.4], [34.6, 30.4]];
   return G.done({spots: s, terrain: 'farm', crossing: null, bg: null, sight: {k: 'opennave', cam: uv(33.4, 1.6), gable: gable && [gable.x + 3.5, gable.y + 1.2], altar: altar && [altar.x + 1, altar.y + .5], candles: cand, yard}}); }
 
-export const SIGHT_MAPS = {st_gullhole: gullhole, st_ninemaids: ninemaids, st_blacksands: blacksands, st_wykehall: wykehall, st_ashlow: ashlow, st_whitehorse: whitehorse, st_beaconhill: beaconhill, st_drownedtower: drownedtower, st_gulllighthouse: gulllighthouse, st_stbrede: stbrede, ...downsMaps({ground, uv, SFK})};
+export const SIGHT_MAPS = {st_gullhole: gullhole, st_ninemaids: ninemaids, st_blacksands: blacksands, st_wykehall: wykehall, st_ashlow: ashlow, st_whitehorse: whitehorse, st_beaconhill: beaconhill, st_drownedtower: drownedtower, st_gulllighthouse: gulllighthouse, st_stbrede: stbrede, ...downsMaps({ground, uv, SFK}), ...soundMaps({ground, uv, SFK}), ...meresMaps({ground, uv, SFK})};
 export const sightMap = (seed, map) => SIGHT_MAPS[map](seed);

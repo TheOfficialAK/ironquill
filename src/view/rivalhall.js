@@ -24,12 +24,14 @@ export const HALL_STONE = {
   weald:  {ramp: ['#b8bca4', '#949a82', '#727862', '#535946', '#363b2e'], ch: 5, bl: [5, 9], moss: .55, roots: .35, lichen: .3, cracks: .4, chips: .35, fx: {niche: 1, ring: 1}},
   fen:    {ramp: ['#d89878', '#b87656', '#94583e', '#6c3e2c', '#46281e'], mortar: '#8a7a68', ch: 4, bl: [5, 7], damp: .6, moss: .3, chips: .3, fx: {ring: 1, drain: 1}},
   downs:  {ramp: ['#dadada', '#9e9eaa', '#707080', '#4c4c5e', '#30303e'], mortar: '#c8c2b0', ch: 3, bl: [3, 5], chips: .5, lichen: .35, fx: {ring: 1}},
+  meres:  {ramp: ['#8a6a4a', '#6c5038', '#523c2c', '#3a2a20', '#261b16'], logs: true, damp: .3, moss: .35, fx: {}},      /* (whole pine logs, one on another, 463) */
+  sound:  {ramp: ['#5e6660', '#454c48', '#333936', '#242927', '#161a19'], planks: true, damp: .5, moss: .25, fx: {}},      /* (tarred boards, green at the foot where the tide has been, 462) */
   cinder: {ramp: ['#7a746f', '#615c5b', '#4c4749', '#38343a', '#232027'], mortar: '#1c191e', ch: 8, bl: [10, 16], soot: .45, cracks: .4, chips: .3, fx: {ring: 2, slit: 1}},
   fells:  {ramp: ['#d6d0cc', '#b2aaa6', '#8c8482', '#66605f', '#433f40'], ch: 9, bl: [9, 15], rime: true, lichen: .45, cracks: .3, fx: {slit: 1, ring: 1}},
   hoarfast: {ramp: ['#8a7058', '#6c5644', '#523f32', '#3a2c22', '#221812'], planks: true, rime: true, damp: .2, fx: {}},      /* (a northern hold's dark timber walls, planked and rimed at the foot, R8) */
   shatter:  {ramp: ['#d49878', '#b07658', '#8a5842', '#643c2e', '#40261e'], ch: 6, bl: [6, 11], lichen: .2, cracks: .35, chips: .35, soot: .15, fx: {ring: 1}}};      /* (rough dry-stone of the Shatter's red grit, R8) */
 /* the pieces of each country hung among a guild's own (view/walldeco.js) */
-const FITTED = {heart: ['wd_window', 'wd_portrait'], weald: ['wd_antlers', 'wd_pelt'], fen: ['wd_eeltrap', 'wd_reeds'], downs: ['wd_shelf', 'wd_herbs'], cinder: ['wd_lamps', 'wd_tools'], fells: ['wd_antlers', 'wd_pelt'], hoarfast: ['wd_oars', 'wd_pelt'], shatter: ['wd_tools', 'wd_map']};
+const FITTED = {heart: ['wd_window', 'wd_portrait'], weald: ['wd_antlers', 'wd_pelt'], fen: ['wd_eeltrap', 'wd_reeds'], downs: ['wd_shelf', 'wd_herbs'], sound: ['wd_net', 'wd_oars'], meres: ['wd_oars', 'wd_antlers'], cinder: ['wd_lamps', 'wd_tools'], fells: ['wd_antlers', 'wd_pelt'], hoarfast: ['wd_oars', 'wd_pelt'], shatter: ['wd_tools', 'wd_map']};
 const hx = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 const hex = c => '#' + c.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
 /* a guild's own stone: its country's, lighter or darker (tone) and warmer or cooler (warm); registered once */

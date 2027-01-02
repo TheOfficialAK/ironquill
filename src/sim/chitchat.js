@@ -26,6 +26,8 @@ import { questLog } from './questlog.js';
 import { saidLately, VIEW_MEM, voiceFor } from './voices.js';
 import { reactLine, reactExchange, groupLine, HOOK } from './talkhook.js';
 import { EVERY, everydaySay, everydayEx, bare, folkLine, ctxOf } from './everyday.js';      /* everyday small talk (TK, iq-m5-307) */
+import { SOUND_CHAT } from './soundtalk.js';
+import { MERES_CHAT } from './merestalk.js';
 import './talklines.js';      // the hook's banks, registered (sim/talklines/*.js)      // talk everywhere: what just happened, by its kind (TK1, iq-m5-307)
 import { joinStage, isEarly, noteMet, hasMet, JOIN_TUNE, NEW_EX, NEW_SAY, ABOUT_NEW, CHORUS, sayHere } from './newtalk.js';      // a newcomer's weeks, and a full Company together (iq-m5-147)
 import { FOUNDER_PART } from './classes.js';
@@ -111,6 +113,7 @@ const PLACE_SAY = {
     gloom: ['Something was here before all this. You can feel it in the hill.', 'The pond was very still last night. Too polite to be water.', 'It\'s a long way down, and there\'s no wall.', 'They keep it clean and don\'t know why. Would you want to know?', 'I don\'t like a hill that looks back.']},
   sarsencross: {bright: ['Somebody carried those. On purpose!', 'I got thirty-eight. Beat that.', 'That one\'s shaped like the quartermaster.', 'There\'s a wren nesting in the big one. Good for her.', 'They\'ve named a pie after the leaning one.'],
     gloom: ['Do they look closer to you?', 'Whoever made it had all the time in the world. And then hadn\'t.', 'I don\'t care for the middle.', 'There\'s no birds inside the ring. Round it, yes.', 'It\'s older than the oldest thing I know, and it\'s just stood there.']},
+  ...SOUND_CHAT, ...MERES_CHAT,
   bellwether: {bright: ['Listen to that. It\'s like walking into a clock.', 'She rang one bell, and forty sheep looked round.', 'I found my note. It\'s a goat\'s.', 'They let me strike the big one!', 'You could find this town with your eyes shut.'],
     gloom: ['They\'re all looking at the hill. Nobody\'s saying why.', 'It\'s the bell that stops that you notice.', 'Eleven years, over one note. I\'ve had shorter wars.', 'There\'s a bell on that wall with no name under it.', 'I keep hearing one that isn\'t there.']},
   ramsfold: {bright: ['That\'s a lot of wool with legs.', 'The dog\'s doing all the work. They all are, but the dog knows it.', 'I held a lamb. I\'m a different person now.', 'They sing when they clip. The sheep nearly join in.', 'Everybody smells of the same soap.'],

@@ -203,7 +203,7 @@ function metroPlan(S, C, say){
    which reads as neither a passage nor a yard */
 let STREETW_ = null;      // (view/citymap.js STREETW, read with the samples)
 function streetWidths(S, say){
-  const d = S.d, W = d.W, H = d.H, L = S.L, st = L.street, need = (S.CM_STREETW || STREETW_ || {})[S.place.kind];
+  const d = S.d, W = d.W, H = d.H, L = S.L, st = L.street, need = S.place.canals ? [2, 2, 2] : (S.CM_STREETW || STREETW_ || {})[S.place.kind];      // (a town whose streets are water: its walks are two boards' width along the houses)
   const SW = need || [4, 3, 2], want = {3: SW[0], 2: SW[1], 1: Math.max(2, SW[2])}, NAME = {3: 'main street', 2: 'side street', 1: 'lane'};
   const inB = new Uint8Array(W*H); for (const b of L.bld) if (!b.open) for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) inB[y*W + x] = 1;
   const open = i => d.tiles[i] === 1 && !inB[i], hr = new Uint16Array(W*H), vr = new Uint16Array(W*H);

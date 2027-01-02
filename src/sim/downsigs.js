@@ -80,9 +80,10 @@ export const QUARRELS = [
     done: 'Sarsen Cross has its missing stone. It is the winning post at Chalkminster, it is staying there, and it is to be counted once a year with a cake.'}];
 export function quarrelOf(g, Q){ const n = Math.max(0, Math.min(DOWNS_TUNE.quarrel, ((((g && g.realm) || {}).pu || {}).quar || {})[Q.id] | 0)); return {n, done: n >= DOWNS_TUNE.quarrel, k: n >= DOWNS_TUNE.quarrel ? 'off' : n*2 >= DOWNS_TUNE.quarrel ? 'mid' : 'on'}; }
 /* a day given at either place's work: the quarrel over it wears a little, and on its last day both places remember who helped */
-const settling = (act, out) => (g, L, name, place, H, r, X) => { const res = out(g, L, name, place, H, r, X), Q = QUARRELS.find(q => q.helps.includes(act)); if (!Q || quarrelOf(g, Q).done) return res;
+export const settlingOf = LIST => (act, out) => (g, L, name, place, H, r, X) => { const res = out(g, L, name, place, H, r, X), Q = LIST.find(q => q.helps.includes(act)); if (!Q || quarrelOf(g, Q).done) return res;
   const R = PU(g).quar || (PU(g).quar = {}); R[Q.id] = (R[Q.id] | 0) + 1;
   if (quarrelOf(g, Q).done){ res.fx = Object.assign({}, res.fx, {regard: ((res.fx || {}).regard || 0) + 4, regardAt: [place === Q.a ? Q.b : Q.a, 5]}); res.done = [...(res.done || []), Q.done]; } return res; };
+const settling = settlingOf(QUARRELS);
 
 const DOWNS_ROWS = [
   {...WEIGH, sig: 'cm-turf-races', act: 'turfrace', name: 'The turf races', title: 'riding in the turf races',

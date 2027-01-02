@@ -83,6 +83,12 @@ Object.assign(SETTINGS, {
     what: 'Galleries dug through the white chalk of the Downs, bright as a church by one candle: black bands of flint running along the walls, pick marks as fresh as the day they were cut, and every footprint showing.', enter: 'down a shaft in the turf, hand under hand'},
   banks:   {name: 'Ring banks', open: true, fams: ['barrow', 'chalkborn', 'undead', 'troll'], famW: [3, 3, 1, 1], kind: 'banks', walls: 'banks', fk: [4, 4], bg: '#5f7a3a',
     what: 'Rings and streets of old turf banks under the open sky, chalk showing white where the sheep have worn them, with a ditch before each and one way in that nobody would choose.', enter: 'in through the gap in the bank'}});
+/* the Grey Sound's own two (sim/sound.js) */
+Object.assign(SETTINGS, {
+  staithe: {name: 'Staithes', open: true, fams: ['heronkin', 'drowned', 'wraith', 'fey'], famW: [4, 2, 1, 1], kind: 'staithe', walls: 'staithe', fk: [2, 2], bg: '#46564c',
+    what: 'Landings and boardwalks out over the marsh under an open sky, one plank wide in places: black water between the boards, posts with the tide marked up them in weed, and mist that comes to about the knee.', enter: 'out along the boards from the bank'},
+  saltern: {name: 'Salt halls', open: false, fams: ['construct', 'heronkin', 'gloom', 'undead'], famW: [3, 2, 2, 1], kind: 'saltern', walls: 'saltern', floor: [176, 172, 170, .22],
+    what: 'Halls white with salt from floor to roof, long iron pans on brick hearths and pillars left standing to hold the hill up. It crunches underfoot, it stings in every scratch, and nothing in there has ever gone off.', enter: 'in by the brine door'}});
 export const NORTH_SETS = new Set(['crater', 'rootdeep', 'canopy', 'eyrie', 'icecity', 'shiphowe', 'seacave', 'lightsring', 'karrow', 'rimeice', 'weald', 'fells']);
 export const settingOf = s => SETTINGS[(s && s.set) || 'crypt'] || SETTINGS.crypt;
 export const isOpenAir = s => !!settingOf(s).open;
@@ -130,3 +136,9 @@ export const famsOf = s => { const e = s && SITE_SET[s.id]; return !e ? (s && !s
    forges fire, the sewers poison; only where the family already has that element */
 export const LEAN = {frost: 'frost', forge: 'fire', sewer: 'poison', icecity: 'frost', rimeice: 'frost', crater: 'fire', seacave: 'frost'};
 export const leanOf = s => { const e = s && SITE_SET[s.id]; return e ? LEAN[e.set] || null : null; };
+/* the Hundred Meres' own two (sim/meres.js) */
+Object.assign(SETTINGS, {
+  undermere: {name: 'Halls under the water', open: false, fams: ['nixen', 'drowned', 'lurker', 'gloom'], famW: [4, 2, 2, 1], kind: 'undermere', walls: 'undermere', floor: [92, 118, 112, .2],
+    what: 'House walls, streets and garden paths at the bottom of a mere, with the water standing overhead like a ceiling and staying there. The light comes down green and never keeps still. Everything is dry until you touch it.', enter: 'down through the skin of the water'},
+  logworks: {name: 'Timber halls', open: false, fams: ['undead', 'brood', 'construct', 'sylvan'], famW: [2, 2, 2, 2], kind: 'logworks', walls: 'logworks', floor: [168, 134, 88, .2],
+    what: 'Halls laid up out of whole pines, one log on another, with the bark left on. Sawdust to the ankle, resin running down the walls like candle grease, and a creak a little after every step, as if somebody were being polite and waiting.', enter: 'in under the log gate'}});

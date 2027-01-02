@@ -4,6 +4,7 @@
    while every one of its conditions holds:
      a moment    a word of momentsOf: fought, loot, rest, supper, morning, boss, near, down...; one with 'plain' may be said
                  while a friend is down or a master's door stands before them, and nothing else is
+     in.<site>   this very dungeon (its id)
      f.<family>  the weather and how it goes by sim/talk.js runMood (f.flood, f.lowsupply); p.<kind> the kind of place
                  (p.mine, p.crypt|barrow: any of them); site.<id> this very dungeon; hard, one of sim/harder.js's; again, the
                  Company has cleared it before; lostbefore, it was driven out of it last time
@@ -20,15 +21,15 @@
    another file in FILES; something new to speak about: a word in momentsOf */
 import { siteById } from './realm.js'; import d1 from './talklines/deep1.js'; import d2 from './talklines/deep2.js'; import d3 from './talklines/deep3.js'; import d4 from './talklines/deep4.js';
 import d5 from './talklines/deep5.js'; import d6 from './talklines/deep6.js'; import d7 from './talklines/deep7.js'; import d8 from './talklines/deep8.js'; import d9 from './talklines/deep9.js'; import d10 from './talklines/deep10.js'; import d11 from './talklines/deep11.js'; import d12 from './talklines/deep12.js'; import d13 from './talklines/deep13.js'; import d14 from './talklines/deep14.js'; import d15 from './talklines/deep15.js'; import d16 from './talklines/marks1.js';
-import { factsOf, parseTalk, first, CRITTER } from './lifefacts.js'; import { FOUNDER_PART } from './classes.js'; import { stageIn, isEarly } from './newtalk.js'; import { warmIn } from './fellows.js'; import { voiceFor, saidLately } from './voices.js'; import { traitsOf } from './people.js'; import { fits } from './wordfit.js'; import { los } from './path.js'; import { pickJoke, inOn, isOurs } from './jokes.js'; import { laid, scarRun } from './scars.js'; import { MARK, kindOf } from './scarkinds.js'; import { realmHour } from './dungeoncamp.js'; import { SETTINGS, isOpenAir } from './settings.js'; import { the } from './words.js';
+import q1 from './talklines/deepSound.js'; import r1 from './talklines/deepMeres.js'; import { factsOf, parseTalk, first, CRITTER } from './lifefacts.js'; import { FOUNDER_PART } from './classes.js'; import { stageIn, isEarly } from './newtalk.js'; import { warmIn } from './fellows.js'; import { voiceFor, saidLately } from './voices.js'; import { traitsOf } from './people.js'; import { fits } from './wordfit.js'; import { los } from './path.js'; import { pickJoke, inOn, isOurs } from './jokes.js'; import { laid, scarRun } from './scars.js'; import { MARK, kindOf } from './scarkinds.js'; import { realmHour } from './dungeoncamp.js'; import { SETTINGS, SITE_SET, isOpenAir } from './settings.js'; import { the } from './words.js';
 import k1 from './talklines/crucible1.js';      // the Crucible Under Karn's own, a part a file
-const FILES = [k1, d1, d2, d3, d4, d5, d6, d7, d8, d9, d10, d11, d12, d13, d14, d15, d16];
+const FILES = [k1, q1, r1, d1, d2, d3, d4, d5, d6, d7, d8, d9, d10, d11, d12, d13, d14, d15, d16];
 /* max: a bubble's length; back: seconds before a joke may come back; near: a foe in sight this close hushes them; chance: how
    often a lull is one of these (joined: while somebody new has their own first weeks to talk about); w: how much sooner a
    topic comes up that is about this very moment, this place, or a joke of theirs, or plain talk with no joke in it.
    met: how often a lull with another party close by goes to them, theirs: how much of that they say among themselves,
    hear: how near one of ours is to hear it */
-export const DEEP = {max: 84, back: 150, near: 7.5, chance: .7, joined: .35, crowd: .14, ally: .25, beside: 6, met: .65, theirs: .45, hear: 9, tries: 12, lately: 3, w: {camp: 40, now: 6, site: 170, place: 1.6, back: 5, mine: 1.7, plain: 2.5}};
+export const DEEP = {max: 84, back: 150, near: 7.5, chance: .7, joined: .35, crowd: .14, ally: .25, beside: 6, met: .65, theirs: .45, hear: 9, tries: 12, lately: 3, w: {camp: 40, now: 6, site: 170, place: 1.6, here: 4, back: 5, mine: 1.7, plain: 2.5}};
 let LIB = null;
 export function library(){ return LIB || (LIB = parseTalk(FILES)); }
 export const deepCounts = () => { const L = library(); return {topics: L.length, conversations: L.reduce((n, T) => n + T.lines.length, 0)}; };
@@ -72,7 +73,7 @@ const VALUED = {t: (h, F, v) => traitsOf(h).includes(v), v: (h, F, v) => voiceFo
 /* a condition as a test of the moment X, or null when nobody knows the word (the check reads this) */
 const TESTS = new Map();
 export function condition(tok){ let T = TESTS.get(tok); if (T !== undefined) return T; const not = tok[0] === '!', k = not ? tok.slice(1) : tok; let m; T = null;
-  if (WORDS.has(k)) T = X => VOICES[k] ? !!X[VOICES[k]] : k === 'ally' ? !isTheirs(X.a) && isTheirs(X.b) : k === 'solo' ? !X.b : X.M.has(k); else if (THEM[k]) T = THEM[k]; else if ((m = /^m\.(\w+)$/.exec(k)) && TEMPERS.includes(m[1])){ const v = m[1]; T = X => (metBy(X) || {}).temper === v; } else if ((m = /^s\.(\w+)$/.exec(k)) && STYLES.includes(m[1])){ const v = m[1]; T = X => saidOf(X).s === v; } else if (PAIR[k]) T = X => !!X.b && PAIR[k](X); else if ((m = /^p\.([\w|]+)$/.exec(k)) && m[1].split('|').every(q => PLACES.includes(q))){ const L = m[1].split('|'); T = X => L.includes(placeOf(X.run)); } else if ((m = /^site\.(\w+)$/.exec(k)) && siteById(m[1])){ const v = m[1]; T = X => X.run.site === v; } else if (FAM.test(k)) T = X => !!X.fams[k.slice(2)];
+  if (WORDS.has(k)) T = X => VOICES[k] ? !!X[VOICES[k]] : k === 'ally' ? !isTheirs(X.a) && isTheirs(X.b) : k === 'solo' ? !X.b : X.M.has(k); else if (THEM[k]) T = THEM[k]; else if ((m = /^m\.(\w+)$/.exec(k)) && TEMPERS.includes(m[1])){ const v = m[1]; T = X => (metBy(X) || {}).temper === v; } else if ((m = /^s\.(\w+)$/.exec(k)) && STYLES.includes(m[1])){ const v = m[1]; T = X => saidOf(X).s === v; } else if (PAIR[k]) T = X => !!X.b && PAIR[k](X); else if ((m = /^p\.([\w|]+)$/.exec(k)) && m[1].split('|').every(q => PLACES.includes(q))){ const L = m[1].split('|'); T = X => L.includes(placeOf(X.run)); } else if ((m = /^site\.(\w+)$/.exec(k)) && siteById(m[1])){ const v = m[1]; T = X => X.run.site === v; } else if ((m = /^in\.(\w+)$/.exec(k)) && SITE_SET[m[1]]){ const v = m[1]; T = X => X.run.site === v; } else if (FAM.test(k)) T = X => !!X.fams[k.slice(2)];
   else if ((m = /^did\.([\w.]+)$/.exec(k))) T = X => !!X.b && didTalk(X, m[1]);
   else if ((m = /^([a-f])\.fear:(\w+)$/.exec(k))) T = X => !!X[m[1]] && (X.F[m[1]].fear || '').endsWith(m[2]);
   else if ((m = /^([a-f])\.([tvcn])\.(\w+)$/.exec(k))) T = X => !!X[m[1]] && VALUED[m[2]](X[m[1]], X.F[m[1]], m[3]);
@@ -128,7 +129,7 @@ export function deepTalk(run, B, st, mood, o){ o = o || {}; if (!st.length || ru
     const live = []; let sum = 0;
     for (const T of library()){ if (voices(T) !== n || !sorts.includes(sortOf(T)) || grave && !T.cond.includes('plain') || mem.lately.includes(T.id)) continue;
       const Y = ways.find(w => T.cond.every(k => condition(k)(w))); if (!Y) continue; const back = b && mem.of.has(T.id + '|' + pairKey(a, b)); if (back && !didTalk(Y, T.id)) continue;
-      const W = DEEP.w, w = back ? (T.lines.some(l => l.cond.some(k => k.startsWith('did.'))) ? W.back : .4) : T.cond.some(k => /^(supper|meal|stew|morning)$/.test(k)) ? W.camp : T.cond.includes('p.tenement') ? W.site : T.cond.some(k => k.startsWith('site.') || k === 'hard') ? W.site : T.cond.some(k => NOW.has(k)) ? W.now : T.cond.some(k => /^[fp]\./.test(k)) ? W.place : T.cond.some(k => /^[a-f]\.[tvcn]\./.test(k)) ? W.mine : T.id.startsWith('plain.') ? W.plain : 1; live.push([T, Y, w, back]); sum += w; }
+      const W = DEEP.w, w = back ? (T.lines.some(l => l.cond.some(k => k.startsWith('did.'))) ? W.back : .4) : T.cond.some(k => /^(supper|meal|stew|morning)$/.test(k)) ? W.camp : T.cond.includes('p.tenement') ? W.site : T.cond.some(k => k.startsWith('site.') || k === 'hard') ? W.site : T.cond.some(k => NOW.has(k)) ? W.now : T.cond.some(k => k.startsWith('in.')) ? W.here : T.cond.some(k => /^[fp]\./.test(k)) ? W.place : T.cond.some(k => /^[a-f]\.[tvcn]\./.test(k)) ? W.mine : T.id.startsWith('plain.') ? W.plain : 1; live.push([T, Y, w, back]); sum += w; }
     for (let i = 0; i < DEEP.tries && live.length; i++){ let r = B()*sum, j = 0; for (; j < live.length - 1; j++){ r -= live[j][2]; if (r <= 0) break; } const [T, Y, w, back] = live[j];
       const ok = T.lines.filter(l => !run.heard.has('deep:' + l.id) && l.cond.some(k => k.startsWith('did.')) === !!back && l.cond.every(k => condition(k)(Y)));
       if (ok.length){ const l = ok[B.int(0, ok.length - 1)], lines = sayAs(run, l, Y, o.room);

@@ -2,6 +2,8 @@
    sim/scene.js joins them to its SCENES). One row a sight: its branches are its asks' own keys (sim/sightasks.js) and
    'look' (nobody there) and 'den' (beasts have moved in). A branch without a fight is still seen. The lines are private. */
 import { DOWNS_SCENES, DOWNS_SCENE_TITLES } from './downsightscenes.js';
+import { SOUND_SCENES, SOUND_SCENE_TITLES } from './soundsightscenes.js';
+import { MERES_SCENES, MERES_SCENE_TITLES } from './meressightscenes.js';
 const B = (...a) => a, ifW = (...b) => ['if', 'won', b], ifL = (...b) => ['if', 'lost', b], ifH = (...b) => ['if', 'held', b], ifF = (...b) => ['if', 'fell', b];
 const n3 = c => 3 + (c.grade >= 3 ? 1 : 0) + (c.grade >= 5 ? 1 : 0);
 
@@ -127,6 +129,7 @@ export const SIGHT_SCENES = {
       look: [B('walk', 'mid'), B('talk', 'stbrede', 'nave', 'Millbrook'), B('split', ['altar', 'pray'], ['wallE', 'sit'], 4.5), B('split', ['altE', 'browse'], ['door', 'look'], 2)],
       den: [B('walk', 'mid'), B('talk', 'stbrede', 'stones', 'Millbrook'), B('fight', {flee: .5}), ifH('split', ['altar', 'search'], ['stones', 'mourn'], 3), ifH('talk', 'stbrede', 'after', 'Millbrook')]},
     close: {any: {held: [], fell: [B('say', 'lead', ['Out! Through the gate!', 'Leave them the chapel! Back to the road!'])]}}},
-  ...DOWNS_SCENES
+  ...DOWNS_SCENES,
+  ...DOWNS_SCENES, ...SOUND_SCENES, ...MERES_SCENES
 };
-export const SIGHT_SCENE_TITLES = {sight_gullhole: 'GULL HOLE', sight_ninemaids: 'THE NINE MAIDS', sight_blacksands: 'BLACK SANDS', sight_wykehall: 'WYKE HALL', sight_ashlow: 'ASHLOW FIELD', sight_whitehorse: 'THE WHITE HORSE', sight_beaconhill: 'THE OLD BEACON HILL', sight_drownedtower: 'THE DROWNED TOWER', sight_gulllighthouse: 'GULLHAVEN LIGHTHOUSE', sight_stbrede: 'ST BREDE\'S CHAPEL', ...DOWNS_SCENE_TITLES};
+export const SIGHT_SCENE_TITLES = {sight_gullhole: 'GULL HOLE', sight_ninemaids: 'THE NINE MAIDS', sight_blacksands: 'BLACK SANDS', sight_wykehall: 'WYKE HALL', sight_ashlow: 'ASHLOW FIELD', sight_whitehorse: 'THE WHITE HORSE', sight_beaconhill: 'THE OLD BEACON HILL', sight_drownedtower: 'THE DROWNED TOWER', sight_gulllighthouse: 'GULLHAVEN LIGHTHOUSE', sight_stbrede: 'ST BREDE\'S CHAPEL', ...DOWNS_SCENE_TITLES, ...SOUND_SCENE_TITLES, ...MERES_SCENE_TITLES};

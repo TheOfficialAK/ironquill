@@ -31,7 +31,7 @@ const holds = () => { if (held) return held; held = new Map();
     const k = (j + 512)*4096 + i + 512, v = held.get(k); if (!v || f > v[1]) held.set(k, [id, f]); } };
   for (const s of [...SITES, ...SIGHTS]) if (s.land && LANDS[s.land] && !s.gone) at(s.land, s.x, s.y);
   for (const P of LAND_PLACES) at(P.land, ...NODES[P.node]);
-  for (const [way, lands] of LAND_ROADS) if (LANDS[lands[0]].built) for (let i = 0; i + 1 < way.length; i++){ let q = null; for (const p of roadLine(way[i], way[i + 1])) if (!q || Math.hypot(p[0] - q[0], p[1] - q[1]) > 48) at(lands[0], (q = p)[0], p[1]); }
+  for (const [way, lands] of LAND_ROADS) if (lands.every(k => LANDS[k].built)) for (let i = 0; i + 1 < way.length; i++){ let q = null; const L = roadLine(way[i], way[i + 1]); L.forEach((p, j) => { if (!q || Math.hypot(p[0] - q[0], p[1] - q[1]) > 48) at(lands[j*3 < L.length*2 ? 0 : lands.length - 1], (q = p)[0], p[1]); }); }
   return held; };
 /* the shape for one realm's noise `n` (view/realmmap.js World) */
 export function newShape(n){
@@ -50,7 +50,7 @@ export function newShape(n){
     for (let b = 0; b < 2; b++) for (let a = 0; a < 2; a++){ const h = H.get((j + b + 512)*4096 + i + a + 512); if (h) own[h[0]] = (own[h[0]] || 0) + h[1]*(a ? fu : 1 - fu)*(b ? fv : 1 - fv); } };
   const region = (x0, y0) => { if (y0 > 4300){ margin = 1; return 'isles'; }
     const x = x0 + (n(x0/330 + 41, y0/330 + 5, 4) - .5)*1100, y = y0 + (n(x0/330 + 8, y0/330 + 77, 4) - .5)*1100; let b = null, bs = -9; margin = 9; second = null; ownAt(x0, y0);
-    for (let k = 0; k < SEATS.length; k++){ const [id, a, c, r] = SEATS[k], v = 1 - Math.hypot(x - a, y - c)/r + (n(x/260 + k*7, y/260 + 3, 4) - .5)*1.15 + (own[id] || 0)*3; if (id === b){ if (v > bs) bs = v; continue; }
+    for (let k = 0; k < SEATS.length; k++){ const [id, a, c, r] = SEATS[k], dk = Math.hypot(x - a, y - c)/r, v = 1 - dk - (id === 'meres' ? Math.max(0, Math.hypot(x0 - a, y0 - c)/r - 1.15)*5 : 0) /* (no pocket of the Meres adrift in the Cloudsteps) */ + (n(x/260 + k*7, y/260 + 3, 4) - .5)*1.15 + (own[id] || 0)*3; if (id === b){ if (v > bs) bs = v; continue; }
       if (v > bs){ margin = v - bs; second = b; bs = v; b = id; } else if (bs - v < margin){ margin = bs - v; second = id; } }
     return b; };
   /* the ground at a point of the new land: null where the older land (or the wild ground) carries on */

@@ -9,6 +9,8 @@
    towards the Cinder Reach. */
 import { HIGH_NODES, HIGH_ROADS } from './highdungeons.js';      // the late dungeons' spurs (Dec 2026)
 import { LAND_NODES, isNewLand } from './newlands.js';
+import { SOUND_REGION, SOUND_PLACES } from './sound.js';
+import { MERES_REGION, MERES_PLACES } from './meres.js';
 import { DOWNS_REGION, DOWNS_PLACES } from './downs.js';      // the waypoints of the new lands west and south (Dec 2026)
 
 export const CONTINENT = {w: 4400, h: 3400, top: -1200};      // (top: the northern band, iq-m5-187 E3: the map runs from y = top to h; nothing south of y 0 moved)
@@ -37,7 +39,7 @@ export const NORTH_EDGE = 0;
 const OLD_REGIONS = Object.entries(REGIONS).filter(([, R]) => !R.north), NEW_REGIONS = Object.entries(REGIONS).filter(([, R]) => R.north);
 /* the new lands' own (sim/newlands.js): read only where nothing older stands (west of x 0, south of y 3400), and there only once
    their build has given them a region; until then the nearest older one, as before */
-Object.assign(REGIONS, {downs: DOWNS_REGION});
+Object.assign(REGIONS, {downs: DOWNS_REGION, sound: SOUND_REGION, meres: MERES_REGION});
 const LAND_REGIONS = Object.entries(REGIONS).filter(([, R]) => R.land);
 export const regionsAt = (x, y) => y < NORTH_EDGE ? NEW_REGIONS : isNewLand(x, y) && LAND_REGIONS.some(([, R]) => Math.hypot(x - R.at[0], y - R.at[1]) < R.reach*1.15) ? LAND_REGIONS : OLD_REGIONS;
 /* the nearest region by distance over reach, as the older lookups reckon it */
@@ -625,7 +627,7 @@ Object.assign(WORLD_NODES, NEW_NODES);
 Object.assign(WORLD_NODES, LAND_NODES);
 NORTH_ROADS.push(['w2', 'v_sallowbar'], ['v_thornby', 'v_hartsmend'], ['w4', 'v_breachwall'], ['v_withy', 'v_halfspan'], ['w6', 'v_turfstead'], ['w7', 'v_merchantsrise'], ['w6', 'v_orrinsrest'], ['w8', 'v_guildmoot'], ['w7', 'v_barefold']);      // (with the later spurs, never in sim/realm.js ROADS: the draws that open short-lived dungeons by the roads stay as they were, else two lanes near the hall quicken the pace)
 /* the new lands' places: listed only for a guild whose rank has opened their land (sim/changes.js syncDyn) */
-export const LAND_PLACES = [...DOWNS_PLACES];
+export const LAND_PLACES = [...DOWNS_PLACES, ...SOUND_PLACES, ...MERES_PLACES];
 HIDDEN_PLACES.push(...LAND_PLACES);
 PLACES.push(
   {id: 'sallowbar', late: true, name: 'Sallowbar', kind: 'village', hamlet: true, region: 'heartland', node: 'v_sallowbar', size: 1, pop: 15, districts: ['green'], services: ['inn', 'stables', 'board'],

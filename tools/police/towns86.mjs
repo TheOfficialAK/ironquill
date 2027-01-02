@@ -31,7 +31,7 @@ export const NEW_PLACES = [
 
 export async function bar({quick} = {}){
   const out = [], say = (sev, text, where, fix) => out.push(F(sev, 'world', text, where || 'view/citymap.js, view/buildart.js', fix));
-  const CM = await imp('src/view/citymap.js'), W = await imp('src/sim/world.js'), B = await imp('src/view/buildart.js'), C = await imp('src/world/catalogue.js'), R = await imp('src/world/rules.js'), PA = await imp('src/view/propart.js');
+  const CM = await imp('src/view/citymap.js'), W = await imp('src/sim/world.js'), B = await imp('src/view/buildart.js'), C = await imp('src/world/catalogue.js'), { Fleet } = await imp('src/view/fleet.js'), R = await imp('src/world/rules.js'), PA = await imp('src/view/propart.js');
   const CAT = C.CATALOGUE, src = fs.readFileSync(path.join(ROOT, 'src/view/buildart.js'), 'utf8');
   // the look of every style, as rules (a new place takes them from its kind and country)
   for (const [k, st] of Object.entries(R.PLACE_STYLE)){ if (st.tent || k === 'guild' || st.soot) continue;
@@ -77,7 +77,7 @@ export async function bar({quick} = {}){
       // each place's own
       if (P.id === 'highmoor'){ const pal = closed.find(b => b.grand === 'palace'); if (!pal || !pal.spec.grandPalace) hard.push('the palace is not built as a palace (court, gatehouse, chapel)');
         const ar = L.rooms && L.rooms.arena; if (ar && !L.objs.some(o => o.type === 'stand' && o.x >= ar.x && o.x < ar.x + ar.w && o.y >= ar.y && o.y < ar.y + ar.h)) hard.push('the arena has no stands'); }
-      if (P.kind === 'port' && !d.props.some(q => q.type === 'f_ship')) hard.push('no ship lies moored at the quays');
+      if (P.kind === 'port' && !new Fleet({place: P.id, L, bySvc: {}, walker: () => ({})}).berths.some(b => b.kind === 'coaster')) hard.push('no ship lies moored at the quays');
       const yd = L.rooms && L.rooms.yard; if (yd){ let wetY = 0; for (let y = yd.y; y < yd.y + yd.h; y++) for (let x = yd.x; x < yd.x + yd.w; x++) if (d.tiles[at(x, y)] === 2) wetY++; if (wetY) hard.push(`the training yard stands in the water (${wetY} cells)`); }
       const score = Math.max(0, 100 - Object.values(pen).reduce((a, b) => a + b, 0) - hard.length*15);
       rows.push(`${key} ${score}` + (Object.keys(pen).length ? ` (${Object.entries(pen).filter(([, v]) => v).map(([k, v]) => `${k} -${v}`).join(', ')})` : ''));
