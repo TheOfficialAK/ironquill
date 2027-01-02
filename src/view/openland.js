@@ -143,17 +143,18 @@ function blackStrand(I, col, wc, wr, X, Y){ const s = I.seed, e = I.wdist ? near
 function field3(u, o, e, h, B, along, grass, wc, wr, X, Y, s){ const a = along ? wc : wr, b = along ? wr : wc;
   if (u >= .42){ const w = vn(wc*1.3, wr*1.3, s + 413)*.5 + vn(wc*4.1, wr*4.1, s + 412)*.5 + (.56 - Math.min(.56, o))*.9 + (h - .5)*.1; if (w > .53 || e < .1 + h*.04) return -1;      /* fallow: bare between the weeds coming back, tufts standing in it */
     const tx = h2(X, Math.floor((Y + X % 3)/3), s + 418); if (tx < .09 + (w > .46 ? .25 : 0)) return -1; return FALLOW[Math.max(0, Math.min(2, Math.floor(w*4.4 - .6 + (B - .5)*.5)))]; }
-  const plough = u < .22, head = plough && e < .27 && o > .55, bow = (slow(10, wc, wr, .17, s + 410) - .5)*2.6, q0 = head ? e*10.5 : b*(plough ? 2.1 : 2.5) + bow, fi0 = Math.floor(q0), q = q0 + (vn(a*.9 + fi0*3.7, fi0*1.3, s + 414) - .5)*(plough ? .55 : .5), fi = Math.floor(q), z = q - fi;
+  const plough = u < .22, head = plough && e < .27 && o > .55, bow = (slow(10, wc, wr, .17, s + 410) - .5)*2.6, q0 = head ? e*10.5 : b*(plough ? 2.1 : 2.5) + bow*(plough ? 1 : .6), fi0 = Math.floor(q0), q = q0 + (vn(a*.9 + fi0*3.7, fi0*1.3, s + 414) - .5)*(plough ? .55 : .2), fi = Math.floor(q), z = q - fi;
   if (!head && (o < .5 + h2(fi, VX*7 + VY, s + 415)*.16 || e < .1 + h2(fi, VX*3 + VY, s + 416)*.05)) return -1; if (head && e < .1 + vn(wc*2.2, wr*2.2, s + 416)*.06) return -1;
   if (plough){      /* the slice turned over on its back: a broken ridge of clods, its furrow in shade, a stone or an old stalk turned up */
     const lump = vn(wc*3.1, wr*3.1, s + 417) - .5, run = vn(a*1.7, fi*2.9, s + 419) - .5; vor(wc*3.7, wr*3.7, s + 420); const clod = h2(VX, VY, s + 424) < .62 + run*.5 && V1 < .46;
     let t = z < .18 ? 1.5 : z < .5 ? .9 : z < .72 ? 1.9 : 3 - run*3.6; t += lump*2.4 + (B - .5)*.5; if (clod) t = Math.min(t, 2) + (VOX + VOY*.6 < -.08 ? -1.5 : VOX + VOY*.6 > .14 ? 1.7 : -.4); if (h > .993) return CLOD; if (h < .008) return STRAW[1];
     return PLOUGH[Math.max(0, Math.min(4, Math.round(t)))]; }
-  /* stubble: short cut stalks standing along their drills, thick here and trodden out there, straw dropped between, the earth showing, green coming through */
-  const up = (1 - z)/(2.5/16), st = vn(a*.8 + fi*2.3, fi*1.9, s + 412)*.6 + vn(wc*.5, wr*.5, s + 417)*.4, hs = h2(X, fi, s + 424), tall = 1.2 + hs*4.2;
-  if (st > .36 && h2(X*3 + 1, fi, s + 425) < .3 + (st - .36)*1.9){ if (up < tall) return STRAW[up > tall - 1 ? 0 : up < 1 ? 2 : hs < .4 ? 1 : 2]; }
-  const lie = h2((X + (Y & 1)*2) >> 2, Y, s + 426); if (lie < .05 + st*.07) return STRAW[lie < .03 ? 0 : 1]; if (up < .8 && st > .34) return FALLOW[2];
-  const g = vn(wc*2.7, wr*2.7, s + 427); if (g > .68 && h2(X, Y >> 1, s + 428) < (g - .68)*4) return -1; return FALLOW[Math.max(0, Math.min(2, Math.floor(g*2.6 + (B - .5)*.8)))]; }
+  /* stubble: the drills still standing in their rows, each a low brush of cut stalks lit along its top with its shade at its foot and bare
+     earth between, thinned where the gleaners and the cart went over it, straw dropped across, green coming up between the rows */
+  const up = (1 - z)*6.4, st = vn(a*.6 + fi*.9, fi*.7, s + 412)*.45 + vn(wc*.42, wr*.42, s + 417)*.55, hs = h2(X, fi, s + 424), tall = 2.3 + hs*1.9, trod = st < .37, here = trod ? hs < .16 + st*.5 : h2(X*3 + 1, fi, s + 425) < .97;
+  if (here && up >= .9 && up < tall + .9) return STRAW[up > tall - .2 ? (hs < .75 ? 0 : 1) : up < 1.9 ? 2 : hs < .5 ? 1 : X & 1 ? 2 : 1]; if (!trod && up < .9) return FALLOW[2];
+  if (h2((X + (Y & 1)*2) >> 2, Y, s + 426) < (trod ? .07 : .012)) return STRAW[1];
+  const g = vn(wc*2.7, wr*2.7, s + 427); if (g > .7 && h2(X, Y >> 1, s + 428) < (g - .7)*4) return -1; return FALLOW[trod ? Math.max(0, Math.min(2, Math.floor(g*2.6 + (B - .5)*.8))) : up > 5.4 || g + B*.3 > .8 ? 2 : 1]; }
 /* a point of open country: col the grass or sand painted there, what its country lays over it */
 export function over(I, i, m, col, wc, wr, X, Y){ cell(I, wc, wr); const G = I.land, s = I.seed, land = G.land, foot = near(0, I, I.land.foot, wc, wr);      // (foot: 1 at a rock face's foot, gone two cells off)
   if (land === 'ash' || land === 'shatter'){ const glassy = land === 'shatter', R = glassy ? GRIT : ASHEN, a = patch(0, wc, wr, .16, s + 341), b = vn(wc*.6, wr*.6, s + 343), h = h2(X, Y, s + 344), B = B4[(Y & 3)*4 + (X & 3)];
@@ -193,7 +194,8 @@ export function over(I, i, m, col, wc, wr, X, Y){ cell(I, wc, wr); const G = I.l
   if (m === M_SAND) return c;
   if (land === 'farm' && G.clear){ const wx = wc + (slow(8, wc, wr, .35, s + 401) - .5)*2 + (vn(wc*1.6, wr*1.6, s + 402) - .5)*.5, wy = wr + (slow(9, wc, wr, .35, s + 403) - .5)*2 + (vn(wc*1.6, wr*1.6, s + 404) - .5)*.5;
     const o = near(4, I, G.clear, wc, wr) + (vn(wc*1.3, wr*1.3, s + 405) - .5)*.5; if (o > .44){ fieldAt(wx, wy, s); const room = G.fields.get(VX*999 + VY) | 0, k = h2(VX, VY, s + 407), u = room < 14 ? 1 : room < 44 && k < .22 ? .3 : k, e = V2 - V1, along = h2(VX, VY, s + 409) < .5;
-      if (u < .56 && e > .08){ const h = h2(X, Y, s + 411), B = B4[(Y & 3)*4 + (X & 3)], c0 = field3(u, o, e, h, B, along, c, wc, wr, X, Y, s); if (c0 >= 0) return c0; } } }
+      if (u < .56 && e > .08){ const h = h2(X, Y, s + 411), B = B4[(Y & 3)*4 + (X & 3)], c0 = field3(u, o, e, h, B, along, c, wc, wr, X, Y, s); if (c0 >= 0) return c0;
+        if (u < .42){ const k = (Y + (h2(X >> 1, 3, s + 429)*7 | 0)) % 7, t = h2(X >> 1, Math.floor((Y + (h2(X >> 1, 3, s + 429)*7 | 0))/7), s + 430); if (t < .3 && k > 1 + t*9) return k > 5 ? MOSSY[3] : t < .09 ? STRAW[2] : MOSSY[k < 4 ? 0 : 2]; }      /* the balk left uncut round the field: long grass gone to seed */ } } }
   if (land === 'hills'){ const a = patch(0, wc, wr, .17, s + 421), h = h2(X, Y, s + 422);
     if (a > .6){ const p = cushion(wc, wr, (a - .6)*7, HEATH, X, Y, s + 423, 2.3); if (p >= 0) return h < .1 ? BLOOM : p; }      // heather in cushions
     else if (a < .34){ const n = vn(wc*1.9, wr*1.9, s + 425); if (n > .45 && h < .55) c = RUFF[(Y & 1) + (h < .2 ? 0 : 1)]; }

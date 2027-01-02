@@ -3046,6 +3046,8 @@ function nearIn(N, w, pad){ const G = N.G, p = pad || 0, out = [], t = ++N.t, q 
 const thinOn = g => THIN.force != null ? !!THIN.force : !!(g && settingsOf(g).tcrowd && isPhone());
 const thinned = (w, T) => { const k = w.crowd ? +String(w.id).slice(2) : w.porter ? +String(w.id).slice(2) : NaN; if (!(k >= 0)) return false;
   if (w.id === T.followId || T.bubbles.some(b => b.id === w.id)) return false; return w.crowd ? k % 3 !== 0 : k % 2 === 1; };
+/* who works a quay: its hands, a fishwife with her basket, a clerk tallying, a sailor, a merchant come to see to their goods, a child or two underfoot */
+const QUAY_LOOKS = ['tf_docker', 'tf_fishwife', 'tf_child_a', 'tf_porter', 'tf_scholar', 'tf_sailor', 'tf_merchant', 'tf_child_b', 'tf_fishwife', 'tf_docker'], QUAY_HAND = /docker|porter|sailor/;
 const PORT_LOOKS = ['tf_porter', 'tf_man_d', 'tf_docker'];
 
 /* buildings drawn closed (iq-m5-018); off shows every building cut away as before (a debug switch) */
@@ -3201,8 +3203,8 @@ export class CityMap {
     for (let k = 0; k < E.porters; k++){ const [x, y] = sAt('po' + k); this.walkers.set('po' + k, this.walker('po' + k, '', [PORT_LOOKS[k % 3]], x, y, {porter: true, role: 'porter', wait: R('pw' + k)*6})); }
     // the dockers on the quays (iq-m5-116; the audit: "dock workers on the quays"): a port's own hands by day, sacks and
     // crates carried between the water's edge and the cargo on the quay; to the tavern after dark
-    { const Dk = bySvc.docks || []; if (Dk.length){ const n = Math.min(10, 3 + Dk.length*2); for (let k = 0; k < n; k++){ const B = Dk[k % Dk.length], c = B.cells && B.cells.length ? B.cells[Math.floor(R('dk' + k)*B.cells.length)] : this.near(B); if (!c) continue;
-      const w = this.walker('dk' + k, '', [['tf_docker', 'tf_sailor', 'tf_porter'][k % 3]], c[0], c[1], {docker: B, role: 'docker', wait: R('dkw' + k)*5}); this.walkers.set('dk' + k, w); } } }
+    { const Dk = bySvc.docks || []; if (Dk.length){ const crane = (L.objs || d.objs || []).filter(q => q.type === 'crane'), n = Math.min(10, 5 + Dk.length*2); for (let k = 0; k < n; k++){ const look = QUAY_LOOKS[k % QUAY_LOOKS.length], B = Dk[k % Dk.length], cr = crane.length ? crane[(k >> 2)*3 % crane.length] : null, near = cr && B.cells ? B.cells.filter(q => Math.abs(q[1] - cr.y) < 7 && q[0] < cr.x + 3) : [], cells = near.length > 12 ? near : B.cells || [], c = cells.length ? cells[Math.floor(R('dk' + k)*cells.length)] : this.near(B); if (!c) continue;      /* (a crew to a crane, working the stretch under it) */
+      const w = this.walker('dk' + k, '', [look], c[0], c[1], {docker: B, cells, hand: QUAY_HAND.test(look), role: /child/.test(look) ? 'child' : 'docker', wait: R('dkw' + k)*5}); this.walkers.set('dk' + k, w); } } }
     // carts on the wide streets: a horse in harness, drawn in 3D (view/propart.js), each its own load and coat
     this.wide = []; for (let i = 0; i < d.W*d.H; i++) if (L.wide[i]) this.wide.push(i);
     for (let k = 0; k < (L.kind === 'stilt' || !this.wide.length ? 0 : E.carts); k++){ const i = this.wide[Math.floor(R('ca' + k)*this.wide.length)], v = (hsh(this.place, 'cart', k) % 24) | 0;
@@ -3425,7 +3427,7 @@ export class CityMap {
     if (w.cart){ if (shelter || night) return this.L.gate.slice(); const W0 = this.L.d.W; for (let t = 0; t < 8; t++){ const i = this.wide[Math.floor(Math.random()*this.wide.length)], x = i % W0 + .5, y = Math.floor(i / W0) + .5; if (Math.abs(x - w.x) + Math.abs(y - w.y) > 10) return [x, y]; } return null; }
     if (w.moot) return this.mootHand(w, o); if (w.airs != null) return this.garthKeeper(w, o); if (w.fence != null) return this.fenceWatch(w, o); if (w.dead) return this.coldWatcher(w);
     if (w.worker){ w.anim.work = null; if (shelter || night) return this.near(r0(taverns) || null); const sp = w.worker.spots; return sp[Math.floor(rnd*sp.length)].slice(); }      // at the work site by day
-    if (w.docker){ if (shelter || night){ w.anim.work = null; return this.near(r0(taverns) || null); } const B = w.docker, cells = B.cells && B.cells.length ? B.cells : null; w.load = !w.load; w.anim.work = w.load ? 'sack' : rnd < .5 ? 'rummage' : null;      // (iq-m5-116)
+    if (w.docker){ if (shelter || night){ w.anim.work = null; if (w.role === 'child') return this.goIn(w); return this.near(r0(taverns) || null); } const B = w.docker, cells = w.cells && w.cells.length ? w.cells : null; w.load = !w.load && w.hand; w.anim.work = w.load ? 'sack' : rnd < .5 ? (w.hand ? 'rummage' : 'look') : null;      // (iq-m5-116)
       return cells ? cells[Math.floor(Math.random()*cells.length)].slice() : this.near(B); }
     { const LB = !night && !shelter && w.person && !w.pub && !w.hero && !w.work && !w.trade ? this.launchAt() : null; if (LB && rnd < .45){ w.anim.work = 'look'; return this.near(LB); } }      // a ship's launch draws a crowd to the slip (iq-m5-116)
     if (w.own != null) w.trade = null;      // (the last thing done is done: never taken up again wherever they next stop)
