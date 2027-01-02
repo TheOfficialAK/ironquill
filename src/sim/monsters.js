@@ -249,9 +249,9 @@ export function statsFor(m, slot){
   return st;
 }
 /* how a monster looks: sprite layers (bipeds: body, head, weapon; others: one sprite), and its element's tint */
-export function layersFor(m){
+export function layersFor(m, id){      // (id: the foe's own number, so a kind that comes in several bodies is never one body in ranks)
   const b = B[m.look]; if (b.sprite) return [b.sprite];
-  if (b.bodies) return [b.bodies[(m.head || 0) % b.bodies.length]];
+  if (b.bodies) return [b.bodies[((m.head || 0) + (b.crowd ? id | 0 : 0)) % b.bodies.length]];
   const head = b.heads[(m.head || 0) % b.heads.length];
   return [b.base, b.hp + head, b.wpn || WEAPON[m.role]];
 }
@@ -289,10 +289,11 @@ export const familyProgress = (g, fam) => { const B0 = g.bestiary || {}, kills =
 const SYL1 = ['Gra', 'Mor', 'Sketh', 'Vul', 'Ash', 'Kra', 'Ul', 'Dree', 'Thar', 'Nox', 'Bel', 'Gor', 'Ysk', 'Hal'];
 const SYL2 = ['kka', 'vul', 'ith', 'ra', 'gath', 'mor', 'ix', 'une', 'oth', 'ek', 'dra', 'zul'];
 const EPITHET = ['the Unburied', 'the Hollow', 'Skullcrown', 'the Grave-Glutton', 'Who Walks Twice', 'the Lantern-Eater', 'the Pale'];
+const FOURS = fam => fam === 'kept' || fam === 'poured' ? 3 : 2;      // (the Crucible's people come in four bodies a kind)
 function buildOne(r, fam, role, elWeights, recent){
   let best = null;
   for (let t = 0; t < 6; t++){
-    const look = r.pick(ROLEBODY[fam][role]), el0 = r.weighted(elWeights || FAMILIES[fam].elements), el = B[look].el || el0, head = r.int(0, 2);
+    const look = r.pick(ROLEBODY[fam][role]), el0 = r.weighted(elWeights || FAMILIES[fam].elements), el = B[look].el || el0, head = r.int(0, FOURS(fam));
     const m = {fam, look, role, el, head}; const k = monKey(m), seen = recent.filter(x => x === k).length;
     if (!best || seen < best.seen) best = {m, seen}; if (!seen) break;
   }
@@ -551,7 +552,7 @@ function moveNames0(frame, fam, look, el){
 /* its servants: monsters of its own family, built for the slot the hand-made boss's skeletons filled */
 const ADD_ROLE = {front: ['brute', 'skirmisher'], ranged: ['archer', 'caster'], elite: ['brute', 'skirmisher']};
 export function bossAdd(spec, slot, r){ const fam = spec.fam, roles = ADD_ROLE[slot].filter(q => ROLEBODY[fam][q] && ROLEBODY[fam][q].length), role = r.pick(roles.length ? roles : ['brute']);
-  return {fam, look: r.pick(ROLEBODY[fam][role]), role, el: spec.el, head: r.int(0, 2)}; }
+  return {fam, look: r.pick(ROLEBODY[fam][role]), role, el: spec.el, head: r.int(0, FOURS(fam))}; }
 /* signatures: a little reshaping, never a stronger boss (cd: its moves come round faster; mech: the share of health its
    moves take; hp, dmg: its health and plain blows; adds: one more servant each call, each a fifth weaker) */
 export const SIGS = {swift: {name: 'Swift', cd: 1.08, mech: .9, line: 'Its moves come round faster, and land a little lighter.'},
@@ -601,7 +602,7 @@ export function bossSpec(site, lt, floor){
   const want = lt ? KIND_FRAME[lt] : null, grade = Math.max(1, Math.min(8, site.grade || 1));
   // the frame: a lieutenant keeps its own; a master takes its grade's usual frame, or (Grades I and II) the one its body suits
   let forms = GREAT[fam].filter(b => (!want || b.frames.includes(want)) && !(lt && b.master)); if (!forms.length) forms = GREAT[fam].filter(b => !(lt && b.master)); if (!forms.length) forms = GREAT[fam]; if (!lt && GREAT[fam].some(b => b.master)) forms = GREAT[fam].filter(b => b.master);      /* (a family's own master form never a lieutenant, and a master always its own, M6.8) */
-  const body = r.pick(forms), u = usualFrame(grade);
+  const body = (site.form && forms.find(b => b.look === site.form)) || r.pick(forms), u = usualFrame(grade);
   // (Grade III: a brute may stand on the bulwark frame, measured even with the warden there; the caller is not, it is far
   // harder under the Deathmark, so it never takes a Grade III master; from Grade IV the warden alone)
   const frame = want || (grade >= 4 ? 'warden' : grade === 3 ? (body.frames.includes('bulwark') && r() < .5 ? 'bulwark' : 'warden') : body.frames.includes(u) ? u : body.frames.find(f => f !== 'warden') || u);
@@ -905,6 +906,29 @@ GREAT.hauler = [{look: 'hauljarl', great: 'mg_hauler_jarl', master: true, gsize:
 GREAT.wrecker = [{look: 'lampkeeper', great: 'mg_wrecker_keeper', master: true, gsize: 1, body: 2.3, size: 1, frames: ['caller', 'warden']}, ...GREAT.drowned];
 Object.assign(FAM_WORDS, {hauler: {adds: 'More Hands', feast: 'Breath from the Ropes', hands: 'Hands on the Line', sweep: 'Swing of the Stone', charge: 'All Together', bulwark: 'Dig In', slam: 'Set the Marker', prison: 'Roped Fast', ward: 'Old Ice', shell: 'Under the Sledge', ltmend: 'Splice and Bind', ltcall: 'Call the Haul', lash: 'Rope End', ltburst: 'Snap the Line'},
   wrecker: {adds: 'Something Ashore', feast: 'Drink the Oil', hands: 'Hands from the Wash', sweep: 'Swing of the Anchor', charge: 'Running Aground', bulwark: 'Ship\'s Side', slam: 'Drop Anchor', prison: 'Netted', ward: 'Salt Glass', shell: 'Behind the Shutters', ltmend: 'Trim the Wick', ltcall: 'Raise the Fog', lash: 'Chain Swing', ltburst: 'Burning Oil'}});
+/* the first legendary dungeon's own (the Crucible Under Karn, world-growth/legendary-1-plan.md): the Kept, who lived over the
+   works and were never let go, and the Poured, cast to take their places. Each kind is a look of its own, four bodies to a
+   look (tools/art/crucible.py, assets/legend.png), chosen by its part in the fight */
+Object.assign(FAMILIES, {
+  kept: {name: 'The Kept', plural: 'Kept', elements: [['physical', 5], ['fire', 2]], weak: {shadow: .15}, grade: 9, trait: 'kept', x: 1.12,
+    what: 'Families who lived over a foundry and were not let leave it. They still keep the shift, the stairs and the lamps.', how: 'Met in the legendary dungeon of the Cinder Reach. Bring down whoever carries the lamps, or the hurt get up again; stop the one beating a rail before the next landing hears it.'},
+  poured: {name: 'The Poured', plural: 'Poured', elements: [['physical', 4], ['fire', 3]], weak: {}, grade: 9, trait: 'cast', x: 1.15,
+    what: 'Workers cast in iron and white metal when the living ones ran out. The same few faces, over and over, and at last none.', how: 'Met in the legendary dungeon of the Cinder Reach. Cold, they turn most blows. Fire softens them, and frost cracks one that is still soft.'}});
+Object.assign(B, Object.fromEntries(['kept', 'lodger', 'caller', 'lampman', 'chainer', 'ladler', 'casting', 'blank'].map(k => ['cu_' + k, {body: 'biped', look: 'cu_' + k, bodies: [0, 1, 2, 3].map(v => 'cu_' + k + v), crowd: 1, big: k === 'casting' ? 1.33 : k === 'chainer' ? 1.13 : k === 'blank' ? 1.22 : 1.12}])));
+ROLEBODY.kept = {brute: ['cu_kept'], skirmisher: ['cu_lodger'], archer: ['cu_chainer'], caster: ['cu_ladler'], healer: ['cu_lampman'], summoner: ['cu_caller']};
+ROLEBODY.poured = {brute: ['cu_casting'], skirmisher: ['cu_blank'], archer: ['cu_ladler'], caster: ['cu_ladler'], healer: ['cu_blank'], summoner: ['cu_blank']};
+Object.assign(NOUN, {cu_kept: {brute: 'Kept hand'}, cu_lodger: {skirmisher: 'Lodger'}, cu_caller: {summoner: 'Stair caller'}, cu_lampman: {healer: 'Lamp bearer'}, cu_chainer: {archer: 'Chain hand'}, cu_ladler: {archer: 'Ladler', caster: 'Ladler'}, cu_casting: {brute: 'Casting'}, cu_blank: {skirmisher: 'Blank', healer: 'Mending blank', summoner: 'Calling blank'}});
+Object.assign(TITLES, {kept: ['the Ninth Floor Back', 'the Never-Late'], poured: ['the First Good One', 'the Sent Back']});
+Object.assign(FORMS, {kept: ['Back on Shift', 'Twice-Kept', 'Thrice-Kept', 'the Always-In'], poured: ['Poured Again', 'Twice-Poured', 'Thrice-Poured', 'the Ever-Cast']});
+Object.assign(RETURN_LINE, {kept: 'Its bed was still warm, and there was a shift to fill.', poured: 'They kept the mould.'});
+Object.assign(FAM_KIN, {kept: 'undead', poured: 'construct'});
+Object.assign(B, {knocker: {body: 'biped', look: 'knocker', sprite: 'mg_karn_knocker'}, tilter: {body: 'biped', look: 'tilter', sprite: 'mg_karn_tilter', el: 'fire'}, forewoman: {body: 'biped', look: 'forewoman', sprite: 'mg_karn_forewoman', el: 'fire'}}, Object.fromEntries(['renttaker', 'gaffer', 'patternmaker', 'twincast'].map(k => [k, {body: 'biped', look: k, sprite: 'mg_karn_' + k}])));
+Object.assign(TITLES, {knocker: ['the Knocker-Up'], tilter: ['the Tilter'], forewoman: ['the Forewoman'], renttaker: ['the Rent-Taker'], gaffer: ['the Gaffer'], patternmaker: ['the Pattern-Maker'], twincast: ['the Twin-Cast']});
+/* its three masters (tools/art/karnmasters.py, sim/karnmasters.js), each asked for by its floor (bossSpec site.form) */
+GREAT.kept = [{look: 'knocker', great: 'mg_karn_knocker', master: true, gsize: 1, body: 2.3, size: 1, frames: ['warden', 'bulwark']}, {look: 'tilter', great: 'mg_karn_tilter', master: true, gsize: 1.15, body: 2.8, size: 1, frames: ['bulwark', 'warden']}, ...['renttaker', 'gaffer', 'patternmaker'].map(look => ({look, great: 'mg_karn_' + look, master: true, gsize: 1, size: 1, frames: ['warden', 'bulwark']})), ...GREAT.undead];
+GREAT.poured = [{look: 'forewoman', great: 'mg_karn_forewoman', master: true, gsize: 1.1, body: 2.5, size: 1, frames: ['warden', 'bulwark']}, {look: 'twincast', great: 'mg_karn_twincast', master: true, gsize: 1, size: 1, frames: ['bulwark', 'warden']}, ...GREAT.construct];
+Object.assign(FAM_WORDS, {kept: {adds: 'Knock on the Doors', feast: 'Eat Standing', hands: 'Hands on the Rail', sweep: 'Swing of the Pole', charge: 'Late for the Shift', bulwark: 'Shut the Door', slam: 'Down Tools', prison: 'Kept In', ward: 'Boarded Up', shell: 'Iron Shutters', ltmend: 'Pass the Lamp', ltcall: 'Call the Landing', lash: 'Chain Swing', ltburst: 'Kick the Brazier'},
+  poured: {adds: 'Break the Mould', feast: 'Take It Back', hands: 'Hands from the Sand', sweep: 'Swing of the Ladle', charge: 'Run of Metal', bulwark: 'Cold Iron', slam: 'Tap the Furnace', prison: 'Cast In', ward: 'Scale', shell: 'Mould', ltmend: 'Pour Over', ltcall: 'Next in the Row', lash: 'Run-out', ltburst: 'Burst Mould'}});
 /* the White Downs' own (sim/downs.js): the Chalkborn, pieces of the hill that stand up with the turf still on them. own: a
    family of one land or one dungeon: in the Bestiary once met, and never asked for by the end game's mark */
 Object.assign(FAMILIES, {

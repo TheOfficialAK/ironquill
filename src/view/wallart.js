@@ -29,6 +29,7 @@ const mod = (a, n) => ((a % n) + n) % n;
 /* the looks: ramp (five tones, lightest first), mortar (a hex, else the ramp's darkest), course height, block lengths
    (min, max), what weathers it, and the fixtures it keeps (weights) */
 export const STYLES = {
+  tenement: {ramp: ['#8e8894', '#6c6674', '#524d5c', '#3b3745', '#262331'], ch: 8, bl: [10, 17], damp: .45, soot: .5, cracks: .35, chips: .3, fx: {ring: 2, drain: 2}},      // the Crucible's dressed blocks (the first legendary dungeon)
   crypt:  {ramp: ['#a9a7ad', '#8e8c94', '#75737c', '#5b5963', '#3b3943'], ch: 6, bl: [6, 11], damp: .5, moss: 0, cracks: .5, chips: .3, fx: {ring: 2, niche: 3, carve: 3, sconce: 1}},
   ashlar: {ramp: ['#c2b8a6', '#a39a8a', '#857d70', '#686257', '#47433c'], ch: 7, bl: [10, 15], damp: .25, cracks: .3, chips: .2, fx: {ring: 2, sconce: 2, slit: 2}},
   temple: {ramp: ['#efe8d8', '#d0c7b2', '#aba28e', '#827b6c', '#5b564b'], ch: 7, bl: [9, 14], damp: .3, ivy: .35, cracks: .3, chips: .25, fx: {niche: 2, carve: 3, sconce: 1}},
@@ -86,7 +87,7 @@ Object.assign(STYLES, TOWER_WALLS);
 export const NORTH_WALL = {fellstown: 'fellwall', fells: 'fellwall', fellslate: 'fellwall', refuge: 'fellwall', cloister: 'fellwall', rime: 'logwall', trapper: 'logwall', lodge: 'logwall',
   stockade: 'logwall', hollow: 'logwall', raft: 'logwall', boom: 'logwall', amber: 'tarplank', stave: 'tarplank', glasswork: 'redwall', redstone: 'redwall', whalebone: 'sodwall', weald: 'weald'};
 /* the epics' settings by name (they have no wall sprites of their own: their walls are only ever built here) */
-const EPIC_WALL = {karrow: 'karrow', rimeice: 'ice', weald: 'weald', fells: 'fells'};
+const EPIC_WALL = {tenement: 'tenement', karrow: 'karrow', rimeice: 'ice', weald: 'weald', fells: 'fells'};
 /* which look a dungeon's walls take: the setting's walls, or a crypt-set site's by its kind and country; caves, dens and
    digs keep their rock (null here: view/cliffart.js); a barrow keeps its dry-stone (null) */
 const BY_WALLS = {sewer: 'sewer', mine: 'mine', fey: 'fey', forge: 'cult', frost: 'frost', fort: 'fort', quarry: 'quarry', temple: 'temple', wreck: 'wreck', giant: 'giant',

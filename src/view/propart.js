@@ -259,6 +259,8 @@ function texIdx(m, x, y, z, n, i, sd){
     case 'water': { const k = hh(Math.floor(x*16/3), Math.floor(y*16), 7); return k < .08 ? 0 : k < .3 ? Math.max(1, i - 1) : i; }
     case 'dapple': return hh(Math.floor(x*16/2), Math.floor(z/2), sd) < .25 ? i + 1 : i;
     case 'patch': { const u = (x - y)*16, w = Math.floor(z/5), k = hh(Math.floor((u + (w & 1)*4)/9), w, sd + 5); return z < 2.5 ? i + 1 : k < .09 ? i + 1 : i; }      // limewash and plaster laid in patches, renewed here and there, a damp foot; never salt and pepper
+    case 'crag': { const u = ((x + y)*16)/9.5, w = z/7.5 + (x - y)*.35, a0 = Math.floor(u), b0 = Math.floor(w); let d1 = 9, d2 = 9, t = 0, top = 0; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++){ const p = a0 + a, q = b0 + b, e = p + hh(p, q, sd + 21) - u, f = q + hh(q, p, sd + 22) - w, d = e*e + f*f*1.5; if (d < d1){ d2 = d1; d1 = d; t = hh(p, q, sd + 23); top = f; } else if (d < d2) d2 = d; } const c = Math.sqrt(d2) - Math.sqrt(d1); return c < .09 ? Math.min(4, i + 1 + (c < .04 ? 1 : 0)) : top < -.34 ? Math.max(0, i - 1) : t < .26 ? Math.min(4, i + 1) : t > .86 ? Math.max(0, i - 1) : i; }      // living rock in broken plates: a dark crack round each, its upper edge catching the light (the Crucible's homes)
+    case 'planks': { const f = ((x + y)*16) % 5; return f < .9 ? i + 1 : hh(Math.floor((x + y)*16/5), Math.floor(z/9), sd + 7) < .22 ? i + 1 : hh(Math.floor((x + y)*16), Math.floor(z/5), sd + 8) < .1 ? i + 1 : i; }      // upright boards, a dark seam between each two
     case 'rough': { const k = hh(Math.floor((x + y)*16/1.5), Math.floor(z/1.5) + Math.floor((x - y)*16/1.5)*13, sd + 3); return k < .08 ? i + 1 : k > .95 ? Math.max(0, i - 1) : i; }      // weathered stone: pits and a lighter grain
     case 'coins': { const k = hh(Math.floor((x + y)*16/1.6) + Math.floor(z/1.3)*7, Math.floor((x - y)*16/1.6) + Math.floor(z/1.3)*3, sd + 5); return k < .2 ? Math.max(0, i - 1) : k > .76 ? Math.min(4, i + 1) : i; }      // a heap of loose coin: rims catching the light, the gaps between (iq-m5-347)
     case 'birch': { const k = hh(Math.floor((x - y)*16/1.5), Math.floor(z/1.4), sd); return k < .2 ? Math.min(4, i + 3) : k < .3 ? i + 1 : i; }
@@ -371,6 +373,12 @@ export function* modelPix(md){
   if (md.front) for (let i = CW; i < N - 1; i++){ if ((i & 4095) === 4095) yield; const a = id[i]; if (a < 0) continue; const A = S[a];
     if (A.roof){ for (const j of [i + 1, i + CW]){ const b = id[j]; if (b >= 0 && b !== a && S[b].roof && Math.abs(T[j] - T[i]) < .12){ out[i] = pack(112, 118, 132); break; } } continue; }
     for (const j of [i - CW, i - 2*CW]) if (j >= 0 && id[j] >= 0 && S[id[j]].roof && T[j] >= T[i] - .3){ const c = out[i]; out[i] = pack((c & 255)*.72, ((c >> 8) & 255)*.72, ((c >> 16) & 255)*.78); break; } }
+  /* a rock face that slopes away into the dark where its run ends (md.thin: at its low end, at its high end), never cut upright */
+  if (md.thin && (md.thin[0] || md.thin[1])){ const L = md.thinT ? md.h : md.w; for (let i = 0; i < N; i++){ if ((i & 4095) === 4095) yield; if (id[i] < 0) continue; const sx = (i % CW + .5 + OX)/32, y = (i/CW | 0), z = -(y + .5 + OY) + T[i]*D[2], x = md.thinT ? L + sx - T[i]/2 : sx + T[i]/2; if (z < 26) continue;
+    const e = Math.min(md.thin[0] ? x : 99, md.thin[1] ? L - x : 99), w = (z - 26)/190*2.1 + .3*Math.sin(z*.13 + sd) + .16*Math.sin(z*.37), k = (e - w)/.55 + (hh(i % CW >> 1, y >> 1, 43) - .5)*.3; if (k >= 1) continue; const q = Math.max(0, Math.ceil(k*6)/6), c = out[i], g = .4 + .6*q; out[i] = q <= 0 ? 0 : (pack((c & 255)*g, (c >> 8 & 255)*g, (c >> 16 & 255)*g) & 0xffffff | Math.round(255*q) << 24) >>> 0; } }
+  /* a shaft whose head is lost in the dark (a vast hall's columns): it thins away in steps up its height, never cut across */
+  if (md.lost){ const [a, b] = md.lost; for (let i = 0; i < N; i++){ if ((i & 4095) === 4095) yield; if (id[i] < 0) continue; const z = -((i/CW | 0) + .5 + OY) + T[i]*D[2], k = 1 - (z - a)/(b - a) + (hh(i % CW >> 1, (i/CW | 0) >> 1, 41) - .5)*.09; if (k >= 1) continue;
+    const q = Math.max(0, Math.ceil(k*9)/9), c = out[i], g = .45 + .55*q; out[i] = q <= 0 ? 0 : (pack((c & 255)*g, (c >> 8 & 255)*g, (c >> 16 & 255)*g) & 0xffffff | Math.round(255*q) << 24) >>> 0; } }
   yield;
   // window panes that light at night (a solid marked glass: R10b's ranges), and each pane's box for the street's glow
   yield; const glass = [], wr = new Map(); for (let i = 0; i < N; i++){ if ((i & 32767) === 32767) yield; if (id[i] < 0 || !out[i] || !S[id[i]].glass) continue; glass.push(i); const x = i % CW, y = (i / CW) | 0, r = wr.get(id[i]);
@@ -4628,7 +4636,7 @@ export function turnModel(md, rot){ rot &= 3; if (!rot) return md; const W = md.
   if (md.grow) md.grow = [md.grow[0], ...P(md.grow[1], md.grow[2])];
   if (md.jets) md.jets = md.jets.map(j => { const [x, y] = P(j[0], j[1]), q = [x, y, ...j.slice(2)]; if (j[3] === 2 && j[4] != null) q[4] = j[4] + da; return q; });
   if (md.chim) md.chim = md.chim.map(c => [...P(c[0], c[1]), ...c.slice(2)]);
-  if (md.furn) md.furn = md.furn.map(c => [...P(c[0], c[1]), ...c.slice(2)]);
+  if (md.furn) md.furn = md.furn.map(c => [...P(c[0], c[1]), ...c.slice(2)]); if (md.thin) md.thinT = rot & 1;
   if (md.perch) md.perch = md.perch.map(r => [...P(r[0], r[1]), r[2], ...P(r[3], r[4]), r[5]]);
   if (rot & 1){ md.w = H; md.h = W; } return md; }
 /* the model as placed: built as drawn, then turned (the policing and the scale checks read it) */

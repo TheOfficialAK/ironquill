@@ -12,15 +12,17 @@
    view/ground.js, so a frame draws exactly what it drew before. */
 import { h2, vn, vor, V1, V2, VX, VY, VOX, VOY, B4, P, ramp, scale, mix, L, field, AT, F_NEAR, F_CORN, F_MOSS, F_STAIN, F_TONE } from './ground.js';
 import { T as TILE } from '../sim/dungeon.js';
+import { kerbOf } from './karngulf.js';
 import { CAVES, cavePaint, caveLip } from './cavefloor.js';      // (the natural floors, world growth 5)
 
 export const PAVE = {on: true};
-const FLAG = 1, BRICK = 2, COBBLE = 3, SLAB = 4, BASE = 5, INLAY = 6, MOSAIC = 7;
+const FLAG = 1, BRICK = 2, COBBLE = 3, SLAB = 4, BASE = 5, INLAY = 6, MOSAIC = 7, BOARD = 8;
 export const PAVE_KIND = {FLAG, BRICK, COBBLE, SLAB, BASE, INLAY, MOSAIC};
 
 /* the stone of each kind of place: s its stones (lit, face, shade), j the joints, a and b the inlay's colours, p its
    pale tesserae, dust the worn path, wet a pool's edge, moss/rime/glint what grows, freezes or glows in the joints */
 const FAM = {
+  tenement: {s: [['#7e7e92', '#5e5f74', '#434458'], ['#767890', '#585a70', '#3f4054'], ['#888698', '#66667a', '#4a4a5e']], j: '#22222e', a: '#6a5a68', b: '#4a4c60', p: '#a8a6b2', dust: '#6c6874', wet: '#36486a', moss: 0, motif: 'compass'},
   crypt:   {s: [['#a09284', '#81746a', '#5f554f'], ['#988b80', '#7a6e66', '#5a514c'], ['#a89a89', '#887b6e', '#655a52']], j: '#332b29', a: '#8e4234', b: '#5a4a46', p: '#d2c2a2', dust: '#97806a', wet: '#3e4a52', moss: .3, motif: 'skull'},
   barrow:  {s: [['#a3916f', '#84745a', '#615542'], ['#9a8b70', '#7c6e58', '#5b5040'], ['#ab9a78', '#8b7b60', '#675a46']], j: '#352c22', a: '#96603a', b: '#5e5240', p: '#cdbb94', dust: '#9c8460', wet: '#444a46', moss: .7, motif: 'star8', rough: true},
   tower:   {s: [['#a7a49c', '#86837d', '#63615e'], ['#9e9c98', '#7e7c79', '#5d5b5a'], ['#afaba1', '#8e8a82', '#696662']], j: '#302f31', a: '#4e6684', b: '#5b5e66', p: '#d4cfc0', dust: '#a29a88', wet: '#46525c', moss: .25, motif: 'star8'},
@@ -39,7 +41,7 @@ const MOSSY = ramp(['#46602f', '#567238']), RIME = ramp(['#c6d6e8', '#e6eff8']);
 
 /* which stone a place is laid in (null: the natural grounds, view/cavefloor.js caveFamily, and the special ones that keep
    their own: the Unending's bands, a Rift, a fort or a wreck under the open sky); a dig opens an old crypt's halls */
-const BY_SET = {sewer: 'sewer', mine: 'mine', karrow: 'karrow', frost: 'frost', icecity: 'frost', feyhall: 'fey', forge: 'forge'};
+const BY_SET = {tenement: 'tenement', sewer: 'sewer', mine: 'mine', karrow: 'karrow', frost: 'frost', icecity: 'frost', feyhall: 'fey', forge: 'forge'};
 export function paveFamily(w){ if (!w || w.rift) return null; if (w.pave) return w.pave; if (w.set && w.set !== 'crypt') return BY_SET[w.set] || null;
   const t = w.terrain, k = w.kind; if (k === 'abbey') return t === 'marsh' || t === 'fen' ? 'flooded' : 'reliquary'; if (k === 'barrow' || k === 'tower' || k === 'gate') return k;
   return k !== 'crypt' && k !== 'dig' ? null : t === 'marsh' || t === 'fen' ? 'flooded' : t === 'ash' ? 'cult' : 'crypt'; }
@@ -47,6 +49,7 @@ export function paveFamily(w){ if (!w || w.rift) return null; if (w.pave) return
 const STATE = new Set(['boss', 'shrine', 'vault']), STATE_SET = new Set(['throne', 'ossuary', 'gallery', 'library', 'court']), SERVICE = new Set(['guard', 'armoury', 'library', 'key']);
 const HEAVY = /altar|sarc|coffin|statue|throne|pedestal|anvil|forge|pillar|tomb|font|chest|table|desk|bunk|bookcase/;
 const BASED = /altar|sarc|coffin|statue|throne|pedestal|anvil|forge|pillar|tomb|font/;
+const WETHOME = new Set(['landing', 'washhouse', 'coal', 'garden', 'pigeons', 'shrine', 'letters']), BOARDS = ramp(['#86705f', '#735e54', '#574848']), GAP = P('#1b1620'), PEG = P('#2c232a');      // (a home in the Crucible: boards, but where it is wet or out of doors)
 /* the floor's laying, worked out once: each cell's paving, the bricks' run, the worn path, the inlaid line, the mosaics */
 export function planPaving(d, fam){ const F = FAM[fam] || CAVES[fam]; if (!PAVE.on || !F || !d.rooms || !d.roomOf) return null;
   const W = d.W, H = d.H, N = W*H, T = d.tiles, kind = new Uint8Array(N), run = new Uint8Array(N), wear = new Float32Array(N), moz = new Uint8Array(N), mozs = [];
@@ -54,7 +57,7 @@ export function planPaving(d, fam){ const F = FAM[fam] || CAVES[fam]; if (!PAVE.
   const secret = new Set((d.secrets || []).map(s => s.room)); for (const rm of d.rooms) if (rm.type === 'secret') secret.add(rm.id);
   const setOf = rm => rm.set && (rm.set.kind || rm.set), stateRoom = rm => !F.raw && !secret.has(rm.id) && (rm.type === 'boss' || !F.rough && (STATE.has(rm.type) || STATE_SET.has(setOf(rm))));
   const state = new Uint8Array(N);
-  for (const rm of d.rooms){ const u = h2(rm.x, rm.y, 611), st = stateRoom(rm), k = st ? SLAB : secret.has(rm.id) ? FLAG : SERVICE.has(rm.type) ? BRICK : u < .62 ? FLAG : u < .84 ? COBBLE : BRICK; let wet = false;
+  for (const rm of d.rooms){ const u = h2(rm.x, rm.y, 611), st = stateRoom(rm), k = st ? SLAB : rm.set === 'row' ? FLAG : rm.home && !WETHOME.has(rm.home) ? BOARD : secret.has(rm.id) ? FLAG : SERVICE.has(rm.type) ? BRICK : u < .62 ? FLAG : u < .84 ? COBBLE : BRICK; let wet = false;
     for (let y = rm.y; y < rm.y + rm.h && !wet; y++) for (let x = rm.x; x < rm.x + rm.w; x++) if (T[y*W + x] === TILE.WATER){ wet = true; break; }      // (no inlaid line round a pool)
     for (let y = Math.max(0, rm.y - 1); y < Math.min(H, rm.y + rm.h + 1); y++) for (let x = Math.max(0, rm.x - 1); x < Math.min(W, rm.x + rm.w + 1); x++){ const i = y*W + x; if (d.roomOf[i] !== rm.id) continue; kind[i] = k; run[i] = rm.w >= rm.h ? 0 : 1; if (st) state[i] = !wet && Math.min(rm.w, rm.h) > 5 ? 2 : 1; } }
   // the passages: the way in flags, those to a service room in bricks, the side ways in small cobbles
@@ -71,7 +74,7 @@ export function planPaving(d, fam){ const F = FAM[fam] || CAVES[fam]; if (!PAVE.
   // what stands or lies on the floor already: a mosaic never under it (the small painted circle at a room's middle gives
   // way to the mosaic, circleCovered), and only at the room's very middle
   const busy = new Uint8Array(N), mark = (x, y) => { x |= 0; y |= 0; if (x >= 0 && y >= 0 && x < W && y < H) busy[y*W + x] = 1; };
-  for (const p of d.props || []){ if (HEAVY.test(p.type)) mark(p.x, p.y); const i = (p.y | 0)*W + (p.x | 0); if (BASED.test(p.type) && kind[i] && T[i] === TILE.FLOOR) kind[i] = BASE; }
+  for (const p of d.props || []){ if (HEAVY.test(p.big || p.type)) mark(p.x, p.y); const i = (p.y | 0)*W + (p.x | 0); if (BASED.test(p.big || p.type) && kind[i] && T[i] === TILE.FLOOR) kind[i] = BASE; }
   for (const q of d.decals || []) if (/rug|runner|rail/.test(q.type)) mark(q.c, q.r);
   for (const t of d.traps || []) mark(t.x ?? t.c, t.y ?? t.r);
   for (const z of d.puzzles || []) for (const L0 of [z.cells, z.at, z.far, z.front, z.devices]) for (const c of Array.isArray(L0) ? L0 : L0 ? [L0] : []) if (typeof c === 'number') busy[c] = 1; else if (c && c.x != null) mark(c.x, c.y);
@@ -86,7 +89,7 @@ export function planPaving(d, fam){ const F = FAM[fam] || CAVES[fam]; if (!PAVE.
   // where flags meet another paving the stones are toothed (paint looks up whose stone a pixel is on)
   const tooth = new Uint8Array(N); for (let i = W + 1; i < N - W - 1; i++) if (kind[i]) for (const j of [i - 1, i + 1, i - W, i + W, i - W - 1, i - W + 1, i + W - 1, i + W + 1]) if (kind[j] && kind[j] !== kind[i] && (kind[j] === FLAG || kind[i] === FLAG)){ tooth[i] = 1; break; }
   const fl = F.raw || ROUGH_WALL.has(fam) ? null : planFaults(d, floor, i => hid(i) || secret.has(d.roomOf[i]), busy);
-  return {fam, F, W, faults: fl && fl.at, rub: fl && fl.rub, tone: `rgb(${[0, 8, 16].map(b => Math.round((((F.raw ? F.r[2] : F.s[0][1]) >>> b) & 255)*.96)).join()})`, kind, run, wear, bd, moz, mozs, tooth, paint: F.raw ? cavePaint : paint, lip: F.raw ? caveLip : lip}; }
+  return {row: (d.rooms.find(q => q.set === 'row') || null), rowSd: (d.seed >>> 0) % 997, fam, F, W, faults: fl && fl.at, rub: fl && fl.rub, tone: `rgb(${[0, 8, 16].map(b => Math.round((((F.raw ? F.r[2] : F.s[0][1]) >>> b) & 255)*.96)).join()})`, kind, run, wear, bd, moz, mozs, tooth, tread: d.tread || null, paint: F.raw ? cavePaint : paint, lip: F.raw ? caveLip : lip}; }
 
 /* where a built floor's walls have given way (world growth 5; the atlas: a breach whose stones still stand in the way, cracked
    masonry beside it, a floor strewn under it): two blocks of a long wall broken, a cracked one either side, by a chasm where
@@ -132,12 +135,14 @@ function rubble(I, col, r, wc, wr){ const s = I.seed, F = G.F; if (r + (vn(wc*2,
     if (m < R) col = scale(F.s[Math.floor(h2(VX, VY, s + 535 + n)*3)][q < -.1 ? 0 : q > .14 ? 2 : 1], q < -.1 ? 1.12 : 1); else if (VOX > 0 && m < R + .14) col = scale(col, .62); }
   return col; }
 const FS = 1.55;      // flagstones a cell each way
-export function paint(I, i, wc, wr, X, Y){ G = I.pave; const F = G.F, s = I.seed; let k = G.kind[i] || FLAG, col = 0, inlaid = false;
+export function paint(I, i, wc, wr, X, Y){ G = I.pave; if (G.tread && G.tread[i]) return 0x0a0607;      // (the dark under a long stair: view/vaststair.js)
+  const F = G.F, s = I.seed; let k = G.kind[i] || FLAG, col = 0, inlaid = false;
   // a hand-laid floor's lines are never ruled: the courses waver a little
   const u = wc + (vn(wc*.9, wr*.9, s + 510) - .5)*.09, v = wr + (vn(wc*.9, wr*.9, s + 511) - .5)*.09;
   if (k === FLAG || G.tooth[i] && k <= SLAB){ vor(wc*FS, wr*FS, s + 512);
     const cc = Math.floor((wc*FS - VOX)/FS), cr = Math.floor((wr*FS - VOY)/FS), o = G.kind[cr*G.W + cc];      // (whose stone this is: the paving of the cell its middle lies in)
     if (o === FLAG || !o) col = flagAt(I, wc, wr, X, Y); else if (k === FLAG) k = o > SLAB ? SLAB : o; }
+  if (G.row && k === FLAG){ const t = street(I, G.row, wc, wr, X, Y); if (t) return t; }
   if (!col) switch (k){
     case BRICK: { const [p, q] = G.run[i] ? [u, v] : [v, u], row = Math.floor(q*2.4), gu = p*1.2 + (row & 1)*.5, n = Math.floor(gu); col = G.run[i] ? rect(I, gu - n, q*2.4 - row, .833, .417, n, row, wc, wr, X, Y) : rect(I, q*2.4 - row, gu - n, .417, .833, row, n, wc, wr, X, Y); break; }
     case COBBLE: { vor(wc*2.5, wr*2.5, s + 514); const e = V2 - V1, kk = (-VOX - VOY)/(Math.sqrt(VOX*VOX + VOY*VOY) + 1e-6); col = e < .12 ? joint(I, wc, wr, X, Y) : face(I, e < .27 && kk > .3 ? 0 : e < .27 && kk < -.3 ? 2 : 1, VX + 900, VY); break; }
@@ -145,6 +150,8 @@ export function paint(I, i, wc, wr, X, Y){ G = I.pave; const F = G.F, s = I.seed
     case INLAY: { const c = Math.floor(wc), r = Math.floor(wr), a = Math.abs(wc - c - .5), b = Math.abs(wr - r - .5), m = Math.max(a, b);
       col = rect(I, wc - c, wr - r, 1, 1, c + 300, r, wc, wr, X, Y); if (m > .27 && m < .35){ col = F.a; inlaid = true; } else if (m <= .27){ col = a + b < .13 ? F.p : (a < .045 || b < .045) && a + b < .25 ? F.a : scale(F.b, 1.05); inlaid = true; } break; }
     case MOSAIC: { const M = G.mozs[G.moz[i] - 1]; if (Math.max(Math.abs(wc - M.x), Math.abs(wr - M.y)) >= M.R){ col = slab(I, u, v, wc, wr, X, Y); break; } col = mosaic(I, M, wc - M.x, wr - M.y, wc, wr, X, Y); inlaid = true; break; }
+    case BOARD: { const run = G.run[i], p = run ? u : v, q = (run ? v : u)*3.4, row = Math.floor(q), f = q - row, n = Math.floor(p/2.6 + h2(row, 5, s + 541)), g = p/2.6 + h2(row, 5, s + 541) - n, t = h2(n, row, s + 542);      // floorboards the length of the room, worn, a nail each end, one gone here and there
+      col = t < .008 || f < .1 || g < .012 ? GAP : mix(BOARDS[t < .3 ? 0 : t < .75 ? 1 : 2], BOARDS[2], f > .84 ? .7 : vn(p*1.6, q*3.1, s + 543) > .62 ? .4 : 0); if ((g < .035 || g > .975) && Math.abs(f - .5) < .16 && t >= .008) col = PEG; inlaid = true; break; }
     default: col = slab(I, u, v, wc, wr, X, Y); }
   // the inlaid line of a room of state, a stone gone here and there
   if (k === SLAB && G.bd[i] > .9 && G.bd[i] < 3){ const b = field(I, G.bd, u, v); if (b > 1.42 && b < 1.6 && h2(Math.floor(wc*3.4), Math.floor(wr*3.4), s + 516) > .07){ col = b < 1.47 ? F.j : scale(F.a, .82 + h2(Math.floor(wc*3.4), Math.floor(wr*3.4), s + 517)*.22); inlaid = true; } }
@@ -156,6 +163,19 @@ export function paint(I, i, wc, wr, X, Y){ G = I.pave; const F = G.F, s = I.seed
   const e = I.wdist ? field(I, I.wdist, wc, wr) + (vn(wc*2.3, wr*2.3, s + 519) - .5)*.6 : 9; if (e < 1.15){ const k = Math.min(1, Math.round((1.15 - e + di*.25)*5)/5); if (k > 0) col = mix(scale(col, 1 - k*.2), F.wet, k*.42); }      // the wet edge of a pool, drying outward
   if (F.rime){ const g = L(F_NEAR)*.62 + L(F_CORN)*.5 + (vn(wc*1.3, wr*1.3, s + 520) - .5)*.8 + di*.3; if (g > .72) col = mix(col, RIME[g > .9 ? 1 : 0], g > .9 ? .8 : .5); }      // frost creeping in from the walls
   return col; }
+
+/* the Long Row's own floor (the Crucible Under Karn): dressed slabs along the foot of the homes with a gutter running
+   black beside them, and the tub line: two iron rails on their sleepers, all down the street and round its corner, the
+   way between them trodden to dust */
+const DEEP_ROCK = P('#2a2430');
+function street(I, R, wc, wr, X, Y){ const a = wc - R.x, b = wr - R.y, s = I.seed; if (a < 0 || b < 0 || a > R.w || b > R.h) return 0;
+  /* its open edges: the kerb over the gulf (view/karngulf.js kerbOf), each stone its own length, one in four fallen away with the street's flags broken off behind it */
+  const ea = R.w - a, eb = R.h - b, ed = Math.min(ea, eb); if (ed < 1.6){ const [n, p, gone, back] = kerbOf(eb < ea ? 90 - ea : 90 + eb, I.pave.rowSd), chip = .16*vn(a*4 + b*4, 70), F = I.pave.F; if (gone){ const e = -back - .34*vn(a*2.6 + 9, b*2.6) - .1*vn(a*8, b*8) + .1; if (ed < e){ const q = vn(a*2.2, b*2.2 + 40); return ed > e - .09 ? F.j : ed > e*.55 + .2*q ? scale(F.s[1][2], .62 + .3*q) : scale(DEEP_ROCK, .8 + .6*q); } }
+    else if (ed < (.05 + .3*h2(n, 84, I.seed))*(.5 + Math.abs(p - .5)) + chip*.8) return scale(DEEP_ROCK, .8 + .5*vn(a*3, b*3));      // (its outer edge worn away, never on a line)
+    else if (ed < -back - chip) return p < .035 || ed > -back - chip - .07 ? F.j : scale(F.s[n % 3 < 0 ? 0 : n % 3][ed < .16 ? 0 : 1], .96 + .16*h2(n, 83, I.seed) - (vn(a*3, b*3, I.seed + 536) > .68 ? .12 : 0)); }
+  const Q = 8, bend = a < Q && b < Q, D = bend ? Q - Math.hypot(Q - a, Q - b) : Math.min(a, b), along = bend ? Math.atan2(Q - b, Q - a)*(Q - 4.5) : b < a ? a : b + 40, F = I.pave.F;
+  const wob = (vn(along*.7, D*2, s + 530) - .5)*.1; if (D < 1.36){ if (D > 1.22 + wob*.5) return D > 1.3 ? F.j : F.wet; const n = Math.floor(along/1.45), g = along/1.45 - n, t = h2(n, 3, s + 531), S = F.s[Math.floor(t*3)]; if (g < .035) return F.j; const c = g > .955 || D > 1.13 ? S[0] : D < .12 ? S[2] : S[1]; return scale(c, .94 + t*.14 - (vn(wc*2.2, wr*2.2, s + 532) > .66 ? .1 : 0)); }
+  const e = D - 4.5, w = Math.abs(e); if (w > .86 || along > 40 + R.h - 3 || b < a && a > R.w - 3) return 0; const r = Math.abs(w - .42); if (r < .055) return e*(w - .42) < 0 ? 0xffa8a0a4 | 0 || 1 : 0xff6e666c; if (r < .11) return 0xff231e24; const n = Math.floor(along/.78), g = along/.78 - n; if (g < .3 && w < .7 + h2(n, 5, s + 533)*.14){ const k = .8 + h2(n, 6, s + 534)*.4; return scale(g < .07 ? 0xff4a5a74 : g > .25 ? 0xff20262f : 0xff334055, k); } return w < .36 ? mix(flagAt(I, wc, wr, X, Y), F.dust, .3 + .4*vn(wc*3, wr*3, s + 535)) : 0; }
 
 /* the cut face of a pool in a laid floor: its kerb stones, lit at the top, joints down them, dark at the water */
 export function lip(I, t, wc, wr, X, Y){ const S = I.pave.F.s, n = Math.floor((wc - wr)*2.2 + 100), q = (wc - wr)*2.2 + 100 - n, T = S[Math.floor(h2(n, 9, I.seed + 524)*3)];

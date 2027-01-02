@@ -30,7 +30,7 @@ export async function data(){
   const out = [], EP = await imp(at), HB = await imp('src/view/handbook.js'), SH = await imp('src/view/sheets.js');
   const pages = new Set(HB.HANDBOOK.map(p => p.id)), KINDS = new Set(['trek', 'set', 'deep', 'haven', 'master']);
   for (const t of await sizeFaults()) out.push(F('error', 'epics', t, 'src/sim/run.js PARTY_TUNE'));
-  for (const [id, P] of Object.entries(EP.EPICS)){
+  for (const [id, P] of Object.entries(EP.EPICS)){ if (P.kind === 'legend') continue;      // (a legendary dungeon: held to its own rules, legend.mjs)
     if (!P.built){ const g = {realm: {rank: 'S', epics: {}}, heroes: {}, company: {members: []}}; if (EP.epicOpen(g, id)) out.push(F('error', 'epics', `${P.name} is not built but would be offered.`, at)); continue; }
     if (!P.giver || !P.giver.name || !P.say) out.push(F('error', 'epics', `${P.name} has nobody asking for it, or no words.`, at));
     if (!P.from || !P.to) out.push(F('error', 'epics', `${P.name} has no trailhead or no end.`, at));
@@ -146,7 +146,7 @@ export async function live(o = {}){
     if (!first) first = {x, R}; }
   // every other journey built (iq-m5-219: the Bell, the Greenway, the Lost Caravan and the story's three) played from the
   // player's yes to its end: it comes out where it should, no fault, nothing dull, continuity at the end
-  if (part > 2) for (const [id, P] of Object.entries(EP.EPICS)){ if (!P.built || id === 'karrow' || THIRD.includes(id) !== (part === 3)) continue;
+  if (part > 2) for (const [id, P] of Object.entries(EP.EPICS)){ if (P.kind === 'legend' || !P.built || id === 'karrow' || THIRD.includes(id) !== (part === 3)) continue;
     const R = await PL.play({id, seed: 4100, n: 4}), x = R.rec;
     if (!x.done) out.push(F('error', 'epics', `${P.name} did not end: ${x.faults.join('; ') || 'stuck'}.`, at));
     else if (x.end !== P.to) out.push(F('error', 'epics', `${P.name} came out at ${x.end}, not ${P.to}.`, at));

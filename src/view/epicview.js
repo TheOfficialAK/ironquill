@@ -24,7 +24,8 @@ export function epicLine(h, g, x, y, w){
   const G = h.guild, O = G && epicOn(G); if (!O) return 0; const S = stageNow(G), parts = BUDGETS.map(b => [BUDGET_NAME[b], budgetWord(O.bud[b]), budCol(O.bud[b]), b]);
   g.fillStyle = 'rgba(16,13,22,.86)'; g.fillRect(x, y, w, 24);
   T(g, `${S ? S.word + ': ' + S.name.toUpperCase() : ''}`, x + 6, y + 3, GOLD); h.tipHit(x, y, w, 11, 'epicStage');
-  let bx = x + 6; for (const [nm, wd, col, b] of parts){ const s1 = nm + ' ', tw = textWidth(s1) + textWidth(wd); if (bx + tw > x + w - 6) break;
+  const LG = EPICS[O.id] && EPICS[O.id].kind === 'legend'; if (LG) T(g, `${EPICS[O.id].name}  ·  level ${O.lv}`, x + 6, y + 13, FAINT);      // (a legendary dungeon burns no budgets)
+  let bx = x + 6; for (const [nm, wd, col, b] of LG ? [] : parts){ const s1 = nm + ' ', tw = textWidth(s1) + textWidth(wd); if (bx + tw > x + w - 6) break;
     T(g, s1, bx, y + 13, FAINT); T(g, wd, bx + textWidth(s1), y + 13, col); h.tipHit(bx - 2, y + 11, tw + 4, 12, 'epicBudget:' + b); bx += tw + 12; }
   if (O.city){ const lab = 'THE MAKERS\' HALLS ›', tw = textWidth(lab); T(g, lab, x + w - 6, y + 3, GREEN, 'right'); h.hits.unshift({x: x + w - tw - 10, y, w: tw + 10, h: 12, fn: () => h.open({k: 'makers', back: null}), tip: 'makers'}); }      // the stay in Larkspire (iq-m5-219)
   h.hits.push({x, y, w, h: 24, fn: () => h.open({k: 'epic', back: null})});
@@ -85,9 +86,12 @@ export function epicSheet(h, g, x, y, w, ht, closeBtn){
       L.forEach((l, i) => T(g, l, x + 12, by + 11 + i*10, DIM)); }}); }
   if (!way.length) B.push(h.tb(g, 'Nothing walked yet: the journey has only begun.', x + 10, w - 20, DIM, 4));
   if (O){ B.push(h.tb(g, `With the Company: ${O.party.join(', ')}.`, x + 10, w - 20, CREAM, 6, 'epicCompany'));
+    if (P.kind === 'legend'){ const A = ((G.realm.legend || {}).party || {}).allies || []; if (A.length) B.push(h.tb(g, `Beside it: ${A.map(a => a.name).join(' and ')}.`, x + 10, w - 20, CREAM, 6, 'legendGo')); if (O.havenAt) B.push(h.tb(g, `The last camp: ${O.havenAt}.`, x + 10, w - 20, FAINT, 4, 'legendCamp')); }
+    else {
     B.push(h.tb(g, `Kit: ${(P.kit || []).map(k => (KIT[k] || {}).name).filter(Boolean).join(', ')}.`, x + 10, w - 20, DIM, 4, 'epicKit'));
     B.push(h.tb(g, BUDGETS.map(b => `${BUDGET_NAME[b].charAt(0) + BUDGET_NAME[b].slice(1).toLowerCase()} ${budgetWord(O.bud[b])}`).join('. ') + '.', x + 10, w - 20, CREAM, 4, 'epicBudget'));
-    if (O.havenAt) B.push(h.tb(g, `The last haven: ${O.havenAt}. If the Company is beaten, those who live there carry it back.`, x + 10, w - 20, FAINT, 4, 'epicHaven')); }
+    if (O.havenAt) B.push(h.tb(g, `The last haven: ${O.havenAt}. If the Company is beaten, those who live there carry it back.`, x + 10, w - 20, FAINT, 4, 'epicHaven')); } }
+  else if (E.left[id] && P.kind === 'legend') B.push(h.tbGo(g, `The camp at ${E.left[id].havenAt.replace(/^The /, 'the ')} is kept for now.`, x + 10, w - 20, DIM, 4, 'WHO GOES DOWN', () => h.open({k: 'climbmuster', way: P.site, from: 1, prev: h.modal}), 'climbmuster', 'legendGo'));
   else if (E.left[id]) B.push(h.tbGo(g, `The way to ${E.left[id].havenAt || 'the trailhead'} is known. Take it on again to go back in${epicReady(G, id).length ? ' once the Company is ready' : ''}.`, x + 10, w - 20, DIM, 4, 'TAKE IT ON', () => h.open({k: 'quest', key: 'epic:' + id, prev: h.modal}), 'quest', 'epic'));      /* (a button, not a menu path: the owner, 14 Dec) */
   h.pagedBlocks(g, 'epic', B, x, y + 14, w, y + ht - 8);
   h.hits.push({x, y, w, h: ht, fn: () => {}}); }

@@ -150,6 +150,25 @@ export function drawChasm(g, d, ch, S, now, look){
     g.fillStyle = `rgba(160,196,230,${(.5*Math.sin(ph*Math.PI)).toFixed(2)})`; g.fillRect(X + xi - 1, Y + yi, 3, 1); }
 }
 
+/* a great hall's bridge (d.vast): a long way of flags on arches, its piers going down until the dark has them; the near
+   side's arches and piers are seen, each step lower a step darker */
+function greatSpan(poly, line, at, A0, A1, mL, mR, seed){
+  const ST = ['#a7a6b6', '#83829a', '#66657e', '#4a4962', '#333249', '#222135', '#151524'], L = A1 - A0, N = Math.max(2, Math.round(L/6)), pw = .62;
+  for (let k = 0; k <= N; k++){ const a = A0 + L*k/N; if (k === 0 || k === N) continue;      // the piers, broader at the head, in five steps down
+    for (let j = 5; j >= 0; j--){ const w = pw*(1.12 - .05*j), z0 = 12 + j*17, z1 = z0 + 18; poly([at(a - w, mR, z0), at(a + w, mR, z0), at(a + w, mR, z1), at(a - w, mR, z1)], ST[Math.min(6, 2 + (j > 0 ? j : 0))] + (j > 3 ? (j > 4 ? '66' : 'b0') : ''));
+      poly([at(a + w, mR, z0), at(a + w, mR - .7, z0), at(a + w, mR - .7, z1), at(a + w, mR, z1)], ST[Math.min(6, 4 + j)] + (j > 3 ? '66' : '')); if (j < 4) line([at(a - w, mR, z0 + 9), at(a + w, mR, z0 + 9)], ST[Math.min(6, 4 + j)], 1); } }
+  for (let k = 0; k < N; k++){ const a0 = A0 + L*k/N, s = L/N, low = [], face = [at(a0, mR, 0), at(a0 + s, mR, 0)];      // an arch from pier to pier: its face, its ring of stones, the dark under it
+    for (let j = 12; j >= 0; j--){ const t = j/12; low.push(at(a0 + s*t, mR, 11 + 20*Math.pow(Math.abs(2*t - 1), 2.4))); }
+    poly(face.concat(low), ST[2]); line(low, ST[4], 2); line(low.map(([x, y]) => [x, y - 3]), ST[1], 1);
+    for (let j = 1; j < 12; j++){ const p = low[12 - j]; if (hash(j, k, seed) < .8) line([p, [p[0], p[1] - 4]], ST[4], 1); }
+    line([at(a0, mR, 6), at(a0 + s, mR, 6)], ST[3], 1); }
+  const nA = Math.round(L/1.5), nM = 3; poly([at(A0 - .1, mL, 0), at(A1 + .1, mL, 0), at(A1 + .1, mR, 0), at(A0 - .1, mR, 0)], ST[2]);      // the way: big worn flags, no two of one tone, a chip gone here and there
+  for (let m = 0; m < nM; m++) for (let k = -1; k < nA; k++){ const w = (mR - mL)/nM, st = L/nA, o = m % 2 ? st/2 : 0, a = Math.max(A0 - .1, A0 + k*st + o), b = Math.min(A1 + .1, A0 + (k + 1)*st + o); if (b - a < .1) continue;
+    const h = hash(k, m, seed), y0 = mL + m*w, g = .04; poly([at(a + g, y0 + g, 0), at(b - g, y0 + g, 0), at(b - g, y0 + w - g, 0), at(a + g, y0 + w - g, 0)], ST[h < .3 ? 0 : h < .75 ? 1 : 2]); line([at(a + g, y0 + g, 0), at(b - g, y0 + g, 0)], ST[0], 1);
+    if (h > .8) line([at(a + .3, y0 + g, 0), at(a + .5, y0 + w*.5, 0), at(a + .42, y0 + w - g, 0)], ST[4], 1); }
+  for (const m of [mL, mR]) for (let k = 0; k < nA; k++){ if (hash(k, m === mL ? 5 : 6, seed) < .16) continue; const st = L/nA, a = A0 + k*st + .06, b = A0 + (k + 1)*st - .06;      // the kerb, block by block, some long fallen
+    poly([at(a, m, 0), at(b, m, 0), at(b, m, -4), at(a, m, -4)], ST[m === mL ? 2 : 1]); poly([at(a, m, -4), at(b, m, -4), at(b, m - .16, -4), at(a, m - .16, -4)], ST[0]); }
+}
 /* the bridge over a chasm. part 'far': the shadow, the deck and the far rail (on the floor, under everyone); part 'near':
    the near posts and rail (in the depth order, before whoever stands beyond it). variant: planks | rope | log | stone;
    unsafe: some planks gone (the puzzle not yet crossed); fallen: only the posts and what hangs from them */
@@ -186,6 +205,7 @@ export function drawBridgeSpan(g, d, ch, S, part, variant, unsafe, fallen, now){
   // its shadow cast down the inner wall and into the dark, along the light (down and to the lower right)
   clipHole(); for (const [dz, a] of [[12, .26], [17, .18], [23, .1]]){ const q = []; for (let k = 0; k <= 8; k++){ const t = k/8; q.push(at(A0 + (A1 - A0)*t + .25, mL + .2, sag(t) + dz)); }
     for (let k = 8; k >= 0; k--){ const t = k/8; q.push(at(A0 + (A1 - A0)*t + .25, mR + .2, sag(t) + dz)); } poly(q, SHADOW + a + ')'); } g.restore();
+  if (d.vast){ greatSpan(poly, line, at, A0, A1, M0 + .1, M1 - .1, seed); return; }
   if (stone){      // a thin stone span: its slab, the thickness of its near face, a crack or two; kerbs along its sides
     const top = [at(A0 - .1, mL, 0), at(A1 + .1, mL, 0), at(A1 + .1, mR, 0), at(A0 - .1, mR, 0)], face = [at(A0, mR, 0), at(A1, mR, 0), at(A1, mR, 5), at((A0 + A1)/2, mR, 7), at(A0, mR, 5)];
     poly(face, ST[2]); poly(top, ST[1]); for (let k = 1; k < 6; k++){ const a = A0 + (A1 - A0)*k/6; line([at(a, mL, 0), at(a, mR, 0)], ST[2], 1); }

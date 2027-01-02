@@ -19,6 +19,7 @@ export const DUN = {
   dx_statuestump: D('decor', 1, [86, 98]),      // a statue broken at the knees (1x1), the legs on their plinth, the rest in pieces round it
   dx_driedfountain: D('set', 2, [186, 212], {use: 'draw', n: 2}),      // a dried fountain (2x1): a half-round basin against the wall, cracked and dry, a lion mask's spout over it, dea
   dx_brokencolumn: D('decor', 1, [135, 153]),      // a broken column (1x1): the shaft snapped ragged, a drum fallen beside it
+  dx_vastcolumn: Object.assign(D('set', 3, [1060, 1130]), {foot: [3, 3]}),      // a great hall's column (3x3): a stepped base and a shaft as thick as four people, its head lost in the dark (sim/vast.js)
   dx_columnrow: D('set', 3, [184, 209]),      // a colonnade's stubs (3x1): three columns at three heights, their drums fallen between
   dx_siegedebris: D('decor', 2, [102, 116]),      // siege debris (2x1): a mantlet of planks smashed, its wheel off, a ram's head and the stones that broke it
   dx_siegestones: D('decor', 1, [67, 76]),      // a heap of siege stones (1x1), roughly rounded

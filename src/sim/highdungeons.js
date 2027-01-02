@@ -105,7 +105,7 @@ export const HIGH_SET = {
   goodwell: H('temple', 'crone', ['crone', 'drowned', 'undead'], 'the Kindly Matron', {pave: 'flooded'}),
   /* the harder dungeons, one in each late country: a class above these (sim/harder.js) */
   levygate: H('forge', 'stoked', ['stoked', 'construct', 'demon'], 'the Last Overseer', {wits: 3}),
-  longpetition: H('frost', 'petitioner', ['petitioner', 'wraith', 'undead'], 'the Usher Without a Door', {wits: 3}),
+  longpetition: H('frost', 'petitioner', ['petitioner', 'wraith', 'undead'], 'the Usher Without a Door', {wits: 3, vast: true}),
   lastcount: H('fells', 'folded', ['folded', 'crag', 'barrow'], 'the Shepherd of the Lost Winter', {wits: 3}),
   cradlewood: H('rootdeep', 'wicker', ['wicker', 'sylvan', 'beetle'], 'the Foster Mother', {wits: 3}),
   donorglass: H('crater', 'donor', ['donor', 'shard', 'construct'], 'the Last Patron', {wits: 3}),

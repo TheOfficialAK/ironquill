@@ -35,9 +35,9 @@ function litOf(run, p){ const b = run.busy; if (!b || b.kind !== 'puzzle' || b.p
   const devs = (p.devs || []).length, work = b.ph === 'work' && b.dur ? Math.min(1, b.t/b.dur) : 0;
   const f = devs > 1 ? (b.dev + work)/devs : work; return Math.min(GATE_STAGES, Math.floor(f*GATE_STAGES + .001)); }
 /* the gates (and the puzzles they stand for, so view/world.js leaves their old doors out) */
-export function gateBuildings(run, now, fx){ const d = run && run.d, out = [], took = new Set(); if (!d || !d.puzzles || !run.explored) return {out, took};
+export function gateBuildings(run, now, fx){ const d = run && run.d, out = [], took = new Set(); if (!d || !(d.puzzles || d.split) || !run.explored) return {out, took};
   const style = GATE_STYLES.indexOf(gateStyle(run.where)), look0 = st => st < 0 ? 0 : st;
-  for (const p of d.puzzles){ const L = lineOf(d, p); if (!L) continue; took.add(p);
+  for (const p of (d.puzzles || []).concat(d.split ? d.split.gates : [])){ const L = lineOf(d, p); if (!L) continue; took.add(p);
     if (!L.cells.some(i => run.explored[i])) continue;
     const shut = L.cells.some(i => d.tiles[i] === T.SEAL);
     let frame = 0, lit = shut ? litOf(run, p) : GATE_STAGES;

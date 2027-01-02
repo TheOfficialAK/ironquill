@@ -19,6 +19,7 @@
      the guild was when it was set (mark); so a device that played on offline, alone, is never asked which save to keep
      on coming back: a cloud save it wrote itself, or one older than its base (a stale read), is its own past, and a
      device that only sat idle while another played on takes the other's silently */
+import { TRIAL } from '../view/trial.js';
 import { firebaseConfig, OWNER_EMAIL } from './firebase-config.js';
 import { pack, unpack, plainError, PART, PART_MIN } from './cloudform.js';      // the save as one string, never a nested map (iq-m5-131)
 
@@ -183,6 +184,7 @@ export class Cloud {
       for (const ev of ['online', 'focus', 'pageshow']) window.addEventListener(ev, wake); if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); }); } }
   async start(){
     if (!firebaseConfig) return;
+    if (TRIAL.on){ this.mode = 'off'; return; }      /* the great hall being tried: the cloud is left alone (view/trial.js) */
     if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]dev=1/.test(location.search)){ this.mode = 'off'; return; }   // local testing only
     this.mode = 'connecting'; this.lastError = '';
     clearTimeout(this.slowT); this.slow = false; this.slowT = setTimeout(() => { this.slow = true; }, 8000);

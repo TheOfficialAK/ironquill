@@ -17,7 +17,7 @@ const EYES = new Set(['42,22,14', '37,20,13']);      // (tools/art/heroes82.py E
 export async function data(){
   const out = [], { META, HERO_ART } = await imp('src/gfx/atlas-meta.js'), C = await imp('src/sim/classes.js'), BK = await imp('src/view/backs.js'), PG = loadPages();
   if (!HERO_ART || !HERO_ART.backs) return [F('error', 'backs', 'The atlas carries no HERO_ART.backs (what reads the same from behind, what is hidden).', 'tools/art/sprites.py')];
-  const px = n => { const [x, y, w, h] = META[n], A = PG[META[n].length > 6 && META[n][6] === 1 ? 2 : 1]; const o = []; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++){ const k = ((y + j)*A.W + x + i)*4;      /* (each sprite read from its own page, R6)*/ o.push(A.px[k], A.px[k + 1], A.px[k + 2], A.px[k + 3]); } return o; };
+  const px = n => { const [x, y, w, h] = META[n], A = PG[META[n].length > 6 && (META[n][6] === 3 || META[n][6] === 1) ? (META[n][6] === 3 ? 3 : 2) : 1]; const o = []; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++){ const k = ((y + j)*A.W + x + i)*4;      /* (each sprite read from its own page, R6)*/ o.push(A.px[k], A.px[k + 1], A.px[k + 2], A.px[k + 3]); } return o; };
   const box = n => { const m = META[n]; return [-m[4], -m[5], m[2] - m[4], m[3] - m[5]]; };      // left, top, right, bottom from the anchor
   const want = [];      // every layer that must have a back drawn
   for (const cls of C.CALLINGS) for (const r of RARS){ want.push(`hb_${cls}_${r}`, `hh_${cls}_${r}`, `hh_${cls}_${r}_3`, `ha_${cls}_${r}_2`, `ha_${cls}_${r}_3`); for (const b of [1, 2, 3]) want.push(`hbt_${cls}_${r}_${b}`); }

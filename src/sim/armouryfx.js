@@ -13,7 +13,7 @@
    Deterministic: no dice of its own (what it needs is read from the fight's state); the fight's numbers only ever move
    for a hero who wears a whole set of these. Played through an api handed in by run.js (hurt, fire, dist, heroes), so
    this file imports only data. */
-export const ARMFX = {firstR: 2, bigR: 2, besideR: 2, condR: 2, moltenAt: 10, moltenR: 2.2, wispN: {set_boglamp: 1, set_gravelord: 3}, wispR: 7, castEvery: 3,
+export const ARMFX = {pourAt: 5, pourR: 2.2, waitT: 4, waitR: 9, firstR: 2, bigR: 2, besideR: 2, condR: 2, moltenAt: 10, moltenR: 2.2, wispN: {set_boglamp: 1, set_gravelord: 3}, wispR: 7, castEvery: 3,
   lowThr: {set_pilgrim: .5, set_vigil: .25, u_lambward: .5, u_bonesetter: .5}, kiteT: .8, shoveD: .8, tollR: 2.2, scorchR: 1.6, condCap: 3, huntShare: 1/3, hunt: {two: .06, four: true, six: .85},
   stagger: .5, towerCap: .2, hornR: 6, lowAt: 1/3, ribbonEvery: 3, ribbonR: 4, ringAt: 8, ringR: 2.2, starEvery: 4, starR: 2, crackEvery: 4, crackT: 4, lineT: 10, tideT: 6, wardCap: .25, blastR: 6, dark: {base: .3, floor: .1},
   base: {burnBright: 3, pullDeep: 1.2, rooted: 2, lightsDown: .8, holdDark: .2, moonFrenzy: .04, readFall: .15, highWater: .06},
@@ -66,6 +66,11 @@ export function armDeal(run, h, tgt, kind, dmg, crit, A){
       if (f2){ h.armRibbing = true; A.hurt(h, f2, dmg*pk.ribbon, kind); h.armRibbing = false; A.fire(h, 'ribbon', {fid: f2.id, tx: f2.x, ty: f2.y, sx: tgt.x, sy: tgt.y}); } } }
   if (pk.crack){ h.armCr = (h.armCr || 0) + 1; if (h.armCr % ARMFX.crackEvery === 0){ tgt.armCrack = run.t + ARMFX.crackT; tgt.armCrackV = Math.max(pk.crack, tgt.armCrack > run.t ? tgt.armCrackV || 0 : 0); A.fire(h, 'crack', {fid: tgt.id, tx: tgt.x, ty: tgt.y}); } }
   if (tgt.armCrack > run.t) k += tgt.armCrackV || 0;      // a cracked guard, for every hero's blows
+  /* the Crucible's (sim/karngear.js): the fifth blow on one foe poured again; the shot or spell waited for */
+  if (pk.pour && kind === 'melee'){ const P = h.armPour && h.armPour.fid === tgt.id ? h.armPour : (h.armPour = {fid: tgt.id, n: 0}); if (++P.n >= ARMFX.pourAt){ P.n = 0; for (const f of (run.foes || []).filter(f => f.alive && f.team === 1 && f.kind !== 'cage' && A.dist(tgt, f) < ARMFX.pourR)) A.hurt(h, f, A.blow(h)*pk.pour, 'fire'); A.fire(h, 'pour', {fid: tgt.id, tx: tgt.x, ty: tgt.y, r: ARMFX.pourR}); } }
+  if (pk.patience && kind !== 'rot' && kind !== 'thorns' && run.fightNo && !run.armLine0){ if (h.armWaitF !== run.fightNo){ h.armWaitF = run.fightNo; h.armWait = run.t; } const due = run.t - h.armWait >= ARMFX.waitT; h.armWait = run.t;
+    if (due){ const L = Math.hypot(tgt.x - h.x, tgt.y - h.y) || 1, ux = (tgt.x - h.x)/L, uy = (tgt.y - h.y)/L, hit = (run.foes || []).filter(f => { if (!f.alive || f.team !== 1 || f.kind === 'cage') return false; const a = (f.x - h.x)*ux + (f.y - h.y)*uy; return a > 0 && a < ARMFX.waitR && Math.abs((f.x - h.x)*uy - (f.y - h.y)*ux) < .8; });
+      run.armLine0 = true; for (const f of hit) A.hurt(h, f, A.blow(h)*pk.patience, 'arcane'); run.armLine0 = false; A.fire(h, 'patience', {fid: tgt.id, tx: h.x + ux*ARMFX.waitR, ty: h.y + uy*ARMFX.waitR}); } }
   if (pk.hookLine && (tgt.boss || tgt.lt) && !tgt.armLine){ tgt.armLine = {hid: h.id, until: run.t + ARMFX.lineT}; A.fire(h, 'hookLine', {fid: tgt.id, tx: tgt.x, ty: tgt.y}); }
   if (pk.hookLine && tgt.armLine && tgt.armLine.hid === h.id && tgt.armLine.until > run.t) k += pk.hookLine;
   if (pk.tide && flowing(run)) k += pk.tide;
@@ -149,6 +154,9 @@ export function armTake(run, src, tgt, kind, dmg, A){
   dmg = armFall(run, tgt, dmg, A, H); if (tgt.armBurnT > run.t) return dmg;      /* (burning now: nothing after it, as ever) */
   // the Leaf of the Quiet Glade (G24): once a fight, an ally about to drop under a quarter is given back a share
   if (tgt.hp >= tgt.maxHp*.25 && tgt.hp - dmg < tgt.maxHp*.25){ const lw = H.find(o => o.pwK.leafMend && o.armLeaf !== run.fightNo); if (lw && run.fightNo){ lw.armLeaf = run.fightNo; dmg = Math.max(0, dmg - Math.round(tgt.maxHp*lw.pwK.leafMend)); A.fire(lw, 'leafMend', {to: tgt.id, tx: tgt.x, ty: tgt.y}); } }
+  // the Mother-Mould (sim/karngear.js): the shell takes this one whole and bursts; the first to fall under a third is cast over
+  if (tgt.armShell && kind !== 'rot'){ const w = (run.heroes || []).find(o => o.id === tgt.armShell); tgt.armShell = null; run.events.push({type: 'castburst', id: tgt.id, x: tgt.x, y: tgt.y, r: ARMFX.pourR}); if (w && w.pwK && w.pwK.mould) for (const f of (run.foes || []).filter(f => f.alive && f.team === 1 && f.kind !== 'cage' && A.dist(tgt, f) < ARMFX.pourR)) A.hurt(w, f, A.blow(w)*w.pwK.mould, 'fire'); return 0; }
+  if (run.fightNo && tgt.hp >= tgt.maxHp*ARMFX.lowAt && tgt.hp - dmg < tgt.maxHp*ARMFX.lowAt && dmg < tgt.hp){ const mw = H.find(o => o.pwK.mould && o.armMould !== run.fightNo); if (mw){ mw.armMould = run.fightNo; tgt.armShell = mw.id; A.fire(mw, 'mould', {to: tgt.id, tx: tgt.x, ty: tgt.y}); run.events.push({type: 'castover', id: tgt.id, x: tgt.x, y: tgt.y}); } }
   // Molten Core: heat builds on blows taken (a slayer's on blows landed: armMolten)
   if (K(tgt, 'molten') && kind !== 'rot' && kind !== 'thorns') armMolten(run, tgt, A);
   return dmg;

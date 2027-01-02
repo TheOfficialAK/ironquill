@@ -18,7 +18,7 @@
    height, its work) and keeps its own clock per unit in a WeakMap; the sim's state is never written. ANIM.on = false
    brings back the old drawing (view/world.js). */
 import { GL, markPainted, upCtx } from '../gfx/glbatch.js';
-import { META, atlas, pageImg } from '../gfx/draw.js';
+import { META, atlas, pageImg, pageIn } from '../gfx/draw.js';
 import { backLayers, sideName } from './backs.js';
 import { DEPTH, castOf, lit } from '../gfx/depth.js';
 import { shadeCanvas } from '../gfx/shade.js';
@@ -85,6 +85,7 @@ const GBK = new Map();      // a great beast's back as its own layers (iq-m5-333
 function lookOf(layers){
   const key = keyOf(layers); let L = LOOKS.get(key); if (L !== undefined) return L;
   L = null; try { L = buildLook(layers, key, layers.build); } catch (e) { L = null; if (globalThis.__IQ_RIGERR) globalThis.__IQ_RIGERR.push(String(e && e.stack || e)); }      // (a tool may ask what failed)
+  if (!L && layers.some(n => META[n] && META[n][6] === 3 && !pageIn(META[n])))return undefined;      // (its page still on the way: asked again next frame, never kept as missing)
   LOOKS.set(key, L); ANIM.looks++; return L;
 }
 let LID = 0;      // a short name for each look (the frames' keys)
@@ -173,7 +174,7 @@ function ascRim(D, W, H, col, tier){ const c = [1, 3, 5].map(i => parseInt(col.s
     if (d[i + 7] > 200 || d[i - 1] > 200 || d[i + W*4 + 3] > 200 || d[i - W*4 + 3] > 200) add.push(i); }
   for (const i of add){ d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = a; } }
 function buildLook(layers, key, build){
-  const fam = familyOf(layers); if (!fam || !atlas.complete || !atlas.width) return null;
+  const fam = familyOf(layers); if (!fam || !atlas.complete || !atlas.width || !layers.every(n => pageIn(META[n]))) return null;
   let up = 34, down = 6, wide = 26;
   for (const n of layers){ const m = META[n]; if (!m) continue; up = Math.max(up, m[5]); down = Math.max(down, m[3] - m[5]); wide = Math.max(wide, m[2], 2*Math.max(m[4], m[2] - m[4])); }
   const CW = Math.max(64, wide + 40), AX = CW >> 1, AY = up + 14, CH = AY + down + 8;

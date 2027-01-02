@@ -355,6 +355,10 @@ import * as LD449 from './landings449.mjs';      // every landing of the tower's
 import * as TF448 from './towerfloors448.mjs';      // the tower's floors open onto the outside only where they may, and show only guilds that climbed so far
 import * as BL450 from './beastlife450.mjs';      // the great beasts living: what they do by kind and hour, who flees, a village near one and the days after
 import * as WF452 from './warfield452.mjs';      // the war's own field: soldiers like people, a lull full of work, the lull's card (452)
+import * as LG465 from './legend.mjs';      // a legendary dungeon's floors, camps and legs (sim/legend.js)
+import * as SP465 from './split.mjs';      // a floor where two parties take two ways (sim/split.js)
+import * as CR465 from './crucible.mjs';      // the first legendary dungeon as far as it is built: nothing drawn twice in view, its people and its pieces
+import * as VH460 from './vasthall.mjs';      // the vast hall: its floor, how many are awake, and the trial of it that keeps nothing
 import * as HD455 from './harder455.mjs';      // the harder dungeons: hosts in ranks, pairs on the stairs, a master that changes its floor
 import * as ST454 from './strength454.mjs';      // other guilds' climbs and hunts settled by strength, no roll
 import * as ER453 from './epicrests453.mjs';      // the stops on an epic journey: each its own place and people, and the hours there
@@ -605,7 +609,8 @@ export function registry(o = {}){
     ['live', 'on the road with the Company: watching writes nothing, what is met ends as settled', () => RW457.live()],
     ['live', 'the great beasts, living: their hours, who flees, the village near one', () => BL450.live()],
     ['live', 'the war, before and after: who comes, the nights, the field', () => WC451.live()],
-    ['live', 'the stops on an epic journey: a place each, and the hours there', () => ER453.live()], ['live', 'other guilds by their strength: hunts fought, climbs by level and gear, no roll', () => ST454.live()], ['live', 'the harder dungeons: hosts in ranks, pairs on the stairs, floors that change', () => HD455.live()],
+    ['live', 'the legendary dungeons: two parties at least, camps that keep, home and back, a level that never falls', () => LG465.data()],
+    ['live', 'the stops on an epic journey: a place each, and the hours there', () => ER453.live()], ['live', 'other guilds by their strength: hunts fought, climbs by level and gear, no roll', () => ST454.live()], ['data', 'the Crucible Under Karn: nothing drawn twice in a screen, its people, its pieces', () => CR465.data()], ['data', 'two parties, two ways: each way walked to its winch, the doors shut till both turn', () => SP465.data()], ['live', 'two parties, two ways: they part, turn both winches and meet with nobody lost', () => SP465.live()], ['data', 'the vast hall: its floor whole, and a trial of it that keeps nothing', () => VH460.data()], ['live', 'the vast hall: a party through it, never too many awake', () => VH460.live()], ['live', 'the harder dungeons: hosts in ranks, pairs on the stairs, floors that change', () => HD455.live()],
     ['data', 'the war\'s field: ranks like people, the lull\'s work', () => WF452.data()], ['live', 'the war\'s field drawn: the count, the country past it, the lull\'s card', () => WF452.view()],
     ['live', 'the Foot, living: who climbs, the lift, the stone, the evenings', () => FL447.live()],
     ['live', 'the watchdogs: summary', () => WG.summary()],

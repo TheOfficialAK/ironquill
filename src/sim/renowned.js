@@ -14,6 +14,7 @@
    D3A (signed off 15 Nov): a named epic or masterwork the guild already holds never comes again.
    Each: name, slot, kind (armour pieces their weight, cut for the finder), base, from {site | deed | maker, region,
    place, svc}, sure (the stat), qk [stat, value, words], look (the art's words, tools/art/armoury353.py), cols [body, accent]. */
+import { KARN_NAMED } from './karngear.js';
 export const NAMED = {
   // ---- Vellmarch
   millersflail:  {name: 'The Miller\'s Flail', slot: 'weapon', kind: 'mace', base: 'Flail', site: 'millers', sure: 'stagger', qk: ['aspd', .02, 'swings like a mill-sail'], look: 'three small millstones on chains, flour in the grain of the haft', cols: ['#b8b0a0', '#e8e0d0']},
@@ -122,6 +123,7 @@ export const NAMED_IDS = Object.keys(NAMED), MW_IDS = Object.keys(MASTERWORKS);
 /* the chance a master leaves its own named piece: on its first clear by the guild, and on later clears; a masterwork in
    place of an epic find in its maker's region (by the piece's hash), from Grade II */
 export const RENOWN = {first: .55, again: .06, mw: .08, mwGrade: 2};
+for (const [k, v] of Object.entries(KARN_NAMED)) Object.defineProperty(NAMED, k, {value: v, enumerable: false});      // (the Crucible's nine: read by a piece's card, never planned, sold or won here)
 export const NAMED_AT = Object.fromEntries(NAMED_IDS.filter(id => NAMED[id].site).map(id => [NAMED[id].site, id]));
 export const NAMED_DEED = Object.fromEntries(NAMED_IDS.filter(id => NAMED[id].deed).map(id => [NAMED[id].deed, id]));
 export const STANDS = {}; for (const id of MW_IDS){ const M = MASTERWORKS[id]; if (M.place) (STANDS[M.place + ':' + M.svc] || (STANDS[M.place + ':' + M.svc] = [])).push(id); }

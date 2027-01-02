@@ -38,6 +38,7 @@ import { HUNT_TIPS } from '../sim/hunts.js';
 import { PROSPER_TIPS } from '../sim/prosperity.js';      // town works that matter (iq-m5-341)
 import { FINISH_TIPS } from '../sim/livery.js';      // a room's finishing touches past tier V (iq-m5-341)
 import { ASH_TIPS } from '../sim/ashcult.js';
+import { TRIAL_TIPS } from './trial.js';
 import { NEXT_TIPS, GEAR_LIST_TIPS, BUILD_LIST_TIPS, SVC_LIST_TIPS, FINDER_LIST_TIPS, RECENT_TIPS, GUILD_LIST_TIPS, CHRON_TIPS, HERO_PAGE_TIPS, SWAP_TIPS, PICK_TIPS } from './nexttips.js'; import { CHARTER_TIPS } from './charterparts.js';      // NEXT STOP made clear (iq-m5-334n)      // the beasts made usable (iq-m5-330)
 import { setTips } from '../sim/sets.js'; import { SHOW_TIPS } from './setshow.js'; import { BACK_TIPS } from './takeback.js';
 import { THEFT_TIPS } from '../sim/theft.js';      // stolen pieces won back (413)
@@ -64,6 +65,7 @@ import { ASC_TIPS } from '../sim/ascension.js';      // Ascension from 100 (R9) 
 import { FINALE_TIPS } from '../sim/finale.js';      // the finale and the Unending (R10)
 import { UN_TIPS } from '../sim/unending.js';
 import { CLIMB_TIPS } from '../sim/climb.js';
+import { LEGEND_TIPS } from '../sim/legend.js';
 import { SEAT_RANKS } from '../sim/company.js';
 import { NORTH as NORTH_WAYS } from '../sim/northways.js';
 import { AUCTION } from '../sim/auction.js';      // (412) what each rank opens, read from the sim's own numbers (rankGives)
@@ -540,7 +542,7 @@ for (const [k, t] of Object.entries(TIER_WORD)) TIPS['skilltier:' + k] = {title:
 const CLASS_HOW = 'Hire recruits of any calling at the hall\'s Tavern or a town\'s tavern. With nobody left to hold the front or to heal, the Steward takes on a volunteer. A hero keeps their calling for good.';
 for (const [c, I] of Object.entries(CLASS_INFO)) if (CALLINGS.includes(c)) TIPS['class:' + c] = {title: I.name, what: dot(I.what), forWhat: `In a party: ${I.part}. Every party needs someone at the front and someone who heals${isFront(c) && isHealer(c) ? '; a ' + I.name.toLowerCase() + ' fills both' : isFront(c) ? '; a ' + I.name.toLowerCase() + ' fills the front' : isHealer(c) ? '; a ' + I.name.toLowerCase() + ' fills the healer\'s seat' : ''}.`, how: CLASS_HOW, page: 'callings'};
 Object.assign(TIPS, SUB_TIPS);      // the paths (part B, sim/subclasses.js)
-Object.assign(TIPS, FORM_TIPS, ASC_TIPS, FINALE_TIPS, UN_TIPS, CLIMB_TIPS);      // (and Ascension's, R9)
+Object.assign(TIPS, FORM_TIPS, ASC_TIPS, FINALE_TIPS, UN_TIPS, CLIMB_TIPS, LEGEND_TIPS);      // (and Ascension's, R9)
 Object.assign(TIPS, FM_TIPS, {founders: {title: 'A founder\'s signature', what: 'Each of the four founders has a signature of their own in a fight: Wren\'s Hawk\'s Eye, Odrin\'s Old Lore, Brynja\'s Unbroken and Brann\'s Call. Nobody else ever has one.', forWhat: 'Small turns in a hard fight: a friend saved, a master read, a fall refused, a broken line held.', how: 'They come with the founders and fire on their own; each grows at level 40 and again at 80. Tap a signature on a founder\'s page for what it does.', page: 'founders'}});      // the founders' moments (1 Dec, sim/founders.js)      // the paths' higher forms at level 40 and their skills (iq-m5-319, sim/pathforms.js)
 TIPS.partyRule = {title: 'The party rule', what: 'Every party needs someone at the front (a knight, paladin or berserker) and someone who heals (a cleric or paladin). A paladin fills both.', forWhat: 'Without them the Company waits, and a squad does not form.', how: 'Keep a hero of each in the guild: the Steward takes on a volunteer when nobody is left in a seat, and stand-ins fill an empty seat first.', page: 'callings'};
 TIPS.rage = {title: 'Rage', what: 'A berserker grows angrier with every wound: each blow she takes adds to her rage, up to ten.', forWhat: 'Rage makes her hit harder and feel each blow a little less; it cools when nothing has hit her for a few seconds. A tenth of every blow she lands heals her, never anyone else.', how: 'It comes by itself in a fight. Watch the red glow and the embers rising off her, and the red mist drawn into her as she strikes.', page: 'callings'};
@@ -986,7 +988,7 @@ addTips(SCENE_TIPS);
 addTips(COLOUR_TIPS);      /* the guild's colours read (L1A, iq-m5-345) */
 addTips(METER_TIPS);      /* the fight's meter and the contract's summary (sim/meter.js) */
 addTips(NEXT_TIPS); addTips(RECENT_TIPS); addTips(CHRON_TIPS); addTips(HERO_PAGE_TIPS); addTips(SWAP_TIPS); addTips(PICK_TIPS);      // RECENT (iq-m5-334z)
-addTips(GEAR_LIST_TIPS);      // THE STASH and THE FORGE made clear (iq-m5-334s)
+addTips(TRIAL_TIPS); addTips(GEAR_LIST_TIPS);      // THE STASH and THE FORGE made clear (iq-m5-334s)
 addTips(BUILD_LIST_TIPS);      // BUILD and YOUR BUILD QUEUE made clear (iq-m5-334w)
 addTips(SVC_LIST_TIPS);      // a town's SERVICES made clear (iq-m5-334x)
 addTips(FINDER_LIST_TIPS);      // THE PARTY FINDER made clear (iq-m5-334y)

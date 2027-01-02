@@ -6,10 +6,12 @@
    fromBank). Once a contract each, never while a friend is down unless it fits a grave moment. No imports: the run reads
    it, and nothing here touches the sim. The lines stay private (counts only in reports). */
 const X = (...a) => a;
+/* where on a vast floor the party's leader stands: the long stair, the great hall or the bridge (sim/vast.js) */
+const vastAt = run => { const d = run.d, h = d && d.vast && run.heroes.find(q => q.alive && !q.down); if (!h) return null; const i = Math.floor(h.y)*d.W + Math.floor(h.x); return d.bridge && d.bridge[i] ? 'span' : d.tread && d.tread[i] ? 'stair' : d.roomOf[i] === d.vast.hall ? 'hall' : null; };
 /* live(run): the slots when it is going on, else null. a / b: who opens and who answers ('any', 'about' the hero it is
    about, 'other' anyone else) */
 import { NORTH_RUN } from './northdeeptalk.js';
-const HARD_FAMS = new Set(['stoked', 'petitioner', 'folded', 'wicker', 'donor', 'hauler', 'wrecker']), isHardFam = f => HARD_FAMS.has(f);      // (the harder dungeons' own people)
+const HARD_FAMS = new Set(['stoked', 'petitioner', 'folded', 'wicker', 'donor', 'hauler', 'wrecker', 'kept', 'poured']), isHardFam = f => HARD_FAMS.has(f);      // (the harder dungeons' own people)
 export const RUN_BANK = [
   /* another guild's squad that came in after the Company (sim/meet.js planMeet `late`, sim/others.js chaseStep): somebody
      behind before anyone is seen, one that only watches, and what is said of them once they are gone */
@@ -193,6 +195,15 @@ RUN_BANK.push(
       ['donor|tense|It\'s looking at me through two different faces.', 'Then hit the one that\'s nearer.'], ['donor|awed|The light goes right through them.', 'Mind where the pieces go when they fall.'], ['donor|wry|They paid to look like that.', 'I\'ve paid more for worse hats.'],
       ['hauler|tense|Watch the ropes. They throw them.', 'Then cut whatever lands on you.'], ['hauler|gloomy|They\'re still pulling.', 'Nobody ever said they could rest.'], ['hauler|wry|Whatever\'s on that sledge had better be worth it.', 'It never is, when you\'re the one on the rope.'],
       ['wrecker|tense|Don\'t look straight at the lamps.', 'I\'m looking at your boots. It helps.'], ['wrecker|gloomy|That\'s a ship\'s name over the door.', 'There\'s one over every door here.'], ['wrecker|wry|At least somebody left a light on.', 'That\'s what the last crew said.'])},
+  {id: 'vast_stair', feat: ['vast'], a: 'any', b: 'other', live: run => vastAt(run) === 'stair' ? {k: 'up'} : null,
+    ex: X(['up|awed|Ten of us could walk abreast here.', 'And whoever built it needed the room. Think on that.'], ['up|weary|How many steps is that now?', 'Stop counting. It only makes more.'], ['up|wry|Who builds a stair this wide?', 'Somebody with a lot of visitors.'],
+      ['up|calm|Look, the edges are worn right down.', 'A lot of feet, for a lot of years.'], ['up|tense|I can\'t see the top.', 'Nor the bottom, now. Keep to the middle.'])},
+  {id: 'vast_hall', feat: ['vast'], a: 'any', b: 'other', live: run => vastAt(run) === 'hall' ? {k: 'in'} : null,
+    ex: X(['in|awed|I can\'t find the roof.', 'Hold the light up. No. Neither can I.'], ['in|awed|You could set our whole hall down in here.', 'Twice. And lose it.'], ['in|tense|See those fires, far off? Who feeds them?', 'I\'d been trying not to wonder.'],
+      ['in|calm|My own steps come back to me.', 'Mine too. Late, and from the wrong side.'], ['in|wry|Don\'t shout in here.', 'Why, what would answer?'], ['in|awed|It took a lifetime to cut one of these pillars.', 'More than one lifetime. And they made two rows.'],
+      ['in|tense|Stay where I can see you.', 'That\'s about six paces. I\'ll stay.'])},
+  {id: 'vast_span', feat: ['vast'], a: 'any', b: 'other', live: run => vastAt(run) === 'span' ? {k: 'on'} : null,
+    ex: X(['on|tense|I dropped a stone. I never heard it land.', 'Then don\'t drop anything you like.'], ['on|calm|Good bridge, this. Whoever made it knew stone.', 'Thank them at the other side.'], ['on|wry|No rail. Naturally.', 'It keeps you honest.'], ['on|tense|Don\'t look down.', 'There\'s nothing down there to look at. That\'s the trouble.'])},
   {id: 'downs_meet', feat: ['downs'], a: 'any', b: 'other',
     live: run => (run.foes || []).some(q => q.alive && q.aware && q.m && q.m.fam === 'chalkborn') ? {k: 'chalk'} : null,
     ex: X(['chalk|tense|The wall just stood up.', 'Keep hitting it. The loose stuff comes off first.'], ['chalk|awed|It has grass growing on it.', 'It has been lying down a long time.'],

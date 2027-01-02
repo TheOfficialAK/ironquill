@@ -158,7 +158,7 @@ export function drawWeather(g, run, W, H, now, px, ox, oy, cells, isFloor, S, ov
   const k = st.k, s = st.s;
   if (k === 'fog' || k === 'mist') return fog(g, run, W, H, now, ox, oy, k, s, S, overFloor);
   const tint = {drip: 'rgba(30,44,70,.10)', flood: 'rgba(24,40,64,.14)', ash: 'rgba(90,44,24,.10)', frost: 'rgba(180,205,255,.10)', draft: 'rgba(110,100,84,.05)'}[k];
-  if (tint){ g.fillStyle = tint; g.fillRect(0, 0, W, H); }
+  if (tint && !run.d.vast){ g.fillStyle = tint; g.fillRect(0, 0, W, H); }
   if (k === 'drip' && cells){
     // a drop falls from the dark vault above each wet spot, now and then, and splashes into its puddle
     for (const [c, r, x, y] of cells){ if (!isFloor(c, r) || hash(c, r, run.seed) > .07*s) continue;
@@ -198,8 +198,8 @@ const smooth = u => (u = Math.max(0, Math.min(1, u)), u*u*(3 - 2*u));
 function fog(g, run, W, H, now, ox, oy, k, s, S, overFloor){
   const R = (run.sightR || 5.5)*Math.SQRT2*16, at = run.heroes.filter(h => h.alive).map(h => S(h.x, h.y)), foes = run.foes.filter(f => f.alive && f.aware).map(f => S(f.x, f.y));
   const far = (x, y, rx, ry) => { let v = 1; for (const [hx, hy] of at) v = Math.min(v, .12 + .88*smooth((Math.hypot(x - hx, (y - hy + 8)*2) - rx*.6)/R - .75)); for (const [fx, fy] of foes) v = Math.min(v, .25 + .75*smooth(Math.hypot((x - fx)/(rx + 24), (y - fy + 12)/(ry + 24)) - .5));
-    let n = 0; if (overFloor) for (const [a, b] of [[0, 0], [-.6, 0], [.6, 0], [0, -.7], [0, .7]]) if (overFloor(x + a*rx, y + b*ry)) n++; return v*(.45 + .55*Math.min(1, n/3)); };
-  g.fillStyle = k === 'fog' ? 'rgba(150,164,158,.10)' : 'rgba(150,164,180,.06)'; g.fillRect(0, 0, W, H);
+    let n = 0; if (overFloor) for (const [a, b] of [[0, 0], [-.6, 0], [.6, 0], [0, -.7], [0, .7]]) if (overFloor(x + a*rx, y + b*ry)) n++; return run.d?.vast ? v*n/5 : v*(.45 + .55*Math.min(1, n/3)); };      /* (on a vast floor no mist hangs in the dark beyond it: view/vastdark.js) */
+  if (!run.d?.vast){ g.fillStyle = k === 'fog' ? 'rgba(150,164,158,.10)' : 'rgba(150,164,180,.06)'; g.fillRect(0, 0, W, H); }
   drawMist(g, st.mist, W, H, ox, oy, now, {tones: FOG_COL[k], a: (k === 'fog' ? .95 : .7)*(.7 + .3*s), seed: run.seed % 9973, far, wind: [now, now*.12]});
 }
 

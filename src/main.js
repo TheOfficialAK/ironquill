@@ -2,6 +2,10 @@
    The guild lives on the hall clock: parties walk out to a site, run it, walk home and rest, and the Steward picks the
    next contract. A live contract is a seeded run that replays exactly; time away is caught up on return (the contract
    under way in full detail, later ones by the summary model) and reported in "Since you left". */
+import { TRIAL, askTrial, trialParty, trialSecond, trialOver } from './view/trial.js';
+import { LEGEND } from './sim/ownhook.js';
+import { startLegend, fixLegend } from './sim/legend.js';
+import { isHealer, isTank } from './sim/classes.js';
 import { towerSight } from './view/towerlife.js';
 import { sightFrame } from './view/sightview.js';
 import { landingFrame } from './view/landing.js';
@@ -40,7 +44,7 @@ import { awayLived, AWAY_MAX, settleAway, fitsAway } from './sim/awaytime.js';  
 import { as3d, dungeon3d, inside3d, dungeonPieces, lairBedding } from './world/catalogue.js';
 import { reskin } from './view/dunskin.js';      // a dungeon's pieces in its setting's shape (the art pass of 11 Dec)
 import { scarBuildings } from './view/roomscars.js';
-import { doorBuildings, barBuildings } from './view/dundoors.js';
+import { doorBuildings, barBuildings, postBuildings } from './view/dundoors.js';
 import { gateBuildings, trapBuildings } from './view/dungates.js';      /* (R1-C, R1-D) */
 import { SEASON, viewSeason, GIANT_SCALE } from './world/rules.js';
 import { seasonAt, today as todayOf, dateWord, onDay } from './sim/calendar.js';
@@ -49,7 +53,7 @@ import { grownOf } from './world/grow.js';
 import { placeById as placeOf, PLACES, WORLD_NODES as WN } from './sim/world.js';      // (a guild village's stage keys its town scene, Treasury II)
 import { ready, painted, META } from './gfx/draw.js';
 import { DEPTH } from './gfx/depth.js';
-import { epicOn, epicHolds, climbAwayStart, climbAwayEnd, epicDeepOpts, epicAfterDeep, epicShift, epicSceneNow, epicCard, answerCard, fixEpics, EPIC_TUNE } from './sim/epic.js';      // epic journeys (iq-m5-187)
+import { epicOn, epicBegin, epicStep, epicHolds, climbAwayStart, climbAwayEnd, epicDeepOpts, epicAfterDeep, epicShift, epicSceneNow, epicCard, answerCard, fixEpics, EPICS, EPIC_TUNE } from './sim/epic.js';      // epic journeys (iq-m5-187)
 import { gapView } from './sim/narrows.js';
 import { enter, stepShown, lookOf } from './view/entrance.js';
 import { standClear } from './view/standclear.js';
@@ -64,7 +68,7 @@ import { WorldView, giantOf } from './view/world.js';
 import { Hud, coWhere } from './view/hud.js';
 import { keepChron } from './view/chronsheet.js';      // the chronicle keeps 200 lines, each with its floor (iq-m5-405)
 import { newBig, bigSee, bigTick, bigK, bigZ, bigLean } from './view/bigmoment.js';      // the fight slowed and leant in on at its best (28 Dec)
-import { SV, initSaver, touched, keepAwake, applySettings, saverTick, saverShift, saverUi, drawSaver, settingsOf, isPhone } from './view/saver.js';      // the screen kept awake, and the screensaver (iq-m5-203)
+import { SV, initSaver, touched, keepAwake, applySettings, saverTick, saverShift, saverUi, drawSaver, settingsOf, setSetting, isPhone } from './view/saver.js';      // the screen kept awake, and the screensaver (iq-m5-203)
 import { meterStart, meterEnd, METER_ROW, tframeStart, tlap, tframeEnd, tscene, tnote } from './view/framemeter.js';      // the frame meter (iq-m5-401)
 import { guardWrap, guardFrame, gmark } from './view/frameguard.js';      // the frame guard (iq-m5-405): every scene held to its budget while played
 import { lowRes } from './view/quality.js';      /* (the battery saver draws at 2x on a 3x screen, iq-m5-287) */
@@ -90,7 +94,7 @@ import { Cloud } from './net/cloud.js';
 import { readServerClock, awayFrom, stampS, stampOf, CLOCK, serverNow } from './net/servertime.js';
 import { themesTick } from './sim/themes.js';      // themed seasons by the real calendar (M6.4)
 let themeAt0 = 0;      // time away by the server's clock (iq-m5-216)
-import { fixGuild, startOf, settle, stewardEquip } from './sim/guild.js';
+import { fixGuild, startOf, settle, stewardEquip, partyEntry } from './sim/guild.js';
 /* one of the Company back from a Party Finder run joins the contract being played (iq-m5-211): the join is kept in the
    run's options, so the replay takes them in on the same tick (sim/run.js joinRun) */
 const joinLive = (g, name) => { const T = g.realm && g.realm.trip; if (!run || run.result || !run.ropts || !T || T.phase !== 'delve' || run.site !== T.site || !g.heroes[name]) return false;
@@ -102,6 +106,7 @@ import { tripStep, tripBack, contractOpts, sceneNow, partyAt, readyFor } from '.
 import { nightPace } from './sim/dungeoncamp.js';      // camping inside a long dungeon (iq-m5-130)
 import { campBuildings } from './view/dungeoncamp.js';
 import { sweptAt } from './view/campset.js';
+import { streetBuildings } from './view/karnstreet.js';      // the Crucible's terraces
 import { dressBuildings } from './view/dundress.js';      // a dungeon room's standing furniture in 3D, view only (iq-m5-209)
 import { art } from './view/propart.js';
 import { siteById, realmDay, dayNo, DAY, HOUR, weatherAt, HALL } from './sim/realm.js';
@@ -361,7 +366,7 @@ function saveGuild(){ if (swapping) return; storeLocal(false); }
    (src/sim/localpair.js): a write refused is said on the save light (saveErr, its red line) and is no save (savedAt
    stays); nothing is written while a contract is being picked up (restoring: the pair on the device is the one it was
    picked up from until it is whole). Returns true when written */
-function storeLocal(pair){ if (restoring) return false;
+function storeLocal(pair){ if (restoring) return false; if (TRIAL.on) return true;      /* (the great hall being tried: nothing is kept, view/trial.js) */
   let r; try { trimSave(guild); guild.atS = stampS(); r = pair ? writePair(localStorage, guild, snapshot(true)) : writeGuild(localStorage, guild); } catch (e){ r = {ok: false, err: e}; }
   if (!r.ok){ hud.saveErr = 'Could not save on this device: its storage is full.'; return false; }
   hud.saveErr = null; hud.savedAt = performance.now()/1000;
@@ -470,7 +475,7 @@ function startRun(){
 /* a stretch of an epic's grand dungeon (sim/epic.js epicDeepOpts): a contract like any other, saved as its seed and ticks */
 function startEpicDeep(){
   const T = trip(), opts = epicDeepOpts(guild); if (!opts) return; const gs = startOf(guild, null, T.party);
-  run = keepChron(newRun(Object.assign({seed: T.seed, heard, know, growth, guild: gs}, opts)));
+  run = keepChron(newRun(TRIAL.on ? Object.assign({seed: T.seed, heard: [], know: {}, growth: {}}, opts, {party: trialParty(guild, partyEntry), kits: 7919}) : Object.assign({seed: T.seed, heard, know, growth, guild: gs}, opts)));
   run.site = null; run.epic = opts.epic; run.ropts = opts; run.guildStart = gs; run.knowAtStart = Object.assign({}, know); run.growthAtStart = Object.assign({}, growth);
   view.cam = null; hud.toast = null; hud.showResult = null; hud.arrived = {name: opts.name, t: 0}; hud.watchScene = false; hud.sceneHeld = false; if (epicWatched) hud.modal = null;
   save();
@@ -837,7 +842,27 @@ function epicFrame(){
 /* a raid on the hall loaded half way: brought up to now a slice a frame, as raidView brings up the one on screen, before the clock moves on (sim/monraid.js monBehind) */
 const raidBehind = () => monBehind(guild) && !monPrep(guild, RAID_CATCH.ms, true) && monBehind(guild);
 const PREP_MS = (dt, fast) => Math.min(WARPREP.max, Math.max(WARPREP.ms, dt*1000*(fast ? WARPREP.fast : WARPREP.share)));      /* (what such work may take of a frame) */
+/* THE GREAT HALL tried (view/trial.js): this page's own copy of the guild sends the Company into it, and the end is seen */
+function beginTrial(){ if (TRIAL.kind === 'down') return beginDown(); const site = siteById(TRIAL.site), party = trialParty(guild, partyEntry), opts = Object.assign(contractOpts(guild, site), {from: TRIAL.from, party, quest: null, allies: null, clock0: DAY*6.5/24}); delete opts.guild;
+  run = keepChron(newRun(Object.assign({seed: 7927 + 7919*(TRIAL.n++ % 5), heard: [], know: {}, growth: {}, kits: 7919}, opts))); run.ropts = opts; run.site = site.id; TRIAL.over = null; TRIAL.begun = true; setSetting(guild, 'meter', 1);
+  guild.realm.trip = {phase: 'delve', seed: run.seed, site: site.id, party: party.map(p => p.name)}; hud.modal = null; hud.showResult = null; speed = 1; acc = 0; }
+/* the first legendary dungeon's first part tried: the epic engine itself on this page's own copy of the guild, floor by floor to its first camp */
+function beginDown(){ const g = guild, party = trialParty(g, partyEntry), names = party.map(p => p.name), B = trialSecond(g, names, isHealer, isTank);
+  for (const n of names.concat(B && B.own ? B.heroes.map(h => h.name) : [])){ const h = g.heroes[n]; h.lv = TRIAL.level; h.xp = 0; h.injuredUntil = h.graveUntil = 0; }
+  LEGEND.trial = true; const E = fixEpics(g); E.on = null; E.ask = null; E.left = {}; fixLegend(g).sites = {}; g.company.members = names; g.realm.trip = {phase: 'home', place: 'cinderhold'}; run = null;
+  TRIAL.begun = true; TRIAL.over = null; if (!B || startLegend(g, 'crucible', {allies: [B]})){ TRIAL.over = 'downBeaten'; return; } epicBegin(g); E.on.seed = (E.on.seed + 7919*TRIAL.n++) >>> 0; E.on.queue.length || epicStep(g); E.on.fresh = false; hud.banner = {text: 'A TRIAL', sub: 'Nothing here counts or is kept', t: 0}; setSetting(g, 'meter', 1); hud.modal = null; hud.showResult = null; speed = 1; acc = 0; }
+function downTick(){ if (TRIAL.over) return; const O = epicOn(guild), C = O && O.cur; TRIAL.camp = !!O && (EPICS[O.id].stages[O.si] || {}).k === 'haven'; if (!O){ TRIAL.over = run && run.result && run.result.won ? 'downLeft' : 'downBeaten'; return; } if (C && C.k === 'card' && C.card === 'stop' && !C.haven) answerCard(guild, 'on');      /* (between two floors nobody is asked: LEAVE is always there) */
+  if (C && C.k === 'card' && C.haven){ TRIAL.over = 'downThrough'; return; }
+  if (run && run.result && guild.applied !== run.seed){ guild.applied = run.seed; epicAfterDeep(guild, run); hud.watchScene = true; }
+  if (epicStep(guild) === 'delve'){ startEpicDeep(); hud.modal = null; } }
+/* on to the next floor at once, this one counted as walked; from the camp, the end of the trial */
+function downSkip(){ const O = epicOn(guild); if (!O || TRIAL.over) return; if ((EPICS[O.id].stages[O.si] || {}).k === 'haven'){ TRIAL.over = 'downThrough'; return; }
+  if (O.cur && O.cur.k === 'deep'){ if (!run || run.result) return; run.result = {won: true, time: run.t, fallen: [], injured: [], skipped: true}; guild.applied = run.seed; epicAfterDeep(guild, run); O.queue = []; return; }
+  O.cur = null; while (O.queue.length && O.queue[0].k !== 'deep') O.queue.shift(); }
+function trialTick(){ if (catchUp) catchUp = null; if (START.on || restoring) return; if (!TRIAL.begun) beginTrial(); else if (TRIAL.kind === 'down') downTick(); else if (!TRIAL.over) TRIAL.over = trialOver(run); }
 function hallTime(){
+  if (TRIAL.on){ const d = Math.min(1, Math.max(0, (Date.now() - (guild.at || Date.now()))/1000)); guild.at = Date.now();      /* (the realm waits while the great hall is tried; on the way down only the clock its scenes and its camp go by runs) */
+    if (TRIAL.kind === 'down' && TRIAL.begun && !TRIAL.over){ epicFrame(); if (!paused && !hud.deciding && epicOn(guild)){ epicWatched = true; hud.epicHeld = false; epicShift(guild, true, 0); guild.clock = (guild.clock || 0) + d*(speed || 0)*PACE*campPace(); } } return; }
   const now = Date.now(); let d = Math.min(60, Math.max(0, (now - (guild.at || now)) / 1000)); guild.at = now;
   epicFrame();
   if (paused || restoring || cloud.gate || !d || catchUp || hud.deciding) return;      // a decision card open: time waits for the answer
@@ -1081,13 +1106,18 @@ const zoomT = {}, zoomC = {}, zoomFree = {};      /* (zoomFree: a tool's shot pa
 /* TOWN VIEW: CLOSE on a phone (iq-m5-404, SETTINGS): a town rests at 1x and pulls back no further, for fewer pixels a frame */
 const closeTown = mode => mode === 'town' && guild && settingsOf(guild).tclose && isPhone();
 const zLo = mode => closeTown(mode) ? Math.max(1, ZOOM[mode][0]) : ZOOM[mode][0], zDef = mode => closeTown(mode) ? Math.max(1, ZOOM[mode][2]) : ZOOM[mode][2];
+/* in a vast hall the dungeon's view eases back to a half so its size is seen, and comes in again past it; a zoom of the
+   player's own is left alone (sim/vast.js) */
+let wideOn = false; const WIDE_Z = .5;
+function wideView(){ const d = run && run.d, h = d && d.vast && run.heroes.find(q => q.alive && !q.down), i = h ? Math.floor(h.y)*d.W + Math.floor(h.x) : 0, big = !!(h && (d.roomOf[i] === d.vast.hall || d.bridge && d.bridge[i] || d.tread && d.tread[i])); ZOOM.run[0] = d && d.vast ? WIDE_Z : .6;
+  if (big !== wideOn){ if (Math.abs(zoomT.run - (wideOn ? WIDE_Z : ZOOM.run[2])) < .01) zoomT.run = big ? WIDE_Z : ZOOM.run[2]; wideOn = big; } }
 const clampZ = (mode, z) => Math.max(zLo(mode), Math.min(ZOOM[mode][1], z));
 /* zoom in quarter steps (iq-m5-333, the user): let go of a pinch and the zoom eases to the nearest quarter (0.5,
    0.75, 1, 1.25 ...) inside the scene's limits, or to the scene's own default when that is nearer; every view alike */
 const ZSTEP = .25;
 const quarterZ = (mode, z) => clampZ(mode, Math.max(ZSTEP, Math.round(z / ZSTEP) * ZSTEP));
 const crispZ = (mode, z) => { const c = quarterZ(mode, z), d0 = zDef(mode); return Math.abs(z - d0) < Math.abs(z - c) ? d0 : c; };
-function sceneScale(mode, dt){
+function sceneScale(mode, dt){ if (mode === 'run') wideView();
   if ((!pinch || pinch.mode !== mode) && !zoomFree[mode]) zoomT[mode] = crispZ(mode, zoomT[mode]);
   const d = zoomT[mode] - zoomC[mode];
   if (d){ const f = focus[mode] || [dev.W/2, dev.H/2]; zoomAbout(mode, Math.abs(d) < .002 ? zoomT[mode] : zoomC[mode] + d*Math.min(1, dt*14), f[0], f[1]); }
@@ -1175,12 +1205,13 @@ function frameBody(now){
   // Only the interface (sheets, notes, the camera) keeps moving. vdt and vt are the views' own time step and clock
   const still = speed === 0, vdt = still ? 0 : dt; if (!still) vclock += dt; const vt = vclock;
   SKY = skyNow(guild, vdt);      // the sky, eased once a frame for every view (view/wxmix.js)
+  if (TRIAL.on) trialTick();
   const L = live();
-  if (L && !(run.epic && !epicWatched) && !paused && !catchUp && !hud.deciding && !cloud.gate) acc += dt * speed * PACE * campPace();      /* (the one pace hallTime gives the realm's clock: asleep in the dungeon both run DCAMP.pace faster together, and while a scene is watched both keep the game's own pace; the dungeon had run four times faster alone then, iq-m5-324b) */      // (an epic's deep waits while the player looks elsewhere, iq-m5-187)      // (asleep in a camp inside the dungeon: four times faster, as the realm's clock in hallTime, iq-m5-130)      // a decision card open: the fight waits for the answer
+  if (L && !TRIAL.over && !(run.epic && !epicWatched) && !paused && !catchUp && !hud.deciding && !cloud.gate) acc += dt * speed * PACE * campPace();      /* (the one pace hallTime gives the realm's clock: asleep in the dungeon both run DCAMP.pace faster together, and while a scene is watched both keep the game's own pace; the dungeon had run four times faster alone then, iq-m5-324b) */      // (an epic's deep waits while the player looks elsewhere, iq-m5-187)      // (asleep in a camp inside the dungeon: four times faster, as the realm's clock in hallTime, iq-m5-130)      // a decision card open: the fight waits for the answer
   let n = 0; const NCAP = Math.ceil(40*Math.max(1, dt*60));      // (the steps a frame may take grow with the time since the last drawn one: at 30 or 5 frames a second the sim keeps real time, iq-m5-281)
-  if (L) while (acc >= DT && n < NCAP){ step(run); bigStep('run', run); noteHeard(run); view.ingest(run); soundHear(run); hud.ingest(run); acc -= DT; n++; if (run.result) break; }
+  if (L && !TRIAL.over) while (acc >= DT && n < NCAP){ step(run); bigStep('run', run); noteHeard(run); view.ingest(run); soundHear(run); hud.ingest(run); acc -= DT; n++; if (run.result) break; }
   else acc = 0;
-  if (run && run.result && guild.applied !== run.seed) settleRun();
+  if (run && run.result && guild.applied !== run.seed && !TRIAL.on) settleRun();
   if (n >= NCAP) acc = 0;
   tlap('sim');
   view.tick(vdt * Math.max(speed, 1) * PACE * fightK(FIGHT)); hud.tick(dt); bigTick(MOMENT, vdt, !!MOMENT.in && bigIn[MOMENT.in](), pts.size > 0); FIGHT.big = bigK(MOMENT);
@@ -1339,9 +1370,9 @@ function frameBody(now){
       run.buildings = d._d3.length ? d._d3.filter(q => seenCells(run)[q.y*d.W + q.x] && !sweptAt(run, q)).map(q => ({x: q.x, y: q.y, B: art(q.type, q.v, q.cond), a: 1, birds: 0})) : null; }
     if (run && run.d && !run.home && !run.raid) run.buildings = scarBuildings(run, run.buildings, view.fx);      /* what fights broke here, as it lies or as it was mended (view/roomscars.js) */
     if (run && run.d){ const CB = campBuildings(run); if (CB.length) run.buildings = (run.buildings || []).concat(CB); }
-    if (run && run.d){ const DB = dressBuildings(run); if (DB && DB.length) run.buildings = (run.buildings || []).concat(DB); }
+    if (run && run.d){ const DB = dressBuildings(run); if (DB && DB.length) run.buildings = (run.buildings || []).concat(DB); const KB = streetBuildings(run); if (KB.length) run.buildings = (run.buildings || []).concat(KB); }
     if (run && run.d && run.d.rooms){ const G = gateBuildings(run, vt, view.fx), TB = trapBuildings(run); run.gatesTook = G.took; if (G.out.length || TB.length) run.buildings = (run.buildings || []).concat(G.out, TB);
-      const DR = doorBuildings(run, vt); run.chestTook = DR.chest; const HB = barBuildings(run); if (DR.out.length || HB.length) run.buildings = (run.buildings || []).concat(DR.out, HB); }      /* its rooms' doorways, the vault's chest (view/dundoors.js, world growth 3) */      // a puzzle's gate across its passage, the traps as mechanisms (R1-C, R1-D, view/dungates.js)      // the rooms' standing furniture by their kind, view only (view/dundress.js, iq-m5-209)      // a night's camp inside the dungeon: its bedrolls, barricade and kit (view/dungeoncamp.js, iq-m5-130)
+      const DR = doorBuildings(run, vt); run.chestTook = DR.chest; const HB = barBuildings(run).concat(run.posts ? postBuildings(run) : []); if (DR.out.length || HB.length) run.buildings = (run.buildings || []).concat(DR.out, HB); }      /* its rooms' doorways, the vault's chest (view/dundoors.js, world growth 3) */      // a puzzle's gate across its passage, the traps as mechanisms (R1-C, R1-D, view/dungates.js)      // the rooms' standing furniture by their kind, view only (view/dundress.js, iq-m5-209)      // a night's camp inside the dungeon: its bedrolls, barricade and kit (view/dungeoncamp.js, iq-m5-130)
     if (run && run.d){ const LK = floorLook(run, run.d); if (LK){ const st = run.site && siteById(run.site), sk = LK.open ? skyAt(null, st ? [st.x, st.y, regionAt(st.x, st.y)] : null) : null; run.ambient = LK.open ? daylight(hourF(), sk).replace(/\d+/g, v => Math.round(+v*.74)) : LK.air || undefined; run.sky = sk || undefined; } }      // a dungeon's own air, or the day (a little under the open day's, so a fight's flashes never wash it out) and the sky over a ruin (view/settinglook.js, iq-m5-067; view only)
     if (run) run.squireOf = n => { const h = guild.heroes && guild.heroes[n]; return h && h.squire; };      /* squires in the dungeon (iq-m5-298, view only) */
     view.lookDown = !!drag && !hud.modal && drag.moved > 6;      /* a finger looking round holds the view where it put it (iq-m5-338c) */
@@ -1722,6 +1753,8 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
   hud.onWatchRaid = (at, back) => watchRaid(at, back);
   // the version as a button (iq-m5-241, view/update.js): a newer build saved into, then reloaded; never while time away
   // is settling or the two saves are being swapped
+  hud.onTrial = async what => { if (what === 'again') return beginTrial(); if (what === 'next') return downSkip(); if (what === 'leave'){ location.reload(); return; }      /* the great hall (view/trial.js): in, round again, and home; the game is saved first and the cloud's copy sent */
+    if (swapping || restoring || catchUp || !storeLocal(true)) return; guild.leftAt = null; saveHeard(); try { cloud.push(true); await Promise.race([cloud.flush(), new Promise(q => setTimeout(q, 2000))]); } catch (e) {} if (askTrial(what)) location.reload(); };
   hud.onVersion = START.onVersion = () => checkUpdate({busy: () => catchUp ? 'time away is still being settled' : swapping ? 'the saves are being swapped' : null,
     save: () => { if (!swapping) storeLocal(true); saveHeard(); cloud.push(); }, flush: () => cloud.flush()});
   hud.onWatchWar = (at, live) => watchWar(at, live);      // our warband's raid, live or again (iq-m5-276)

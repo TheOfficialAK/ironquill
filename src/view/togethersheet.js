@@ -214,7 +214,7 @@ function inviteBlocks(h, g, x, w, L){
     B.push({h: bh + 3, draw: by => { g.fillStyle = '#181b20'; g.fillRect(x + 16, by, w - 24, bh); g.fillStyle = GREEN; g.fillRect(x + 16, by, 3, bh);
       T(g, o.who.toUpperCase(), x + 23, by + 3, CREAM); lines.forEach((l, i) => T(g, l, x + 23, by + 13 + i*10, FAINT));
       onButton(h, g, x + w - 96, by + Math.round((bh - 20)/2), 84, 'INVITED', {why: null, go: () => uninvite(G, L.n, o.id)}, `${o.who} are no longer asked along.`, 'roomInvite'); h.tallLast(); }}); }
-  if (!L.invite.length) return [...B, h.tb(g, inviteChoices(G, L.n).length ? (L.k === 'climb' ? 'No room for another guild: a climb holds three parties.' : 'No room for another guild: it holds as many as it can.') : 'No allied or friendly guild near its level is free.', x + 18, w - 30, FAINT, 4, 'roomInvite')];
+  if (!L.invite.length) return [...B, h.tb(g, inviteChoices(G, L.n).length ? (L.k === 'climb' ? 'No room for another guild: it holds three parties.' : 'No room for another guild: it holds as many as it can.') : 'No allied or friendly guild near its level is free.', x + 18, w - 30, FAINT, 4, 'roomInvite')];
   for (const o of L.invite){ const sub = `about level ${o.lv}, ${o.ally ? 'an ally' : 'a friendly guild'}`, lines = wrap(o.short ? 'Would come; they may keep a little more than their heads\' share.' : 'Would come, at once.', w - 120), bh = Math.max(RS + 4, 12 + (1 + lines.length)*10);
     B.push({h: bh + 3, draw: by => { g.fillStyle = '#181b20'; g.fillRect(x + 16, by, w - 24, bh); g.fillStyle = GREEN; g.fillRect(x + 16, by, 3, bh);
       T(g, o.name.toUpperCase(), x + 23, by + 3, CREAM); T(g, sub, x + 23, by + 13, FAINT); lines.forEach((l, i) => T(g, l, x + 23, by + 23 + i*10, GREEN));

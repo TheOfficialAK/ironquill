@@ -47,6 +47,7 @@ export const DUNDRESS = {on: true, wall: .6, corner: .8, open: .1, standing: .7,
 /* what each kind gathers: flat at the walls' feet (wall), in the open floor now and then (open); stand: iq-m5-195's single
    standing piece (kept for the shots' before, DUNDRESS.groups false) */
 const KINDS = {
+  tenement: {wall: [['d_ash', 3], ['d_puddle', 1], ['d_dirt', 2]], open: [['d_ash', 2], ['d_dirt', 1], ['d_puddle', 1]], stand: [['f_barrels', 1], ['f_sacks', 1]]},
   crypt:  {wall: [['d_rubble', 3], ['f_rubble', 2], ['d_bones', 3], ['f_bones', 2], ['d_crack', 2], ['d_moss', 1], ['d_stain', 1]], open: [['d_crack', 3], ['d_stain', 2], ['d_bones', 1]], stand: [['f_skulls', 2], ['f_crate_broken', 1]]},
   cult:   {wall: [['d_ash', 4], ['f_bones', 2], ['d_stain', 3], ['d_rubble', 2], ['f_rubble', 1]], open: [['d_ash', 3], ['d_stain', 2]], stand: [['f_skulls', 2]]},
   sewer:  {wall: [['d_puddle', 3], ['d_moss', 3], ['d_stain', 2], ['f_rubble', 1], ['d_mud', 2]], open: [['d_puddle', 3], ['d_stain', 2], ['d_mud', 1]], stand: [['f_crate_broken', 2], ['f_barrels', 1]]},
@@ -110,6 +111,12 @@ const MOREG = [
   GX('cult', 'any shrine', 2, ['m:dx_ritualstone', 'm:dx_candletree', 'm:dx_idol'], 1),
   GX('cult den crypt', 'boss throne', 1, ['m:dx_torchstand', 'm:dx_bonethrone', 'm:dx_torchstand']),
   // the keepers': chains in the wall, cages, a gibbet, the rack and the maiden, a pillory; a fort's barricades and engines
+  // the Crucible's landings and yards (its homes are furnished by the floor itself: sim/dungeon.js HOME_KIT)
+  ...[['m:kx_landshrine@4', 'm:kx_pram@2'], ['m:kx_tub@5', 'm:kx_pump@2'], ['m:kx_coal@3'], ['m:kx_letters@5']].map(L => GX('tenement', 'landing', 3, L)),
+  ...[['m:kx_washline@3'], ['m:kx_clogs@2', 'm:kx_landshrine@7'], ['m:kx_shift@1'], ['m:kx_pump@4', 'm:kx_tub@1', 'm:kx_tub@6'], ['m:kx_garden@2']].map(L => GX('tenement', 'landing', 2, L)),
+  ...[['kitchen', ['range', 'laid'], ['tub', 'landshrine']], ['bunks', ['bunks', 'bunks'], ['clogs', 'landshrine']], ['washhouse', ['pump', 'tub', 'mangle'], ['washline']], ['school', ['school', 'letters'], ['toys', 'toys']], ['cobbler', ['cobbler', 'clogs'], ['bunks']], ['pawn', ['pawn'], ['pawn', 'pram']],
+    ['sickroom', ['sick', 'landshrine'], ['sick']], ['shrine', ['landshrine', 'garden', 'landshrine'], ['wake']], ['coal', ['coal', 'coal'], ['coal', 'tub']], ['pigeons', ['pigeons', 'pigeons'], ['coal']], ['rent', ['rent', 'letters'], ['letters']], ['wake', ['wake', 'landshrine'], ['laid']], ['garden', ['garden', 'pump'], ['garden']],
+    ['barber', ['barber', 'tub'], ['letters']], ['toys', ['toys', 'toys'], ['bunks', 'pram']], ['letters', ['letters', 'letters'], ['rent']]].flatMap(([h, ...Q]) => Q.map((L, i) => GX('tenement', h, 3 - i, L.map((p, k) => `m:kx_${p}@${(h.length*3 + i*2 + k*5) % 8}`)))),
   GX('fort cult crypt', 'guard store secret', 2, ['m:dx_wallchains', 'm:dx_wallchains@1', 'm:dx_shackles']),
   GX('fort cult', 'guard ante store', 2, ['m:dx_cagerow', 'm:dx_gibbet'], 1),
   GX('cult fort', 'guard secret', 1, ['m:dx_rack', 'm:dx_ironmaiden']),
@@ -287,7 +294,7 @@ for (const [b, T] of Object.entries(TOWER_BANDS)){ const K0 = KINDS[T.base] || K
 }
 const ANY = new Set(['hall', 'store', 'guard', 'ante', 'stairs', 'armoury', 'crypt', 'secret', 'entrance']);      // the rooms 'any' means (never a shrine, a library, the lair, the key's room or a set piece)
 /* what stands taller than a man's shoulder (never under a wall light or banner) */
-const TALL = new Set(['m:dx_rubblefan3', 'm:dx_brokenstair', 'm:dx_colossushead', 'm:dx_ruinarch', 'm:dx_driedfountain', 'm:dx_brokencolumn', 'm:dx_columnrow', 'm:dx_orechute', 'm:dx_timbershaft', 'm:dx_toolrack', 'm:dx_pitlamp', 'm:dx_burstpipe', 'm:dx_frozenfall', 'm:dx_frozenfall3', 'm:dx_iciclecurtain', 'm:dx_frozendead', 'm:dx_rimepillar', 'm:dx_rootwall', 'm:dx_rootwall3', 'm:dx_hangroots', 'm:dx_fungus', 'm:dx_greatcap', 'm:dx_crystals', 'm:dx_crystal1', 'm:dx_crystalvein', 'm:dx_ossuary', 'm:dx_ossuary3', 'm:dx_bonethrone', 'm:dx_uprightsarc', 'm:dx_loculi', 'm:dx_ritualarc', 'm:dx_ritualstone', 'm:dx_idol', 'm:dx_brazier', 'm:dx_torchstand', 'm:dx_candletree', 'm:dx_gibbet', 'm:dx_cagerow', 'm:dx_wallchains', 'm:dx_shackles', 'm:dx_ironmaiden', 'm:dx_webshelf', 'm:dx_webshelf1', 'm:dx_scrollrack', 'm:dx_greatweb', 'm:dx_spidereggs', 'm:dx_greatribs', 'm:dx_stalagmites', 'm:dx_flowstone', 'm:dx_cavecolumn', 'm:dx_rockshelf', 'm:dx_bellows', 'm:dx_runecairn', 'm:dx_amberroot', 'm:dx_icethrone', 'm:dx_shieldwall', 'm:dx_netdrape',      /* (twice the art's, 15 Dec) */
+const TALL = new Set(['m:dx_rubblefan3', 'm:dx_brokenstair', 'm:dx_colossushead', 'm:dx_ruinarch', 'm:dx_driedfountain', 'm:dx_brokencolumn', 'm:dx_columnrow', 'm:dx_vastcolumn', 'm:dx_orechute', 'm:dx_timbershaft', 'm:dx_toolrack', 'm:dx_pitlamp', 'm:dx_burstpipe', 'm:dx_frozenfall', 'm:dx_frozenfall3', 'm:dx_iciclecurtain', 'm:dx_frozendead', 'm:dx_rimepillar', 'm:dx_rootwall', 'm:dx_rootwall3', 'm:dx_hangroots', 'm:dx_fungus', 'm:dx_greatcap', 'm:dx_crystals', 'm:dx_crystal1', 'm:dx_crystalvein', 'm:dx_ossuary', 'm:dx_ossuary3', 'm:dx_bonethrone', 'm:dx_uprightsarc', 'm:dx_loculi', 'm:dx_ritualarc', 'm:dx_ritualstone', 'm:dx_idol', 'm:dx_brazier', 'm:dx_torchstand', 'm:dx_candletree', 'm:dx_gibbet', 'm:dx_cagerow', 'm:dx_wallchains', 'm:dx_shackles', 'm:dx_ironmaiden', 'm:dx_webshelf', 'm:dx_webshelf1', 'm:dx_scrollrack', 'm:dx_greatweb', 'm:dx_spidereggs', 'm:dx_greatribs', 'm:dx_stalagmites', 'm:dx_flowstone', 'm:dx_cavecolumn', 'm:dx_rockshelf', 'm:dx_bellows', 'm:dx_runecairn', 'm:dx_amberroot', 'm:dx_icethrone', 'm:dx_shieldwall', 'm:dx_netdrape',      /* (twice the art's, 15 Dec) */
   'm:starstone', 'm:rootknot', 'm:icestall', 'm:oarrack', 'm:lightstone', 'm:runestone', 'm:icecarve', 'm:canopyrail', 'bookcase', 'f_candelabra', 'f_rack', 'f_rack_rust', 'f_cage', 'f_standard', 'f_altar', 'f_stalag', 'm:boneshelf', 'm:pitprop', 'm:weaponrack', 'm:armourstand', 'm:sluicegate', 'm:anchor', 'm:hullribs', 'm:culvert', 'm:chainwinch', 'm:shieldrack', 'm:rimeurn']);
 const SET_ROLE = {throne: 'throne', ossuary: 'ossuary', library: 'library', forge: 'forge', cistern: 'cistern', lake: 'lake', gallery: 'gallery', court: 'throne'};
 /* the kind of a dungeon from its setting, or its site's kind and country (sim/puzzles.js placeWhere) */
@@ -301,7 +308,10 @@ export function dressKind(where){
 }
 /* what a room is, for its dressing: a grand floor's set piece, else its type, else where it lies (a dead end a store, the
    room before the lair its antechamber, the room off the way in a guard room) */
-export function roomRole(d, rm){
+const KARN_HOMES = ['kitchen', 'cobbler', 'bunks', 'pawn', 'washhouse', 'toys', 'coal', 'shrine', 'pigeons', 'school', 'wake', 'barber', 'rent', 'sickroom', 'garden', 'letters'];
+export function roomRole(d, rm, ten){
+  if (rm.home) return rm.home;      // (a home in the Crucible's tenements, sim/vast.js HOMES)
+  if (ten && rm.type !== 'secret') return Math.min(rm.w, rm.h) >= 7 && Math.max(rm.w, rm.h) >= 10 ? 'landing' : KARN_HOMES[(Math.imul(d.seed | 0, 31) + d.rooms.filter(q => q.id < rm.id && Math.min(q.w, q.h) < 7).length >>> 0) % KARN_HOMES.length];      /* (a floor of theirs with no street of its own: its larger rooms are its landings and courts, its small ones homes, no two alike) */
   if (rm.set && SET_ROLE[rm.set]) return SET_ROLE[rm.set];
   if (rm.type !== 'hall') return rm.type;
   const links = rm.links || [], boss = d.rooms[d.exit] && d.rooms[d.exit].type === 'boss' ? d.exit : -1;
@@ -358,7 +368,7 @@ export function dungeonDress(d, where){
     const doors = [];
     for (let y = rm.y - 1; y <= rm.y + rm.h; y++) for (let x = rm.x - 1; x <= rm.x + rm.w; x++){ if (!inR(x, y)) continue;
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const nx = x + dx, ny = y + dy; if (at(nx, ny) !== T.VOID && !inR(nx, ny)){ clear[y*W + x] = 1; doors.push([x, y]); for (let yy = y - 1; yy <= y + 1; yy++) for (let xx = x - 1; xx <= x + 1; xx++) if (xx >= 0 && yy >= 0 && xx < W && yy < H) nearUse[yy*W + xx] = 1; for (let yy = y - 2; yy <= y + 2; yy++) for (let xx = x - 2; xx <= x + 2; xx++) if (xx >= 0 && yy >= 0 && xx < W && yy < H) nearProp[yy*W + xx] = 1; break; } } }
-    const R = {id: rm.id, role: roomRole(d, rm), cells: 0, groups: 0, pieces: 0}; got.rooms.push(R);
+    const R = {id: rm.id, role: roomRole(d, rm, got.kind === 'tenement' && !d.vast), cells: 0, groups: 0, pieces: 0}; got.rooms.push(R);
     for (let y = rm.y; y < rm.y + rm.h; y++) for (let x = rm.x; x < rm.x + rm.w; x++) if (inR(x, y)){ got.cells = (got.cells || 0) + 1; R.cells++; if (!clear[y*W + x]) got.open = (got.open || 0) + 1; }
     if (!DUNDRESS.groups){ oldStanding(d, rm, inR, clear, nearProp, mark, at, K, seed, got); continue; }
     // the walks through the room the sim's own pathfinder takes, and the cells either side, kept clear

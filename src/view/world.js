@@ -35,6 +35,9 @@ export function speechSpots(tw){ const K = speechSpots.kept || (speechSpots.kept
 import { drawWeather, drawGroundWeather, drawSky, drawWetGround, skyIndoor, ashAir } from './weather.js';
 import { drawRelic } from './relicart.js';
 import { drawLoad, drawDrop, drawTrophyDoor, drawHeadStand, drawGapPlate, drawSpoils } from './raidload.js';      // what raiders carry out of the hall, and the trophy hall's door (iq-m5-403)
+import { drawVastDark, drawFarFires } from './vastdark.js';
+import { streetSkip, farWindows, homesLit } from './karnstreet.js';
+import { drawStair, stairLift, stairOf } from './vaststair.js';
 import { drawUnseen } from './unseen.js';      // the floor out of the party's sight, softly dimmer (iq-m5-424)
 import { lightShape, lightShapes, tracePath, LIGHTCAST, evenOut, softPool, softShaped, movingLight, blurLight, falloff, shadowBlob, sees } from './lightcast.js';
 import { gearLayers, drawGearFx, itemIcon } from './gearart.js';
@@ -122,10 +125,13 @@ export function stackNames(names, k, tw0, minY, maxY, plates = []){ const placed
      carries its bar (l.bar) is one tag with it, laid first and kept at its bearer's head */
   for (const l of S) if (l.bar){ const tw = tw0(l.text) + 4, w = Math.max(tw, Math.round((l.bar.w + 2)*k)), th = 9 + Math.round(4*k), x0 = Math.round(l.x*k - w/2), y0 = Math.round((l.y + 3)*k) - th; if ((maxY && y0 + th > maxY) || (minY && y0 < minY)) continue; placed.push({x: x0, y: y0, w, h: th}); out.push({l, x0, y0, tw: w, th}); }
   for (const l of S) if (l.bw) placed.push({x: Math.round((l.x - l.bw/2)*k) - 1, y: Math.round(l.y*k) - 1, w: Math.round(l.bw*k) + 2, h: Math.round(4*k) + 2});
+  const bodies = S.filter(l => l.gives).map(l => ({l, x: Math.round((l.x - 5)*k), y: Math.round((l.y + 2)*k), w: Math.round(10*k), h: Math.round(24*k)}));      /* (the vast hall: seen from far off a name gives way to a nearer one and to a friend's figure, never climbing into the fight; l.gives) */
   let pl = false;
   for (const l of S){ if (l.bar) continue; if (l.out && !pl){ pl = true; placed.push(...plates.map(q => ({x: q.x - 2, y: q.y - 2, w: q.w + 4, h: q.h + 4}))); }      /* (a tag keeps clear of the room plates, drawn after it: S has the tags last) */
     const tw = tw0(l.text) + 4, th = 9; let x0 = Math.round(l.x*k - tw/2), y0 = l.above ? Math.round(l.y*k) - th - 1 : Math.round(l.y*k) - 3; if ((maxY && y0 + th > maxY) || (minY && y0 < minY)) continue;
-    for (let n = 0; n < 14; n++){ const hit = placed.find(q => x0 < q.x + q.w && x0 + tw > q.x && y0 < q.y + q.h && y0 + th > q.y); if (!hit) break;
+    if (l.gives){ const on = q => q.l !== l && x0 < q.x + q.w && x0 + tw > q.x && y0 < q.y + q.h && y0 + th > q.y, d = [0, -5, 5, -NAME_SIDE, NAME_SIDE].find(d => { x0 += d; const hit = placed.some(on) || bodies.some(on); x0 -= d; return !hit; });
+      if (d == null){ out.push({l, x0, y0, tw, th, gave: true}); continue; } x0 += d; }
+    else for (let n = 0; n < 14; n++){ const hit = placed.find(q => x0 < q.x + q.w && x0 + tw > q.x && y0 < q.y + q.h && y0 + th > q.y); if (!hit) break;
       /* (412, the user 19 Dec: two heroes' names sat one on the other) first a short step aside, clear of the one it meets by
          two pixels, if that spot is free; else up over it as before */
       /* (417, the user 21 Dec photo: five names at a doorway climbed into a tower over the party) on a row it has climbed to,
@@ -156,7 +162,7 @@ function ringPic(w){ w = Math.max(10, w); let c = RINGS.get(w); if (c) return c;
   c.width = w + 4; c.height = h + 4;
   const q = c.getContext('2d'); q.strokeStyle = 'rgba(60,40,8,.55)'; q.lineWidth = 2; q.beginPath(); q.ellipse(c.width/2, c.height/2 + .5, w/2, h/2, 0, 0, 7); q.stroke();
   q.strokeStyle = 'rgba(255,214,110,.9)'; q.lineWidth = 1; q.beginPath(); q.ellipse(c.width/2, c.height/2, w/2, h/2, 0, 0, 7); q.stroke(); return c; }
-export const DUN_NAME = {fight: 1/3, ease: 6};
+export const DUN_NAME = {fight: 1/3, host: .8, ease: 6};
 export const USE_FX = {life: .9, pose: 1.1};      // a thing used: the effect's life and the pose held (seconds, iq-m5-333)
 /* the small effect of each thing used (iq-m5-333): a draught's colour rising from the lips, a bandage's white turns, a
    loaf's crumbs, a torch's sparks catching, a scroll's pale glow, the key's glint, a bomb's fuse smoke */
@@ -180,7 +186,14 @@ const zOf = type => { const L = lightSpec(type); return L ? L.z : 20; };      //
 const WICKS = {f_candelabra: [[3, 6, 2], [9, 6, 2], [16, 6, 2]], f_candles: [[6, 7, 1], [12, 7, 1], [19, 7, 1]], candles: [[2, 5, 2], [6, 2, 2], [10, 6, 2]], f_spa_candles: []};
 /* the great beasts' and the giants' art (tools/art/beasts333b.py): drawn far taller than a person, so the bar over them
    follows the drawing (the canvas's height above the feet, about this share of it filled) */
-const GB_ART = /^(mgq_wb_|mgc_wb_|mg_gb_|mgc_gb_|mg_shard_heart|mg_storm_mother|mgc_beetle_elderstag|mgq_moon_greymother|mg_gaunt_jarl|mg_fin_wife|mg_aurora_crown|mg_stoked_overseer|mg_petitioner_usher|mg_folded_shepherd|mg_wicker_foster|mg_donor_patron|mg_hauler_jarl|mg_wrecker_keeper|mg_chalkborn_poles)/, GB_TOP = .9;
+/* what is still hot in the Crucible's people shines past the dark: a blank's hollow face, a casting's crack, a full ladle, the lamps on a yoke ([across toward where it faces, up, radius, strength]); one small glow, painted once */
+const CU_HOT = {cu_blank: [[1, 49, 9, .7], [1, 34, 8, .35]], cu_casting: [[1, 28, 10, .5]], cu_ladler: [[10, 25, 12, .7]], cu_lampman: [[6, 48, 12, .65], [-18, 26, 9, .5], [14, 27, 9, .5]]}; let HOTDOT = null;
+function hotSpots(g, e, x, y, now){ const L = CU_HOT[(e.layers[0] || '').slice(0, -1)]; if (!L) return;
+  if (!HOTDOT){ const c = document.createElement('canvas') /* (drawlint: made once) */; c.width = c.height = 32; const q = c.getContext('2d'), gr = q.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,206,120,.95)'); gr.addColorStop(.3, 'rgba(255,150,60,.5)'); gr.addColorStop(1, 'rgba(190,60,20,0)'); q.fillStyle = gr; q.fillRect(0, 0, 32, 32); HOTDOT = c; }
+  const f = e.facing < 0 ? -1 : 1, u = .86 + .14*Math.sin(now*5.1 + (e.id || 0)*1.7), a0 = g.globalAlpha; g.save(); g.globalCompositeOperation = 'lighter';
+  for (const [dx, up, R, k] of L){ g.globalAlpha = a0*k*u; g.drawImage(HOTDOT, x + dx*f - R, y - up - R, R*2, R*2); } g.restore(); }
+const CU_TOP = {cu_kept: 52, cu_lodger: 52, cu_caller: 54, cu_lampman: 56, cu_chainer: 52, cu_ladler: 56, cu_casting: 64, cu_blank: 66};      // the Crucible's people stand taller than most: their bar over the head, not across the chest
+const GB_ART = /^(mgq_wb_|mgc_wb_|mg_gb_|mgc_gb_|mg_shard_heart|mg_storm_mother|mgc_beetle_elderstag|mgq_moon_greymother|mg_gaunt_jarl|mg_fin_wife|mg_aurora_crown|mg_stoked_overseer|mg_petitioner_usher|mg_folded_shepherd|mg_wicker_foster|mg_donor_patron|mg_hauler_jarl|mg_wrecker_keeper|mg_karn_|mg_chalkborn_poles)/, GB_TOP = .9;
 const wickTips = (sn, x, y, flip) => { const m = META[sn], L = WICKS[sn]; if (!m || !L) return []; const [, , w, , ax, ay] = m, X = flip ? Math.round(x - (w - 1 - ax)) : Math.round(x - ax), Y = Math.round(y - ay);
   return L.map(([c, r, ww]) => [flip ? X + w - c - ww : X + c, Y + r, ww]); };
 /* a candle's flame standing on its wick (sx, sy: the wick's top) */
@@ -894,7 +907,7 @@ export class WorldView {
         /* (422) one always shown steps up or down past a bubble, or in from the screen's edge, instead of fading */
         if (l.keep){ const ok = d => !under(x0, y0 + d, tw, th, 1) && !shut(x0, y0 + d, tw, th), d = KEEP_AT.find(ok); if (d != null) y0 += d; }
         if (shut(x0, y0, tw, th)) continue;
-        const cov = !l.keep && (under(x0, y0, tw, th, 1) || fl.some(q => on(x0, y0, tw, th, q)) || shownN.some(q => on(x0, y0, tw, th, q))), al = (l.alpha == null ? 1 : l.alpha)*this.coverA('n:' + (l.who || l.id || l.text), cov), seen = !cov && al > .3;
+        const cov = !l.keep && (q.gave || under(x0, y0, tw, th, 1) || fl.some(q => on(x0, y0, tw, th, q)) || shownN.some(q => on(x0, y0, tw, th, q))), al = (l.alpha == null ? 1 : l.alpha)*this.coverA('n:' + (l.who || l.id || l.text), cov), seen = !cov && al > .3;
         if (seen){ rec('name tag', x0, y0, tw, th, l.text); tbox('name tag', x0, y0, tw, th, l.text); shownN.push({x: x0, y: y0, w: tw, h: th}); }      /* (a speaker's tag faded out: the bubble may cover where it was) */
         if (seen) keep.push({x: x0, y: y0, w: tw, h: th}); if (l.out && al > .02) this.softTag(g, l, x0 + tw/2, y0 + 1, al); else { if (al < 1) g.globalAlpha = al; if (al > .02) T(g, l.text, x0 + tw/2, y0 + 1, l.col, 'center', '#1a0e08'); } if (al > .02 && l.bar) tagBar(g, l.bar, x0 + tw/2, y0 + 9, k); g.globalAlpha = 1; if (l.who) (this.tagHits = this.tagHits || []).push({id: 'hero:' + l.who, x: x0, y: y0, w: tw, h: th}); } }
     // the marks over heads (iq-m5-111): a gold ! or a silver ? in a small plate; tapped, the keeper's card (hud.openTalk)
@@ -1071,7 +1084,7 @@ export class WorldView {
     if (!e.follower) this.unitTop(run, e, foe, dead, x, y, g, now);      /* (a camp follower never fights: no bar, view/grandcamp.js) */
   }
   /* the dungeon's name tags eased to a third while a fight is on and back after it (iq-m5-333), once a frame */
-  dunNameA(run, now){ const want = run.inFight ? DUN_NAME.fight : 1, t = now || 0;
+  dunNameA(run, now){ const want = run.inFight ? run.host ? DUN_NAME.host : DUN_NAME.fight : 1, t = now || 0;
     if (this._dnT !== t){ const dt = this._dnT == null ? 1 : Math.max(0, Math.min(.2, t - this._dnT)); this._dnT = t; this._dnA = this._dnA == null ? want : this._dnA + (want - this._dnA)*Math.min(1, dt*DUN_NAME.ease); }
     return Math.round(this._dnA*100)/100; }
   /* a hero's own name tag over their head stepped aside while their bubble shows, faded back after (15 Dec, after the
@@ -1094,13 +1107,14 @@ export class WorldView {
     if (wa < 1){ if (wa <= WAIT.min) return; g.save(); g.globalAlpha = wa; try { this.unitTop0(run, e, foe, dead, x, y, g, now); } finally { g.restore(); } return; }
     this.unitTop0(run, e, foe, dead, x, y, g, now); }
   unitTop0(run, e, foe, dead, x, y, g, now){ let tg = null;
-        if (!dead){ const w = e.boss ? 28 : e.rank === 'champion' ? 22 : 14, pp = (!foe || e.person || e.stranger || e.npc) && !e.boss && !e.small ? headDrop() + (sitsOnPack(e) ? 6 : 0) : 0, gb = foe && e.layers && GB_ART.test(e.layers[0]) && META[e.layers[0]], top = Math.round(Math.min(y - (gb ? 0 : e.lift || 0) - (e.boss ? 60 : e.rank === 'champion' ? 46 : e.small ? 28 : 36) + pp, gb ? y - gb[5]*(e.big || 1)*GB_TOP - (e.lift || 0) - 3 : 1e9)),      /* (a great beast or a giant drawn at its own size: its bar over its back, iq-m5-333b) */      /* (a person's bar comes down with their crown, iq-m5-137) */ v = Math.max(0, e.hp / e.maxHp);      // (on a whole pixel, iq-m5-129: a moving hero's bar between two rows was smeared, half lit by the wall behind)
+        if (foe && !dead && e.layers) hotSpots(g, e, x, y, now);
+        if (!dead){ const w = e.boss ? 28 : e.rank === 'champion' ? 22 : 14, pp = (!foe || e.person || e.stranger || e.npc) && !e.boss && !e.small ? headDrop() + (sitsOnPack(e) ? 6 : 0) : 0, gb = foe && e.layers && GB_ART.test(e.layers[0]) && META[e.layers[0]], top = Math.round(Math.min(y - (gb ? 0 : e.lift || 0) - (e.boss ? 60 : e.rank === 'champion' ? 46 : e.small ? 28 : 36) + pp, gb ? y - gb[5]*(e.big || 1)*GB_TOP - (e.lift || 0) - 3 : foe && e.layers && CU_TOP[(e.layers[0] || '').slice(0, -1)] ? y - CU_TOP[e.layers[0].slice(0, -1)] : 1e9)),      /* (a great beast or a giant drawn at its own size: its bar over its back, iq-m5-333b) */      /* (a person's bar comes down with their crown, iq-m5-137) */ v = Math.max(0, e.hp / e.maxHp);      // (on a whole pixel, iq-m5-129: a moving hero's bar between two rows was smeared, half lit by the wall behind)
       if (foe && e.rank === 'champion' && e.aware && !run.home) this.labels.push({kind: 'text', x, y: top - 2, text: e.name, col: '#ffd36a', up: 2});      // only a champion is worth naming over its head
       const hasBar = (!run.home && run.bars !== false || run.bars) && !e.npc && (!foe || e.aware || e.hp < e.maxHp) && !(globalThis.__IQ_LIT && globalThis.__IQ_LIT.nobars);
       if (e.emeritus) this.labels.push({kind: 'name', x, y: top, above: true, text: String(e.name).split(' ')[0], col: EM_NAME, who: run.raid && !run.home ? e.name : null, keep: true, bar: hasBar ? {w, fw: Math.round(w*v), foe} : null});      /* (his bar goes with his name, drawLabels: 456) */
       else if (!e.emeritus && e.sq == null && (tg = this.tagFade(e, now))) this.labels.push({kind: 'name', out: true, id: e.id, x, y: top - TAGS.up, above: true, text: tg.text, col: tg.col, alpha: tg.a, who: null, bw: run.home || e.npc ? 0 : w});      /* (not of the guild: their tag floats over their head, view/outtags.js) */
       else if (e.nameTag) this.labels.push(run.scene && !e.tag ? {kind: 'name', x, y: top, above: true, text: String(e.name).split(' ')[0], col: e.tagCol || (ownRing(run, e, foe) ? OWN_GOLD : '#f2dca0'), who: e.stranger || e.staff ? null : e.name, bw: hasBar ? w : 0} : {kind: 'name', x, y: top + 4, text: e.tag || e.name, col: e.tagCol || '#f2dca0', who: e.stranger || e.staff ? null : e.name});      /* (in a scene, the first name over the bar, iq-m5-334f: whole names stacked into a heap over a hunt) */      // (another party: one tag, its guild's name in its colour, iq-m5-110)
-      if (!foe && !e.nameTag && !e.emeritus && e.cls && e.team === 0 && e.ally == null && !run.home && !run.scene && !run.raid && !run.camp && e.name) this.labels.push({kind: 'name', x, y: top, above: true, text: String(e.name).split(' ')[0], col: '#f2dca0', who: e.name, alpha: this.nums.some(n => n.skill && n.id === e.id && n.t < (n.life || 1)) ? 0 : this.dunNameA(run, now)*this.speakA(run, e, now), bw: w});      /* (hidden while its cast's name rises over it) */      /* (over the health bar, not under it: the user, 24 Nov) */      /* the Company's first names over their heads in a dungeon, faded to a third while a fight is on (iq-m5-333) */
+      if (!foe && !e.nameTag && !e.emeritus && e.cls && e.team === 0 && e.ally == null && !run.home && !run.scene && !run.raid && !run.camp && e.name) this.labels.push({kind: 'name', x, y: top, above: true, text: String(e.name).split(' ')[0], col: '#f2dca0', who: e.name, alpha: this.nums.some(n => n.skill && n.id === e.id && n.t < (n.life || 1)) ? 0 : this.dunNameA(run, now)*this.speakA(run, e, now), bw: w, gives: !!(run.d && run.d.vast)});      /* (hidden while its cast's name rises over it) */      /* (over the health bar, not under it: the user, 24 Nov) */      /* the Company's first names over their heads in a dungeon, faded to a third while a fight is on (iq-m5-333) */
       if (run.raid && !run.home && !e.nameTag && !e.emeritus && e.name && ownRing(run, e, foe)) this.labels.push({kind: 'name', x, y: top, above: true, text: String(e.name).split(' ')[0], col: OWN_GOLD, who: e.name, alpha: this.speakA(run, e, now), bw: w});      /* (417, the user 21 Dec: in a raid on the hall the guild's own heroes showed only their bars; their first names in gold over them) */
       if (e.mark && e.person && !e.hidden) this.labels.push({kind: 'mark', x, y: top - 2, mark: e.mark, pid: e.person.id});      // a keeper with work (!) or someone a quest wants (?), iq-m5-111
       if (run.raid && !run.home && e.id != null) this.labels.push({kind: 'hit', x, y, unit: e.id});      // a raid: anyone in it tapped to follow (the user, 11 Nov; iq-m5-203)
@@ -1122,6 +1136,10 @@ export class WorldView {
         if (MC) calledMark(g, Math.round(x) + (TP && ((TP.regroup && TP.regroup.by === e.id) || (TP.held && TP.held.by === e.id)) ? 7 : 0), top - 3, now);      // a master's call on this hero (iq-m5-175)
         if (TP && TP.regroup && TP.regroup.by === e.id) rallyMark(g, Math.round(x), top - 3, now); else if (TP && TP.held && TP.held.by === e.id) holdMark(g, Math.round(x), top - 3, now); } }
   }
+  /* in a dungeon's fight each hero's health once more over whoever stands in front of them: a broad foe before a hero hid
+     whether they still stood (the very bar unitTop0 drew, where it drew it) */
+  topBars(run, S, lerp, g){ for (const h of run.heroes){ if (!h.alive || h.downed || h.dead || h.hidden || h.leapZ > 0 || h.emeritus) continue; const lx = lerp(h, 'x'), ly = lerp(h, 'y'); if (!run.foes.some(f => f.alive && f.x + f.y > h.x + h.y && Math.abs(f.x - f.y - h.x + h.y) < 2 && f.x + f.y - h.x - h.y < 6)) continue;
+      const [x, y] = S(lx, ly), w = 14, B = hpBar(w, Math.round(w*Math.max(0, h.hp/h.maxHp)), false, 0); if (B) g.drawImage(B, Math.round(x - w/2) - 5, Math.round(y - 36 + headDrop()) - 1); } }
   heroOverlay(g, run, h, x, y, now){
     // what a monster's element left on them: flames, plague bubbles, frost
     if (h.burn){ for (let i = 0; i < 3; i++){ const ph = (now*1.6 + i/3) % 1; g.fillStyle = `rgba(255,${140 + i*30},50,${1 - ph})`; g.fillRect(Math.round(x - 5 + i*5), Math.round(y - 10 - ph*18), 2, 2); } }
@@ -1452,10 +1470,11 @@ export class WorldView {
     if (d.chasms && d.chasms.length){ const look = pitLook(run.where, run.weather);
       for (const ch of d.chasms){ if (!ch.band.concat(ch.bridge).some(i => exp[i])) continue;
         drawChasm(g, d, ch, S, now, look);
-        const p = PZA && PZA.get(ch.bridge[0]), variant = p ? p.variant : 'planks', fallen = ch.bridge.every(i => !d.bridge[i]), unsafe = ch.bridge.some(i => d.tiles[i] === TILE.SEAL);
+        const p = PZA && PZA.get(ch.bridge[0]), variant = p ? p.variant : d.vast ? 'stone' : 'planks', fallen = ch.bridge.every(i => !d.bridge[i]), unsafe = ch.bridge.some(i => d.tiles[i] === TILE.SEAL);
         drawBridgeSpan(g, d, ch, S, 'far', variant, unsafe, fallen, now);
         const k = ch.bridge.reduce((a, i) => Math.max(a, i % d.W + ((i/d.W) | 0)), 0) + 1.15;      // the near rail: before whoever stands beyond it
         nearBridge.push([k, () => drawBridgeSpan(g, d, ch, S, 'near', variant, unsafe, fallen, now)]); } }
+    if (stairOf(d)) drawStair(g, d, S, d.tread.some((t, i) => t && exp[i]));      // (a vast hall's long stair, one picture: view/vaststair.js)
     if (PZA) for (const [c, r, x, y] of cells){ const i = r*d.W + c;
       if (!(d.bridge && d.bridge[i]) && at(c, r) === TILE.SEAL){ const p = PZA.get(i); if (p && p.look === 'water'){ const wetAt = (cc, rr) => cc >= 0 && rr >= 0 && cc < d.W && rr < d.H && !(d.bridge && d.bridge[rr*d.W + cc]) && at(cc, rr) === TILE.SEAL && (PZA.get(rr*d.W + cc) || {}).look === 'water';
         drawDeepWater(g, x, y, now, (c*5 + r*3) % 7, [wetAt(c, r - 1), wetAt(c + 1, r), wetAt(c, r + 1), wetAt(c - 1, r)]); } } }      /* (one body of water: no rim between two cells of it, iq-m5-321) */
@@ -1531,13 +1550,14 @@ export class WorldView {
     const D = [], add = (k, f, box, m) => D.push([k, f, box, m]), focusR = [];      // (m: a person to light as a whole, or what covers them, view/unitlight.js)
     if (!d.rooms) for (const tr of d.traps) if (tr.seen){ const [x, y] = S(tr.x, tr.y); add(Math.floor(tr.x) + Math.floor(tr.y) + .5, () => spr(g, 'spikes', x, y + 4)); }      /* (a seen trap off a dungeon's floor; on one, its mechanism among the buildings, view/dungates.js) */
     for (const [k, f] of nearBridge) add(k, f);
+    const KSK = d.vast || run.where ? streetSkip(d) : null;      // (the Crucible's houses stand in place of these wall cells: view/karnstreet.js)
     const boxOf = (n, x, y, k = 1) => { const m = META[n]; return m ? [x - m[4]*k, y - m[5]*k, x + (m[2] - m[4])*k, y + (m[3] - m[5])*k] : null; };
     const RING = WST && ringOf(run, d), RSEC = RING && ringSectors(RING, WST, WALL, CUT);      // the hall's ring one curved wall, not cell by cell (view/towerring.js)
     if (RSEC){ const [hx0, hy0] = S(RING.cx, RING.cy); for (const sc of RSEC){ if (!sc.cv || !exp[Math.floor(sc.my)*d.W + Math.floor(sc.mx)]) continue; const x = hx0 + sc.ox, y = hy0 + sc.oy;
       add(sc.key, () => g.drawImage(sc.cv, x, y), sc.back ? [x, y, x + sc.cv.width, y + sc.cv.height] : null); }
       for (const q of towerWall(g, run, RING, now, hx0, hy0, exp)) add(q.key, q.f, null); }      // (what the far wall's gaps look out on, view/towerlife.js, 448)
     for (const [c, r, x, y] of cells){
-      if (isFloor(c, r) || c >= E0 && c < E1 || hid && hid[r*d.W + c] || d.chasm && d.chasm[r*d.W + c] || RSEC && RING.skip[r*d.W + c]) continue;      // (a chasm's cells: its pit, drawn flat above)
+      if (d.bare && d.bare[r*d.W + c] || KSK && KSK[r*d.W + c]) continue; if (isFloor(c, r) || c >= E0 && c < E1 || hid && hid[r*d.W + c] || d.chasm && d.chasm[r*d.W + c] || RSEC && RING.skip[r*d.W + c]) continue;      // (a chasm's cells: its pit, drawn flat above)
       let near = false; for (let dr = -1; dr <= 1 && !near; dr++) for (let dc = -1; dc <= 1; dc++) if (isFloor(c + dc, r + dr)){ near = true; break; }
       if (!near) continue;
       const front = seenFloor(c + 1, r) || seenFloor(c, r + 1) || seenFloor(c + 1, r + 1), behind = isFloor(c - 1, r) || isFloor(c, r - 1) || isFloor(c - 1, r - 1);
@@ -1585,7 +1605,7 @@ export class WorldView {
       else add(c + r + .9, () => drawCache(g, x, y, o.state === 'open', now, o.front[0] < o.x), bb); } }
     if (d.elev) for (const [c, r, x, y] of cells){ const i = r*d.W + c; if (!d.elev[i] || !isFloor(c, r)) continue;
       add(c + r - .45, () => { spr(g, `${fp(c, r)}_${c % 4}_${r % 4}`, x, y - EL); drawDaisFaces(g, x, y, !d.elev[i + d.W], !d.elev[i + 1]); }); }
-    const liftAt = (px, py) => d.elev && d.elev[Math.floor(py)*d.W + Math.floor(px)] ? EL : 0, flames = [];
+    const liftAt = (px, py) => d.elev && d.elev[Math.floor(py)*d.W + Math.floor(px)] ? EL : d.tread ? stairLift(d, px, py) : 0, flames = [];
     for (const p of propsOf(d, run)){ const ci = Math.floor(p.y)*d.W + Math.floor(p.x); if (!exp[ci] || hid && hid[ci] || p.r3 || p === run.chestTook || RING && offGap(RING, p.type, p.x, p.y)) continue;      // (with the dungeon's view-only dressing, iq-m5-195: view/dundress.js)
       { const u = (p.x - p.y)*TW + ox, v = (p.x + p.y)*TH + oy; if (u < -PROP_CULL || u > W + PROP_CULL || v < -PROP_CULL/2 || v > H + PROP_CULL*2) continue; }      /* (a piece off the screen is not drawn, nor its shadow: the Guild Quarter's grounds drew some 1,300 a frame, iq-m5-287) */
       if (p.type.startsWith('pz_')){ const [x, y0] = S(p.x, p.y), y = y0 - liftAt(p.x, p.y);
@@ -1671,7 +1691,7 @@ export class WorldView {
     // tile under it, so people in front of, beside and behind a building are drawn right; a building opening up (a hero
     // inside or walking past) fades out over its furnished inside. Smoke from its chimneys and birds on its ridge sort
     // with the strip they rise from.
-    const amb0 = (run.ambient || '').match(/\d+/g), dim0 = amb0 ? (+amb0[0] + +amb0[1] + +amb0[2])/3 : 200, nightK = BL && run.home ? smoothK((165 - dim0)/30) : 0, night = nightK > 0, winK = b => Math.max(0, Math.min(1, (nightK - ((Math.floor(b.x)*73 + Math.floor(b.y)*151) % 97)/97*.8)/.12));      // (the windows light up over half an hour of dusk, not at once, iq-m5-094; house by house, each at its own moment, iq-m5-116)      // (lit windows are the hall's and the towns': a dungeon's own air never turns its pieces into a lit night, iq-m5-067)
+    const amb0 = (run.ambient || '').match(/\d+/g), dim0 = amb0 ? (+amb0[0] + +amb0[1] + +amb0[2])/3 : 200, nightK = KSK && KSK.any ? 1 : BL && run.home ? smoothK((165 - dim0)/30) : 0, night = nightK > 0, winK = b => Math.max(0, Math.min(1, (nightK - ((Math.floor(b.x)*73 + Math.floor(b.y)*151) % 97)/97*.8)/.12));      // (the windows light up over half an hour of dusk, not at once, iq-m5-094; house by house, each at its own moment, iq-m5-116)      // (lit windows are the hall's and the towns': a dungeon's own air never turns its pieces into a lit night, iq-m5-067)
     const occ = BL ? (this._occ && this._occ.length === d.W*d.H ? this._occ.fill(0) : (this._occ = new Uint8Array(d.W*d.H))) : null, colStrips = BL ? new Map() : null;
     const emberL = [], furnL = [];      // the burned houses' embers, as light at night; the furnace mouths' (iq-m5-085)
     let easeLeft = 1;      // (an animal's new pose painted at most one a frame: the rest keep the pose they had a moment)
@@ -1737,7 +1757,7 @@ export class WorldView {
       if (inBed){ x0 = kx = inBed.cx; y0 = ky = inBed.cy; }      // (asleep in a bed: where the bed is, whatever spot the sleeper's own body stands on, iq-m5-285)
       else if (onSeat){ x0 = kx = onSeat.sx; y0 = ky = onSeat.sy; }      // (sat: on the seat's own sitting spot, never a step off it, iq-m5-285)
       else if (HM && !e.art){ [x0, y0] = posOf(e, x0, y0); kx = x0; ky = y0; if (!e.animal){ const ln = leanOf(e, now); x0 += ln[0]; y0 += ln[1]; } } else { kx = x0; ky = y0; }      // (kx, ky: where they stand, for their depth; the lean is drawn only, iq-m5-161)      // (leant in to the furniture they use, iq-m5-155)      // (in a town, the hall or camp: a hair's nudge never shows, view/steady.js)
-      const [x, y1] = S(x0, y0), y = y1 - (d.elev && d.elev[Math.floor(y0)*d.W + Math.floor(x0)] ? EL : 0) - (e.heave || 0);      /* (stood on a dais or a gallery, iq-m5-057; on a deck riding the water, body, shadow and bar with it, view/deckart.js, iq-m5-264) */
+      const [x, y1] = S(x0, y0), y = y1 - (d.elev && d.elev[Math.floor(y0)*d.W + Math.floor(x0)] ? EL : 0) - (d.tread ? stairLift(d, x0, y0) : 0) - (e.heave || 0);      /* (stood on a dais or a gallery, iq-m5-057; on a deck riding the water, body, shadow and bar with it, view/deckart.js, iq-m5-264) */
       const cowed = foe && e.cowed, dead = foe && !e.alive && !cowed; const fade = dead ? this.fadeOf(e) : 0; if (dead && !this.deadShown(e)) return;      /* (a foe the view never saw fall, in a replay or a catch-up or slain off the screen, is long gone: never drawn standing, iq-m5-289) */
       // who counts: the guild's heroes, rival heroes, the people in a scene, and foes in sight; not townsfolk, staff or animals
       // (in a town only the Company and the hero being followed: the user, 31 Oct, buildings went faint for rival guests walking behind them;
@@ -1880,6 +1900,8 @@ export class WorldView {
     for (const f of this.fx.filter(q => q.k === 'burst').slice(-4)){ const [x, y] = S(f.x, f.y), r = 60 * (1 - f.t/f.life) + 10; if (soft) light(f.x, f.y, x, y - 14, r*1.3, r*1.3, '255,140,50', 1, null, .3); else plainLight(x, y - 14, r, '255,140,50', 1); }
     for (const [ex, ey, col, k, up, rr] of towerLights(run)){ if (!exp[Math.floor(ey)*d.W + Math.floor(ex)]) continue; const [x, y] = S(ex, ey); if (soft) light(ex, ey, x, y - up, rr, rr, col, k, null, .3); else plainLight(x, y - up, rr*.7, col, k); }      // the day through a tower's gaps (448)
     const LAIRLIT = lairLights(run, now, waitAlpha, waiting); for (const [f, col, k] of LAIRLIT){ const ex = lerp(f, 'x'), ey = lerp(f, 'y'), [x, y] = S(ex, ey); if (soft) light(ex, ey, x, y - 6, 118, 118, col, .72*k, null, .22, f.id); else plainLight(x, y - 6, 74, col, .7*k); }      // the light a master sits in, out with it (view/lairlife.js, 446)
+    for (const f of run.foes) if (f.alive && f.boss && f.bspec && f.bspec.karn && !(f.wait > 0)){ const [x, y] = S(lerp(f, 'x'), lerp(f, 'y')), L = f.bspec.minor || f.bspec.karn === 'knocker' ? ['255,214,150', f.bspec.minor ? 76 : 92, .8] : ['255,168,96', 100, .8]; plainLight(x, y - 8, L[1], L[0], L[2]); }      // what the legendary dungeon's masters carry lights them: a lantern, two full ladles, hot metal
+    if (run.posts) for (const q of run.posts){ const [x, y] = S(q.x, q.y); plainLight(x, y - 12, 62, q.done ? '255,220,160' : '255,190,120', q.done ? .4 : .8); }      // (and what somebody must see to is never lost in the dark)
     { const LP = e => [lerp(e, 'x'), lerp(e, 'y')], SL = []; for (const f of this.fx) if (f.k === 'skillfx') SL.push(...spellLights(f, run, LP).filter(l => l.kind === 'impact' || !(this.heldPrev && this.heldPrev.get(f.id)))); SL.sort((p, q) => q.a - p.a); for (const l of SL.slice(0, 4)){ const [x, y] = S(l.x, l.y); if (soft) light(l.x, l.y, x, y - l.z, l.r, l.r, l.c, l.a, null, .12); else plainLight(x, y - l.z, l.r*.6, l.c, l.a); } }      // (the four brightest a frame)      // a cast lights the scene: the hand, the impact (iq-m5-098)
     if (soft) for (const f of this.fx) if (f.k === 'skillfx' && SKILL_ANIM[f.sid]){ const e = run.heroes.find(h => h.id === f.id); if (!e || !(e.cls === 'mage' || e.cls === 'cleric' || e.cls === 'paladin' || e.cls === 'warlock' || e.cls === 'bard') || !e.alive) continue;
       const k = f.t/f.life, a = .9*Math.min(1, k*14)*(1 - k)*(1 - k), ex = lerp(e, 'x'), ey = lerp(e, 'y'), H = this.heldPrev.get(e.id), tip = H && H.hold.tip; if (a > .03 && tip){ light(ex, ey, tip[0], tip[1], 84, 84, SKILL_ANIM[f.sid][1], a, null, .12, e.id); this.heldLights.push({id: e.id, kind: 'cast', light: tip, src: tip}); } }      // from the head of the staff, mace or blade raised (iq-m5-082)
@@ -2001,18 +2023,18 @@ export class WorldView {
     /* (what a piece does besides drawing on the recorder: a paint anywhere else, a tap's box or a label, an ember; any of it and the
        piece is asked every frame) */
     const sideOf = () => COUNT.n + (this.sideN || 0)*1e9;      /* (its labels are kept with it: view/stillframe.js piece) */
-    const g0 = g, again = (q, f, FF) => { const nl = this.labels.length, nf = FLK ? FLK.cur.length : 0, pg = g; g = q; this.ulCell = true; try { if (FF){ q.save(); q.globalAlpha *= .38; f(); q.restore(); } else f(); } finally { g = pg; this.ulCell = false; this.labels.length = nl; if (FLK) FLK.cur.length = nf; } };      /* (ulCell: drawn again for the mask without the contact shadow, which lies on the floor in the floor's light: laid in a person's cell, or erased by one in front, its soft rim mixed the floor's light into the body beside it, iq-m5-351) */
+    const g0 = g, again = (q, f, FF) => { const nl = this.labels.length, nf = FLK ? FLK.cur.length : 0, pg = g; g = q; this.ulCell = true; try { if (FF){ q.save(); q.globalAlpha *= FF; f(); q.restore(); } else f(); } finally { g = pg; this.ulCell = false; this.labels.length = nl; if (FLK) FLK.cur.length = nf; } };      /* (ulCell: drawn again for the mask without the contact shadow, which lies on the floor in the floor's light: laid in a person's cell, or erased by one in front, its soft rim mixed the floor's light into the body beside it, iq-m5-351) */
     for (let ii = 0; ii < D.length; ii++){ let [k, f, box, m] = D[ii];
       if (STRIPRUN.on && m && m.sm){ const s0 = m.sm; let x0 = s0.st.x, x1 = x0 + TW, y0 = s0.st.y0, y1 = s0.st.y1, gl = !!s0.st.g, j = ii;      // a building's strips side by side, nothing between: one call
         while (j + 1 < D.length){ const n = D[j + 1][3], q = n && n.sm; if (!q || q.b !== s0.b || D[j + 1][2] !== box) break; const qx = q.st.x; if (qx === x1) x1 += TW; else if (qx === x0 - TW) x0 = qx; else break;
           y0 = Math.min(y0, q.st.y0); y1 = Math.max(y1, q.st.y1); gl = gl || !!q.st.g; j++; }
         if (j > ii){ const sp = s0.span; f = () => sp(x0, x1, y0, y1, gl); const X0 = m.ob[0] - s0.st.x, Y0 = m.ob[1] - s0.st.y0; m = {ob: [X0 + x0, Y0 + y0, X0 + x1, Y0 + y1], run: true}; STRIPRUN.saved += j - ii; ii = j; } }
-      if (di++ > (this.drawnTo || 0) && performance.now() > drawBy){ this.drawnTo = di; this.pending = true; break; } const FF = fadeFor(box, k); if (FF){ const FD = globalThis.__IQ_FADE; if (FD) FD.push({k, who: FF[5].name || FF[5].id, poi: !run.town || !!(FF[5].company || FF[5].id === run.follow), keys: Object.keys(FF[5]).filter(q => FF[5][q] === true || typeof FF[5][q] === 'string').slice(0, 12)}); }
+      if (di++ > (this.drawnTo || 0) && performance.now() > drawBy){ this.drawnTo = di; this.pending = true; break; } const FF = fadeFor(box, k); const FA = m && m.u && m.u.boss && m.u.bspec && m.u.bspec.karn ? .8 : .38;      /* (the legendary dungeon's masters keep their body: at a third, lit as they are, they read as ghosts) */ if (FF){ const FD = globalThis.__IQ_FADE; if (FD) FD.push({k, who: FF[5].name || FF[5].id, poi: !run.town || !!(FF[5].company || FF[5].id === run.follow), keys: Object.keys(FF[5]).filter(q => FF[5][q] === true || typeof FF[5][q] === 'string').slice(0, 12)}); }
       /* a piece that drew the same last time is not asked again (view/stillframe.js PIECES, iq-m5-419); a person only while they change (iq-m5-420) */
-      if (PC){ let pk = (FF ? 'F' : '') + (m && m.u ? 'u' + (m.u.id ?? m.u.name ?? k) : keyOfPiece(k, box, m));      /* (a person by who they are: one lying asleep or standing quite still is kept like any piece, iq-m5-420) */ const pn = PN.get(pk) || 0; PN.set(pk, pn + 1); if (pn) pk += '#' + pn; piece(REC, PC, pk, FF ? () => { g.save(); g.globalAlpha *= .38; f(); g.restore(); } : f, sideOf, PF, this.labels); }
-      else if (FF){ g.save(); g.globalAlpha *= .38; f(); g.restore(); } else f();
-      if (UL && (m || box && !box.many)){ if (m && m.li >= 0) notePerson(UL, q => again(q, f, FF), m); else { const ob = m ? m.ob || m.box : box; if (coversOne(UL, ob)) noteCover(UL, q => again(q, f, FF), ob); } } }
-    if (REC){ g = gReal; stillEnd(this, REC, gReal); }      // (the kept picture brought up to date and laid on the screen: the light and everything after it as before)
+      if (PC){ let pk = (FF ? 'F' : '') + (m && m.u ? 'u' + (m.u.id ?? m.u.name ?? k) : keyOfPiece(k, box, m));      /* (a person by who they are: one lying asleep or standing quite still is kept like any piece, iq-m5-420) */ const pn = PN.get(pk) || 0; PN.set(pk, pn + 1); if (pn) pk += '#' + pn; piece(REC, PC, pk, FF ? () => { g.save(); g.globalAlpha *= FA; f(); g.restore(); } : f, sideOf, PF, this.labels); }
+      else if (FF){ g.save(); g.globalAlpha *= FA; f(); g.restore(); } else f();
+      if (UL && (m || box && !box.many)){ if (m && m.li >= 0) notePerson(UL, q => again(q, f, FF && FA), m); else { const ob = m ? m.ob || m.box : box; if (coversOne(UL, ob)) noteCover(UL, q => again(q, f, FF && FA), ob); } } }
+    if (REC){ g = gReal; stillEnd(this, REC, gReal); } if (run.inFight && !run.home && !run.raid && !run.scene) this.topBars(run, S, lerp, g);      // (the kept picture brought up to date and laid on the screen: the light and everything after it as before)
     gmark('light');
     const tM0 = performance.now(); if (UL) finishUnitLight(UL); { const PU = globalThis.__IQ_LIGHT; if (PU) PU.ul = (PU.ul || 0) + performance.now() - tM0; } this.litApart = UL ? UL.seq.filter(q => !q.cover).map(q => q.id) : [];      // (tools: who was lit as a whole this frame)
 
@@ -2048,12 +2070,14 @@ export class WorldView {
     if (open && d.cinder) ashAir(g, cells, (c, r) => isFloor(c, r) && outside(c, r) && !(occ && occ[r*d.W + c]), S, now, W, H, (px, py) => skyIndoor(px, py, ox, oy, inside));      // the Cinder Reach's ash on the air (iq-m5-085)
     gmark('glows');
     if (!misty) unseen();
+    drawVastDark(g, d, exp, ox, oy);
+    drawFarFires(g, d, exp, ox, oy, now, W, H, KSK ? farWindows : null); if (KSK && !d.vast) homesLit(g, d, ox, oy, now, W, H, exp);
     drawRedRift(g, run, d, vis, isFloor, S, now, W, H);      // a Red Rift: the red air, the floor's fissures and the swollen foes' haze, after the light (view/redrift.js)
 
     // ---------------- emissive on top
     if (run.overlay) run.overlay(g, S, now, W, H);      // a scene's own sky and small lights over everything (the Company's camp, view/campwatch.js)
     for (const e of run.strangers || []){ if (!e.alive || !e.torch || e.downed || run.home) continue; const ci = Math.floor(e.y)*d.W + Math.floor(e.x), H = this.held.get(e.id); if (exp[ci] && !vis[ci] && H && H.src) glow(g, H.src[0], H.src[1], 7, '255,190,110', .55); }      // another party's torch seen in the dark of a hall the party has left (iq-m5-110)
-    for (const q of d.olights || []){ const ci = Math.floor(q.y)*d.W + Math.floor(q.x); if (q.off || q.light === 'day' || !exp[ci] || hid && hid[ci]) continue; const [x, y] = S(q.x, q.y); if (this.offScr(x, y - q.z, 24)) continue;
+    for (const q of d.olights || []){ const ci = Math.floor(q.y)*d.W + Math.floor(q.x); if (q.off || q.plain || q.light === 'day' || !exp[ci] || hid && hid[ci]) continue; const [x, y] = S(q.x, q.y); if (this.offScr(x, y - q.z, 24)) continue;
       glow(g, x, y - q.z - 3, q.light === 'hearth' ? 12 : 7, q.light === 'hearth' ? '255,150,60' : '255,210,130', q.light === 'candle' ? .4 : .6); }
     const covers = (bx, x, y) => x >= bx[0] && x < bx[2] && y >= bx[1] && y < bx[3];
     const bodyOver = (m, x, y) => !!(m && m.u && !m.u.art && x >= m.x - 8 && x < m.x + 8 && y >= m.y - 36 && y < m.y + 2);      /* (a person in front of a flame hides it: their body, not their reach, 13 Nov) */

@@ -154,7 +154,7 @@ async function localSave(){
   let LP = null; try { LP = await import('../src/sim/localpair.js'); } catch (e){ fault('1', 'there is no sim/localpair.js (the guild and its contract written as one pair)'); }
   const src = ['saveGuild', 'storeLocal', 'save'].map(fnOf).filter(Boolean).join('\n');
   const mkStore = (fail, d0) => { const d = Object.assign({}, d0), w = []; return {d, w, getItem: k => d[k] ?? null, setItem(k, v){ if (fail && fail(k)) throw new Error('QuotaExceededError'); w.push(k); d[k] = String(v); }, removeItem(k){ delete d[k]; }}; };
-  const harness = (store, guild) => { const env = {localStorage: store, guild, hud: {saveErr: null, savedAt: 123}, trimSave(){}, stampS: () => 1, keepLast(){}, startSummary: () => ({}), lastOk: false, lastForce: false, swapping: false, paused: false, restoring: null,
+  const harness = (store, guild) => { const env = {localStorage: store, guild, hud: {saveErr: null, savedAt: 123}, trimSave(){}, stampS: () => 1, keepLast(){}, startSummary: () => ({}), lastOk: false, lastForce: false, swapping: false, paused: false, restoring: null, TRIAL: {on: false},
       snapshot: () => ({seed: 7, ticks: 99, baseV: 1}), localSnap: () => JSON.stringify({seed: 7, ticks: 99, baseV: 1}), SAVE: 'ironquill.m1.run', HEARD: 'ironquill.heard', saveHeard(){}, cloud: {pushed: 0, push(){ this.pushed++; }}, window: {}, performance: {now: () => 5000},
       writePair: LP && LP.writePair, writeGuild: LP && LP.writeGuild};
     const f = new Function(...Object.keys(env), `${src}\nreturn {saveGuild, save, get hud(){ return hud; }, get cloud(){ return cloud; }};`); return f(...Object.values(env)); };

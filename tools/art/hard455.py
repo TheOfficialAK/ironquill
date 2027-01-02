@@ -185,28 +185,29 @@ def usher():
     return P, (26, 86, 15), 30
 WARM, COLD = (255, 140, 60), (150, 220, 255)
 FIGS = {'mt_stoked': (stoked, 60, 66, 30, 60, WARM), 'mt_petitioner': (petitioner, 48, 67, 23, 61, COLD), 'mg_stoked_overseer': (overseer, 86, 103, 43, 96, WARM), 'mg_petitioner_usher': (usher, 70, 108, 32, 101, COLD)}
+PAGE = ['atlas2.png', 1]      # (the page these figures lie on, and the number their entries carry)
 def main():      # (tools/art/downs458.py lays its own figures by it)
     look = sys.argv[sys.argv.index('--look') + 1] if '--look' in sys.argv else None; only = [a for a in sys.argv[1:] if a in FIGS]; NEW = {}
     from multiprocessing import Pool
     with Pool(4) as pool: NEW = dict(pool.map(one, [(n, bk) for n in FIGS if not only or n in only for bk in (0, 1)], 1))
     if look:
-        K = 5; sh = Image.new('RGB', (sum(i.size[0]*K + 10 for i, *_ in NEW.values()), 105*K), (74, 82, 72)); x = 5
+        K = 5; sh = Image.new('RGB', (sum(i.size[0]*K + 10 for i, *_ in NEW.values()), max(i.size[1] for i, *_ in NEW.values())*K + 10), (74, 82, 72)); x = 5
         for i, *_ in NEW.values(): t = i.resize((i.size[0]*K, i.size[1]*K), 0); sh.paste(t, (x, sh.size[1] - t.size[1]), t); x += t.size[0] + 10
         sh.save(look); sys.exit()
-    mp = os.path.join(repo, 'src', 'gfx', 'atlas-meta.js'); text = open(mp).read(); m = re.search(r'export const META = (\{.*?\});\n', text, re.S); META = json.loads(m.group(1)); fp = os.path.join(repo, 'assets', 'atlas2.png'); P2 = np.array(Image.open(fp).convert('RGBA'))
+    mp = os.path.join(repo, 'src', 'gfx', 'atlas-meta.js'); text = open(mp).read(); m = re.search(r'export const META = (\{.*?\});\n', text, re.S); META = json.loads(m.group(1)); fp = os.path.join(repo, 'assets', PAGE[0]); P2 = np.array(Image.open(fp).convert('RGBA')) if os.path.exists(fp) else np.zeros((1, 1024, 4), np.uint8)
     for n in FIGS:      # (the back stands on the front's own feet)
         if n in NEW:
             im, ax, ay = NEW[n + '_bk']; dy = NEW[n][0].getbbox()[3] - im.getbbox()[3]; t = Image.new('RGBA', (im.size[0], im.size[1] + 4)); t.paste(im, (0, dy)); NEW[n + '_bk'] = (t, ax, ay)
     for n in NEW:      # (drawn again: the old one's room freed)
         if n in META: v = META.pop(n); P2[v[1]:v[1] + v[3], v[0]:v[0] + v[2]] = 0
-    full = np.zeros((P2.shape[0] + 240, P2.shape[1]), bool); full[:P2.shape[0]] = P2[..., 3] > 0
+    full = np.zeros((P2.shape[0] + 900, P2.shape[1]), bool); full[:P2.shape[0]] = P2[..., 3] > 0
     for v in META.values():
-        if len(v) > 6 and v[6] == 1: full[v[1]:v[1] + v[3], v[0]:v[0] + v[2]] = True
+        if len(v) > 6 and v[6] == PAGE[1]: full[v[1]:v[1] + v[3], v[0]:v[0] + v[2]] = True
     out = np.zeros(full.shape + (4,), np.uint8); out[:P2.shape[0]] = P2; full = np.pad(full, 1)
     for n, (im, ax, ay) in sorted(NEW.items(), key=lambda t: (-t[1][0].size[1], t[0])):
         b0, b1 = im.getbbox(), NEW[n[:-3] if n.endswith('_bk') else n + '_bk'][0].getbbox(); bb = (min(b0[0], b1[0]), min(b0[1], b1[1]), max(b0[2], b1[2]), max(b0[3], b1[3])); c = np.array(im.crop(bb)); h, w = c.shape[:2]      # (front and back on one canvas)
         I = np.pad(full.astype(np.int32).cumsum(0).cumsum(1), ((1, 0), (1, 0))); free = (I[h + 2:, w + 2:] - I[:-h - 2, w + 2:] - I[h + 2:, :-w - 2] + I[:-h - 2, :-w - 2]) == 0
-        y, x = (int(q) for q in np.unravel_index(np.argmax(free), free.shape)); full[y + 1:y + 1 + h, x + 1:x + 1 + w] = True; out[y:y + h, x:x + w] = c; META[n] = [x, y, w, h, ax - bb[0], ay - bb[1], 1]
-    foot = max(P2.shape[0], max(v[1] + v[3] for v in META.values() if len(v) > 6 and v[6] == 1))
-    print(len(NEW), 'laid, page 2 rows', P2.shape[0], '->', foot); Image.fromarray(out[:foot], 'RGBA').save(fp); open(mp, 'w').write(text[:m.start(1)] + json.dumps(META) + text[m.end(1):])
+        y, x = (int(q) for q in np.unravel_index(np.argmax(free), free.shape)); full[y + 1:y + 1 + h, x + 1:x + 1 + w] = True; out[y:y + h, x:x + w] = c; META[n] = [x, y, w, h, ax - bb[0], ay - bb[1], PAGE[1]]
+    foot = max(P2.shape[0], max(v[1] + v[3] for v in META.values() if len(v) > 6 and v[6] == PAGE[1]))
+    print(len(NEW), 'laid on', PAGE[0], 'rows', P2.shape[0], '->', foot); Image.fromarray(out[:foot], 'RGBA').save(fp); open(mp, 'w').write(text[:m.start(1)] + json.dumps(META) + text[m.end(1):])
 if __name__ == '__main__': main()

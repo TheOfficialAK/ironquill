@@ -17,6 +17,7 @@ import { PRIZES } from './beastdata.js';
 import { RELICS } from './relics.js';
 import { CURIOS } from './curios.js';
 import { allRolled } from './rollnames.js';
+import { KARN_GEAR } from './karngear.js';
 import { NAMED, MASTERWORKS } from './renowned.js';      /* named epics and masterworks (iq-m5-353) */
 
 /* a name as the rule compares it: lower case, a leading "the" and the guild's mark left out, spaces and dashes evened */
@@ -33,6 +34,7 @@ export const TABLES = [
   ['beast\'s prize', () => Object.entries(PRIZES).map(([id, P]) => [id, P.name])],
   ['relic', () => Object.entries(RELICS).map(([id, R]) => [id, R[0]])],
   ['curio', () => Object.entries(CURIOS).map(([id, C]) => [id, C.name])],
+  ['legendary dungeon\'s own', () => Object.entries(KARN_GEAR).map(([id, D]) => [id, D.name])],
   ['named epic', () => Object.entries(NAMED).map(([id, D]) => [id, D.name])],
   ['masterwork', () => Object.entries(MASTERWORKS).map(([id, D]) => [id, D.name])]
 ];

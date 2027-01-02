@@ -29,7 +29,7 @@ export const EVENT_SOUND = {
   gleam: () => null,      /* (a bolt of light on the yard's dummy: heard as it was loosed) */
   mis: e => null,      /* (a mishap at the hall: a pot catching, a pail let go: seen, not heard) */
   puff: e => null,      /* (a pipe's smoke in the Quarter: too small to hear) */
-  floor: e => ({k: 'door'}),
+  floor: e => ({k: 'door'}), post: e => e.kind === 'pour' || e.kind === 'spill' ? {k: 'spell', o: {el: 'fire'}} : e.kind === 'door' ? {k: 'door'} : {k: 'hit', o: {blocked: true}}, postdone: e => ({k: 'door'}),      /* (the legendary dungeon's masters, sim/karnmasters.js) */
   dash: e => e.sk === 'g_step' ? {k: 'spell', o: {el: 'shadow'}} : e.sk === 'drag' ? {k: 'step', o: {ground: 'dirt'}} : {k: 'step', o: {ground: 'stone'}},      /* (a charge, a hop or a drag: feet on the floor; the shadowstep a breath of shadow, iq-m5-288) */
 };
 /* a shot as it leaves the bow or the hand, by its kind */

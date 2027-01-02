@@ -48,10 +48,12 @@ const FIT = {undead: {servants: 1.4, twin: 1.3}, barrow: {servants: 1.3, ground:
   fey: {twin: 1.6, ward: 1.1}, demon: {ground: 1.4, rite: 1.3}, sylvan: {ground: 1.3, servants: 1.2}, bound: {ward: 1.5, rite: 1.2}, troll: {ward: .8, servants: 1.2, ground: 1.1},
   giant: {ground: 1.5, rite: .9}, gloom: {servants: 1.4, ground: 1.2}, crone: {rite: 1.5, twin: 1.2}, brood: {servants: 1.5, ground: 1.1}, lurker: {ground: 1.4, twin: 1.2},
   crag: {ground: 1.4, ward: 1.2}, lightless: {ground: 1.3, twin: 1.2}, blight: {ground: 1.4, servants: 1.2}, rimeborn: {ground: 1.3, ward: 1.3}, stoked: {ground: 1.4, servants: 1.2}, petitioner: {servants: 1.4, rite: 1.2}, chalkborn: {ground: 1.4, ward: 1.3},
-  folded: {servants: 1.5, ward: 1.1}, wicker: {ground: 1.3, twin: 1.3}, donor: {ward: 1.5, ground: 1.2}, hauler: {servants: 1.4, ward: 1.3}, wrecker: {rite: 1.4, ground: 1.3}};
+  folded: {servants: 1.5, ward: 1.1}, wicker: {ground: 1.3, twin: 1.3}, donor: {ward: 1.5, ground: 1.2}, hauler: {servants: 1.4, ward: 1.3}, wrecker: {rite: 1.4, ground: 1.3}, kept: {servants: 1.5, rite: 1.2}, poured: {ward: 1.5, ground: 1.4}};
 /* each family's own version (the mender, the shield-bearer, the rite's name, the ward, the twin); a default for the rest */
 const W0 = {mend: 'mender', guard: 'shield-bearer', rite: 'the Great Rite', ward: 'ward', twin: 'twin', split: 'rises beside it'};
 const FW = {
+  kept: {mend: 'lamp-trimmer', guard: 'door-holder', rite: 'the Calling of the Shift', ward: 'coat of soot and iron', twin: 'relief', split: 'calls its relief up the stair'},
+  poured: {mend: 'mould-tender', guard: 'plate-bearer', rite: 'the Second Pour', ward: 'cold skin', twin: 'casting', split: 'is cast a second time'},
   stoked: {mend: 'coal-tender', guard: 'furnace-door bearer', rite: 'the Long Shift', ward: 'slag crust', twin: 'relief', split: 'calls its relief up from the pit'},
   petitioner: {mend: 'candle-warden', guard: 'door-keeper', rite: 'the Reading of the Names', ward: 'hoarfrost', twin: 'second in line', split: 'calls the next in line'},
   folded: {mend: 'fold-tender', guard: 'hurdle-bearer', rite: 'the Night Count', ward: 'frozen fleece', twin: 'bellwether', split: 'whistles up its bellwether'},
@@ -93,7 +95,7 @@ export const GROUND = {
   spore: {fx: 'rotpatch', el: 'poison', what: 'Spore clouds burst from the floor!', linger: 4},
   fire:  {fx: 'elburst', el: 'fire', what: 'The ground splits and burns!', linger: 5}};
 const BY_SET = {crypt: 'rock', mine: 'rock', fort: 'rock', quarry: 'rock', giant: 'rock', temple: 'rock', sewer: 'spore', forge: 'steam', frost: 'ice', wreck: 'water', feyhall: 'thorn', chalk: 'rock', banks: 'rock'};
-const BY_FAM = {stoked: 'fire', petitioner: 'ice', folded: 'ice', wicker: 'thorn', donor: 'fire', hauler: 'ice', wrecker: 'water', chalkborn: 'rock', demon: 'fire', fungal: 'spore', blight: 'spore', drowned: 'water', lurker: 'water', fey: 'thorn', sylvan: 'thorn', rimeborn: 'ice', cultist: 'fire'};
+const BY_FAM = {kept: 'fire', poured: 'fire', stoked: 'fire', petitioner: 'ice', folded: 'ice', wicker: 'thorn', donor: 'fire', hauler: 'ice', wrecker: 'water', chalkborn: 'rock', demon: 'fire', fungal: 'spore', blight: 'spore', drowned: 'water', lurker: 'water', fey: 'thorn', sylvan: 'thorn', rimeborn: 'ice', cultist: 'fire'};
 export const groundOf = (fam, set) => BY_FAM[fam] || BY_SET[set] || 'rock';
 /* element shifts at the ward (VI): what it turns to from what it was */
 const SHIFT = {physical: 'shadow', fire: 'frost', frost: 'fire', poison: 'shadow', shadow: 'fire'};
@@ -115,7 +117,7 @@ HEAT_HOOKS.tyrant = (run, f) => { f.tyrant = true; };
 /* ------------------------------------------------------------------ in the fight */
 /* a master dressed (sim/run.js dressBoss, once its spec is on it) */
 export function mechDress(run, f){
-  if (!f || !f.boss || f.lt || run.epic || f.great || run.scene || run.raid && !run.raid.mon || f.mech) return;
+  if (!f || !f.boss || f.bspec && f.bspec.minor || f.lt || run.epic && !(run.where && run.where.wits) || f.great || run.scene || run.raid && !run.raid.mon || f.mech) return;
   if (!f.bspec && !run.site) return;      // (a test run with no site keeps the M1 tuning exactly)
   const fam = f.bspec ? f.bspec.fam : 'undead', nm = f.bspec ? f.bspec.name : f.name;      // (the Bone Warden keeps its name and lore, and walks the same ladder as the dead)
   const keys = mechDraw(witOf(run), fam, {site: run.site, name: nm, mythic: !!f.mythic, tyrant: !!f.tyrant}); if (run.where && run.where.wits >= 3) keys.push('remake'); if (!keys.length) return;

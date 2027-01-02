@@ -146,6 +146,8 @@ function frameIn(o){ {
   // the ambience and the place's small sounds
   if (A.want.fx){ const AM = ambienceOf(st, o); (S.beds || (S.beds = new Beds(A.g))).set(AM.beds, t);
     for (const [k, rate] of Object.entries(AM.rates)) if (rate > 0 && R() < rate*SOUND.every) play(k, {}, {pan: R()*1.4 - .7}, k === 'voice' ? .5 + R()*.5 : .6 + R()*.4);
+    // a vast hall's drum, far off in the dark (sim/vast.js run.drum): slow, louder the nearer the party comes, never still while the host waits
+    { const R = st.mode === 'run' && o.run, V = R && R.drum && R.d && R.d.vast, up = V && R.foes.some(f => f.alive && f.hostW != null), h = up && R.heroes[0]; if (up && t > (S.drum || 0)){ const m = R.d.rooms[V.hall], far = Math.hypot(m.cx - h.x, m.cy - h.y), v = Math.max(.12, Math.min(.5, 14/(far + 14))); S.drum = t + (R.host && R.host.on ? 1.5 : 2.7); play('thud', {}, {pan: .35}, v); setTimeout(() => play('thud', {}, {pan: .35}, v*.6), 330); } }
     // thunder after the flash (view/wxmix.js flashAt: the same strike the view draws), a bell on the hour in a town with a temple
     const sky = o.sky || {}, fl = st.mode !== 'run' || st.open ? flashAt(o.vt || 0, sky.storm || 0) : 0; if (fl > .6 && S.lastFlash <= .6) setTimeout(() => play('thunder', {}, {pan: R() - .5}, .7 + .3*fl), 300 + R()*1200); S.lastFlash = fl;
     const hr = o.guild ? Math.floor(((o.guild.clock || 0) % DAY)/(DAY/24)) : -1; if (hr !== S.hour){ if (S.hour >= 0 && st.mode === 'town' && hr >= 7 && hr <= 20 && placeHasTemple(st.place)) play('bell', {}, {pan: .3}, .55); S.hour = hr; }

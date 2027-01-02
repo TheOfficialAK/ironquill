@@ -26,10 +26,10 @@ export const BF = {
   fel: {at: 3, keep: 6, r: 1.5, pct: .05}
 };
 const famOf = f => f && f.k && f.k.trait;
-function slide(run, A, x, y, dx, dy, len){ let bx = x, by = y;
+export function slide(run, A, x, y, dx, dy, len){ let bx = x, by = y;
   for (let s = .25; s <= len + 1e-6; s += .25){ const nx = x + dx*s, ny = y + dy*s; if (!passable(run.d, Math.floor(nx), Math.floor(ny), run.gateOpen) || A.solidAt(run, nx, ny) || (run.d.chasm && run.d.chasm[Math.floor(ny)*run.d.W + Math.floor(nx)])) break; bx = nx; by = ny; }
   return [bx, by]; }
-const unit = (a, b) => { const dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy) || 1; return [dx/l, dy/l, l]; };
+export const unit = (a, b) => { const dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy) || 1; return [dx/l, dy/l, l]; };
 
 /* the family's trick; true when it spent its tick on it */
 export function baseTrait(run, f, k, heroes, tgt, A){
