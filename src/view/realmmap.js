@@ -80,6 +80,8 @@ import { RLAP, drawRealmLap, drawLandingBoats } from './realmlap.js';
 import { drawWake, drawCrew, paceK, legPace, isDown, WAKE_K } from './wakeart.js';      // boats as fast as they go (iq-m5-335g)      // the water lapping at the banks, the moored boats bobbing (iq-m5-209)
 import { STEP_C } from './rigdata.js';
 import * as NA from './northart.js';
+import { lakePainter, dressLakes, poolCol, riverCol } from './realmlake.js';      // the lakes' water, shores and what grows and lies in them
+import { glint, berg, ridge, sastrugi, leadCol } from './realmice.js';      // the Hoarfast's ice: bergs, pressure ridges, sastrugi, the broken leads
 import { lightHour } from '../sim/northways.js';
 import { blightK } from '../sim/northplaces.js';      // daylight by latitude (M6.7): the map's light by where it looks      // the north's own art (M6.7, iq-m5-352)      // feet that never slide on the map too (iq-m5-154)
 import { ledBy } from '../sim/muster.js';
@@ -116,7 +118,7 @@ const offPt = ([x, y], dx, dy) => [x + dy + dx/2, y + dy - dx/2], CO_CAMP = [-14
 const SHADOWS = new WeakMap();
 const castOn = (c, sp, x, y) => { const sh = shadowOf(sp); if (!sh) return; c.globalAlpha = sh.a; c.drawImage(sh.c, Math.round(x - sp.ax + sh.dx), Math.round(y - sp.ay + sh.dy)); c.globalAlpha = 1; };
 export function shadowOf(s){
-  if (!s || !s.c) return null; let o = SHADOWS.get(s); if (o) return o;
+  if (!s || !s.c) return null; if (s.shade) return s.shade; let o = SHADOWS.get(s); if (o) return o;      // (s.shade: a piece that came with its own, view/realmice.js)
   const w = s.c.width, h = s.c.height, ay = s.ay, k = 1, q = .4;
   if (h < 5) { SHADOWS.set(s, o = null); return o; }
   const X = (x, y) => x + k*(ay - y), Y = (x, y) => ay + q*(ay - y), xs = [X(0, 0), X(w, 0), X(0, h), X(w, h)], ys = [Y(0, 0), Y(0, h)];
@@ -573,6 +575,12 @@ export class World {
     this.chunks = new Map(); this.order = []; this.vents = []; this.ventSeen = new Set(); this.seasonPainted = this.month;
     this.tex = new Float32Array(64*64); const tn = valueNoise(seed + 5); for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) this.tex[y*64 + x] = tn(x/6, y/6, 2)*.7 + tn(x/16, y/16, 2)*.3;
   }
+  /* the ice sheet's one net of cracks: line, how far a point lies off it (0 on it); open, how wide it gapes there. Where it
+     gapes it is a lead of dark water (leadAt, in map pixels inside it, painted with the ground), where it has closed again
+     its edges have ridden up into a pressure ridge (bakeSteps) */
+  crackAt(x, y){ const n = this.n, u = x/110 + 7, v = y/110 + 29, e = .04, m = n(u, v, 2), gx = (n(u + e, v, 2) - m)/e, gy = (n(u, v + e, 2) - m)/e; return Math.abs(m - .5)*110/Math.max(.55, Math.hypot(gx, gy)); }
+  gapeAt(x, y){ return this.n2(x/75 + 61, y/75 + 13, 2); }
+  leadAt(x, y){ if (this.regionAt(x, y) !== 'hoarfast') return -9; const g = this.gapeAt(x, y); if (g < .55) return -9; return Math.min(4.6, (g - .55)*40) + (this.n(x/11 + 3, y/11 + 51, 2) - .5)*5 + (hsh(Math.floor(x/9 + y/17), Math.floor(y/9 - x/23), 221) - .5)*5 - this.crackAt(x, y); }      // (broken in straight-sided bites, as ice breaks)
   /* the fog's lie at a map point (iq-m5-087): ch 0 a foggy day's banks, 1 a still morning's mist along the water; a
      density from 0 to 1 on a grid of 8 map pixels (bilinear between), its tiles of 8 by 8 cells worked out as they are
      first asked for; -1 when its tile is not ready and may not be made now */
@@ -675,9 +683,9 @@ export class World {
     // the strand: wet sand darker by the real waterline, the band's width rolling (11 Dec)
     const strand = (x, y, jx, jy, px, py, k3) => { if (!shoreAt(x, y)) return RGB.sand[k3]; const ww = 3 + n(x/13 + 5, y/13 + 9, 2)*4;
       return seaAt(jx, jy, ww) ? RGB.sand[Math.max(0, k3 - 2)] : seaAt(jx, jy, ww + 3) && hsh(px, py, 23) < .6 ? RGB.sand[Math.max(0, k3 - 1)] : RGB.sand[k3]; };
-    const seaCol = (x, y, jx, jy, px, py, t) => { const d0 = x - coastAt(y), depth = d0 + (seaN(x, y) - .5)*(18 + d0*.12);
+    const seaCol = (x, y, jx, jy, px, py, t) => { const d0 = x - coastAt(y), depth = d0 + (seaN(x, y) - .5)*(18 + d0*.12) + (t - .5)*Math.min(26, 4 + d0*.1);      // (the bands' edges frayed by the water's own grain)
       if (shoreAt(x, y)){ const fw = 1.6 + seaF(x, y)*2.6; if (landAt(jx, jy, fw)) return hsh(px, py, 9) < .78 ? FOAM : SHALLOW; if (landAt(jx, jy, fw + 3.5)) return hsh(px, py, 19) < .12 ? FOAM : SHALLOW; }
-      return depth < 6 && hsh(px, py, 9) < .5 ? FOAM : t > .7 && depth > 20 ? RGB.sea[Math.min(4, (depth < 60 ? 3 : 1) + 1)] : RGB.sea[depth < 20 ? 4 : depth < 60 ? 3 : depth < 140 ? 2 : depth < 300 ? 1 : 0]; };
+      return depth < 6 && hsh(px, py, 9) < .5 ? FOAM : depth > 20 && glint(minIX + px, minIY + py, .035) ? RGB.sea[Math.min(4, (depth < 60 ? 3 : 1) + 1)] : RGB.sea[depth < 20 ? 4 : depth < 60 ? 3 : depth < 140 ? 2 : depth < 300 ? 1 : 0]; };
     const mixC = (a, b, k) => [a[0] + (b[0] - a[0])*k, a[1] + (b[1] - a[1])*k, a[2] + (b[2] - a[2])*k], tex = this.tex, put = (i, c) => { D[i] = c[0]; D[i + 1] = c[1]; D[i + 2] = c[2]; D[i + 3] = 255; };
     // the noisy features sampled on a 3-pixel grid for the chunk (only those its ground needs), looked up per pixel
     const has = k => { for (let q = 0; q < kinds.length; q++) if (this.KINDS[kinds[q]] === k) return true; return false; };
@@ -700,6 +708,7 @@ export class World {
     const rAt = (x, y) => regs[Math.max(0, Math.min(RN - 1, Math.round((y - Y0)/8) + 1))*RN + Math.max(0, Math.min(RN - 1, Math.round((x - X0)/8) + 1))];
     const fLine = 1700 + (SN.snowY || 0), lowSnow = SN.lowSnow || 0, snowLand = frostHere || lowSnow > 0;
     const north = Y0 < NORTH_EDGE + 60, elevN = north ? grid((x, y) => this.northElev(x, y)) : null, trailsHere = near(this.trails, 6);      // (the band, iq-m5-187)
+    const leadN = north && Y0 < -1100 && has('rime') ? gridL((x, y) => this.leadAt(x, y)) : null;      // (how far inside a lead of dark water, in map pixels; the Hoarfast only)
     const snowN = has('peaks') || snowLand || north ? grid((x, y) => n(x/60 + 3, y/60, 3)*.75 + n2(x/14 + 9, y/14, 2)*.25) : null;
     const FLOWER = [[240, 224, 112], [232, 106, 138], [250, 248, 240], [160, 128, 224], [244, 200, 80]];
     const fieldCol = (st, s, k3, x, y) => st === 'gold' ? RGB.wheat[s < 1 ? 1 : s < 2 ? 2 : (k3 > 2 ? 3 : 2)] : st === 'crop' || st === 'green' ? RGB.crop[s < 1 ? 0 : s < 2 ? 2 : 1] : st === 'young' ? RGB.young[s < 1 ? 0 : s < 2 ? 2 : 1]
@@ -717,6 +726,7 @@ export class World {
     const shadeAt = (x, y) => { const hx = hG(x + 3, y) - hG(x - 3, y), hy = hG(x, y + 3) - hG(x, y - 3); return Math.max(-.35, Math.min(.35, -(hx*-1.5 + hy*.5)*.9)); };
     const lakes = LAKES.filter(([lx, ly, rx, ry]) => lx + rx*1.3 > X0 && lx - rx*1.3 < X0 + CH && ly + ry*1.3 > Y0 && ly - ry*1.3 < Y0 + CH), lakeN = lakes.length ? grid((x, y) => n2(x/9, y/9, 2)) : null;
     let lakeL = null, lakeE = 9; const lakeHere = (x, y) => { lakeE = 9; for (const L of lakes){ const [lx, ly, rx, ry] = L; if (Math.abs(x - lx) > rx*1.25 || Math.abs(y - ly) > ry*1.25) continue; const e = Math.hypot((x - lx)/rx, (y - ly)/ry) + (lakeN(x, y) - .5)*.35; if (e < 1){ lakeL = L; return e; } if (e < lakeE) lakeE = e; } return 9; };
+    const lakeP = lakes.length ? lakePainter({lakes, grid: gridL, n, n2, minIX, minIY, kindAt: (x, y) => this.kindAt(x, y), regionAt: this.regionAt, snowAt: this.SN.lowSnow || Y0 < NORTH_EDGE ? (x, y) => this.snowCover(x, y) : null}) : null;      // (view/realmlake.js: a lake's shore, shallows, depth, reflections and ice)
     // segments with their reach boxes, so a pixel far from one skips it at once
     const box = (x1, y1, x2, y2, m) => [Math.min(x1, x2) - m, Math.min(y1, y2) - m, Math.max(x1, x2) + m, Math.max(y1, y2) + m];
     const rv2 = rivers.map(([x1, y1, x2, y2, w]) => [x1, y1, x2, y2, w, box(x1, y1, x2, y2, w + 5)]), rd2 = roads.map(([x1, y1, x2, y2]) => [x1, y1, x2, y2, box(x1, y1, x2, y2, 5)]);
@@ -751,12 +761,9 @@ export class World {
       // the sea, its depth and its surf
       if (kind === 'sea'){ put(i4, seaCol(x, y, jx, jy, px, py, t)); continue; }
       // lakes and fen pools
-      lakeE = 9; if (lakes.length){ const le = lakeHere(x, y); if (le < 1){ if (y < NORTH_EDGE && (lakeL[1] < -1100 || (lakeL[0] === 690 && lakeL[1] === -830) || SN.grass === 'winter')){ put(i4, le > .9 ? RGB.snow[1] : hsh(px, py, 41) < .05 ? [150, 186, 214] : le < .6 ? [182, 210, 230] : [200, 222, 238]); continue; }      // (the Rimefields' mere frozen over, iq-m5-187; the Hoarfast's lake too, and every northern lake in winter: M6.7)
-          if (!WATER_EDGE){ put(i4, le > .88 ? BANK : RGB.river[le < .5 ? 1 : 2]); continue; }
-          const [lx, ly, rx, ry] = lakeL, nx = (x - lx)/(rx*rx), ny = (y - ly)/(ry*ry), nl = Math.hypot(nx, ny) || 1, f = (nx*LMX + ny*LMY)/nl;
-          const din = (.88 - le)*Math.min(rx, ry);      // (how far inside the waterline, in map pixels: the wet line and the bank's shadow keep their width on a lake of any size)
-          put(i4, le > .88 ? (f < -.15 ? LIP : f > .25 ? BANKD : BANK) : din < 1.1 || (f > .2 && din < 3.2*f) ? WETL : RGB.river[le < .5 ? 1 : 2]); continue; } }
-      if (kind === 'marsh'){ const pv2 = poolN(x, y) + (t - .5)*.012; if (pv2 > .548){ put(i4, pv2 < .558 ? RGB.marsh[3] : pv2 < .572 ? BANK : pv2 < .585 ? RGB.marsh[3] : RGB.pool[t > .78 ? 3 : t < .4 ? 0 : pv2 > .64 ? 1 : 2]); continue; } }      // (a mud margin before the bank; the shore read between the grid's points and frayed by the ground's own grain, 11 Dec)
+      lakeE = 9; if (lakes.length){ const le = lakeHere(x, y); if (le < 1){ const ice = y < NORTH_EDGE && (lakeL[1] < -1100 || (lakeL[0] === 690 && lakeL[1] === -830) || SN.grass === 'winter');      // (the Rimefields' mere frozen over, iq-m5-187; the Hoarfast's lake too, and every northern lake in winter: M6.7)
+          const c = ice ? lakeP.ice(x, y, px, py, le, lakeL, t) : lakeP.water(x, y, px, py, le, lakeL, t); if (c){ put(i4, c); continue; } lakeE = 1; } }      // (null: the land's own ground runs to the water there)
+      if (kind === 'marsh'){ const pv2 = poolN(x, y) + (t - .5)*.012; if (pv2 > .548){ put(i4, pv2 < .558 ? RGB.marsh[3] : pv2 < .572 ? BANK : pv2 < .585 ? RGB.marsh[3] : poolCol(pv2 - .585, pv2 > .597 && poolN(x - 3, y - 3) < .575, poolN(x + 31, y - 17), minIX + px, minIY + py, t)); continue; } }      // (a mud margin before the bank; the shore read between the grid's points and frayed by the ground's own grain, 11 Dec)
       // rivers with banks
       const sk = Math.min(PBN - 1, Math.floor((y - Y0)/PB))*PBN + Math.min(PBN - 1, Math.floor((x - X0)/PB)); let rd = 99, rw = 0, rs = null; if (dAt(riverG, x, y) < 9 && rvk[sk]) for (const q of rvk[sk]){ const [x1, y1, x2, y2, w, bb] = q; if (x < bb[0] || x > bb[2] || y < bb[1] || y > bb[3]) continue; const dd = segDist(x, y, x1, y1, x2, y2); if (dd - w < rd - rw){ rd = dd; rw = w; rs = q; } }
       if (rs) rw += (n2(x/6 + 41, y/6 + 3, 2) - .5)*RIVER_BANK.wobble;      // (the bank frays in and out a pixel or so: never a ruled line along the water, 12 Dec)
@@ -764,7 +771,7 @@ export class World {
         const [x1, y1, x2, y2] = rs, dx = x2 - x1, dy = y2 - y1, l2 = dx*dx + dy*dy || 1, tt = Math.max(0, Math.min(1, ((x - x1)*dx + (y - y1)*dy)/l2)), nx = x - x1 - dx*tt, ny = y - y1 - dy*tt, f = (nx*LMX + ny*LMY)/(Math.hypot(nx, ny) || 1);
         if (rd >= rw){ put(i4, f < -.15 ? LIP : f > .25 ? BANKD : BANK); continue; }
         if (rd > rw - .9 || f > .2){ put(i4, WETL); continue; } }
-      if (rd < rw){ put(i4, RGB.river[rd < rw*.45 ? (t > .72 ? 3 : 1) : 2]); continue; }
+      if (rd < rw){ put(i4, riverCol(rd/rw, n2(x/17 + 23, y/17 + 61, 2), minIX + px, minIY + py, t)); continue; }
       if (rd < rw + 1.6){ put(i4, BANK); continue; }
       // the places: paved streets and squares, boardwalks, the stilt town's water
       let pv = null, pq = null; const pcell = pbk[sk]; if (pcell) for (const p of pcell){ const bb = p.b; if (x < bb[0] || x > bb[2] || y < bb[1] || y > bb[3]) continue; if (p.seg){ const [x1, y1, x2, y2, w] = p.seg; if (segDist(x, y, x1, y1, x2, y2) < w) pv = p.k; } else { const [qx, qy, qr] = p.circ; if (Math.hypot(x - qx, y - qy) < qr){ pv = pv && p.k === 'pool' ? pv : p.k; if (p.k === 'plaza') pq = p; } } }
@@ -797,7 +804,7 @@ export class World {
       else if (kind === 'hills'){ col = RGB.hills[k3]; tint = true; }
       else if (kind === 'pines'){ col = RGB.hills[Math.max(0, k3 - 1)]; tint = true; }
       else if (kind === 'marsh'){ col = RGB.marsh[k3]; tint = true; }
-      else if (kind === 'rime'){ col = RGB.snow[k3 > 2 ? 3 : k3 > 0 ? 2 : 1]; snowy = true; if (hsh(px, py, 43) < .05) col = [214, 226, 240]; }      // the Rimefields' snow, wind-scoured
+      else if (kind === 'rime'){ const lc = leadN && od > 14 ? leadCol(leadN, x, y, px, py, t) : null; if (lc){ put(i4, lc); continue; } col = RGB.snow[k3 > 2 ? 3 : k3 > 0 ? 2 : 1]; snowy = true; if (hsh(px, py, 43) < .05) col = [214, 226, 240]; }      // the Rimefields' snow, wind-scoured
       else if (kind === 'glass'){ // the Shatter (M6.7): red grit, fused glassy pans where the fall ran molten, cracks and a glint
         const fz = n2(x/26 + 40, y/26 + 4, 2), cr = Math.abs(n(x/34 + 6, y/34 + 2, 2) - .5) < .01, hs = hsh(px, py, 61);
         col = cr ? RGB.glass[0] : fz > .74 ? (hs < .02 ? [200, 226, 238] : RGB.glassy[fz > .8 ? (k3 > 1 ? 1 : 0) : 2]) : fz > .71 ? RGB.glass[0] : RGB.glass[k3]; if (!cr && fz <= .71 && hs < .025) col = [150, 96, 70]; }
@@ -824,12 +831,12 @@ export class World {
     const sc = document.createElement('canvas'); sc.width = W + PADX*2; sc.height = H + PADT + PADB; const sg = sc.getContext('2d'), items = [];
     const xing = this.crossings.filter(q => q.x > X0 - 40 && q.x < X0 + CH + 40 && q.y > Y0 - 40 && q.y < Y0 + CH + 40);
     const ox = minIX - PADX, oy = minIY - PADT; let massCover = null; const place = (x, y, s, d) => { if (massCover && massCover(x, y)) return; items.push({x, y, s, d: d == null ? x + y : d}); };      /* (nothing single stands where a wood's canopy or a range stands as one mass: view/realm/mass.js) */
-    const blockedAt = (x, y, m) => { for (const z of zones) if (Math.hypot(x - z.x, y - z.y) < z.r + m) return true; for (const s of SITES) if (!s.gone && Math.hypot(x - s.x, y - s.y) < 26 + m) return true; for (const p of PLACES) if (p.dyn && Number.isFinite(p.x) && Math.hypot(x - p.x, y - p.y) < 34 + m) return true;
+    const blockedAt = (x, y, m, wet) => { for (const z of zones) if (Math.hypot(x - z.x, y - z.y) < z.r + m) return true; for (const s of SITES) if (!s.gone && Math.hypot(x - s.x, y - s.y) < 26 + m) return true; for (const p of PLACES) if (p.dyn && Number.isFinite(p.x) && Math.hypot(x - p.x, y - p.y) < 34 + m) return true;
       for (const [x1, y1, x2, y2] of roads) if (segDist(x, y, x1, y1, x2, y2) < 5 + m) return true; for (const [x1, y1, x2, y2] of trailsHere) if (segDist(x, y, x1, y1, x2, y2) < 3 + m) return true;
       for (const [gx, gy] of this.gates) if (Math.hypot(x - gx, y - gy) < 22 + m) return true; if (Math.hypot(x - NORTH_MARKS.whitecrown[0], y - NORTH_MARKS.whitecrown[1]) < 34 + m) return true; for (const SG of SIGHTS) if (Math.hypot(x - SG.x, y - SG.y) < 24 + m) return true; for (const [x1, y1, x2, y2, w] of rivers) if (segDist(x, y, x1, y1, x2, y2) < w + 4 + m) return true;
       for (const q of xing){ if (segDist(x, y, q.a[0], q.a[1], q.b[0], q.b[1]) < 12 + m) return true;
         for (let f = 0; f <= 1; f += .25){ const px = q.a[0] + (q.b[0] - q.a[0])*f, py = q.a[1] + (q.b[1] - q.a[1])*f, sx = (x - y) - (px - py), sy = (x + y)/2 - (px + py)/2; if (sy > -2 && sy < 22 && Math.abs(sx) < 10) return true; } }      // (nothing grows on a bridge's abutments, leans over its deck or stands in front of it, hiding it)
-      return this.lakeAt(x, y) < 1.15; };
+      return !wet && this.lakeAt(x, y) < 1.15; };
     const Gc = 7, regionAt = this.regionAt;
     // which trees grow where (28 Oct, "more variety including tree types"). Woods grow in groves: the land is split into
     // irregular patches (a warped grid of seeded centres), each of one kind of tree and one age, and where two groves
@@ -1039,7 +1046,7 @@ export class World {
       const kind = kAt(x, y), v = Math.floor(hsh(i, j, 13)*6);
       if (kind === 'sea') continue;
       if (kind === 'sand'){ if (h < .22 && kAt(x + 7, y) !== 'sea' && n2(x/18 + 3, y/18, 2) > .48 && !blockedAt(x, y, 0) && !onCrag(x, y)) place(x, y, A.marram(v + (i & 7))); continue; }      // marram on the dunes, back from the strand
-      if (kind === 'marsh'){ const pv = n2(x/22, y/22, 2); if (pv > .56){ if (pv < .61 && h < .6) place(x, y, A.reeds(v)); continue; } }      // reeds standing in the shallows round each pool
+      if (kind === 'marsh'){ const pv = n2(x/22, y/22, 2); if (pv > .56){ if (pv < .61 && h < .6 && !(lakes.length && lakeHere(x, y) < 1)) place(x, y, A.reeds(v)); continue; } }      // reeds standing in the shallows round each pool
       if (blockedAt(x, y, 0) || onCrag(x, y)) continue;
       if (avenue.length && avenue.some(([qx, qy]) => Math.abs(qx - x) < 5 && Math.abs(qy - y) < 5)) continue;
       const h3 = hsh(j, i, 15), reg = regionAt(x, y), d = dens(x, y);
@@ -1093,7 +1100,7 @@ export class World {
         else if (edge && d > .5 && h < .2) place(x, y, h3 < .45 ? A.bare(h3 < .2 ? 1 : 0, v, h3 < .3 ? 1 : 0) : A.stump(v, true));      // the burnt edge of the woods
         else if (h < .1 && n2(x/40 + 5, y/40, 2) > .62) place(x, y, A.bush(2, v)); }
       else if (kind === 'peaks'){ if (y > 1700 && d > .55 && h < .3) place(x, y, A.pine(1, 1, v, true)); }
-      else if (kind === 'rime'){ if (reg === 'hoarfast'){ const nz = n(x/130 + 21, y/130 + 7, 3), pr = Math.abs(n(x/60 + 3, y/60 + 17, 2) - .5); if (nz > .7 && h < .05) place(x, y, NA.nunatak(v), x + y + 4); else if (pr < .018 && h < .3) place(x, y, NA.pressure(v)); else if (h < .006) place(x, y, A.rock(0, v, true)); } else if (d > .7 && h < .2) place(x, y, A.pine(0, 1, v, true)); else if (h < .012) place(x, y, A.rock(0, v, true)); }      // the Rimefields: a rimed pine wood here and there, a rock out of the snow; the ice sheet bare
+      else if (kind === 'rime'){ if (reg === 'hoarfast'){ const nz = n(x/130 + 21, y/130 + 7, 3); if (this.leadAt(x, y) > -5 && h < .05) continue; if (nz > .7 && h < .05) place(x, y, NA.nunatak(v), x + y + 4); else if (h < .006) place(x, y, A.rock(0, v, true)); } else if (d > .7 && h < .2) place(x, y, A.pine(0, 1, v, true)); else if (h < .012) place(x, y, A.rock(0, v, true)); }      // the Rimefields: a rimed pine wood here and there, a rock out of the snow; the ice sheet bare
       else if (kind === 'glass'){ // the Shatter (M6.7): plates in ridges, star-glass in clusters, craters here and there
         /* (the second pass, iq-m5-352): formations in clusters, each of several kinds and sizes: mesas of the red rock in
            strata where the ground is highest, upthrust plates along their ridges, craters with star-glass breaking up round
@@ -1117,6 +1124,7 @@ export class World {
       if (zones.some(z => z.place && y > z.y - 10 && y - z.y < z.r + 90 && Math.abs(x - z.x) < z.r + 80)) continue; const ridge = n(x/170 + 30, y/170, 3); if (ridge < .5 || hsh(i, j, 24) < .3) continue;      // the mountains stand in ranges along ridges, with high moor between      // (never a mountain in front of a place, hiding its houses: iq-m5-189, Morrandt under the peaks)
       const e = n(x/120, y/120, 3) + (1800 - y)/4000 + (ridge - .5), sz = e > .7 ? 2 : e > .52 ? 1 : 0;
       place(x, y, A.mountain(sz, Math.floor(hsh(i, j, 23)*5), sz === 2 || y < 1500 ? .38 : sz === 1 ? .22 : 1)); }
+    if (lakes.length) dressLakes({lakes, X0, Y0, CH, lakeAt: lakeHere, frozen: L => L[1] < NORTH_EDGE && (L[1] < -1100 || (L[0] === 690 && L[1] === -830) || SN.grass === 'winter'), month, blocked: (x, y) => blockedAt(x, y, 2, true), painter: lakeP, add: (x, y, s, d) => items.push({x, y, s, d: d == null ? x + y : d, noShadow: 'own'})});
     // the north's dressing (M6.7, iq-m5-352): the ice sheet's front, floes on the northern sea in winter and spring, seals
     // on the skerries, summer shielings on the Fells' meadows, Steinholt's field of stones, cairns with ribbons on the ways
     yield;      // (a step of the bake, bakeSteps: placing the scenery spread over frames too)
@@ -1124,7 +1132,14 @@ export class World {
       for (let j = Math.floor(Y0/GN2); j < (Y0 + CH)/GN2; j++) for (let i = Math.floor(X0/GN2); i < (X0 + CH)/GN2; i++){
         const x = i*GN2 + hsh(i, j, 201)*GN2*.8, y = j*GN2 + hsh(j, i, 202)*GN2*.8, hh = hsh(i, j, 203); if (x < X0 || x >= X0 + CH || y < Y0 || y >= Y0 + CH) continue;
         const k = kAt(x, y), rg = regionAt(x, y);
-        if (k === 'rime' && rg === 'hoarfast' && kAt(x, y + 14) === 'tundra' && hh < .55 && !blockedAt(x, y, 4)) place(x, y, NA.icecliff(i*7 + j), x + y + 4);
+        if (k === 'rime' && rg === 'hoarfast' && (kAt(x, y + 14) === 'tundra' || kAt(x + 14, y) === 'tundra')){      // the sheet's front, broken: bergs in knots with gaps between, the great ones standing among their own rubble
+          const gr = n(x/64 + 11, y/64 + 83, 2); if (hh > (gr > .5 ? .8 : .3) || blockedAt(x, y, 4) || this.leadAt(x, y) > -4) continue; const sz = gr > .5 && hsh(i, j, 206) < .5 ? 2 : hsh(j, i, 207) < .55 ? 1 : 0;
+          place(x, y, berg(i*3 + j*7 + (hsh(i, j, 208)*2 | 0), sz, hsh(i, j, 209) < .5 ? 1 : 0), x + y + 4); if (sz && hsh(j, i, 210) < .6){ const bx = x + 9 + hsh(i, j, 211)*9, by = y + 5 - hsh(i, j, 212)*12; if (!blockedAt(bx, by, 2)) place(bx, by, berg(i + j*3 + 4, 0, hsh(i, j, 213) < .5 ? 1 : 0)); } }
+        else if (k === 'rime' && rg === 'hoarfast'){      // out on the sheet: ridges along its closed cracks, a few blocks stranded, the wind's sastrugi in fields
+          if (blockedAt(x, y, 4) || n(x/130 + 21, y/130 + 7, 3) > .69 || this.leadAt(x, y) > -4) continue; let bx = x, by = y, bd = this.crackAt(x, y); for (let q = 0; q < 8 && bd > 1.2; q++){ const a = q*Math.PI/4, ex = x + Math.cos(a)*Math.min(bd, 12), ey = y + Math.sin(a)*Math.min(bd, 12), e = this.crackAt(ex, ey); if (e < bd){ bd = e; bx = ex; by = ey; } }
+          if (bd < 2.6){ if (this.gapeAt(bx, by) < .55 && n2(bx/38 + 9, by/38 + 47, 2) > .47 && hsh(j, i, 214) < .86 && !blockedAt(bx, by, 3)){ const gx = this.n(bx/110 + 7.03, by/110 + 29, 2) - this.n(bx/110 + 6.97, by/110 + 29, 2), gy = this.n(bx/110 + 7, by/110 + 29.03, 2) - this.n(bx/110 + 7, by/110 + 28.97, 2), tx = -gy, ty = gx, sx = tx - ty, sy = (tx + ty), an = Math.atan2(sy*Math.sign(sx || 1), Math.abs(sx));
+              if (bx >= X0 && bx < X0 + CH && by >= Y0 && by < Y0 + CH) place(bx, by, ridge(i*3 + j, Math.max(0, Math.min(4, Math.round(an/.62) + 2)))); } continue; }
+          const wn = n2(x/90 + 33, y/90 + 71, 2); if (wn > .5 && hh < (wn - .46)*3.4) items.push({x, y, s: sastrugi(i*5 + j*3), d: x + y - 40, noShadow: 'own'}); else if (hh > .978) place(x, y, berg(i*3 + j*7, hsh(i, j, 206) < .5 ? 1 : 0, hsh(i, j, 209) < .5 ? 1 : 0)); }
         else if (k === 'sea' && y < -700 && (SN.grass === 'winter' || SN.grass === 'early') && hh < .09) place(x, y, NA.floe(i*13 + j), x + y - 30);
         else if (k === 'sand' && y < -1000 && hh < .1 && kAt(x + 8, y) === 'sea') place(x, y, NA.seal(i + j*3));
         else if (k === 'sea' && rg === 'skerry' && hh < .08 && (kAt(x - 22, y) !== 'sea' || kAt(x, y - 22) !== 'sea' || kAt(x + 22, y) !== 'sea')) place(x, y, NA.seastack(i*11 + j), x + y + 6);
