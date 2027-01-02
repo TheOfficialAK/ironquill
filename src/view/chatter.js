@@ -14,10 +14,11 @@
 import { lifeTalk, library } from './lifetalk.js';
 import { toneOf, heed, feelStep, lonely, moodOf, LOW } from './bodytalk.js';      // how it is taken, seen (28 Dec)
 import { passable } from '../sim/path.js';
+import { gazeStep } from './skies.js'; import { skyNow } from './wxmix.js'; import { SKY_SAY } from '../sim/talklines/life13.js';
 export const CHAT = {each: 5, max: 4, near: 3.4, apart: 6, clear: 3, three: .24, stay: 4.5, warm: 2, look: 1};
 /* the chance a second that somebody begins a talk, by what they are at; night: what is left of it late at night (and
    low: after a defeat; call: come to our hall to speak with somebody, and stood before them); remark: a single word to a neighbour against a whole talk */
-export const TALKY = {table: .013, back: .014, hearth: .011, free: .006, call: .07, camp: .042, street: .014, work: .0016, guard: .0009, night: .1, low: .4, remark: .3};
+export const TALKY = {table: .02, back: .014, hearth: .011, free: .006, call: .07, camp: .042, street: .014, work: .0016, guard: .0009, night: .1, low: .4, remark: .3};
 const rnd = ([a, b]) => a + Math.random()*(b - a), far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), first = p => p[0];
 /* how long a line stands before the next one speaks: read at an easy pace; a silence is a short one */
 export const lineTime = t => t === '...' ? 1.3 : 1.3 + t.length*.036;
@@ -40,8 +41,11 @@ export const LONE = {shift: 8, stretch: 3.2, yawn: 2.8, look: 4.5, slump: 9, fol
 function alone(w, dt, night, g){ const a = w.anim; if (w.seated || walks(w) || a.work && a.work !== 'look'){ a.lone = null; return; }
   if ((w.loneT = (w.loneT == null ? rnd([1, 14]) : w.loneT) - dt) > 0) return; if (a.lone){ a.lone = null; w.loneT = rnd([5, 20]); return; }
   const full = w.carryDraw || w.gear && w.gear.weapon && !w.armsOff, r = full ? .55 + Math.random()*.45 : Math.random(); /* (a weapon in hand or on the shoulder stays there: they shift and look about) */ a.lone = lonely(moodOf(w, g)) || (r < (night ? .4 : .14) ? 'yawn' : r < (night ? .55 : .34) ? 'stretch' : r < .75 ? 'shift' : 'look'); w.loneT = LONE[a.lone]; }
+/* a word as the sky does something, to whoever is stood by them: two at a time, never to nobody (view/skies.js) */
+function skyWord(S, w, k){ if (!S.bubbles || w.staff && w.staff.fam || w.rival || S.bubbles.filter(b => b.sky).length > 1 || S.bubbles.some(b => b.id === w.id) || !hearer(w, [...S.walkers.values()].filter(q => q !== w && up(q)))) return; const L = SKY_SAY[k]; S.bubbles.push({id: w.id, text: L[Math.floor(Math.random()*L.length)], t: 0, sky: true}); }
 /* everyone of ws on their own at once, four times a second (S keeps the count); ok(w): who may */
 export function idleLife(S, dt, ws, night, ok, g){ const d = S.d && S.d.tiles ? S.d : S.L && S.L.d; feelStep(S.walkers.values(), dt, d && ((x, y) => passable(d, Math.floor(x), Math.floor(y), true)));      /* (what they feel runs its course, and a mood is in the walk: view/bodytalk.js) */
+  gazeStep(S, dt, S.walkers.values(), skyNow(g, 0), g, (w, k) => skyWord(S, w, k));      /* (an eclipse, a falling star: they stop and look up, view/skies.js) */
   if ((S.idlT = (S.idlT || 0) - dt) > 0) return; S.idlT = .25; for (const w of ws) if (!w.animal && w.anim){ w.anim.low = moodOf(w, g) < LOW; if (ok(w)) alone(w, .25, night, g); else w.anim.lone = null; } }
 /* a line is said only if somebody can hear it as it comes up (iq-m5-434): an answer waits a second or three for its turn, and
    whoever it was for may have walked off by then. Looked at as it shows and four times a second while it is up: somebody

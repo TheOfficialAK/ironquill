@@ -32,7 +32,7 @@ export const SPEECH = {near: 7, rise: 30, stagger: .2, fade: .15, lifts: [0, 4, 
 export function speechSpots(tw){ const K = speechSpots.kept || (speechSpots.kept = new Map()); if (K.has(tw)) return K.get(tw); if (K.size > 200) K.clear(); const out = [], r = Math.max(0, tw - 12), dir = off => Math.abs(off + tw/2) <= 4 ? 0 : off + tw/2 < 0 ? -1 : 1;
   for (const lift of SPEECH.lifts) for (const q of SPEECH.sides){ const off = Math.round(-6 - r*q); out.push({off, lift, dir: dir(off), cost: lift*1.2 + Math.abs(q - .5)*r*.6}); }
   out.sort((a, b) => a.cost - b.cost); K.set(tw, out); return out; }      // (kept by width: the same few widths come every frame)
-import { drawWeather, drawGroundWeather, drawSky, drawWetGround, skyIndoor, ashAir } from './weather.js';
+import { skyLight, skyWater, starsNow } from './skies.js'; import { drawWeather, drawGroundWeather, drawSky, drawWetGround, skyIndoor, ashAir } from './weather.js';
 import { drawRelic } from './relicart.js';
 import { drawLoad, drawDrop, drawTrophyDoor, drawHeadStand, drawGapPlate, drawSpoils } from './raidload.js';      // what raiders carry out of the hall, and the trophy hall's door (iq-m5-403)
 import { drawUnseen } from './unseen.js';      // the floor out of the party's sight, softly dimmer (iq-m5-424)
@@ -1450,6 +1450,7 @@ export class WorldView {
     const inside = (c, r) => c >= 0 && r >= 0 && c < d.W && r < d.H && isFloor(c, r) && !outside(c, r) && !(d.hide && d.hide[r*d.W + c]) && exp[r*d.W + c];
     // (iq-m5-405: the rings on the puddles stepped eight times a second while the still frame keeps the picture: moved every
     //  frame they changed the whole view, so the Quarter in the rain was laid whole, some 1,400 calls a frame, for ever)
+    if (skyOpen && run.sky) skyWater(g, run.sky, d, cells, () => true, S, W, H, REC && !starsNow() ? Math.floor(now*8)/8 : now);      /* (the stars and the northern lights held in open water, under whatever stands before it) */
     if (skyOpen && run.sky) drawWetGround(g, run, run.sky, cells, (c, r) => isFloor(c, r) && !(d.glade && d.glade.some(q => Math.hypot(c - q[0], r - q[1]) < 5)) && outside(c, r) && !(d.fk && (d.fk[r*d.W + c] === 4 || d.fk[r*d.W + c] === 2)), S, REC ? Math.floor(now*8)/8 : now, (c, r) => isFloor(c, r) && outside(c, r));      /* (snow lies on the grass too, iq-m5-116) */      // (water stands on paths, yards and paving, not on grass or a deck's planks)
     // the sprawl's flat things (iq-m5-057): a chasm as a real hole (view/pitart.js, iq-m5-059: its inner faces, lip and
     // depths baked once per shape) and its bridge (deck and far rail here, under everyone; the near rail in the depth
@@ -1769,7 +1770,7 @@ export class WorldView {
         g.save(); if (dead) g.globalAlpha = Math.max(0, 1 - fade/1.2); else if (e.ghost) g.globalAlpha = .5 + Math.sin(now*3)*.12; else if (e.dormant) g.globalAlpha = e.lurkBite ? .35 : .72; else if (e.fadeK != null) g.globalAlpha = e.fadeK;
         const wa = foe && !dead ? waitAlpha(e) : 1; if (wa < 1) g.globalAlpha *= wa;      /* (a waiting foe as far as the party sees it, its contact shadow and all, iq-m5-281) */      /* (through a gate and away down the road: view/leave.js, iq-m5-194) */      // asleep in its niche, or still under the water (iq-m5-081)      // a shade on the road (sim/scene.js)
         if (e.art){ const mv = Math.hypot(e.x - e.px, e.y - e.py) > .002; if (mv){ const dx = e.x - e.px, dy = e.y - e.py; e._dir = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3); }      // a cart in 3D (view/propart.js), facing the way it goes
-          const A = e.art(e._dir || 0, mv || e.odo ? Math.floor(e.odo != null ? e.odo/.3 : e.anim.walk*4) % 2 : 0);      /* its stride and its wheels by the ground it covers (e.odo, view/citymap.js) */ if (A.sh) g.drawImage(A.sh.cv, Math.round(x - A.shx), Math.round(y - A.shy)); g.drawImage(A.cv, Math.round(x - A.ax), Math.round(y - A.ay)); g.restore(); return; }
+          const A = e.art(e._dir || 0, mv || e.odo ? Math.floor(e.odo != null ? e.odo/.3 : e.anim.walk*4) % 2 : 0);      /* its stride and its wheels by the ground it covers (e.odo, view/citymap.js) */ if (A.sh) g.drawImage(A.sh.cv, Math.round(x - A.shx), Math.round(y - A.shy)); g.drawImage(A.cv, Math.round(x - A.ax), Math.round(y - A.ay - (e.lift || 0))); g.restore(); return; }
         if (inBed && !e.art){ const layers = gl ? [gl] : foe && !e.gear && !e.layers ? OLD_LOOK[e.sprite] || [e.sprite] : heroLayers(e); this.sleeper(g, e, layers, S, now); g.restore(); return; }      // (lying in it: no shadow of a body standing on the ground, iq-m5-285)
         if (foe && e.ashT > run.t && META.ms_beast_ember_ash){ spr(g, 'ms_beast_ember_ash', x, y, fc < 0, sc); const q = .5 + .5*Math.sin(now*9 + e.id); g.globalAlpha *= .35 + .4*q; g.fillStyle = '#ffb048'; g.fillRect(Math.round(x - 1), Math.round(y - 4 - q*2), 2, 1); g.restore(); return; }      // an Emberling lying in its ash, embers breathing, until it rises or is put out (iq-m5-350)
         if (!dead && !this.ulCell && ownRing(run, e, foe)){ const R = ringPic(Math.round(9*sc*wideOf(e))); g.drawImage(R, Math.round(x - R.width/2 + 1), Math.round(y - R.height/2)); }      /* (417, the user 21 Dec: "something visible to know it's my guys": a gold ring underfoot for the guild's own heroes whenever another guild fights in it too) */
@@ -1933,6 +1934,7 @@ export class WorldView {
     const QQ = Q(), lq = soft ? Math.max(1, Math.round(W/260)) + QQ.lightStep : 1; let LL = L, lo = null;      /* (the battery saver a step coarser, view/quality.js, iq-m5-287) */
     if (lq > 1){ lo = L.__gpu ? (this.lightLoGL && this.lightLoGL.chip === L.chip ? this.lightLoGL : (this.lightLoGL = L.layer())) : this.lightLo || (this.lightLo = document.createElement('canvas'));      /* (GPU mode, WebGL stage 3: the small light buffer kept on the chip, so it is not sent there each frame) */ const lw = Math.ceil(W/lq), lh = Math.ceil(H/lq); if (lo.width !== lw || lo.height !== lh){ lo.width = lw; lo.height = lh; } LL = lo.getContext('2d'); LL.setTransform(1/lq, 0, 0, 1/lq, 0, 0); }
     LL.globalCompositeOperation = 'source-over'; LL.fillStyle = lift(run.ambient || 'rgb(74,68,88)'); LL.fillRect(0, 0, W, H);
+    LL.globalCompositeOperation = 'lighter'; if (open && run.sky) skyLight(LL, run.sky, W, H, now);      /* (a falling star's light sweeping over the roofs, the northern lights' on the snow, view/skies.js) */
     /* (under the open sky by day the light already stands near full: a lamp added to it filled red, then green, then blue, and a rainbow stood round every torch on snow; 'screen' fills only the room left in each, 456) */
     const SKYLIT = OPEN && !run.raid; LL.globalCompositeOperation = SKYLIT ? 'screen' : 'lighter';
     // the old light (LIGHTCAST.soft off): pools in warm bands; a flame's pool breathes with it
@@ -2051,7 +2053,7 @@ export class WorldView {
     if (occ) for (const [c, r, x, y] of cells){ const l = colStrips.get(Math.round((x - ox)/TW)); if (!l) continue; for (const [y0, y1, k] of l) if (y + 8 >= y0 && y + 8 < y1 && c + r + 1 < k){ occ[r*d.W + c] = 1; break; } }
     // above ground: rain on open ground only, and never inside (iq-m5-076b, "never rain indoors"): a drop's streak is left
     // out wherever it is seen over the inside of a building that is open to view (its floor, or the room's height above it)
-    if (open && run.sky) drawSky(g, run, run.sky, cells, (c, r) => isFloor(c, r) && outside(c, r) && !(occ && occ[r*d.W + c]), S, now, W, H, (px, py) => skyIndoor(px, py, ox, oy, inside));
+    if (open && run.sky) drawSky(g, run, run.sky, cells, (c, r) => isFloor(c, r) && outside(c, r) && !(occ && occ[r*d.W + c]), S, now, W, H, (px, py) => skyIndoor(px, py, ox, oy, inside), {d, wet: (c, r) => !(occ && occ[r*d.W + c])});
     if (open && d.cinder) ashAir(g, cells, (c, r) => isFloor(c, r) && outside(c, r) && !(occ && occ[r*d.W + c]), S, now, W, H, (px, py) => skyIndoor(px, py, ox, oy, inside));      // the Cinder Reach's ash on the air (iq-m5-085)
     gmark('glows');
     if (!misty) unseen();

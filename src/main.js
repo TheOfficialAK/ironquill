@@ -83,7 +83,7 @@ import { clockText as hallClock } from './sim/hall.js';
 import { YardBout, goerTick } from './view/yardbout.js';
 import { HallMap, daylight, RAID_WARM } from './view/hallmap.js';
 import { lightHour } from './sim/northways.js';      // daylight by latitude in the north (M6.7, iq-m5-352): the look only
-import { skyNow, mixAt, precipFor, mistAt, WX_HERE, asMix } from './view/wxmix.js';      // the sky as it is seen, one eased picture for every view (iq-m5-094)
+import { skyNow, mixAt, precipFor, mistAt, WX_HERE, asMix, lightsAt } from './view/wxmix.js';      // the sky as it is seen, one eased picture for every view (iq-m5-094)
 import { snowNow } from './view/snowlie.js';
 import { RealmMap } from './view/realmmap.js';
 import { Cloud } from './net/cloud.js';
@@ -112,6 +112,7 @@ import { makeItem } from './sim/items.js';
 import { rng, hashSeed } from './sim/rng.js';
 import { addToStash } from './sim/guild.js';
 import { CityMap } from './view/citymap.js';
+import { gazeWords } from './view/skies.js';
 import { perfWords } from './view/perform.js';      // the follow card's words from what is seen (iq-m5-083)
 import { lifeHour } from './sim/life.js';
 import { worldDay, postHour } from './sim/changes.js';
@@ -713,7 +714,7 @@ const hourF = () => ((guild.clock || 0) % DAY) / (DAY/24);
    and shorter winter days the further north, the Long Night in the Hoarfast's Deepwinter */
 const placeHour = id => { const P = id && placeOf(id), n = P && WN[P.node]; return n ? lightHour(hourF(), n[1], seasonAt(Math.floor((guild.clock || 0)/DAY) + 1).month) : hourF(); };
 const theSky = () => SKY || (SKY = skyNow(guild, 0));
-const skyAt = (place, at, bg) => { const p = precipFor(guild, place, at); if (!bg) WX_HERE.precip = p; return Object.assign({}, theSky(), {precip: p, mist: at ? 0 : mistAt(guild, guild.clock || 0, place || 'hall')}); };      // (bg: a town made ready unseen; WX_HERE: the header's words for where you are looking)
+const skyAt = (place, at, bg) => { const p = precipFor(guild, place, at); const T = theSky(), aur = lightsAt(guild, place, at, hourF(), T.cloud); if (!bg) Object.assign(WX_HERE, {precip: p, aur, cloud: T.cloud}); return Object.assign({}, T, {precip: p, aur, mist: at ? 0 : mistAt(guild, guild.clock || 0, place || 'hall')}); };      // (bg: a town made ready unseen; WX_HERE: the header's words for where you are looking)
 /* what the renderer draws of a scene: the Company and the people in it, the foes once they show, the 3D things */
 /* (12 Nov 2026, the user: "don't need to pan follow the parties outside of dungeons. like in instances. unnecessary")
    a road scene's camera holds still: it is set as the scene opens between the Company and the meeting spot (the scenes rest at zoom 1, wide enough for both) and moves again only when the Company
@@ -1319,7 +1320,7 @@ function frameBody(now){
     hud.tagHits = [];
   } else if (mode === 'realm'){                               // the realm: the map of Vellmarch, alive
     const hour = ((guild.clock || 0) % DAY) / (DAY/24);
-    realm.sky = theSky(); { const c0 = realm.cam || [HALL.x, HALL.y]; WX_HERE.precip = precipFor(guild, null, [c0[0], c0[1], regionAt(c0[0], c0[1])]); }      // (the header says what falls where the map looks)
+    realm.sky = theSky(); { const c0 = realm.cam || [HALL.x, HALL.y]; Object.assign(WX_HERE, {precip: precipFor(guild, null, [c0[0], c0[1], regionAt(c0[0], c0[1])]), aur: 0, cloud: theSky().cloud}); }      // (the header says what falls where the map looks)
     realm.tick(guild, vdt * Math.max(1, speed), hour); realm.uiK = k;
     if (realm.follow && !hud.realmCo) realm.follow = false;      /* the map to browse (MAP) holds still: only the Company's own map (COMPANY) eases after it on the road (iq-m5-275, the weave audit) */
     if (hud.followSquad){ const q = ((guild.squads || {}).list || []).find(z => z.id === hud.followSquad.id);      // a squad followed (iq-m5-071): the map keeps it in the middle, easing there
@@ -1497,6 +1498,7 @@ const cap = t => t ? t.charAt(0).toUpperCase() + t.slice(1) : t;
 function townDoing(town, w){
   if (w.leave) return leaveWords(w) + '.';      // gathering by the gate, setting out together (view/leave.js, iq-m5-194)
   if (w.cast){ const q = (hud.townHappen || []).find(z => z.key === w.cast); return q ? `Caught up in ${String(q.title).toLowerCase()}.` : 'Caught up in something in the street.'; }
+  if (w.gaze) return gazeWords(w);
   if (w.upstairs) return `Asleep in a room upstairs at ${w.lodge}.`;      // lodging at the inn (iq-m5-076)
   const a = town.life && town.life[w.name];
   const pw = w.pf ? perfWords(town, w) : null;      // what is seen now: on the way, waiting for a place, or doing it (view/perform.js, iq-m5-083)

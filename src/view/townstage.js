@@ -121,7 +121,7 @@ export class TownStage {
       A.k = clamp((h - q.h0)/q.dur, 0, 1); A.t += dt; A.left = Math.max(.5, (q.h0 + q.dur - h)*HOUR/Math.max(.05, this.rate));
       try { STAGE[A.kind].step(this, A, dt, g); this.seq(A, dt); } catch (e){ console.warn('town happening', q.ev, e); keys.delete(key); } }
     // a street event's hour is roughly when it happened: one still being played out (its hero late to it) finishes first
-    for (const [key, A] of this.acts) if (!keys.has(key)){ const q = A.q, more = q.at === 'street' && !A.over && !A.dead && h < q.h0 + q.dur*2.5;
+    for (const [key, A] of this.acts) if (!keys.has(key)){ const q = A.q, more = (q.at === 'street' || A.play && !A.play.done) && !A.over && !A.dead && h < q.h0 + q.dur*2.5;
       if (more){ A.k = 1; A.t += dt; A.left = 30; try { STAGE[A.kind].step(this, A, dt, g); this.seq(A, dt); } catch (e){ console.warn('town happening', q.ev, e); } continue; }
       this.end(A); this.acts.delete(key); if (this.watch === key) this.watch = null; }
     for (const w of this.moved){ if (w.anim.atk > 0) w.anim.atk = Math.max(0, w.anim.atk - dt); if (w.anim.hit > 0) w.anim.hit = Math.max(0, w.anim.hit - dt); if (!w.cast && !w.anim.atk && !w.anim.hit) this.moved.delete(w); }
@@ -206,7 +206,7 @@ export class TownStage {
   /* release everyone to their day: townsfolk go back to what they were doing, strangers leave by the door they came */
   release(A, w){ if (!w || w.cast !== A.key) return; w.cast = null; w.downed = false; w.lift = 0; w.lead = false; w.hold = w._hold || null; w.speed = w._sp || w.speed; w.look = null; w.goal = null; w.wait = .5 + rnd()*2; w.carried = null;
     if (w.temp){ const ex = w.exit || this.entry(w.x, w.y); this.go(w, ex[0], ex[1], w._sp || 1.4); this.leaving.add(w); w.cast = 'leaving'; } }
-  end(A){ const S = STAGE[A.kind]; if (S.end) try { S.end(this, A); } catch (e) {} for (const w of A.all) this.release(A, w); A.all.clear(); }
+  end(A){ if (A.end) A.end(); const S = STAGE[A.kind]; if (S.end) try { S.end(this, A); } catch (e) {} for (const w of A.all) this.release(A, w); A.all.clear(); }
   begin(g, q, key){
     const kind = q.kind || pieceOf(q); if (!STAGE[kind]) return null; const an = this.anchor(q);
     const A = {q, key, kind, ev: q.ev, k: 0, t: 0, all: new Set(), temps: [], b: an.b, spot: an.spot, draws: [], ground: [], lights: [], objs: [], ready: false, pace: 1, g};
@@ -214,13 +214,14 @@ export class TownStage {
     A.left = Math.max(.5, (q.h0 + q.dur - (g.clock || 0)/HOUR)*HOUR/Math.max(.05, this.rate));
     STAGE[kind].begin(this, A, g); return A; }
   /* what the town view draws: the set pieces' things in depth order, on the ground, their light, their 3D props */
-  view(){ const stage = [], ground = [], lights = [], objs = [];
+  view(){ const stage = [], ground = [], lights = [], objs = [], units = [];
     for (const A of this.acts.values()){ for (const d of A.draws) stage.push(d); for (const f of A.ground) ground.push(f); for (const l of A.lights) if (l.a > .01) lights.push(l); for (const o of A.objs) if (o.on !== false) objs.push(o);
       for (const o of A.float || []) if (o.on !== false) objs.push(o);      // 3D things on the move (a launched hull, the regatta's boats, the lifeboat): never block the ground
-      if (A.dyn) A.dyn(stage); }
-    return {stage, ground, lights, objs}; }
+      if (A.dyn) A.dyn(stage, lights); if (A.units) units.push(...A.units()); }
+    return {stage, ground, lights, objs, units}; }
   /* a 3D thing for the set piece (view/propart.js): a stall, the gallows, a tent, a hitching rail. Its cells are kept clear while it stands */
   prop(A, type, x, y, v, w, h){ const c = this.c, d = c.L.d; for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) if (!this.free(xx + .5, yy + .5) || !this.outdoor(xx + .5, yy + .5)) return null;
+    const G = c.boards && c.boards.ground; if (G && x < G.x + G.w && x + w > G.x && y < G.y + G.h && y + h > G.y) return null;      /* (nothing set up against the players' stage, view/players.js) */
     for (const o of A.objs) if (x < o.x + o.w + 1 && o.x < x + w + 1 && y < o.y + o.h + 1 && o.y < y + h + 1) return null;
     for (const w2 of c.walkers.values()) if (w2.x >= x && w2.x < x + w && w2.y >= y && w2.y < y + h && !w2.cast) w2.path = null;
     const o = {type, v: v | 0, x, y, w, h}; for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) d.block[yy*d.W + xx] = 1; A.objs.push(o); return o; }

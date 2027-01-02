@@ -1,6 +1,6 @@
 /* People talking about their lives (24 Dec, the owner: "double the current library of conversations and topics and keep it
    relevant to whatever is going on for them", then "not necessarily about work. about life too. natural language
-   conversations"). One library of conversations (sim/talklines/life1.js to life12.js) for the hall, the towns and the camp:
+   conversations"). One library of conversations (sim/talklines/life1.js to life13.js) for the hall, the towns and the camp:
      # id cond cond...          a topic, said only while every condition holds
      [cond !cond] ~a / b / a     a conversation, its turns by the slash; '~' the other one opens; A: B: C: name the turns of
                                  three; a turn of dots is a silence
@@ -11,14 +11,14 @@
    of them; a fact they have not got leaves the line out. To add lines: another file in FILES; to add something to speak
    about: a row in WORLD, ONE or SLOT. View only: reads the guild, writes nothing, never draws from the sim's streams */
 import l1 from '../sim/talklines/life1.js'; import l2 from '../sim/talklines/life2.js'; import l3 from '../sim/talklines/life3.js'; import l4 from '../sim/talklines/life4.js';
-import w1 from '../sim/talklines/wild1.js'; import l5 from '../sim/talklines/life5.js'; import l6 from '../sim/talklines/life6.js'; import l7 from '../sim/talklines/life7.js'; import l8 from '../sim/talklines/life8.js'; import l9 from '../sim/talklines/life9.js'; import l10 from '../sim/talklines/life10.js'; import l11 from '../sim/talklines/life11.js'; import l12 from '../sim/talklines/life12.js';
+import l13 from '../sim/talklines/life13.js'; import l14 from '../sim/talklines/life14.js'; import l15 from '../sim/talklines/life15.js'; import { skyNews, geeseOver } from './skies.js'; import w1 from '../sim/talklines/wild1.js'; import l5 from '../sim/talklines/life5.js'; import l6 from '../sim/talklines/life6.js'; import l7 from '../sim/talklines/life7.js'; import l8 from '../sim/talklines/life8.js'; import l9 from '../sim/talklines/life9.js'; import l10 from '../sim/talklines/life10.js'; import l11 from '../sim/talklines/life11.js'; import l12 from '../sim/talklines/life12.js';
 import { FOUNDER_PART } from '../sim/classes.js'; import { voiceFor } from '../sim/voices.js'; import { runsOfHero } from '../sim/runcards.js';
 import { ctxOf } from '../sim/everyday.js'; import { weatherAt } from '../sim/realm.js'; import { companyHome, squadsOut, falseClaim } from '../sim/talktruth.js'; import { factsOf, parseTalk, first, CRITTER, NEVER_WED } from '../sim/lifefacts.js';
 import { jokeLibrary, JOKE } from '../sim/jokes.js'; import { warmth, mateOf as mateIn } from '../sim/fellows.js';
 import { placeCond, breaths } from '../sim/placetalk.js'; import p1 from '../sim/talklines/places1.js'; import p2 from '../sim/talklines/places2.js'; import p3 from '../sim/talklines/places3.js';
 import { mid } from '../sim/squadnames.js'; import { ranWith } from '../sim/newtalk.js'; import { GT } from '../sim/guildname.js';
 export { factsOf };
-const FILES = [w1, l1, l2, l3, l4, l5, l6, l7, l8, l9, l10, l11, l12, p1, p2, p3], DAY = 1800, HOUR = 75;
+const FILES = [w1, l1, l2, l3, l4, l5, l6, l7, l8, l9, l10, l11, l12, l13, l14, l15, p1, p2, p3], DAY = 1800, HOUR = 75;
 export const LIFE = {max: 84, tries: 14, lately: 2, joke: .06, w: {now: 3, sky: 1.2, place: 1.6, plain: 1, saw: 7, at: 12, wild: 60}};
 /* ---------------------------------------------------------------- the conditions */
 const hourOf = g => ((g.clock || 0) % DAY)/HOUR, dayOf = g => Math.floor((g.clock || 0)/DAY) + 1, H = p => p.h || null, warmOf = (g, a, b) => warmth(g, a.name, b.name);
@@ -29,7 +29,9 @@ const raidLast = (g, won) => { const L = ((g.realm || {}).raids || {}).last; ret
 export const sombre = g => raidLast(g, false);
 /* a mishap at this hall today (view/mishaps.js) */
 const misHere = k => X => !!X.mis && X.mis.k === k && (X.g.clock || 0) - X.mis.at < DAY*.7;
-const WORLD = {any: () => true, 'mis.burnt': misHere('burnt'), 'mis.prank': misHere('prank'), 'mis.bet': misHere('bet'), plain: () => true, ours: X => !X.guest, '@hall': X => X.where === 'hall', '@town': X => X.where === 'town', '@camp': X => X.where === 'camp', '@road': X => X.where === 'road',
+/* the travelling players at this hall, come or been and gone since yesterday (view/players.js) */
+const playHere = seen => X => !!X.play && X.play.seen === seen && (X.g.clock || 0) - X.play.at < DAY*.9;
+const WORLD = {any: () => true, 'play.here': playHere(false), 'play.seen': playHere(true), 'mis.burnt': misHere('burnt'), 'sky.eclipse': X => skyNews(X.g) === 'eclipse', 'sky.dark': X => skyNews(X.g) === 'dark', 'sky.stars': X => skyNews(X.g) === 'stars' && X.wx === 'clear', 'sky.fell': X => skyNews(X.g) === 'fell' && X.wx === 'clear', 'sky.lights': X => !!X.lights, 'sky.geese': () => geeseOver(), 'mis.prank': misHere('prank'), 'mis.bet': misHere('bet'), plain: () => true, ours: X => !X.guest, '@hall': X => X.where === 'hall', '@town': X => X.where === 'town', '@camp': X => X.where === 'camp', '@road': X => X.where === 'road',
   dawn: hr(4, 8), morning: hr(5, 11.5), day: hr(7, 19), evening: hr(17, 23), night: hr(21, 5), meal: X => !!X.meal, breakfast: X => X.meal === 'breakfast', lunch: X => X.meal === 'lunch', dinner: X => X.meal === 'dinner',
   rain: X => X.wx === 'rain' || X.wx === 'storm' && X.season !== 'winter', storm: X => X.wx === 'storm', snow: C('snow'), fog: X => X.wx === 'fog', clear: X => X.wx === 'clear', cold: C('cold'), hot: C('hot'), spring: C('spring'), summer: C('summer'), autumn: C('autumn'), winter: C('winter'),
   build: X => !!X.g.project, newroom: ({g}) => { const N = g.hallNews; return !!N && dayOf(g) - (N.day || 0) <= 3; }, coaway: ({g}) => !companyHome(g), cohome: ({g}) => companyHome(g), squadsout: ({g}) => squadsOut(g),

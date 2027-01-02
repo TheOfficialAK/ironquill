@@ -299,6 +299,12 @@ export function mossyRock(size, v){
    wet lowland and the woods) */
 const CRAG = {grey: ['#3a3642', '#57525f', '#78727e', '#9c96a2', '#c0bac4'], basalt: ['#1c1a1c', '#2c292a', '#423e3d', '#5a5452', '#746d68'],
   sand: ['#5e5040', '#857358', '#a89676', '#c6b692', '#ded2b0'], frost: ['#465062', '#667084', '#8a94a6', '#b2bacb', '#dfe5ef'], moss: ['#38382e', '#545246', '#726e60', '#948e7e', '#b4ae9c']};
+/* rock standing out of snow: an edge only on the side away from the light, none on the snowy top, and the snow drifted
+   up its foot in uneven tongues so it sits in the ground and not on it */
+function frostFoot(g, w, h, ay, r){ const im = g.getImageData(0, 0, w, h).data, on = (x, y) => x >= 0 && y >= 0 && x < w && y < h && im[(y*w + x)*4 + 3] > 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (!on(x, y) && on(x - 1, y) && r() < .85) px(g, x, y, '#5d6b89');
+  let d = 1 + r()*2; for (let x = 0; x < w; x++){ let b = -1; for (let y = h - 1; y >= 0; y--) if (on(x, y)){ b = y; break; } d = Math.max(.4, Math.min(4.4, d + (r() - .5)*2.2)); if (b < 0) continue;
+    const n = Math.round(d*(b > ay - 3 ? 1 : .6)); for (let k = 0; k <= n; k++) px(g, x, b + 1 - k, k === n ? PAL.snow[3] : PAL.snow[2]); } }
 export function crag(size, v, look = 'grey'){
   return memo(`~crag${size}|${v}|${look}`, () => {
     const r = rnd(v*7177 + size*97 + look.length*13), P = CRAG[look] || CRAG.grey, n = [2, 3, 5][size], S0 = [3.2, 4.6, 6.4][size], tall = look === 'basalt' ? 1.6 : 1;
@@ -306,8 +312,8 @@ export function crag(size, v, look = 'grey'){
     for (let i = 0; i < n; i++){ const a = r()*Math.PI*2, d = i ? S0*(.7 + r()*.8) : 0, bw = S0*(i ? .5 + r()*.4 : 1), bh = bw*(.75 + r()*.8)*tall*(i ? .8 : 1.15);
       B.push({x: ax + Math.cos(a)*d, y: ay - 1 + Math.sin(a)*d*.45, bw, bh, j: [(r() - .5)*bw*.5, (r() - .5)*bw*.5, (r() - .5)*bw*.4]}); }
     B.sort((p, q) => p.y - q.y);
-    // scree about the foot first
-    for (let k = 0; k < 4 + size*4; k++){ const a = r()*Math.PI*2, d = S0*(1.3 + r()*1.6); px(g, Math.round(ax + Math.cos(a)*d), Math.round(ay - 1 + Math.sin(a)*d*.45), P[r() < .5 ? 1 : 2]); }
+    // scree about the foot (laid last: a stone a pixel across takes no edge of its own)
+    const scree = []; for (let k = 0; k < 4 + size*4; k++){ const a = r()*Math.PI*2, d = S0*(1.3 + r()*1.6); scree.push([Math.round(ax + Math.cos(a)*d), Math.round(ay - 1 + Math.sin(a)*d*.45), P[r() < .5 ? 1 : 2]]); }
     for (const b of B){ const {x, y, bw, bh, j} = b, q = bw*.28, top = y - bh, tp = [[x - bw, top - q + j[0]], [x, top + q + j[1]], [x + bw, top - q + j[2]], [x + bw*.1, top - bw*.62 + (j[0] + j[2])*.3]];
       poly(g, [[x - bw, y - q], [x, y + q], [x, top + q + j[1]], [x - bw, top - q + j[0]]], P[2]); poly(g, [[x, y + q], [x + bw, y - q], [x + bw, top - q + j[2]], [x, top + q + j[1]]], P[1]);
       poly(g, tp, P[3]);
@@ -320,7 +326,9 @@ export function crag(size, v, look = 'grey'){
         for (let t = 0; t <= 1; t += 1/Math.max(2, bw*2)){ const yy = Math.round(top - q + j[0] + (q*2 + j[1] - j[0])*t); px(g, Math.round(x - bw + bw*t), yy, PAL.snow[3]); if (r() < .6) px(g, Math.round(x - bw + bw*t), yy - 1, PAL.snow[2]); if (r() < .35) px(g, Math.round(x - bw + bw*t), yy + 2 + Math.floor(r()*bh*.4), PAL.snow[1]); }
         for (let k = 0; k < bw*1.5; k++) px(g, Math.round(x - bw*.6 + r()*bw*1.4), Math.round(top - bw*.2 + (r() - .5)*q*1.4), PAL.snow[r() < .5 ? 2 : 3]); }
       if (look === 'moss') for (let k = 0; k < bw*2; k++){ const t = r(), u = r(); px(g, Math.round(x - bw + bw*2*t), Math.round(top - q*.5 + u*q + (t < .5 ? j[0] : j[2])*.5), r() < .5 ? '#5e7a3a' : '#7a9646'); } }
-    outline(c, OUT); return S(c, ax, ay); });
+    if (look === 'frost') frostFoot(g, w, h, ay, r); else outline(c, OUT);
+    const im = g.getImageData(0, 0, w, h).data; for (const [x, y, q] of scree) if (x >= 0 && x < w && y >= 0 && y < h && !im[(y*w + x)*4 + 3]) px(g, x, y, q);
+    const o = S(c, ax, ay); if (look === 'frost') o.run = true; return o; });
 }
 /* marram: a tuft of dune grass, pale blades leaning with the sea wind (the coast's dunes) */
 export function marram(v){

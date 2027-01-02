@@ -27,7 +27,7 @@ import path from 'path';
 import { execSync } from 'child_process';
 const imp = p => import(new URL('../../' + p, import.meta.url));
 const src = p => fs.readFileSync(path.join(ROOT, p), 'utf8');
-export const LIMIT = {minute: .02, light: 2.5, slide: .45, alpha: .012, flash: .2, rise: .035, gap: 4, rate: 6, osc: 1, pop: 1, step: 4};
+export const LIMIT = {minute: .02, light: 2.5, ecl: 12, slide: .45, alpha: .012, flash: .2, rise: .035, gap: 4, rate: 6, osc: 1, pop: 1, step: 4};
 
 /* a canvas that only records (Node has none): fills with their style and alpha, images with their place, ellipses */
 function recorder(){ const R = {fills: [], images: [], ells: []}; let style = '', alpha = 1, ell = null; const st = [];
@@ -53,12 +53,14 @@ export async function data(){
     const X = await imp('src/view/wxmix.js'), WX = await imp('src/view/weather.js'), HM = await imp('src/view/hallmap.js'), GU = await imp('src/sim/guild.js'), CA = await imp('src/sim/calendar.js');
     const fresh = seed => { const now0 = Date.now; Date.now = () => 1.7e12; const g = GU.newGuild(); Date.now = now0; g.realm.seed = seed; return g; };
     // ---- steady: the levels by the game minute through months of days, and the day's light through dawn and dusk
-    let worst = {k: '', v: 0, at: 0}, lightW = {v: 0, at: 0}, days = 0, changes = 0;
+    let worst = {k: '', v: 0, at: 0}, lightW = {v: 0, at: 0}, eclW = {v: 0, at: 0}, days = 0, changes = 0;
     const lum = s => { const m = s.match(/\d+/g); return (+m[0] + +m[1] + +m[2])/3; };
     for (const seed of [1, 4100, 77]){ const g = fresh(seed); let prev = null, pl = null; days += 110;
       for (let c = 1800*2; c < 1800*112; c += 1.25){ const m = X.mixAt(g, c); if (prev){ for (const k of [...X.WX_KEYS, 'wet']){ const d = Math.abs(m[k] - prev[k]); if (d > worst.v) worst = {k, v: d, at: c, seed}; } if (m.k !== prev.k) changes++; }
-        const L = lum(HM.daylight((c % 1800)/75, m)); if (pl != null && Math.abs(L - pl) > lightW.v) lightW = {v: Math.abs(L - pl), at: c, seed}; prev = m; pl = L; } }
+        const L = lum(HM.daylight((c % 1800)/75, m)); const E = m.part || (prev && prev.part), was = E ? eclW : lightW; if (pl != null && Math.abs(L - pl) > was.v){ const w = {v: Math.abs(L - pl), at: c, seed}; if (E) eclW = w; else lightW = w; } prev = m; pl = L; } }
     if (worst.v > LIMIT.minute) err(`The sky's ${worst.k} jumps by ${worst.v.toFixed(3)} in a game minute (day ${Math.floor(worst.at/1800) + 1}, ${((worst.at % 1800)/75).toFixed(2)} h, realm ${worst.seed}): the weather must change gradually.`, 'src/view/wxmix.js');
+    /* an eclipse takes the day's light quicker than dusk does, as it should, and still never at a step (iq-m5-462) */
+    if (eclW.v > LIMIT.ecl) err(`An eclipse takes ${eclW.v.toFixed(1)} levels of light in a game minute (${((eclW.at % 1800)/75).toFixed(2)} h): it must ease, never drop.`, 'src/view/skies.js skyOf');
     if (lightW.v > LIMIT.light) err(`The day's light jumps by ${lightW.v.toFixed(1)} levels in a game minute (${((lightW.at % 1800)/75).toFixed(2)} h): it must ease by the minute, not the hour.`, 'src/view/hallmap.js daylight');
     { const m = src('src/main.js'); if (/daylight\(Math\.floor/.test(m)) err('A view takes the day\'s light by the whole hour (daylight(Math.floor(...))): the light jumps on the hour.', 'src/main.js'); if (/\.sky = weatherAt\(/.test(m)) err('A view is handed the day\'s weather as it is (weatherAt) instead of the eased sky (view/wxmix.js skyNow).', 'src/main.js'); }
     { const w = src('src/view/world.js'); if (/liftK = dim > 150 \?/.test(w)) err('The light\'s lift steps at two moments of every dusk (liftK by thresholds).', 'src/view/world.js'); }

@@ -894,7 +894,7 @@ export const KINDS = {
  "pursuit:mummers": {
   say: {
    gruff: ["Mummers played our deeds at the fair. Got most of it wrong.", "Fellow playing me shouted every line. Do I shout? Don't answer."],
-   dry: ["wry|In their version we won by singing. I don't remember singing.", "The painted dragon had better posture than any foe we've met."],
+   dry: ["wry|In their version we won by singing. I don't remember singing.", "Their beast had better posture than any foe we've met."],
    grand: ["To see one's deeds staged, however crudely, is a kind of immortality.", "The players took liberties. Art always does."],
    warm: ["The children loved it. They cheered every time we came on.", "They made us look so brave. I went a bit pink."],
    eager: ["lively|There was a dragon! A painted one! We never fought a dragon!", "I got a laugh line! The whole fair laughed at me! Nicely!"],
@@ -922,7 +922,7 @@ export const KINDS = {
    stoic: [["The play?", "Loud."]],
    fierce: [["Like your part?", "Bucket helm and all. Wonderful."]]
   },
-  folk: ["The mummers did the guild's deeds with a painted dragon. Grand fun.", "The guild sat and watched themselves on the stage, and laughed."]
+  folk: ["The mummers did the guild's deeds in wool wigs. Grand fun.", "The guild sat and watched themselves on the stage, and laughed."]
  },
  "pursuit:beastshow": {
   say: {

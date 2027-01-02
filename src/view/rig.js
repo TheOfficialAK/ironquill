@@ -439,7 +439,7 @@ function paint(L, view, flip, P, mode, side){
   if (P.kneel && L.F && L.F.kneel){ put(S.la, g[0] - 3, 0, legY + 8, L.CH); put(S.la, g[0], kd, legY, legY + 4); put(S.lb, g[0] + 4, 0, legY + 5, L.CH); for (let k = 0; k <= 3; k++) put(S.lb, g[0] + k, kd, legY, legY + 2); }      // on one knee (iq-m5-082): the far knee down, its shin back along the ground; the near thigh forward, its shin upright
   else if (P.kneel){ put(S.la, g[0] - 2, 0, L.CH - 5 + 0, L.CH); put(S.la, g[0] - 2, 0, legY + 5, L.CH); put(S.lb, g[0] + 1, 0, legY + 2, L.CH); }
   else if (P.sit && P.ground){ for (const [p, x, y] of [[S.lb, 4, -4], [S.la, 3, -2]]) for (const k of [0, 2]){ q.save(); q.translate(L.AX + g[0] + x + k, L.AY + y); q.rotate(-Math.PI/2); q.translate(-L.AX, -legY); Mt = q.getTransform(); put(p, 0, 0, legY, L.CH); q.restore(); Mt = BASE; } }      // sat on the ground against a pack (view/travelkit.js): the legs out before them, the toes up
-  else if (P.sit){ const n = 3 + Math.round(sd*.7); put(S.la, g[0] + n, 0, legY + 3 + sd, L.CH); put(S.lb, g[0] + n + 1, 0, legY + 3 + sd, L.CH); for (let k = 0; k <= n; k++){ put(S.la, g[0] + k, sd - 1, legY, legY + 2); put(S.lb, g[0] + k + 1, sd - 1, legY, legY + 2); } }      // sat at the hip's height (a bench's seat, src/world/rules.js BODY): thighs forward, shins down to the ground
+  else if (P.sit){ const n = 3 + Math.round(sd*.7); put(S.la, g[0] + n, 0, legY + 2 + sd, L.CH); put(S.lb, g[0] + n + 1, 0, legY + 2 + sd, L.CH); for (let k = 0; k <= n; k++){ put(S.la, g[0] + k, sd - 1, legY, legY + 2); put(S.lb, g[0] + k + 1, sd - 1, legY, legY + 2); } }      // sat at the hip's height (a bench's seat, src/world/rules.js BODY): thighs forward, shins down to the ground
   else if (low > 0){ put(S.la, g[0] + la[0], la[1], legY + low, L.CH); put(S.lb, g[0] + lb[0], lb[1], legY + low, L.CH); }
   else if (!P.nolegs) for (const [p, l] of [[S.la, la], [S.lb, lb]]){ const top = Math.min(0, g[1]) + air; for (let k = top; k <= 0; k++) put(p, g[0] + l[0], l[1] + (k === 0 ? air : k)); }      // (striding: the legs are drawn apart, view/rig.js legOf)
   // the far arm and cloak, the body (twice when the shoulders rise, so the neck never parts), the head
@@ -705,6 +705,7 @@ function stateOf(e, now){
 function viewOf(s, e, dx, dy, now, moving){
   let want = s.view;
   if (moving){ const sy = dx + dy, sx = Math.abs(dx - dy); want = sy < -.18*sx - 1e-4 ? 'back' : sy > .05*sx ? 'front' : s.view; s.still = now; }
+  else if (e.seeBack) want = 'back';      /* (watching something up the screen: a play, view/players.js) */
   else if (now - (s.still || now) > 1.4) want = 'front';
   if (want !== s.view){ if (s.pend !== want){ s.pend = want; s.viewT = now; } else if (now - s.viewT > .2){ s.view = want; s.pend = null; } } else s.pend = null;
   /* a shield side-on (the user, 24 Dec): walking within some forty degrees of straight across the screen it is seen nearly

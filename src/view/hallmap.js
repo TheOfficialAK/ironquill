@@ -8,7 +8,7 @@ import { ESTATE_GATE, estateGateV } from './estategate.js';      /* the estate's
 import { seatCountry, seatMirror } from '../sim/newseat.js';      // Moving the Seat
 import { EVERY, houseLine, guildLine, ctxOf } from '../sim/everyday.js';
 import { sombre } from './lifetalk.js'; import { Chatter, bubbleOn, TALKY, CHAT, remark, hearer, stillHeard, idleLife } from './chatter.js';      /* several talks at once (24 Dec) */
-import { Mishaps } from './mishaps.js'; import { greets, meet } from './bodytalk.js';      /* a friend just home is gone over to (28 Dec) */
+import { Mishaps } from './mishaps.js'; import { Troupe } from './players.js'; import { skyTint, gazeWords } from './skies.js'; import { greets, meet } from './bodytalk.js';      /* a friend just home is gone over to (28 Dec) */
 import { isTrue, keepTrue } from '../sim/talktruth.js';      /* a line is true when it shows */
 import { groupLine } from '../sim/talkhook.js';      /* the household on what just happened (TK5) */      /* everyday small talk (TK, iq-m5-307) */
 import { WD, watchMap } from '../sim/watchdog.js';
@@ -391,8 +391,8 @@ const hasBow = w => w.cls === 'ranger' || !!(w.gear && w.gear.weapon && w.gear.w
    its eased dim; or the sim's {k, sev}) */
 const easeK = x => x <= 0 ? 0 : x >= 1 ? 1 : x*x*(3 - 2*x);
 export function daylight(hr, wx){ const h = ((hr % 24) + 24) % 24, k = h >= 7 && h < 18 ? 1 : h >= 5 && h < 7 ? easeK((h - 5)/2) : h >= 18 && h < 21 ? 1 - easeK((h - 18)/3) : 0;
-  const dim = !wx ? 1 : typeof wx.dim === 'number' ? wx.dim : wx.k === 'storm' || wx.shelter ? .74 : wx.k === 'rain' ? .86 : wx.k === 'cloud' || wx.k === 'fog' ? .93 : 1, cool = 8*easeK((.86 - dim)/.1);
-  const mix = (a, b) => (a + (b - a)*k)*(1 - (1 - dim)*k); return `rgb(${Math.round(mix(78, 196) - cool)},${Math.round(mix(72, 184))},${Math.round(Math.min(255, mix(102, 164) + cool))})`; }
+  const dim = !wx ? 1 : typeof wx.dim === 'number' ? wx.dim : wx.k === 'storm' || wx.shelter ? .74 : wx.k === 'rain' ? .86 : wx.k === 'cloud' || wx.k === 'fog' ? .93 : 1, cool = 8*easeK((.86 - dim)/.1), T = c => wx && (wx.ecl || wx.aur) ? skyTint(c, wx) : c;
+  const mix = (a, b) => (a + (b - a)*k)*(1 - (1 - dim)*k); return `rgb(${T([mix(78, 196) - cool, mix(72, 184), Math.min(255, mix(102, 164) + cool)]).map(Math.round).join(',')})`; }
 const ROUTE0 = {cap: 16000, ground: true};      /* (ground: the lanes and walks before the grass, sim/path.js GROUND, 15 Dec) */
 /* the lodge's loft (iq-m5-336a): a sleeping job's pallet up on the loft's boards (sim/hallgrid.js layLoft), and the walk up or
    down its ladder and along its boards: w.loftMove {pts: [[x, y, z]...], i} at a climber's pace, the lift (px) by the way,
@@ -994,7 +994,7 @@ export class HallMap {
   spotNear(room, w){ for (let k = 0; k < 6; k++){ const [x, y] = this.spot(room); if (Math.hypot(x - w.x, y - w.y) < 9 || !this.inRoom([w.x, w.y], room)) return [x, y]; } return this.spot(room); }
   roomAt(x, y){ const R = this.L.rooms; for (const id in R){ const r = R[id]; if (x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) return id; } return null; }
   /* what someone of the Quarter is doing, as the cards say it: from their job, and on the way there, where they are going */
-  doingOf(w){ if (w.leave) return leaveWords(w) + '.'; if (w.upstairs) return w.job && w.job.act === 'ownroom' ? w.job.words : 'Asleep upstairs in the lodge\'s roof space.'; if (w.loftMove) return w.loftMove.up ? 'Climbing up to bed in the lodge\'s loft.' : 'Climbing down from the lodge\'s loft.'; if (w.onLoft && w.job && w.job.act === 'sleep') return 'Asleep in the lodge\'s loft.'; const J = w.job; if (!J) return 'About the Quarter.';
+  doingOf(w){ if (w.leave) return leaveWords(w) + '.'; if (w.gaze) return gazeWords(w); if (w.upstairs) return w.job && w.job.act === 'ownroom' ? w.job.words : 'Asleep upstairs in the lodge\'s roof space.'; if (w.loftMove) return w.loftMove.up ? 'Climbing up to bed in the lodge\'s loft.' : 'Climbing down from the lodge\'s loft.'; if (w.onLoft && w.job && w.job.act === 'sleep') return 'Asleep in the lodge\'s loft.'; const J = w.job; if (!J) return 'About the Quarter.';
     const mates = J.act === 'chat' ? ((J.host && J.host.job && J.host.job.group) || J.group || []).filter(q => q !== w && q.job && q.job.act === 'chat' && !(q.path && q.path.length)).map(q => (q.name || '').split(/[ ,]/)[0]) : null;
     const words = J.act === 'chat' && !J.lingered ? (J.words && !(w.path && w.path.length) && !mates.length ? J.words : freeWords('chat', J.room, mates)) : J.words || (J.act === 'use' ? (this.g && this.g.heroes[w.name] && (J.pose === 'grind' || (J.spot && J.spot.type) === 'grindstone') ? grindWords(this.g.heroes[w.name]) : useWords(J.spot && J.spot.type, J.pose)) : ACT_WORDS[J.act]) || 'About the Quarter.';
     // (on the way only while going somewhere else: within the room they are bound for, they are there, iq-m5-196, the user's point 9)
@@ -1534,6 +1534,7 @@ export class HallMap {
           if (w.path && w.path.length && !J0.below && !J0.carry && J0.act !== 'queue' && !w.path.some(q => q[0] === 'stairs')) w.path.length = 0;      /* (caught on the way by the day turning: they turn for what comes next from where they are, never walking on to what no longer wants them and back) */
           if (w.upstairs){ const Q = this.QS || {}; w.upstairs = false; const at = w.upAt || (Q.loft && Q.loft.foot); w.upAt = null; if (at){ w.x = w.px = at[0]; w.y = w.py = at[1]; } noteUse('loftladder', w.staff ? (w.staff.hh ? 'household' : 'staff') : 'hero'); w.job = null; w.t = 0; } } }
       if (w.upstairs) continue;      // asleep in the lodge's loft, out of sight until morning
+      if (w.gaze) continue;      // stood still, looking up at the sky (view/skies.js)
       if (w.path && w.path.length){ const step = w.path[0];
         if (step[0] === 'stairs'){ const P = this.L.d.raid, [ox, oy] = step[1] ? P.stairsUp : P.landing; w.x = w.px = ox + (step[1] ? .5 : 1.5); w.y = w.py = oy + 1.5; w.path.shift();
           if (w.job && w.job.go){ const p = this.route(w, w.job.go[0], w.job.go[1]); if (p) w.path.push(...p); } continue; }
@@ -1603,11 +1604,12 @@ export class HallMap {
       if (l <= st){ if (s.kind === 'arrow' && s.butt){ const ux = dx/(l || 1), uy = dy/(l || 1); s.x = s.px = s.tx - ux*.22; s.y = s.py = s.ty - uy*.22; s.stuck = SHOW.stuck; continue; } s.done = true; if (s.kind === 'light') this.events.push({type: 'gleam', x: s.tx, y: s.ty}); if (s.burst) this.events.push({type: 'burst', x: s.tx, y: s.ty}); } else { s.x += dx/l*st; s.y += dy/l*st; } }
     this.shots = this.shots.filter(s => !s.done); { const n = this.shots.filter(s => s.stuck != null); if (n.length > SHOW.stuckMax*Math.max(1, (this.S && this.S.butt || []).length)) n[0].done = true; this.shots = this.shots.filter(s => !s.done); }
     // now and then someone says something about what they are doing
-    if (this.sg){ for (const w of this.walkers.values()) if (w.feltN || w.hugN){ w.feltN = w.hugN = w.anim.felt = null; } return; }      // (no small talk while the hall is fought over)
+    if (this.sg){ if (this.play && this.play.k) this.play.clear(this); for (const w of this.walkers.values()) if (w.feltN || w.hugN){ w.feltN = w.hugN = w.anim.felt = null; } return; }      // (no small talk while the hall is fought over)
     this.guardTalk(g, dt);      // the guards' greetings (iq-m5-336a)
     for (const b of this.bubbles) b.t += dt; this.bubbles = stillHeard(keepTrue(this.bubbles.filter((b, i, B) => bubbleOn(b, 4.5, B)), g, SAY_AT), this.walkers, (a, b) => this.roomAt(a.x, a.y) === this.roomAt(b.x, b.y));
     this.lifeChat(g, dt);
     this.welcome(g, dt); (this.mis || (this.mis = new Mishaps(roomName))).tick(this, g, dt, raidOn(g));
+    (this.play || (this.play = new Troupe())).tick(this, g, dt, raidOn(g));      /* the travelling players (view/players.js) */
     idleLife(this, dt, this.walkers.values(), this.hour >= 21 || this.hour < 7, w => !w.downed && !w.upstairs && w.job && /^(idle|rest|stand|chat|watch)$/.test(w.job.act) && !raidOn(g) && !this.bubbles.some(b => b.id === w.id), g);      // on their own: a yawn, a stretch, a look about (iq-m5-431)
     /* a word to somebody by them, never to nobody (iq-m5-431, view/chatter.js remark): the masons, visitors and the family
        with a talk of their own say theirs so, and what is new at the guild is said here (the talk bank) */
@@ -1657,7 +1659,7 @@ export class HallMap {
           out.push({w, k: this.talky(w), soft: hurt || !S && (h.mood || 0) < -.45, p: {name: w.name, cls: S ? S.cls : h.cls || w.cls, id: S ? S.id : null, h: S ? null : h, staff: !!S && !C, guild: C === 'visitor' ? w.gid : null, hand: C && C !== 'visitor', role: role || C, house: !!(S && S.hh), act: S && S.on || J.pose === 'cardsit' ? 'cards' : TALK_ACT[J.act] || J.act || null}}); } return out; },
       near: (a, b) => this.roomAt(a.x, a.y) === this.roomAt(b.x, b.y),
       o: w => { const by = (id, R) => { for (const q of this.walkers.values()) if (q.animal && (id === 'dog' ? q.id === 'a_dog' : q.animal.kind === id) && Math.hypot(q.x - w.x, q.y - w.y) < R) return true; return false; };
-        return {where: 'hall', meal: (w.job && w.job.meal) || null, dog: by('dog', 5), coop: by('chicken', 6), horses: by('horse', 6), nell: this.walkers.has('s_cook'), wx: this.sky && this.sky.k || null, mis: this.mis && !this.mis.on && this.mis.last}; }}); }
+        return {where: 'hall', meal: (w.job && w.job.meal) || null, dog: by('dog', 5), coop: by('chicken', 6), horses: by('horse', 6), nell: this.walkers.has('s_cook'), wx: this.sky && this.sky.k || null, play: this.play && this.play.news(), mis: this.mis && !this.mis.on && this.mis.last}; }}); }
   /* daylight in the hall by the hour; the vault level is always dark */
   ambient(){ return this.below ? 'rgb(84,78,102)' : daylight(this.hourF != null ? this.hourF : this.hour || 12, this.skyMix || this.sky); }      // (by the minute and the eased sky, iq-m5-094)
   /* the relics on display, each on a podium: in the Trophy hall once it is built, else along the great hall's dais */
@@ -2065,7 +2067,8 @@ export class HallMap {
       tags.push({id: B.id, name: B.name, tier: -1, tip: 'use:' + B.svc, x: r.x + r.w/2, y: r.y, lift: liftOf(B.id)}); }
     const buildings = shown.concat((this.objs || []).concat(this.r3 || []).filter(o => !d.hide[Math.floor(o.y)*d.W + Math.floor(o.x)]).map(o =>      // (a building stood whole hides its beds and anvils)
       ({x: o.x, y: o.y, B: o.type === 'bannerpole' && this.g ? guildPole(art(o.type, o.v), heraldryOf(this.g), guildCols(this.g)) : art(o.type, o.v, null, lookOf(o)), a: o.whole && o.part === 2 ? this.canA : 1, birds: 0, baked: !o.from, dk: o.dk || 0, nofade: (o.part || 0) >= 2, whole: !!o.whole})));      // (the Quarter's banner poles fly the guild's banner, iq-m5-066e)
-    return {buildings, d, explored: L.explored, visible: L.visible, heroes, foes: [], zones: [], shots: this.shots, drops: [], busy: null, bubbles: this.bubbles, sayTrue: L => !this.g || !L.src || keepTrue([L.src], this.g, SAY_AT).length > 0, gateOpen: true, home: true, still: true, guildN: this.g ? Object.keys(this.g.heroes).length : 0, cam: this.cam, tags, events: this.events, stage: (this.emStage() || []).concat(this.g ? quarterStage(this, this.g) : []), ambient: this.ambient(), relics: this.podiumSpots(), trophies: this.trophySpots(), spoils: this.spoilsSpots()};
+    const PS = [], PL = []; if (this.play) this.play.view(heroes, PS, PL, this.hourF != null ? this.hourF : this.hour);
+    return {buildings, stageLights: PL, d, explored: L.explored, visible: L.visible, heroes, foes: [], zones: [], shots: this.shots, drops: [], busy: null, bubbles: this.bubbles, sayTrue: L => !this.g || !L.src || keepTrue([L.src], this.g, SAY_AT).length > 0, gateOpen: true, home: true, still: true, guildN: this.g ? Object.keys(this.g.heroes).length : 0, cam: this.cam, tags, events: this.events, stage: (this.emStage() || []).concat(PS, this.g ? quarterStage(this, this.g) : []), ambient: this.ambient(), relics: this.podiumSpots(), trophies: this.trophySpots(), spoils: this.spoilsSpots()};
   }
   /* a raid on this hall fought in it (view/hallsiege.js): begun and ended as the run given comes and goes; the hall's view with the fight on it */
   siege(run){ if (this.sg && this.sg.run === run) return; if (this.sg) siegeEnd(this); if (run) siegeStart(this, run); }

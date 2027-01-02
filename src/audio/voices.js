@@ -120,6 +120,8 @@ export const FX = {
   anvil: (G, out, t, v) => ring(G, out, t, v*.45, 820 + hashT(t) % 120, [1, 2.41, 3.93, 5.3], .8),
   thunder: (G, out, t, v) => { burst(G, out, t, v*.9, 'lowpass', 220, .6, 2.4, 60); return burst(G, out, t + .05, v*.5, 'lowpass', 900, .5, .5, 120); },
   bell: (G, out, t, v) => ring(G, out, t, v*.4, 523 + hashT(t) % 60, [1, 2.76, 5.4, 8.93], 2.4),
+  /* a goose calling as it goes over: two notes, the second breaking up */
+  honk: (G, out, t, v) => { const f = 330 + hashT(t) % 110; tone(G, out, t, v*.1, 'sawtooth', f, .09, f*1.25); return tone(G, out, t + .1, v*.12, 'sawtooth', f*1.42, .16, f*1.2); },
   chirp: (G, out, t, v) => { const f = 2600 + hashT(t) % 1600; tone(G, out, t, v*.12, 'sine', f, .07, f*1.4); return tone(G, out, t + .1, v*.1, 'sine', f*1.1, .06, f*.8); },
   crackle: (G, out, t, v) => burst(G, out, t, v*.35, 'highpass', 2500 + hashT(t) % 2500, 1, .02),
   voice: (G, out, t, v) => { const c = G.ctx, f = 140 + hashT(t) % 140, o = osc(c, 'sawtooth', f, t, t + .4), bp = filt(c, 'bandpass', 600 + hashT(t*3) % 900, 5), g = gainAt(c, 0); o.frequency.linearRampToValueAtTime(f*(.85 + (hashT(t*7) % 30)/100), t + .3);

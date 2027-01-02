@@ -83,8 +83,8 @@ function mummers(g, L, name, place, H, r, X){
   if (inPlay){ const blush = has(h, 'proud') || has(h, 'cautious') ? T.blush*1.5 : T.blush;
     if (r() < blush){ fx.mood = .02; return {fx, done, luck: 0, text: `The mummers at {place} play ${what}, and the player who is {hero} gets the best line of the night; {hero} goes red to the ears while the crowd roars.`}; }
     fx.mood = .06 + T.laugh; if (first) keep(g, 'pz_mask', place, name, `Given to ${name} by the mummers at ${X.P.name}, after the play`, done);
-    return {fx, done, luck: 1, text: `The mummers at {place} play ${what}, badly and loudly, with a painted dragon; the player who is {hero} gets the laugh line, and {hero} laughs loudest of all.`}; }
-  return {fx, done, luck: 0, text: `{hero} watches the mummers at {place} play ${what}: the painted dragon falls over twice, and nobody minds.`};
+    return {fx, done, luck: 1, text: `The mummers at {place} play ${what}, badly and loudly, in wool wigs; the player who is {hero} gets the laugh line, and {hero} laughs loudest of all.`}; }
+  return {fx, done, luck: 0, text: `{hero} watches the mummers at {place} play ${what}: the beast falls over twice, and nobody minds.`};
 }
 
 /* ------------------------------------------------------------------ the beast show (fair-beast-show) */

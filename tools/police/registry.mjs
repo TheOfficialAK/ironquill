@@ -343,6 +343,9 @@ import * as HR327 from './hourly327.mjs';      // the hourly and daily sim swept
 import * as DP428 from './deeptalk.mjs';      // friends talking inside dungeons (24 Dec)
 import * as CF434 from './crowdfx434.mjs';      // a crowded fight never adds up to white (iq-m5-434)
 import * as BT460 from './bodytalk460.mjs';      // how people feel, seen (28 Dec)
+import * as WL463 from './wildlife463.mjs';      // herds, wolves, flocks and geese (28 Dec)
+import * as SK462 from './skies462.mjs';      // eclipses, falling stars, the northern lights (28 Dec)
+import * as PL464 from './plays464.mjs';      // the travelling players (29 Dec)
 import * as MS461 from './mishaps461.mjs';      // burnt dinners, pranks and lost bets (28 Dec)
 import * as PT461 from './placetalk.mjs';      // talk that belongs to a place (29 Dec)
 import * as LS431 from './listener431.mjs';      // talk is between people, and comes as it does in life (25 Dec)
@@ -569,6 +572,7 @@ export function registry(o = {}){
     ['live', 'each hero their own ground: nobody in a knot, the sim untouched', async () => (await import('./ownground.mjs')).live()],
     ['data', 'since you left: one screen, nothing lost (466)', () => AP466.check()],
     ['data', 'film moments (461)', () => FM461.data()], ['live', 'film moments never touch a contract (461)', () => FM461.live()],
+    ['data', 'plays: only deeds the guild has done, each with its words and costume', () => PL464.data()], ['live', 'plays: an evening at the hall from the first drum to the last bow', () => PL464.live()], ['data', 'wildlife: herds, wolves, flocks and geese', () => WL463.data()], ['data', 'skies: eclipses, falling stars, northern lights', () => SK462.data()], ['live', 'an eclipse stops the hall, and lets it go', () => SK462.live()],
     ['data', 'a Company of five or six talks', () => T147.data()], ['live', 'everyone in a Company of five or six speaks', () => T147.live(quick ? {companies: ['cleric'], hours: 16, secs: 900} : {})],
     ['data', 'grand dungeons: widths, art, words', () => G126.data()], ['world', 'grand floors as built', () => G126.world({quick})], ['live', 'grand contracts with four and six', () => G126.live({grades: quick ? [6] : [4, 6, 8]})],
     ['world', 'the lair at the end of the way', () => LP142.world({quick})], ['live', 'the lair never passed and walked back to', () => LP142.live({grades: quick ? [2, 6] : [2, 5, 8]})], ['data', 'dungeon walls built', () => LP142.data()],

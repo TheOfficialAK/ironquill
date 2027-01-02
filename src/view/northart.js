@@ -64,12 +64,23 @@ export function crater(v, size = 1){
     for (let i = 0; i < R*1.5; i++){ const a = r()*Math.PI*2, d = R*(1.1 + r()*.35); px(g, ax + Math.cos(a)*d, ay + Math.sin(a)*d*.5, NPAL.red[r() < .5 ? 1 : 4]); }      // ejecta on the lip
     outline(c, '#1e0c0e'); return S(c, ax, ay + Math.round(R*.5)); });
 }
-export function tussock(v, rimed){
-  return memo(`tus${v}|${rimed ? 1 : 0}`, () => { const r = rnd(v*101 + 4), c = cv(10, 8), g = c.getContext('2d'), ax = 5, ay = 6, P = NPAL.heath;
-    for (let k = 0; k < 7; k++){ const x0 = ax - 3 + Math.floor(r()*7), h = 2 + Math.floor(r()*3); for (let i = 0; i < h; i++) px(g, x0 + (i > 1 && r() < .4 ? (x0 < ax ? -1 : 1) : 0), ay - i, rimed && i === h - 1 ? '#e6eef4' : P[i < 1 ? 0 : i < h - 1 ? 2 : 3]); }
-    if (!rimed && r() < .5){ px(g, ax - 1, ay - 4, NPAL.cotton[0]); px(g, ax + 2, ay - 3, NPAL.cotton[1]); }      // cotton-grass heads
-    if (r() < .4) px(g, ax + 3, ay, NPAL.lichen[r() < .5 ? 0 : 1]);
-    return S(c, ax, ay); });
+/* what grows on the tundra, six sorts: a heath tussock, a tall sedge bent by the wind, a low mat of heather, cotton-grass (its
+   bare stalks in winter), a stone with grass in its lee, a few stray blades. Under snow each has its own drift on the weather
+   side, some of them buried to the tips */
+export function tussock(v, rimed, n = 0, k = v % 6){
+  return memo(`tus${v}|${n}|${rimed ? 1 : 0}`, () => { const r = rnd(v*101 + n*37 + 4), c = cv(24, 16), g = c.getContext('2d'), ax = 11, ay = 12, snow = '#f2f6fd', mid = '#d5deef', shade = '#b4c0dc';
+    const P = rimed ? ['#5f4d3c', '#86704f', '#b0966a', '#d9c69a'] : NPAL.heath, wind = .5 + r()*.4;
+    /* blades fanning from one root, the long ones in the midst, all leaning a little from the wind */
+    const clump = (x0, w, h, y0 = ay) => { const N = Math.round(w*2.4); for (let i = 0; i < N; i++){ const u = N > 1 ? i/(N - 1)*2 - 1 : 0, L = Math.max(2, Math.round(h*(1 - u*u*.6)*(.72 + r()*.42))), lean = u*w*.62 + wind*L*.22; for (let j = 0; j < L; j++){ const q = j/L; px(g, Math.round(x0 + u*w*.42 + lean*q*q), y0 - j, P[j === 0 ? 0 : Math.min(3, Math.floor(q*2.6 + r()*1.2))]); } } };
+    const drift = (x0, w, h) => { for (let i = -w; i <= w; i++){ const t = Math.round(h*(1 - i*i/w/w) + .3 + (r() - .5)*.5); for (let j = 0; j < t; j++) px(g, x0 + i, ay - j, i > w*.45 ? mid : snow); } };
+    if (k === 0){ clump(ax, 4.6 + r(), 6 + r()*2); if (rimed) drift(ax - 3, 4, 2.2); }
+    else if (k === 1){ clump(ax - 2, 3, 8 + r()*2); clump(ax + 3, 2.4, 5 + r()*2, ay - 1); if (rimed) drift(ax - 1, 5, 1.5); }
+    else if (k === 2){ const w = 3 + Math.floor(r()*2), Q = rimed ? ['#5c5a4c', '#7c7a62', '#a08fa0'] : ['#4d5638', '#6f7a4c', '#b08ca6']; for (let i = -w; i <= w; i++) if (r() < .86){ const h = Math.max(2, Math.round((5 - Math.abs(i)*.6)*(.6 + r()*.6))), x = ax + Math.round(i*1.25); for (let j = 0; j < h; j++) px(g, x + (j > 2 && i > 0 ? 1 : j > 2 && i < 0 ? -1 : 0), ay - j, j === h - 1 ? Q[2] : Q[j ? 1 : 0]); } if (rimed) drift(ax - 2, 4, 1.4); }      // heather: a few wiry sprigs, the dead bells at their tips
+    else if (k === 3){ clump(ax, 3.4, 4); for (let i = 0; i < 4 + n; i++){ const x = ax - 4 + i*2 + Math.floor(r()*2), h = 6 + Math.floor(r()*4); for (let j = 2; j < h; j++) px(g, x + (j > 5 ? 1 : 0), ay - j, P[1]); px(g, x + 1, ay - h, NPAL.cotton[0]); px(g, x + 2, ay - h, NPAL.cotton[rimed ? 0 : 1]); px(g, x + 1, ay - h + 1, NPAL.cotton[1]); } if (rimed) drift(ax + 1, 4, 1.4); }
+    else if (k === 4){ const T = NPAL.stone, m = T.length - 1, w = 3.4 + r()*2.8, h = 3 + r()*3, sk = (r() - .5)*2; for (let i = -Math.ceil(w); i <= w; i++) for (let j = 0; j <= h; j++){ const u = (i - sk*j/h)/w, q = j/h; if (u*u + q*q > 1.02) continue; const l = q*.7 - u*.5 + (r() - .5)*.16; px(g, ax + i, ay - j, rimed && q > .62 && u < .45 ? (l > .62 ? snow : mid) : T[l > .5 ? m : l > .18 ? m - 1 : l > -.14 ? Math.max(1, m - 2) : 1]); } if (n) clump(ax + w + 1, 1.8, 4 + r()*2); if (rimed) drift(ax - 4, 4, 1.4); }
+    else { clump(ax - 1, 2, 3.4 + r()*2); if (rimed) drift(ax - 2, 3 + Math.floor(r()*3), 1.6); }
+    /* (drawlint: painted once a kind, kept by memo) */ { const im = g.getImageData(0, 0, 24, 16).data, on = (x, y) => x >= 0 && y >= 0 && im[(y*24 + x)*4 + 3] > 0; g.fillStyle = rimed ? shade : 'rgba(38,46,84,.26)'; g.globalAlpha = rimed ? .8 : 1; for (let x = 2; x < 24; x++){ if (on(x - 1, ay) && !on(x, ay + 1)) g.fillRect(x, ay + 1, 1, 1); if (on(x - 3, ay - 1) && !on(x, ay)) g.fillRect(x, ay, 1, 1); } g.globalAlpha = 1; }      // its own small shade to the lee: a disc under each made them all look like stepping stones
+    const s = S(c, ax, ay); s.low = true; return s; });
 }
 export function cairn(v){
   return memo(`cairn${v}`, () => { const r = rnd(v*71 + 2), c = cv(12, 16), g = c.getContext('2d'), ax = 6, ay = 13, P = NPAL.stone; foot(g, ax, ay, 4, 1);
