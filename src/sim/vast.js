@@ -132,7 +132,8 @@ export function vastPlan(turn, kind, seed, works){
   const H = ROOMS[at('hall')], cols = [], C = VAST.hall;
   if (kind !== 'row' && !TW) for (const off of C.aisle) for (let k = 0; k < 7; k++) cols.push(rect([H[1] + 7 + k*C.step, H[2] + off, C.col, C.col]));
   const deck = (works ? SHOPS : HOMES).map((h, i) => [Math.imul((seed | 0) ^ (i + 1)*2654435761, 1597334677) >>> 0, h]).sort((a, b) => a[0] - b[0]).map(q => q[1]); let dealt = 0;
-  if (kind === 'row' || TW) for (const q of rooms) if (q.use === 'home') q.home = ['foot', 'near', 'far', 'a1', 'a2', 'a3', 'b1', 'b2', 'b3', 'meet'].includes(q.vid) ? 'landing' : deck[dealt++ % deck.length];
+  if (kind === 'row' || TW){ for (const q of rooms) if (q.use === 'home') q.home = ['foot', 'near', 'far', 'a1', 'a2', 'a3', 'b1', 'b2', 'b3', 'meet'].includes(q.vid) ? 'landing' : deck[dealt++ % deck.length];
+  } else if (works) for (const q of rooms) if (!['in', 'out', 'hall'].includes(q.vid)) q.home = ['foot', 'near', 'far'].includes(q.vid) ? 'landing' : deck[dealt++ % deck.length];      // (the works' great hall: each room off it a shop of theirs)
   return {kind: kind || 'hall', W: (sw ? V : U) + 2*M, H: (sw ? U : V) + 2*M, rooms, ways, cols, gorge: rect(TW ? TW.gorge : GORGE), span: TW ? null : rect(SPAN), two: TW && {rooms: [null, TW.a.map(at).filter(i => i >= 0), TW.b.map(at).filter(i => i >= 0)], doors: TW.doors.map(rect), bars: TW.bars.map(rect), part: rect(TW.part), meet: rect(TW.meet)}, entrance: at('in'), exit: at('out'), hall: at('hall'), from: at('foot'), near: at('near'), far: at('far'), ahead: dir(1, 0), up: dir(0, -1)};
 }
 /* the plan carved onto the floor's cells; the rooms pushed as every other floor's are */

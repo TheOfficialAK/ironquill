@@ -39,9 +39,10 @@ const cellsOf = ch => ch.band.concat(ch.bridge);
 const BAKES = new WeakMap();
 /* the look by the site: built stone over rock, or rock; roots; a mine's shoring; weather in the dark */
 export function pitLook(where, weather){ const k = where && where.kind, t = where && where.terrain, wx = weather && (weather.k === 'rain' ? 'drip' : weather.k === 'snow' ? 'frost' : weather.k);
-  return {rock: ROCKY[k] || 0, roots: k === 'den' || k === 'barrow' || k === 'cave' || t === 'wood' || t === 'fen', mine: k === 'mine', frost: wx === 'frost', flood: wx === 'flood', wet: wx === 'drip' || wx === 'flood', seed: 0}; }
+  return {hot: !!where && where.set === 'works', rock: ROCKY[k] || 0, roots: k === 'den' || k === 'barrow' || k === 'cave' || t === 'wood' || t === 'fen', mine: k === 'mine', frost: wx === 'frost', flood: wx === 'flood', wet: wx === 'drip' || wx === 'flood', seed: 0}; }
 
 /* bake a chasm: returns {cv, x0, y0, zb, kind, W, H} where (x0, y0) is the canvas's top left in iso pixels from cell (0, 0) */
+const MELTED = (c, r, s) => { const n = Math.abs(vnoise(c*1.3 + r*.5, r*1.3, s + 21) - .5)*2 + (vnoise(c*5, r*5, s + 22) - .5)*.3; return n < .13 ? [255, 236, 150] : n < .3 ? [255, 158, 50] : n < .46 ? [214, 78, 28] : vnoise(c*3.1, r*3.1, s + 23) > .55 ? [104, 36, 24] : [70, 26, 24]; };      // slag far down: a dark skin, cracked, and what shines through it
 function bake(d, ch, look){
   const W = d.W, cells = cellsOf(ch), set = new Set(cells);
   const hole = (c, r) => c >= 0 && r >= 0 && c < W && r < d.H && set.has(r*W + c);
@@ -82,7 +83,7 @@ function bake(d, ch, look){
     const z = 16*t;
     if (z >= zW){ zb[k] = zW; kind[k] = 2;      // the water far down: dark, a little ripple in it
       const n = vnoise(c*5, r*9, seed + 5); put(k, WATER[n > .66 ? 1 : n > .3 ? 2 : 3]); continue; }
-    if (t >= TMAX){ zb[k] = 99; kind[k] = 2; put(k, mix(DEEP, HAZE, .3)); continue; }
+    if (t >= TMAX){ zb[k] = 99; kind[k] = 2; put(k, look.hot ? MELTED(c, r, seed) : mix(DEEP, HAZE, .3)); continue; }
     edge(c - t + STEP, r - t + STEP); face = EF; const west = face === 1 || face === 3;      // which back wall the eye meets
     const s = (west ? r - t : c - t)*TW, R0 = z < RW ? RAMP.dressed : RAMP.rock;
     let i = west ? 2 : 1, col;
@@ -99,7 +100,8 @@ function bake(d, ch, look){
       if (hash(seg, 5, seed) < .4 && z < len && Math.abs(s - rx - wig) < .75) col = RAMP.root[s < rx + wig ? 0 : z > len - 3 ? 2 : 1]; }
     if (look.wet && z > 2 && Math.abs(((s*1.7) % 23) - 11) < .5 && hash(Math.floor(s/23), 7, seed) < .5) col = mix(col, [150, 170, 196], .35);      // a wet streak down the face
     const f = FADE[Math.min(FADE.length - 1, Math.floor(z/2))]; let o = mix(DEEP, col, f);
-    if (z > 10) o = mix(o, HAZE, Math.min(.5, (z - 10)/30)*(.55 + .45*vnoise(c*3, r*3 + z/12, seed + 6)));      // a cool haze deep down
+    if (look.hot && z > 5) o = mix(o, z > 20 ? [255, 168, 70] : [214, 84, 34], Math.min(.85, (z - 5)/24)*(.5 + .5*vnoise(c*2.4, r*2.4 + z/9, seed + 6)));      // (over the works: what runs at the bottom lights its walls from under)
+    else if (z > 10) o = mix(o, HAZE, Math.min(.5, (z - 10)/30)*(.55 + .45*vnoise(c*3, r*3 + z/12, seed + 6)));      // a cool haze deep down
     if (look.flood && z > zW - 1.2) o = mix(o, hex('#5a7c9e'), .45);      // the waterline
     zb[k] = z; kind[k] = 1; put(k, o); }
   // the lips: the worn edge at the back (floor just above a wall), the near lip's shadowed underside (the hole just above floor)

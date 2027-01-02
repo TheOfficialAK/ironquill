@@ -58,7 +58,7 @@ export function planPaving(d, fam){ const F = FAM[fam] || CAVES[fam]; if (!PAVE.
   const secret = new Set((d.secrets || []).map(s => s.room)); for (const rm of d.rooms) if (rm.type === 'secret') secret.add(rm.id);
   const setOf = rm => rm.set && (rm.set.kind || rm.set), stateRoom = rm => !F.raw && !secret.has(rm.id) && (rm.type === 'boss' || !F.rough && (STATE.has(rm.type) || STATE_SET.has(setOf(rm))));
   const state = new Uint8Array(N);
-  for (const rm of d.rooms){ const u = h2(rm.x, rm.y, 611), st = stateRoom(rm), k = st ? SLAB : rm.set === 'row' ? FLAG : rm.home && !WETHOME.has(rm.home) ? BOARD : secret.has(rm.id) ? FLAG : SERVICE.has(rm.type) ? BRICK : u < .62 ? FLAG : u < .84 ? COBBLE : BRICK; let wet = false;
+  for (const rm of d.rooms){ const u = h2(rm.x, rm.y, 611), st = stateRoom(rm), k = st ? SLAB : rm.set === 'row' ? FLAG : rm.home && fam !== 'works' && !WETHOME.has(rm.home) ? BOARD : secret.has(rm.id) ? FLAG : SERVICE.has(rm.type) ? BRICK : u < .62 ? FLAG : u < .84 ? COBBLE : BRICK; let wet = false;
     for (let y = rm.y; y < rm.y + rm.h && !wet; y++) for (let x = rm.x; x < rm.x + rm.w; x++) if (T[y*W + x] === TILE.WATER){ wet = true; break; }      // (no inlaid line round a pool)
     for (let y = Math.max(0, rm.y - 1); y < Math.min(H, rm.y + rm.h + 1); y++) for (let x = Math.max(0, rm.x - 1); x < Math.min(W, rm.x + rm.w + 1); x++){ const i = y*W + x; if (d.roomOf[i] !== rm.id) continue; kind[i] = k; run[i] = rm.w >= rm.h ? 0 : 1; if (st) state[i] = !wet && Math.min(rm.w, rm.h) > 5 ? 2 : 1; } }
   // the passages: the way in flags, those to a service room in bricks, the side ways in small cobbles
@@ -90,7 +90,8 @@ export function planPaving(d, fam){ const F = FAM[fam] || CAVES[fam]; if (!PAVE.
   // where flags meet another paving the stones are toothed (paint looks up whose stone a pixel is on)
   const tooth = new Uint8Array(N); for (let i = W + 1; i < N - W - 1; i++) if (kind[i]) for (const j of [i - 1, i + 1, i - W, i + W, i - W - 1, i - W + 1, i + W - 1, i + W + 1]) if (kind[j] && kind[j] !== kind[i] && (kind[j] === FLAG || kind[i] === FLAG)){ tooth[i] = 1; break; }
   const fl = F.raw || ROUGH_WALL.has(fam) ? null : planFaults(d, floor, i => hid(i) || secret.has(d.roomOf[i]), busy);
-  return {row: (d.rooms.find(q => q.set === 'row') || null), rowSd: (d.seed >>> 0) % 997, fam, F, W, faults: fl && fl.at, rub: fl && fl.rub, tone: `rgb(${[0, 8, 16].map(b => Math.round((((F.raw ? F.r[2] : F.s[0][1]) >>> b) & 255)*.96)).join()})`, kind, run, wear, bd, moz, mozs, tooth, tread: d.tread || null, paint: F.raw ? cavePaint : paint, lip: F.raw ? caveLip : lip}; }
+  const melt = fam === 'works' ? meltOf(d) : null;
+  return {melt, row: (d.rooms.find(q => q.set === 'row') || null), rowSd: (d.seed >>> 0) % 997, fam, F, W, faults: fl && fl.at, rub: fl && fl.rub, tone: `rgb(${[0, 8, 16].map(b => Math.round((((F.raw ? F.r[2] : F.s[0][1]) >>> b) & 255)*.96)).join()})`, kind, run, wear, bd, moz, mozs, tooth, tread: d.tread || null, paint: F.raw ? cavePaint : paint, lip: F.raw ? caveLip : lip}; }
 
 /* where a built floor's walls have given way (world growth 5; the atlas: a breach whose stones still stand in the way, cracked
    masonry beside it, a floor strewn under it): two blocks of a long wall broken, a cracked one either side, by a chasm where
@@ -143,6 +144,7 @@ export function paint(I, i, wc, wr, X, Y){ G = I.pave; if (G.tread && G.tread[i]
   if (k === FLAG || G.tooth[i] && k <= SLAB){ vor(wc*FS, wr*FS, s + 512);
     const cc = Math.floor((wc*FS - VOX)/FS), cr = Math.floor((wr*FS - VOY)/FS), o = G.kind[cr*G.W + cc];      // (whose stone this is: the paving of the cell its middle lies in)
     if (o === FLAG || !o) col = flagAt(I, wc, wr, X, Y); else if (k === FLAG) k = o > SLAB ? SLAB : o; }
+  if (G.melt && G.melt[i]){ const t = runnel(I, G.melt[i], wc, wr, X, Y); if (t) return t; }
   if (G.row && k === FLAG){ const t = street(I, G.row, wc, wr, X, Y); if (t) return t; }
   if (!col) switch (k){
     case BRICK: { const [p, q] = G.run[i] ? [u, v] : [v, u], row = Math.floor(q*2.4), gu = p*1.2 + (row & 1)*.5, n = Math.floor(gu); col = G.run[i] ? rect(I, gu - n, q*2.4 - row, .833, .417, n, row, wc, wr, X, Y) : rect(I, q*2.4 - row, gu - n, .417, .833, row, n, wc, wr, X, Y); break; }
@@ -169,6 +171,17 @@ export function paint(I, i, wc, wr, X, Y){ G = I.pave; if (G.tread && G.tread[i]
    black beside them, and the tub line: two iron rails on their sleepers, all down the street and round its corner, the
    way between them trodden to dust */
 const DEEP_ROCK = P('#2a2430');
+/* the works' runnels: a channel cut in the floor the length of every large hall, hot metal running in it under an iron
+   grating you walk over, with a spur to the furnaces in the back wall now and then. Each cell: 1 runs along x, 2 along y */
+export function meltOf(d){ if (d._melt) return d._melt; const M = d._melt = new Uint8Array(d.W*d.H), at = (x, y, k) => { const i = y*d.W + x; if (x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[i] === TILE.FLOOR && !(d.chasm && d.chasm[i]) && !(d.bridge && d.bridge[i]) && !(d.elev && d.elev[i])) M[i] |= k; };
+  for (const rm of d.rooms){ const mn = Math.min(rm.w, rm.h); if (mn < 8 || Math.max(rm.w, rm.h) < 11 || rm.type === 'vault' || rm.type === 'secret') continue; const al = rm.w >= rm.h, L = al ? rm.w : rm.h, put = (a, b, x) => al ? at(rm.x + a, rm.y + b, x ? 2 : 1) : at(rm.x + b, rm.y + a, x ? 1 : 2);
+    const rows = mn >= 22 ? [Math.round(mn*.3), Math.round(mn*.72)] : [Math.max(3, Math.round(mn*.36))]; for (const b of rows) for (let a = 0; a < L; a++) put(a, b, 0); for (let a = 4 + (d.seed + rm.id) % 5; a < L - 3; a += 13) for (let b = 0; b <= rows[0]; b++) put(a, b, 1); }
+  return M; }
+const IRON = [P('#77748a'), P('#4a4658'), P('#2c2836')], MELT = [P('#fff2b0'), P('#ffc258'), P('#f08030'), P('#b84c28')];
+function runnel(I, m, wc, wr, X, Y){ const a = wc - Math.floor(wc), b = wr - Math.floor(wr), s = I.seed, F = G.F, x = Math.abs(b - .5), y = Math.abs(a - .5), e = m === 3 ? Math.min(x, y) : m === 1 ? x : y, t = m === 1 || m === 3 && x < y ? a + Math.floor(wc) : b + Math.floor(wr), w = (vn(wc*1.7, wr*1.7, s + 551) - .5)*.05;
+  if (e > .46 + w) return F.j; if (e > .33 + w) return scale(F.s[Math.floor(h2(Math.floor(t*1.6), 7, s + 552)*3)][(t*1.6) % 1 < .07 ? 2 : e > .42 ? 0 : 1], 1.06);      // (its kerb)
+  if (e > .28) return IRON[1]; const q = (t*3) % 1; if (q < .3) return IRON[q < .1 ? 0 : q > .22 ? 2 : 1];
+  const n = vn(wc*3.1, wr*3.1, s + 553) + (.28 - e)*1.2; return MELT[n > .86 ? 0 : n > .58 ? 1 : n > .34 ? 2 : 3]; }
 function street(I, R, wc, wr, X, Y){ const a = wc - R.x, b = wr - R.y, s = I.seed; if (a < 0 || b < 0 || a > R.w || b > R.h) return 0;
   /* its open edges: the kerb over the gulf (view/karngulf.js kerbOf), each stone its own length, one in four fallen away with the street's flags broken off behind it */
   const ea = R.w - a, eb = R.h - b, ed = Math.min(ea, eb); if (ed < 1.6){ const [n, p, gone, back] = kerbOf(eb < ea ? 90 - ea : 90 + eb, I.pave.rowSd), chip = .16*vn(a*4 + b*4, 70), F = I.pave.F; if (gone){ const e = -back - .34*vn(a*2.6 + 9, b*2.6) - .1*vn(a*8, b*8) + .1; if (ed < e){ const q = vn(a*2.2, b*2.2 + 40); return ed > e - .09 ? F.j : ed > e*.55 + .2*q ? scale(F.s[1][2], .62 + .3*q) : scale(DEEP_ROCK, .8 + .6*q); } }
