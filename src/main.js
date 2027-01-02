@@ -852,9 +852,11 @@ function downSkip(){ const O = epicOn(guild); if (!O || TRIAL.over) return; if (
   if (O.cur && O.cur.k === 'deep'){ if (!run || run.result) return; run.result = {won: true, time: run.t, fallen: [], injured: [], skipped: true}; guild.applied = run.seed; epicAfterDeep(guild, run); O.queue = []; return; }
   O.cur = null; while (O.queue.length && O.queue[0].k !== 'deep') O.queue.shift(); }
 function trialTick(){ if (catchUp) catchUp = null; if (START.on || restoring) return; if (!TRIAL.begun) beginTrial(); else if (TRIAL.kind === 'down') downTick(); else if (!TRIAL.over) TRIAL.over = trialOver(run); }
+function trialTime(){
+  const now = Date.now(), d = Math.min(1, Math.max(0, (now - (guild.at || now))/1000)); guild.at = now;      /* (the realm waits while the great hall is tried; on the way down only the clock its scenes and its camp go by runs) */
+    if (TRIAL.kind === 'down' && TRIAL.begun && !TRIAL.over){ epicFrame(); if (!paused && !hud.deciding && epicOn(guild)){ epicWatched = true; hud.epicHeld = false; epicShift(guild, true, 0); guild.clock = (guild.clock || 0) + d*(speed || 0)*PACE*campPace(); } } }
 function hallTime(){
-  if (TRIAL.on){ const d = Math.min(1, Math.max(0, (Date.now() - (guild.at || Date.now()))/1000)); guild.at = Date.now();      /* (the realm waits while the great hall is tried; on the way down only the clock its scenes and its camp go by runs) */
-    if (TRIAL.kind === 'down' && TRIAL.begun && !TRIAL.over){ epicFrame(); if (!paused && !hud.deciding && epicOn(guild)){ epicWatched = true; hud.epicHeld = false; epicShift(guild, true, 0); guild.clock = (guild.clock || 0) + d*(speed || 0)*PACE*campPace(); } } return; }
+  if (TRIAL.on) return trialTime();
   const now = Date.now(); let d = Math.min(60, Math.max(0, (now - (guild.at || now)) / 1000)); guild.at = now;
   epicFrame();
   if (paused || restoring || cloud.gate || !d || catchUp || hud.deciding) return;      // a decision card open: time waits for the answer

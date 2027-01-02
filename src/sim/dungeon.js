@@ -34,7 +34,7 @@ export const TRAPS = {gen: 4, wayMax: 7, room: {min: 7, area: 56}, kinds: ['hall
    without it, DRESS.skip(room) leaves out a room (both for balance tests) */
 export const DRESS = {on: true};
 const DRESS_BY = {
-  works: [['f_orepile', 3], ['f_bucket', 2], ['f_rope', 2], ['f_barrels', 1]],
+  works: [['f_orepile', 3], ['f_bucket', 2], ['f_orecart', 2], ['f_barrels', 1]],
   entrance: [['f_beam', 2], ['f_banner_torn', 2], ['f_web', 2], ['f_bones', 1], ['f_pillar_broken', 1]],
   crypt: [['f_bones', 3], ['f_sarc_broken', 2], ['f_web', 3], ['f_candles', 2], ['f_pillar_broken', 1]],
   library: [['f_web', 3], ['f_candles', 2], ['f_beam', 1]],

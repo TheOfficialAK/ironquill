@@ -21,6 +21,7 @@ export const STEWARD = [      /* [whose, the acts, his code ('' for yours), what
   ['yours', 'dropQuest', '', 'giving a quest up costs goodwill'],
   ['his', 'answer', 'arcs#arcAskHour', 'answers the story\'s cards by the Charter when they are left'],
   ['asks', 'answerEpic answerCard', 'epic#epicHour', 'says when the Company is ready for a long journey; it never begins without a yes'],
+  ['asks', 'startLegend', 'waitroom#legendWord', 'says about once a month when the Company and another party are fit for a legendary dungeon; never sets out by himself'],
   ['asks', 'toggleBring', 'bring#suggestBring', 'names the parties worth asking along to a large dungeon; sends word himself only under THE STEWARD\'S CALL'],
   ['asks', 'toggleLearner', 'learner#learnChoices', 'marks who would learn most by going along'],
   ['his', 'answerBeast sendCompany sendSquads openRoom', 'beasts#stewardCall', 'answers a great beast\'s card by the Charter\'s Care when it is left'],
