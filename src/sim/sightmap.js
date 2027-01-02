@@ -6,8 +6,8 @@
    shape: at(u, v) is the cell. Placed through the World Builder's placer from the catalogue; seeded, the sim walks it, the
    view only draws it. d.sight is what the view plays there (view/sightview.js): never read by the sim. */
 import { LADDER, openAt } from './iceface.js';
-import { BOWL, outAt } from './glassbowl.js';
-import { OAK } from './oakstair.js';
+import { BOWL, outAt, roadAt } from './glassbowl.js';
+import { OAK, spotAt, shutAt, roundAt } from './oakstair.js';
 import { T } from './dungeon.js';
 import { rng, hashSeed } from './rng.js';
 import { hillAt, waterAt, DEEPS, beckAt, vn } from './whitehill.js';
@@ -317,27 +317,27 @@ function whalestrand(seed){
    its foot, and a great limb on the left leans on a pole. Nobody walks under the stair, nor through its rail: on by the foot of it, or off the end of the landing. */
 function stairoak(seed){
   const G = open(seed, 'stairoak', SFK.grass), {r, fk, used, block, decals, set, PL, keepAt} = G, edge = wave(r, .7, 2, 5), w = wave(r, .7, .7, 1.9), s = {}, spot = (k, u, v, R) => { s[k] = uv(u, v); keepAt(s[k], R); }, line = (a, b) => { for (let t = 0; t <= 1; t += .03) keepAt([a[0] + (b[0] - a[0])*t, a[1] + (b[1] - a[1])*t], 0); };
-  each(G, (x, y, u, v, i) => { const trunk = Math.hypot((u - OAK.u)/2.1, v/1.55) < 1, under = u > 36.4 && u < 37.95 && v > .05 && v < 4.2, rail = u > 38.95 && u < 39.95 && v > .05 && v < 3.75; if (trunk || under || rail){ used[i] = 1; block[i] = 1; }
-    if (Math.abs(v + .7 - w(u*.5)*Math.min(1, Math.max(0, u - 39)/8)) < .8 && u > 38.2 || Math.hypot((u - 38.4)/1.3, v + .6) < 1.9 + edge(u + v)*.4) fk[i] = SFK.sand; });
-  spot('start', 47.5, -.6); spot('end', 47.5, -.6); spot('west', 38.6, -6.1); spot('north', 30, -7.6); spot('east', 37.4, 9.4); spot('foot', 39.4, 5.1); spot('mid', 40.8, -.6); spot('set', 38.7, -.75, 0);
-  ['t1', 't2', 't3', 't4', 't5', 't6'].forEach((k, n) => spot(k, OAK.lane, .36 + n*.68, 0));
-  spot('post', 38.7, -.75); spot('postW', 38.5, -2); spot('postS', 40.3, -1.7); spot('postE', 40.3, .4); spot('ropeW', 38.7, -5.2); spot('ropeW2', 40.1, -5); spot('ropeE', 40.6, -1.9); spot('ropeE2', 41.7, -2.6); spot('butt', 39.5, -3.4); spot('butt2', 37.5, -4.2); spot('bench', 42.6, 2.6); spot('bench2', 43, 1.2); spot('bench3', 42.2, 4);
-  s.south = s.mid.slice(); for (const k of ['west', 'north', 'east', 'start', 'foot', 'bench']) line(s[k], s.mid); line(s.east, s.foot); line(s.foot, uv(38.4, 4)); line(s.west, s.butt);
+  each(G, (x, y, u, v, i) => { if (shutAt(u, v)) block[i] = 1; if (roundAt(u, v).r < OAK.out + .6) used[i] = 1;
+    if (Math.abs(v + .7 - w(u*.5)*Math.min(1, Math.max(0, u - 39)/8)) < .8 && u > 38.2 || Math.hypot((u - 38.8)/1.3, v - .6) < 2.2 + edge(u + v)*.4) fk[i] = SFK.sand; });
+  spot('start', 47.5, -.6); spot('end', 47.5, -.6); spot('west', 38.6, -6.1); spot('north', 30, -7.6); spot('east', 37.4, 9.4); spot('foot', 39.3, 2.7); spot('hidA', 40.3, 3.9); spot('hidB', 38.5, 4.4); spot('hidC', 39.5, 5.3); spot('mid', 40.8, -.6); spot('set', 39, -.3, 0);
+  [256, 226, 200, 96, 58, 14].forEach((a, n) => spot('t' + (n + 1), ...spotAt(a), 0));      /* (from the landing down: three come out on the left, three still going up on the right) */
+  spot('post', 39, -.3); spot('postW', 39.8, -2.1); spot('postS', 40.3, -1.7); spot('postE', 40.3, .4); spot('ropeW', 39.5, -5.6); spot('ropeW2', 40.9, -5.3); spot('ropeE', 41, -2.3); spot('ropeE2', 42.2, -3); spot('butt', 39.9, -4); spot('butt2', 38.2, -5); spot('bench', 42.6, 2.6); spot('bench2', 43, 1.2); spot('bench3', 42.2, 4);
+  s.south = s.mid.slice(); for (const k of ['west', 'north', 'east', 'start', 'foot', 'bench']) line(s[k], s.mid); line(s.east, s.foot); line(s.foot, uv(...spotAt(6))); line(s.west, s.butt);
   set('logseat', 42.4, 1.8, faced(0, 0), {}, 12); set('logseat', 41.6, 3.9, faced(1, 0), {}, 12); set('stumpseat', 43.4, 3.4, 0, {}, 10); set('ox_cordwood', 33.4, 6.2, faced(0, 0), {}, 14); set('fx_logpile', 35.4, 7.4, faced(1, 0), {}, 14); set('fx_hollowoak', 31, -9.6, 0, {}, 24); set('fx_bramblebank', 45, -6.4, 0, {}, 24); set('fx_erratic', 43.6, 7.4, 0, {}, 14); set('f_log', 44.6, -3.9, 0, {}, 14);
   each(G, (x, y, u, v, i) => { const dx = (u - 37.5)/8.4, dy = v/6.6, R = Math.hypot(dx, dy) + edge(Math.atan2(dy, dx)*2)*.08, q = r(); if (R > 2.5) return; if (R > 1){ const near = u > 37.5; if (G.clear(i) && q < (near ? (R < 1.3 ? .04 : .11) : R < 1.35 ? .2 : .18)) PL.put(r.pick(['f_oak', 'f_tree', 'f_birch', 'f_oak', 'f_tree2', 'f_birch']), x, y, 0); else if (G.clear(i) && q < .5) PL.put(r.pick(['f_bush', 'f_fern', 'f_bracken', 'f_fern', 'f_fern']), x, y, 0); }
     else if (G.clear(i) && q < .05 + .2*R) PL.put(r.pick(['f_fern', 'f_bracken', 'f_flowers', 'f_fern', 'f_weeds2', 'f_rock_moss']), x, y, 0); else if (q > .9) decals.push({c: x, r: y, type: 'd_moss'}); });
   s.cover = [s.postW.slice(), s.postE.slice(), s.bench.slice(), s.butt.slice()];
-  return G.done({spots: s, terrain: 'wood', region: 'deepweald', crossing: null, bg: null, sight: {k: 'stairoak', cam: uv(34.4, -.7)}}); }
+  return G.done({spots: s, terrain: 'wood', region: 'deepweald', crossing: null, bg: null, sight: {k: 'stairoak', cam: uv(32.6, -.2)}}); }
 
 /* THE RINGING BOWL: a bowl of black glass as wide as the screen (glassbowl.js has its shape). You go down into it by the front, where the rim has fallen and sand has made a slope; over the sides at a pinch. */
 function ringingbowl(seed){
   const G = open(seed, 'ringingbowl', SFK.grass), {r, fk, used, block, decals, set, PL, keepAt} = G, edge = wave(r, .7, 2, 5), s = {}, spot = (k, u, v, R) => { s[k] = uv(u, v); keepAt(s[k], R); }, line = (a, b) => { for (let t = 0; t <= 1; t += .03) keepAt([a[0] + (b[0] - a[0])*t, a[1] + (b[1] - a[1])*t], 0); };
-  each(G, (x, y, u, v, i) => { const q = outAt(u, v); if (q < 1.2) used[i] = 1; if (q < 1.08) fk[i] = SFK.stone; if (q > .97 && q < 1.16 && !(u > BOWL.u && Math.abs(v) < 1.3) && !(Math.abs(u - 36.2) < .9 && v < 0) && !(Math.abs(u - 34) < .9 && v > 0)) block[i] = 1; if (q >= 1 && u > BOWL.u && Math.abs(v - edge(u)*.4) < 1 + .3*edge(u*2)) fk[i] = SFK.sand; });
+  each(G, (x, y, u, v, i) => { const q = outAt(u, v); if (q < 1.2) used[i] = 1; if (q < 1.08) fk[i] = SFK.stone; if (q > .97 && q < 1.16 && !(u > BOWL.u && Math.abs(v) < 1.3) && !(Math.abs(u - 36.2) < .9 && v < 0) && !(Math.abs(u - 34) < .9 && v > 0)) block[i] = 1; if (q >= 1 && u > BOWL.u && Math.abs(v - roadAt(u)) < 1 + .3*edge(u*2)) fk[i] = SFK.sand; });
   spot('start', 46.5, .2); spot('end', 46.5, .2); spot('west', 36.4, -6.6); spot('east', 34, 6.6); spot('north', 27, 1.5); spot('mid', 37.2, .2); spot('set', 34.6, -.4, 0);
   spot('hole', 33.5, 0.9); spot('holeW', 33.7, -0.5); spot('holeE', 33.9, 2.2); spot('holeS', 34.9, 1); spot('holeN', 32.5, 0.5); spot('rope', 36.3, 0.4); spot('by', 36.9, 1.9); spot('by2', 35.6, 2.6); spot('by3', 35, -1);
   spot('heap', 33.8, 1.3); spot('eatW', 34.6, -.6); spot('eatS', 35.9, .5); spot('eatE', 35.4, 2.2); spot('eatS2', 36.3, 1.9); spot('eatW2', 35.5, -1.6); spot('eatN', 33.2, -.4); spot('stone', 33.4, -.2);
   s.south = s.mid.slice(); for (const k of ['west', 'east', 'start']) line(s[k], s.mid); G.keep.clear(); for (const k in s) keepAt(s[k], 1); for (const k of ['west', 'east', 'start']) line(s[k], s.mid);
-  for (const [t, u, v, f] of [['fx_boulders', 42.6, -5.6, 0], ['fx_outcrop', 27.6, -8.6, 0], ['claimstake', 41.4, 2.6, 0], ['claimstake', 27.4, 2.8, 1], ['fx_boulders', 24.6, 5.2, 1]]) set(t, u, v, f, {}, 18);
+  for (const [t, u, v, f] of [ ['fx_outcrop', 27.6, -8.6, 0], ['claimstake', 41.4, 2.6, 0], ['claimstake', 27.4, 2.8, 1], ['fx_boulders', 24.6, 5.2, 1]]) set(t, u, v, f, {}, 18);
   each(G, (x, y, u, v, i) => { const q = outAt(u, v), t = r(); if (q > 1.2 && q < 3 && G.clear(i)){ if (t < .05) PL.put(r.pick(['f_rocks', 'f_tallgrass', 'f_tallgrass']), x, y, 0); else if (t < .058 && q > 1.7) PL.put('f_deadtree', x, y, 0); } });
   s.cover = [s.heap.slice(), [s.heap[0] + .9, s.heap[1] + .2]];
   return G.done({spots: s, terrain: 'ash', region: 'shatter', rock: 'ash', crossing: null, bg: null, sight: {k: 'ringingbowl', swept: true, cam: uv(33.6, 0)}}); }
