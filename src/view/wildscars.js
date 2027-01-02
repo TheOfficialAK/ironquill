@@ -41,10 +41,14 @@ const COLD = new Map();
 function drawCold(g, n, x, y){ const L = lit(n, false); if (!L) return spr(g, n, x, y); let c = COLD.get(n);
   if (!c){ c = document.createElement('canvas'); c.width = L.c.width; c.height = L.c.height; const q = c.getContext('2d'); q.drawImage(L.c, 0, 0); const I = q.getImageData(0, 0, c.width, c.height), a = I.data; for (let i = 0; i < a.length; i += 4) if (a[i + 3] && a[i] - a[i + 2] > 45){ a[i] = 27; a[i + 1] = 21; a[i + 2] = 18; } q.putImageData(I, 0, 0); COLD.set(n, c); }
   const X = Math.round(x - L.ax), Y = Math.round(y - L.ay); if (L.sh) g.drawImage(L.sh, X - L.sp, Y - L.sp); g.drawImage(c, X, Y); }
-/* a tongue of fire on a burning tree: round at its foot and torn at its tip (a brazier's flame is cut flat where its bowl stands); painted once, four of each of two sizes */
-const TONGUE = [];
-function tongue(g, i, big, x, y){ if (!TONGUE.length) for (let k = 0; k < 8; k++){ const H = k > 3 ? 17 : 11, R = H*.2, c = document.createElement('canvas'), q = c.getContext('2d'); c.width = 13; c.height = H; for (let b = 0; b < H; b++){ const f = b/(H - 1), mid = 6 + Math.sin(f*3.4 + k*1.7)*f*2.4, w = R*Math.sqrt(Math.min(1, f*5 + .12))*(1 - f*f)*1.35 + .35 + (hashSeed('tongue', k, b) % 7)/12; for (const [m, col] of [[1, '#d9601f'], [.72, '#f79a34'], [.45, '#fbd15e'], [.2, '#fff0b4']]){ if (m < .5 && f > .72 || m < .3 && f > .5) continue; const l = Math.round(mid - w*m), r = Math.round(mid + w*m); q.fillStyle = col; q.fillRect(l, H - 1 - b, Math.max(1, r - l), 1); } } TONGUE.push(c); }
-  const c = TONGUE[i % 4 + (big ? 4 : 0)]; g.drawImage(c, Math.round(x) - 6, Math.round(y) - c.height + 1); }
+/* the fire in a burning tree: many thin tongues, each round at its foot and torn at its tip, small ones out along the boughs and
+   tall ones up the stem, so they run together into one blaze (a brazier's flame is cut flat where its bowl stands); painted once,
+   four of each of three sizes */
+const TSIZE = [7, 12, 18], TONGUE = [];
+const flameRows = (k, H) => { const out = []; for (let b = 0; b < H; b++){ const f = b/(H - 1), mid = 6 + Math.sin(f*3.6 + k*1.7)*f*(1.2 + H*.08), w = H*.155*Math.sqrt(Math.min(1, f*5 + .15))*(1 - f**1.6)*1.3 + .3 + (hashSeed('tongue', k, b) % 9)/12; for (const [m, col] of [[1, '#c9521c'], [.74, '#f28a2c'], [.45, '#fbc552'], [.2, '#ffe9a4']]){ if (m < .5 && f > .66 || m < .3 && (f > .42 || H < 9)) continue; out.push([Math.round(mid - w*m), Math.round(mid + w*m), b, col]); } } return out; };      /* rows */
+const flameAt = (now, left, c, u, h) => { const out = [], n = Math.ceil(20*left); for (let i = 0; i < n; i++){ const f = (i*.382 + u(i % 9)*.1) % 1, up = f*f*40 + f*4; if (up > 4 + c*46) continue; const out1 = ((i*7 + h) % 11)/5 - 1, sz = up > 24 ? 0 : i % 4 === 0 ? (f < .55 ? 2 : 1) : i % 4 === 1 ? 1 : 0; out.push([i, Math.floor(now*(7 + i % 4) + i*1.3), sz, out1*(1.5 + 13*f*(1.35 - f)), up]); } return out.sort((a, b) => b[4] - a[4]); };      /* at */
+function tongue(g, i, sz, x, y){ if (!TONGUE.length) for (let k = 0; k < 12; k++){ const H = TSIZE[k >> 2], c = document.createElement('canvas'), q = c.getContext('2d'); c.width = 13; c.height = H; for (const [l, r, b, col] of flameRows(k % 4, H)){ q.fillStyle = col; q.fillRect(l, H - 1 - b, Math.max(1, r - l), 1); } TONGUE.push(c); }
+  const c = TONGUE[i % 4 + sz*4]; g.drawImage(c, Math.round(x) - 6, Math.round(y) - c.height + 1); }
 /* one broken tree, in its own place in the depth order: sn the picture it had, x, y its foot on the screen; smoke the view's own thin smoke */
 export function drawWild(g, p, sn, x, y, now, smoke, look = n => n){ const W = p.wild, flip = turned(sn, p.flip), h = W.h || 0, u = i => ((h >>> i*3) % 97)/97;
   if (W.days != null) W.sn = sn; if (W.days != null) return drawAfter(g, p, x, y, now, smoke, look);
@@ -54,14 +58,14 @@ export function drawWild(g, p, sn, x, y, now, smoke, look = n => n){ const W = p
   const c = Math.min(1, W.age/WILDSCARS.climb), left = Math.max(0, 1 - Math.max(0, W.age - WILDSCARS.climb)/(WILDSCARS.burn - WILDSCARS.climb)), black = W.age > WILDSCARS.climb*1.4;
   spr(g, black ? look('f_charred') : sn, x, y, black ? false : flip); if (left <= 0){ smoke(x, y - 34, u(1), W.age < 60 ? 1 : 5); return; }
   glow(g, x, y - 26, 34, '255,138,58', .22*c*(.35 + .65*left)*(.85 + .15*Math.sin(now*9 + h % 7)));      /* (its light on what is round it) */
-  glow(g, x, y - 2, 20, '255,138,58', .2*c*left); const n = Math.ceil(11*left); for (let i = 0; i < n; i++){ const f = (i*.38) % 1, up = 5 + f*44; if (up > 8 + c*50) continue; const w = 2 + 15*f*(1.5 - f), fr = Math.floor(now*(8 + i % 3) + u(i)*9); tongue(g, fr + i, u(i + 2) < .3 + .5*left, x + (u(i + 1)*2 - 1)*w, y - up + 4); }
+  glow(g, x, y - 2, 20, '255,138,58', .2*c*left); for (const [, fr, sz, fx, up] of flameAt(now, left, c, u, h % 11)) tongue(g, fr, sz, x + fx, y - up + 1);
   for (let i = 0; i < 7; i++){ const t = (now*(.5 + u(i)*.4) + u(i + 2)) % 1; g.globalAlpha = (1 - t)*left; g.fillStyle = t < .4 ? '#ffd27a' : '#e0702a'; g.fillRect(Math.round(x + (u(i)*2 - 1)*14 + Math.sin(now*3 + i)*4*t), Math.round(y - 28 - t*46), 1, 1); } g.globalAlpha = 1;
   smoke(x + 3, y - 50, u(2), 0); }
 /* one lightning struck: the trunk split from the crown to the foot and the halves fallen a little apart, charred along the split, a few flames licking there and soon out */
 function drawSplit(g, p, sn, x, y, now, open, hot, smoke, u, look){ const D = dressSprite(sn, turned(sn, p.flip), 3, p.wild.days >= 1, p.wild.h), L = D && D.sh; if (!D){ spr(g, look('f_charred'), x, y); return; } const e = 1 - (1 - open)**3, W2 = Math.round(D.ax);
   if (L && L.sh) g.drawImage(L.sh, Math.round(x - L.ax) - L.sp, Math.round(y - L.ay) - L.sp);
   for (const q of [-1, 1]){ g.save(); g.translate(Math.round(x), Math.round(y) - 3); g.rotate(q*.075*e); const a = q < 0 ? 0 : W2, w = q < 0 ? W2 : D.cv.width - W2; g.drawImage(D.cv, a, 0, w, D.cv.height, a - W2, 3 - D.ay, w, D.cv.height); g.restore(); }
-  if (hot > 0){ glow(g, x, y - 22, 26, '255,150,70', .2*hot*(.85 + .15*Math.sin(now*9))); for (let i = 0; i < Math.ceil(4*hot); i++) tongue(g, Math.floor(now*(8 + i % 3) + u(i)*9), false, x + (u(i + 1)*2 - 1)*3, y - 8 - i*8); }
+  if (hot > 0){ glow(g, x, y - 22, 26, '255,150,70', .2*hot*(.85 + .15*Math.sin(now*9))); for (let i = 0; i < Math.ceil(4*hot); i++) tongue(g, Math.floor(now*(8 + i % 3) + u(i)*9), i % 2, x + (u(i + 1)*2 - 1)*3, y - 8 - i*8); }
   if (smoke) smoke(x, y - 34, u(1), 1); }
 /* the weeks after: black and still smoking for a day or two, then cut back; every stump puts out shoots, small, then a young tree */
 function drawAfter(g, p, x, y, now, smoke, look){ const W = p.wild, d = W.days, u = (W.h % 97)/97;
