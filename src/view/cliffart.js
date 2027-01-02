@@ -1,12 +1,13 @@
-/* Rock that is rock (iq-m5-116; the audit, 3 Nov: the Long Hunt's valley "walled in dressed stone", the deep seam's gallery
-   "in brick"). A scene's cliffs and a gallery's rock face are drawn as natural rock, not courses of masonry: each cell a
-   crag of fractured plates (a Voronoi field in the face's own plane, the cracks between the plates a step darker, each
-   plate a tone of its own), its top ragged and higher or lower than its neighbours', lit from the upper left like every
-   wall (the south-west face lit, the south-east face in shade, the top brightest), with a coloured outline. Its look by
-   the country: grey rock under snow lying on the tops and caught on the ledges (the Frostspine), basalt in columns with
-   ash in the joints (the Cinder Reach), moss on the tops and in the cracks (the woods and the fen), plain weathered rock,
-   and the dark rough rock of the deep (no sky). Painted once per look, variant and height into a cached canvas; view only.
-   (x, y) is where world.js puts a wall sprite's anchor: the top vertex of the cell's block (the cell's diamond top, WALL up) */
+/* Rock that is rock (iq-m5-116; redrawn row 11 of the look over: strangers saw "stacked cut boxes, battlements"). A scene's
+   cliffs, a gallery's face and a cave's hollow are one lie of land, not blocks: every wall cell carries its piece of a
+   height worked out from its place in the world, so the crest wanders from cell to cell with no join, the face climbs in
+   steps and ledges that come and go, and it runs down to nothing where the rock ends. Then it is seen along the eye's own
+   line and lit from the upper left like every wall, each fractured plate a tone of its own, the cracks between them darker.
+   By country: snow on all that faces up, caught on the ledges, drifted at the foot, icicles here and there (the
+   Frostspine); basalt in columns with ash on the ledges (the Cinder Reach); moss on the tops and in the cracks (the woods
+   and the fen); plain weathered rock; the dark rock of the deep (no sky). Painted once a cell into a kept canvas; view
+   only. (x, y) is where world.js puts a wall sprite's anchor: the top vertex of the cell's block (the cell's diamond top,
+   its height up) */
 const RAMP = {
   plain: ['#aaa08f', '#8a8173', '#6b6359', '#4d4740', '#35312d'],
   snow:  ['#a6acb3', '#868b93', '#666a72', '#4a4d55', '#33353b'],
@@ -17,55 +18,65 @@ const RAMP = {
   barrow: ['#9c8c74', '#7d6e5a', '#605344', '#443a30', '#2f2821']};      // (a barrow's dry-stone and earth: turf on its top, iq-m5-116)
 const SNOW = ['#f4f7fa', '#dfe6ee', '#bcc8d6'], MOSS = ['#87a050', '#66803a', '#48612a'], ASH = ['#8a8480', '#6e6966'];
 const hh = (a, b, c) => { let h = (a*374761393 + b*668265263 + c*2147483647) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0)/4294967296; };
-const CACHE = new Map();
+const mix = (a, b, t) => a + (b - a)*t, sm = t => t*t*(3 - 2*t), cl = t => t < 0 ? 0 : t > 1 ? 1 : t;
+const vn = (x, y, s) => { const i = Math.floor(x), j = Math.floor(y), u = sm(x - i), v = sm(y - j); return mix(mix(hh(i, j, s), hh(i + 1, j, s), u), mix(hh(i, j + 1, s), hh(i + 1, j + 1, s), u), v); };
+/* (the plates' scattered points, the same 64 by 64 over and over: read, never worked out again) */
+const TABLES = new Map(), table = s => { let A = TABLES.get(s); if (!A){ A = new Float32Array(4096); for (let k = 0; k < 4096; k++) A[k] = hh(k & 63, k >> 6, s); TABLES.set(s, A); } return A; };
+const CACHE = new Map(), KEEP = 900, ICE = ['#eaf6fd', '#b4d4ea'];
 export const CLIFF_LOOKS = Object.keys(RAMP);
-const edgeOf = look => look === 'sea' ? 5 : 0;
-export const CLIFF_TOP = 10;      // the canvas reaches this far above the block's top for the crags
+export const CLIFF_TOP = 12;      // the canvas reaches this far above the block's top for the crags
+const AROUND = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
 
-/* one crag: look, v (variant), tall (a full wall, else the low stub along the explored edge), WALL (the wall's height) */
-export function cliffArt(look, v, tall, WALL){
-  const key = look + ':' + v + ':' + (tall ? 1 : 0) + ':' + WALL; let c = CACHE.get(key); if (c) return c;
-  const R = RAMP[look] || RAMP.plain, Hh = tall ? WALL : 8, T = CLIFF_TOP, E = edgeOf(look), W = 32, H = T + 16 + Hh + 2, CW = W + 2*E;
-  c = typeof document !== 'undefined' ? document.createElement('canvas') : null; if (!c) return null; c.width = CW; c.height = H;
-  const g = c.getContext('2d'), img = g.createImageData(CW, H), px = img.data, sd = (look.length*97 + v*131 + (tall ? 7 : 0)) | 0;
-  // the crag's top: each column lifted by a slow wave and a jag (tall walls rise unevenly; a low stub only a little)
-  const lift = []; for (let x = 0; x < W; x++){ const w = Math.sin(x*.31 + v*1.7) + .6*Math.sin(x*.77 + v*2.9 + 1) + (hh(x >> 2, v, sd) - .5)*.9;
-    lift[x] = tall ? Math.max(0, Math.min(T, Math.round(4 + w*2.6))) : Math.max(0, Math.round(1 + w*.8)); }
-  // the plates: points scattered on each face (face-local u, depth k), nearest and second nearest give the cracks
-  const pts = []; for (let i = 0; i < 26; i++) pts.push([hh(i, v, sd + 1)*34 - 1, hh(i, v, sd + 2)*(Hh + 26) - 14, hh(i, v, sd + 3)]);
-  const plate = (u, k) => { let a = 1e9, b = 1e9, id = 0; for (let i = 0; i < pts.length; i++){ const dx = (pts[i][0] - u)*(look === 'ash' ? 2.4 : 1), dy = (pts[i][1] - k)*(look === 'ash' ? .45 : .9), d = dx*dx + dy*dy; if (d < a){ b = a; a = d; id = i; } else if (d < b) b = d; }
-    return {id, edge: Math.sqrt(b) - Math.sqrt(a), t: pts[id][2]}; };
-  const set = (x, y, hex, a = 255) => { x += E; if (x < 0 || y < 0 || x >= CW || y >= H) return; const o = (y*CW + x)*4, n = parseInt(hex.slice(1), 16); px[o] = n >> 16; px[o + 1] = (n >> 8) & 255; px[o + 2] = n & 255; px[o + 3] = a; };
-  const solid = new Uint8Array(CW*H), at = (x, y) => x >= -E && y >= 0 && x < W + E && y < H && solid[y*CW + x + E];
-  for (let xx = -E; xx < W + E; xx++){
-    const x = Math.max(0, Math.min(W - 1, xx)), past = xx < 0 ? -xx : xx >= W ? xx - W + 1 : 0;      // (past the cell's own side: a sea cave's rock bulges there row by row, so no crag ends in a straight cut)
-    const L = lift[x], left = x < 16, eTop = T + (left ? 8 + x/2 : 16 - (x - 16)/2), dTop = T + 8 - (8 - Math.abs(x - 15.5)/2);      // the face's top edge; the diamond's far edge
-    const top0 = Math.round(dTop - L), face0 = Math.round(eTop - L), foot = Math.round(eTop + Hh);
-    for (let y = top0; y <= foot && y < H; y++){ if (y < 0 || (past && past > 2.4 + 1.7*Math.sin(y*.37 + v*1.3 + (left ? 0 : 2)) + (hh(y >> 1, v, sd + (left ? 4 : 5)) - .5)*2.6)) continue; solid[y*CW + xx + E] = 1;
-      let col;
-      if (y < face0){ // the top: brightest, in plates seen from above
-        const P = plate(x*.9, (y - top0)*1.8 - 6), i = P.edge < .9 ? 2 : P.t < .35 ? 0 : 1; col = R[i];
-        if (look === 'snow') col = P.edge < .6 && hh(x, y, sd) < .3 ? SNOW[2] : (y - top0) < 1 ? SNOW[0] : SNOW[P.t < .5 ? 0 : 1];
-        else if ((look === 'moss' || look === 'barrow') && (P.t + hh(x >> 1, y >> 1, sd)*.3) > .55) col = MOSS[P.edge < .9 ? 2 : P.t > .8 ? 0 : 1];
-        else if (look === 'ash' && P.t > .62) col = ASH[P.edge < .9 ? 1 : 0];
-      } else { // a face: the south-west face lit, the south-east in shade; the plates a tone each, their cracks darker
-        const k = y - face0, u = left ? xx : 31 - xx + 40, P = plate(u*.55 + (left ? 0 : 17), k), base = left ? 1 : 2, shade = Math.min(4, base + (P.t < .3 ? -1 : P.t > .78 ? 1 : 0) + (k > Hh - 4 ? 1 : 0));
-        col = R[Math.max(0, shade)];
-        if (P.edge < 1.05) col = R[Math.min(4, shade + 1 + (P.edge < .5 ? 1 : 0))];                       // a crack between plates
-        else if (P.edge < 1.7 && left && hh(x, P.id, sd) < .5) col = R[Math.max(0, shade - 1)];          // the lit lip above a crack
-        if (look === 'snow' && (k < 2 + (hh(x, 1, sd) < .4 ? 1 : 0) || (P.edge < 1.6 && P.edge > 1.05 && hh(P.id, x >> 2, sd) < .35 && k < Hh - 6))) col = left ? SNOW[1] : SNOW[2];      // snow on the lip and caught on the ledges
-        if ((look === 'moss' || look === 'barrow') && P.edge < 1.4 && hh(P.id, 3, sd) < .45 && k > 3) col = MOSS[left ? 1 : 2];
-        if ((look === 'moss' || look === 'barrow') && k < 2 && hh(x >> 1, 5, sd) < .55) col = MOSS[left ? 0 : 1];
-        if (look === 'ash' && P.edge < .7) col = R[4];
-        if (look === 'sea' && k > Hh - 15 + 3*Math.sin(x*.4 + v)){ const w = hh(x >> 1, k >> 1, sd); if (w < .3) col = MOSS[k > Hh - 7 ? 2 : left ? 1 : 2]; else if (k > Hh - 8) col = R[Math.min(4, shade + 1)]; }
-        if (k >= Hh - 1) col = R[4]; }
-      set(xx, y, col); } }
-  // the outline, coloured: the darkest rock (the snow's own blue-grey where it lies at the edge)
-  const out = []; for (let y = 0; y < H; y++) for (let x = -E; x < W + E; x++){ if (at(x, y)) continue; const n = at;
-    if (n(x + 1, y) || n(x - 1, y) || n(x, y + 1) || n(x, y - 1)) out.push([x, y, n(x, y + 1) && look === 'snow' ? SNOW[2] : R[4]]); }
-  for (const [x, y, col] of out) if (y < H - 1 || x > 0) set(x, y, col, n2a(col));
-  g.putImageData(img, 0, 0); CACHE.set(key, c); return c;
-  function n2a(){ return 255; }
+/* the rock of cell (c, r): look, H its height (a full wall's, or the low stub along the explored edge), nb its eight
+   neighbours' heights (AROUND: 0 floor, null rock nobody sees), open under the sky (the land behind falls away) */
+export function cliffArt(look, c, r, H, nb, open){
+  const key = look + ':' + c + ':' + r + ':' + H + ':' + nb.join() + (open ? 'o' : ''); let cv = CACHE.get(key); if (cv) return cv;
+  cv = typeof document !== 'undefined' ? document.createElement('canvas') : null; if (!cv) return null;
+  const R = RAMP[look] || RAMP.plain, T = CLIFF_TOP, W = 32, Ch = T + 16 + H + 2, N = 24, tall = H > 20, sky = look === 'snow' || look === 'moss' || look === 'barrow' || look === 'ash'; cv.width = W; cv.height = Ch;
+  // the lie of it: how far in from each lower neighbour, climbed in two or three steps with ledges between
+  const stony = (x, y) => vn(x*2.6, y*2.6, 61) > .62;      /* (along the low edge, where the bare stones stand out of it) */
+  const Z = new Float32Array((N + 1)*(N + 1)), zAt = (u, v) => { const x = c + u, y = r + v, lump = vn(x*3.1, y*3.1, 7), crag = vn(x*5, y*5, 9), top = H*(tall ? .7 + .42*vn(x*.8, y*.8, 3) + .24*lump : .3 + (stony(x, y) ? .75 : .9*lump*vn(x*1.3, y*1.3, 17))) + (crag - .5)*(tall ? 3 : 1.5); let z = top;
+    for (let k = 0; k < 8; k++){ const h0 = nb[k]; if (h0 === H) continue; const [a, b] = AROUND[k], back = h0 === null; if (back && !open) continue;
+      const du = a < 0 ? u : a > 0 ? 1 - u : 0, dv = b < 0 ? v : b > 0 ? 1 - v : 0, d0 = Math.hypot(du, dv), d = Math.max(0, d0 - .17*vn(x*2.3, y*2.3, 19)*(h0 ? 0 : 1)) + (crag - .5)*.14*Math.min(1, d0*6);
+      if (back && tall && a <= 0 && b <= 0){ z = Math.min(z, top*Math.sqrt(cl(d/(.3 + .25*vn(x*1.7, y*1.7, 5))))); continue; }
+      if (h0 > H) continue;
+      if (!tall){ z = Math.min(z, top*Math.sqrt(cl(d/.4))); continue; }
+      const w = .5 + .3*vn(x*1.3, y*1.3, 11), e1 = .3 + .25*vn(x*1.1, y*1.1, 13), t = cl(d/w), L = vn(x*1.9, y*1.9, 15);      /* (w: how far back the crest stands; e1: how high the first ledge; L: no ledge here, or a broad one) */
+      const f = t < .16 ? e1*t/.16 : t < .16 + L*.3 ? e1 + .05*(t - .16) : Math.min(1, e1 + (1 - e1)*((t - .16 - L*.3)/Math.max(.14, .5 - L*.3)));
+      z = Math.min(z, h0 + (top - h0)*f); }
+    return Math.max(0, z); };
+  let hi = 0; for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) hi = Math.max(hi, Z[j*(N + 1) + i] = zAt(i/N, j/N));
+  const zg = (i, j) => Z[(j < 0 ? 0 : j > N ? N : j)*(N + 1) + (i < 0 ? 0 : i > N ? N : i)];
+  // the plates: points a cell of (w, h) px on the face, the nearest gives its tone, the second nearest how near its edge is
+  const plate = (u, k, w, h, sd, sx = 1, sy = 1) => { const A = table(sd), B = table(sd + 1), C = table(sd + 2), I = Math.floor(u/w), J = Math.floor(k/h); let a = 1e9, b = 1e9, t = 0; for (let j = J - 1; j <= J + 1; j++) for (let i = I - 1; i <= I + 1; i++){ const n = (j & 63) << 6 | i & 63, dx = (i + A[n])*w - u, dy = (j + B[n])*h - k, d = dx*dx*sx + dy*dy*sy; if (d < a){ b = a; a = d; t = C[n]; } else if (d < b) b = d; } return [Math.sqrt(b) - Math.sqrt(a), t]; };
+  const col = look === 'ash';      /* (basalt breaks in columns) */
+  const g = cv.getContext('2d'), img = g.createImageData(W, Ch), px = img.data, kind = new Uint8Array(W*Ch), sil = new Uint8Array(W);      /* (kind: 1 rock, 2 what lies on it; sil: the column's top stands against what is behind) */
+  const set = (x, y, hex) => { const o = (y*W + x)*4, n = parseInt(hex.slice(1), 16); px[o] = n >> 16; px[o + 1] = (n >> 8) & 255; px[o + 2] = n & 255; px[o + 3] = 255; };
+  for (let X = 0; X < W; X++){ const q = (X - 15.5)/16, aq = Math.abs(q), wx = (c - r)*16 + X; let first = true;
+    for (let y = 0; y < Ch; y++){ const sy = y + .5 - T; let hit = -1, z = 0;
+      for (let s = Math.min(2 - aq, (hi - H + sy)/8); s >= aq; s -= 1/16){ z = s*8 + H - sy; if (z < .7) break; if (z <= zg(Math.round((s + q)/2*N), Math.round((s - q)/2*N))){ hit = s; break; } }
+      if (hit < 0) continue;
+      const i = Math.round((hit + q)/2*N), j = Math.round((hit - q)/2*N);
+      if (first){ first = false; const b = nb[q < 0 ? 3 : 1]; sil[X] = hit > aq + .09 || b === 0 || b === null || b < H ? 1 : 0; }
+      const gx = (zg(i + 2, j) - zg(i - 2, j))/(4/N*19.6), gy = (zg(i, j + 2) - zg(i, j - 2))/(4/N*19.6), l = Math.hypot(gx, gy, 1), nx = -gx/l, ny = -gy/l, nz = 1/l;
+      const u = wx + (nx > ny ? 400 : 0), k = nz > .75 ? y*1.6 + (c + r)*13 : z + 200, [edge, t] = col ? plate(u, k, 5, 30, 21, 1, .07) : plate(u + k*.35, k - u*.25, 8, 11, 21), [deep] = plate(u - k*.2, k, 21, 27, 31), F = .7 + .3*ny + .1*nx + .32*nz; let li = F > 1.02 ? 0 : F > .92 ? 1 : F > .78 ? 2 : F > .62 ? 3 : 4; if (nz < .75) li = Math.max(1, li);
+      li = Math.min(4, Math.max(0, li + (t < .3 ? -1 : t > .74 ? 1 : 0) + (z < 4 && !sky ? 1 : 0))); let col1 = R[li], on = 1;
+      if (deep < .8) col1 = R[Math.min(4, li + 2)]; else if (edge < .9 && (col || t > .5)) col1 = R[Math.min(4, li + 1)];      // a cleft; a plate's broken edge
+      const wob = vn(wx*.13, z*.2, 41);
+      if (look === 'snow'){ if (tall ? nz > .5 + .16*wob || z < 20*(vn(wx*.06, 3, 43) - .38) : nz > .93 || !stony(c + (hit + q)/2, r + (hit - q)/2)){ col1 = SNOW[F > .99 ? 0 : F > .86 ? 1 : 2]; on = 2; } }
+      else if (look === 'ash'){ if (nz > .8 && t > .35){ col1 = ASH[F > .97 ? 0 : 1]; on = 2; } }
+      else if (look === 'moss' || look === 'barrow'){ if (nz > .62 + .2*wob || (edge < 1.4 && t < .4 && z > 3)){ col1 = MOSS[nz < .6 ? 2 : F > .99 ? 0 : 1]; on = 2; } }
+      else if (look === 'plain' && open && nz > .86 && t > .45){ col1 = MOSS[F > .99 ? 1 : 2]; on = 2; }
+      else if (look === 'sea' && z < 15 + 3*Math.sin(wx*.4)){ const w = hh(wx >> 1, y >> 1, 45); if (w < .3) col1 = MOSS[z < 7 ? 2 : ny > nx ? 1 : 2]; else if (z < 8) col1 = R[Math.min(4, li + 1)]; }
+      set(X, y, col1); kind[y*W + X] = on; } }
+  // snow lying thick along the crest, hanging over in tongues
+  if (look === 'snow' && tall) for (let X = 0; X < W; X++){ if (!sil[X]) continue; const wx = (c - r)*16 + X, n = 1 + Math.floor(vn(wx*.11, 5, 47)*7 + hh(wx >> 1, 6, 47)*1.5); for (let y = 0; y < Ch; y++) if (kind[y*W + X]){ for (let k = 0; k < n && y + k < Ch; k++) if (kind[(y + k)*W + X] === 1){ set(X, y + k, SNOW[k < 2 ? 0 : k < n - 1 ? 1 : 2]); kind[(y + k)*W + X] = 2; } break; } }
+  // icicles under a snowy lip, here and there
+  if (look === 'snow' && tall) for (let X = 0; X < W; X++){ const wx = (c - r)*16 + X; if (vn(wx*.11, r + c, 51) < .55 || hh(wx, 1, 52) > .5) continue; for (let y = 1; y < Ch - 14; y++) if (kind[y*W + X] === 1 && kind[(y - 1)*W + X] === 2){ const n = 2 + Math.floor(hh(wx, 2, 53)*5); for (let k = 0; k < n && kind[(y + k)*W + X] === 1; k++) set(X, y + k, ICE[k > n - 2 ? 1 : 0]); break; } }
+  // the outline where the rock stands against what is behind it, coloured: the darkest rock, the snow's blue-grey
+  const line = []; for (let y = 0; y < Ch; y++) for (let X = 0; X < W; X++){ if (kind[y*W + X]) continue; const d = y + 1 < Ch && sil[X] ? kind[(y + 1)*W + X] : 0, a = X > 0 && sil[X - 1] ? kind[y*W + X - 1] : 0, b = X + 1 < W && sil[X + 1] ? kind[y*W + X + 1] : 0, k = d || a || b; if (k) line.push([X, y, k === 2 && look === 'snow' ? '#93a3b8' : R[4]]); }
+  for (const [X, y, col] of line) set(X, y, col);
+  g.putImageData(img, 0, 0); if (CACHE.size >= KEEP) CACHE.delete(CACHE.keys().next().value); CACHE.set(key, cv); return cv;
 }
-/* draw one crag with its block's top vertex at (x, y) (as spr(g, 'iw_n', x, y) puts a wall sprite) */
-export function drawCliff(g, look, v, x, y, tall, WALL){ const c = cliffArt(look, v & 7, tall, WALL); if (c) g.drawImage(c, Math.round(x - 16 - edgeOf(look)), Math.round(y - CLIFF_TOP)); }
+/* draw the rock of cell (c, r) with its block's top vertex at (x, y) (as spr(g, 'iw_n', x, y) puts a wall sprite); hAt(c, r): a cell's height (0 floor, null nobody sees it) */
+export function drawCliff(g, look, c, r, x, y, H, hAt, open){ const a = cliffArt(look, c, r, H, AROUND.map(([dx, dy]) => hAt(c + dx, r + dy)), open); if (a) g.drawImage(a, Math.round(x - 16), Math.round(y - CLIFF_TOP)); }

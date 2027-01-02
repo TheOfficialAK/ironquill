@@ -15,6 +15,7 @@ import { boundProps } from './bounds.js';
 import { hedgeProps } from './hedgeart.js';
 import { yardProps } from './yardart.js';
 import { goodsProps } from './goodsart.js';
+import { rockProps } from './rockmodels.js';
 import { hashSeed } from '../sim/rng.js';
 import { northProps } from './northprops.js';
 import { moreProps } from './more/index.js';      /* (twice the art, 15 Dec) */
@@ -314,7 +315,7 @@ function roofPix(s, m, P, n, li, sd, soot, snowy){ const R = s.roof, ax = R.ax =
    curtain. Returns [colour, 1 a pane that lights at night, 2 part of the opening that does not, 0 neither] */
 const PANE = [[20, 23, 26], [38, 50, 48], [56, 74, 66], [82, 106, 92], [140, 166, 156], [208, 226, 220]], LEAD = [30, 34, 36], LINEN = [[164, 144, 102], [142, 122, 84], [112, 94, 64]], DRAPE = [[172, 156, 126], [134, 118, 94]];
 function winPix(s, P, n, f){ const W = s.win, b = s.bb, A = Math.abs(n[1]) >= Math.abs(n[0]), x = P[0]/K, y = P[1]/K, z = P[2], lit = Math.min(1.05, f), out = (c, g, k = 1) => [pack(Math.min(255, c[0]*lit*k), Math.min(255, c[1]*lit*k), Math.min(255, c[2]*lit*k)), g], of = (m, i) => (MAT[m] || MAT.oak).r[i];
-  let u = A ? (x - b[0])*16 : (b[4] - y)*16, v = b[5] - z, L = (A ? b[3] - b[0] : b[4] - b[1])*16, H = b[5] - b[2]; const board = (m, i, j, h) => out(of(m, j === 1 || j === h - 2 ? 0 : i % 2 ? 2 : 1), 2, m === 'iron' ? .85 : 1.3);
+  let u = A ? (x - b[0])*16 : (b[4] - y)*16, v = b[5] - z, L = (A ? b[3] - b[0] : b[4] - b[1])*16, H = b[5] - b[2]; const board = (m, i, j, h) => out(of(m, j === 1 || j === h - 2 ? 0 : i % 2 ? 2 : 1), 2, m === 'iron' ? .85 : m === 'cred' ? .88 : 1.3);
   if (Math.abs(n[2]) > .7) return out(of(W.f || s.m, 1), 0);
   if (W.k === 'board') return board(s.m, Math.floor((A ? x : -y)*16), Math.floor(v), Math.round(H));
   if (W.k === 'leaf'){ if (u < .9 || u > L - .9 || v < 1 || v > H - 1) return out(of(W.f, 2), 0); return out(PANE[Math.floor(v) % 3 === 2 ? 1 : v < H*.6 ? 5 : 4], 0, .92); }      /* (an open leaf, turned to the sky) */
@@ -378,7 +379,7 @@ export function* modelPix(md){
   // a ray that misses a solid's box misses the solid: that is tested first, so the sun and shadow passes skip most solids cheaply
   for (const s of S){ const b = s.bb; s.mb = [b[0]*K - 1, b[1]*K - 1, b[2] - 1, b[3]*K + 1, b[4]*K + 1, b[5] + 1]; }
   const CAST = S.filter(s => !s.noShadow), sun = (P) => { for (const s of CAST){ if (!rayBox(s.mb, P, LS)) continue; const H = hit(s, P, LS); if (H && H[1] > .8 && H[0] < 1e8) return true; } return false; };
-  const buf = new Uint32Array(N), lvl = new Int8Array(N).fill(-1), WF = S.some(s => s.win) ? new Uint8Array(N) : null;
+  const buf = new Uint32Array(N), lvl = new Int8Array(N).fill(-1), WF = S.some(s => s.win) ? new Uint8Array(N) : null, CP = S.some(s => s.cap) ? new Uint8Array(N) : null;
   for (let i = 0; i < N; i++){ if ((i & 255) === 255) yield; if (id[i] < 0) continue; const s = S[id[i]], m = MAT[s.m] || MAT.stone, px = i % CW, py = (i / CW) | 0, t = T[i];
     const sx = px + .5 + OX, sy = py + .5 + OY, P = [K*sx/32 + t*D[0], -K*sx/32 + t*D[1], -sy + t*D[2]], n = [NX[i], NY[i], NZ[i]];
     if (m.glow){ const k = hh(px, py, 3); buf[i] = pack(...m.r[k < .3 ? 0 : k < .7 ? 1 : 2]); lvl[i] = 0; continue; }
@@ -389,11 +390,12 @@ export function* modelPix(md){
     if (m.tex === 'flowers' && n[2] > .6 && hh(Math.floor(x*16), Math.floor(y*16), 11) < .42){ const c = FLOWERS[Math.floor(hh(Math.floor(x*16/2), Math.floor(y*16/2), 5)*FLOWERS.length)]; buf[i] = pack(c[0]*(li < 2 ? 1 : .82), c[1]*(li < 2 ? 1 : .82), c[2]*(li < 2 ? 1 : .82)); lvl[i] = li; continue; }
     if (s.dots && hh(Math.floor(x*16/1.5), Math.floor(y*16/1.5) + Math.floor(z/1.5)*7, 13) < s.dots[1]){ const c = MAT[s.dots[0]].r[li < 2 ? 1 : 2]; buf[i] = pack(...c); lvl[i] = li; continue; }
     if (md.snowcap && n[2] > (s.roof ? .5 : .62) && !s.noSnow && s.m !== 'water' && hh(Math.floor(x*16/4), Math.floor(y*16/4) + Math.floor(z/3)*5, 17) < (s.roof ? .985 : .94)){ const c = MAT.snow.r[li < 2 ? 1 : li < 3 ? 2 : 3]; buf[i] = pack(...c); lvl[i] = li; continue; }      // snow lying on it (iq-m5-336k)
+    if (s.cap && n[2] > s.cap[1] && hh(Math.floor(x*16/2), Math.floor(y*16/2), 19) < s.cap[2]){ buf[i] = pack(...MAT[s.cap[0]].r[s.cap[0] === 'snow' && li < 2 ? 1 : li]); lvl[i] = li; CP[i] = 1; continue; }      /* (what lies on a stone's upper faces: moss, snow, ash, view/rockmodels.js) */
     if (s.roof){ const [cl, lv] = roofPix(s, m, P, n, li, sd, md.soot, md.snowcap); buf[i] = cl; lvl[i] = lv; continue; }
     li = Math.max(0, Math.min(4, texIdx(m, x, y, z, n, li, sd))); lvl[i] = li; buf[i] = pack(...m.r[li]); }
   // the outline: the edge of the silhouette darkest, a nearer part's edge over a farther one a step darker
   const out = new Uint32Array(buf);
-  for (let i = 0; i < N; i++){ if ((i & 4095) === 4095) yield; if (id[i] < 0) continue; const px = i % CW, py = (i / CW) | 0, m = MAT[S[id[i]].m] || MAT.stone;
+  for (let i = 0; i < N; i++){ if ((i & 4095) === 4095) yield; if (id[i] < 0) continue; const px = i % CW, py = (i / CW) | 0, m = MAT[CP && CP[i] ? S[id[i]].cap[0] : S[id[i]].m] || MAT.stone;
     if (m.glow || S[id[i]].noLine) continue;
     let edge = false, step = false;
     for (const [dx, dy] of NB4){ const x = px + dx, y = py + dy; if (x < 0 || y < 0 || x >= CW || y >= CH){ edge = true; continue; } const j = y*CW + x;
@@ -3675,10 +3677,6 @@ Object.assign(MODELS, {
       for (let k = 0; k < 4; k++){ const t = (k + .5)/4, x = .5 + .32*t, y = .5 + .2*t, zz = z + 11 - 9*t; s.push(box(x - .02, y - .015, zz - 3.2, x + .02, y + .015, zz, ['red', 'blue', 'ochre', 'cream'][k], {noLine: true, noShadow: true})); } }
     if (v & 2) s.push(ell(.5, .5, z + 1, .14, .12, 1.6, 'snow', {noLine: true}));
     return {w: 1, h: 1, solids: s}; },
-  // snow lying deep (1x1): a drift with its smooth lee slope and a sharper windward crest; look 1 two
-  drift: (v) => ({w: 1, h: 1, solids: [ell(.5, .55, 0, .48, .4, 8 + (v & 3), 'snow', {noLine: true}), ...(v & 1 ? [ell(.3, .34, 0, .24, .2, 5, 'snow', {noLine: true})] : [])]}),
-  // wind crust (1x1): sastrugi, the snow carved into low ridges along the wind
-  windcrust: (v) => { const s = []; for (let k = 0; k < 4; k++){ const y = .18 + k*.22; s.push(obox([.5, y, .6], [.92, .38, 0], [-.38, .92, 0], [0, 0, 1], .4*K, 1.5, 1.4 + (k % 2), 'snow', {noLine: true})); } return {w: 1, h: 1, solids: s}; },
   // a serac (2x2): a tower of glacier ice split off the ice fall, leaning, its faces blue in the cracks, snow on its top
   serac: (v) => { const s = [], t = (v & 1) ? -.12 : .12;
     s.push(obox([1, 1, 24], [Math.cos(.3), Math.sin(.3), 0], [-Math.sin(.3), Math.cos(.3), t], [0, -t, 1], .5*K, .42*K, 24, 'ice'), obox([.72, 1.22, 14], [1, 0, 0], [0, 1, 0], [0, 0, 1], .26*K, .3*K, 14, 'ice'));
@@ -4707,6 +4705,7 @@ hedgeProps(MODELS, MAT, {polyOf, box, rod, ell, R5, hh, K});
 yardProps(MODELS, MAT, {polyOf, box, cyl, cone, rod, ell, sph, obox, pent, gable, prismN, R5, hh, K});
 /* goods: crates, casks, sacks and baskets, and the small makers that every cart, stall and load here draws them with */
 const {sack, keg, basket, crate2, barrel, crate} = goodsProps(MODELS, MAT, {box, cyl, cone, rod, ell, sph, obox, R5, hh, K});
+rockProps(MODELS, MAT, {polyOf, ell, rod, R5, hh, K});
 boundProps(MODELS, {box, cyl, cone, ell, rod, obox, hh, K});      /* (the yards' boundaries by country, world growth 6) */
 export const LONG_BUILD = longProps(MODELS, {box, cyl, cone, ell, rod, sph, hh, MAT, R5});
 /* a material from a colour of the guild's livery (R10b's banners, sim/livery.js guildCols): its five tones, made once */

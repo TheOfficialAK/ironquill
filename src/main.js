@@ -721,7 +721,7 @@ function sceneFrame(sr){
   const d = sr.d, foes = sr.foes.filter(f => !f.hidden), all = [...sr.heroes.filter(h => !h.downed), ...foes.filter(f => f.alive), ...sr.npcs];
   const cam = sceneCamAt(sr, d, all);
   for (const h of sr.heroes) h.nameTag = true;
-  if (!d._r3) dressHedges(d.objs, null, 0), d._r3 = as3d(d.props, () => true).concat(inside3d(d.props, (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1));      // (bedrolls at a person's length, iq-m5-055) the scene's hay, fences and benches in 3D like its carts and haystacks (src/world/catalogue.js)
+  if (!d._r3) dressHedges(d.objs, null, 0), d._r3 = as3d(d.props, () => true, false, d).concat(inside3d(d.props, (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1));      // (bedrolls at a person's length, iq-m5-055) the scene's hay, fences and benches in 3D like its carts and haystacks (src/world/catalogue.js)
   const pp = realm.partyPt ? realm.partyPt(guild) : null, sky = skyAt(null, pp ? [pp[0], pp[1], regionAt(pp[0], pp[1])] : null), buildings = d.objs.filter(o => !o.low && !o.live).concat(d._r3, d.vobjs || [], fieldDressOf(d))      /* (live: drawn by its own view, a ferry's bell rung, view/crossart.js) */.map(o => ({type: o.type, x: o.x, y: o.y, B: art(o.type, o.v, null, d.sky && !d.sky[Math.floor(o.y)*d.W + Math.floor(o.x)] ? null : SEASON.now), a: 1, birds: 0, baked: !o.from}));      /* (in the month's season out of doors: snow on what stands in winter, iq-m5-336k) */
   // underground (the deep seam's gallery): no sky, a dark ambient and the lamps on the props, the party's own light
   if (d.sight) return sightFrame(sr, d, foes, cam, buildings, hourF(), sky, vclock, daylight(hourF(), sky));      // a sight's own place (view/sightview.js)
@@ -759,7 +759,7 @@ function groundPic(w, h, live, names){
   if (!live && GTH.n >= GROUND_PIC.minFrames && (GTH.calm >= GROUND_PIC.calmFrames || GTH.n >= GROUND_PIC.bakeFrames)){ GTH.busy = false; return GTH.cv; }      // kept: the ground baked, nothing drawn again
   if (live){ const want = Math.floor(Math.min(live.at, live.time || live.at)/DT); for (let k = 0; sr.tick < want && !sr.result && k < 4000; k++) sceneStep(sr); }
   else if (GTH.n === 0) for (let k = 0; k < Math.round(6/DT) && !sr.result; k++) sceneStep(sr);      // (a few seconds in: the herald at the board, the crowd settled)
-  if (!d._r3) d._r3 = as3d(d.props, () => true);
+  if (!d._r3) d._r3 = as3d(d.props, () => true, false, d);
   const sky = skyAt('highmoor', null, true), buildings = d.objs.filter(q => !q.low && !q.live).concat(d._r3, d.vobjs || []).map(q => ({type: q.type, x: q.x, y: q.y, B: art(q.type, q.v, null, null), a: 1, birds: 0, baked: true}));
   const gd = d.ground, sp = d.spots || {}, cam0 = live && live.kind !== 'joust' ? (sp.pit || sp.mid) : gd && gd.king ? [gd.king.x + GROUND_THUMB.cam[0], gd.king.y + GROUND_THUMB.cam[1]] : sp.mid;
   let F = Object.assign(Object.create(sr), {heroes: [...sr.heroes, ...sr.npcs], foes: sr.foes.filter(f => !f.hidden), home: true, bars: !!live, cam: cam0 ? cam0.slice() : null, buildings, sky, ambient: daylight(placeHour('highmoor'), sky), stage: null});

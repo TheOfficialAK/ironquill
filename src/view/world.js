@@ -65,7 +65,7 @@ import { GROUND, groundChunk, groundReady, diamond, CANVAS, setGroundSnow, groun
 import { circleCovered } from './paving.js';
 import './openland.js';      /* the open country's own grounds hand themselves to the ground's painter */
 import { snowNow, snowLay } from './snowlie.js';
-import { spriteOf, stopsLight, lightSpec, flameOf, faced } from '../world/catalogue.js';
+import { CATALOGUE, spriteOf, stopsLight, lightSpec, flameOf, faced, stoneLook, stoneOf } from '../world/catalogue.js';
 import { SEASON, SEASONS, seasonTree, GIANT_SCALE } from '../world/rules.js';
 import { FOLK, folkName, folkReady } from './folkart.js';      // the townsfolk painted as each of them is dressed
 import { folkOf } from './folklook.js';
@@ -658,7 +658,7 @@ export class WorldView {
   /* what lives on a small thing (view/yardart.js tips): a cook fire's flames and its pot's steam, a candle's flame on each
      wick, the bees about their hives by day but in winter. No light of its own on the ground: what a piece lights is its catalogue entry's */
   drawTips(g, L, X, Y, b, now, nightK, flames, key, add){ const ph = (b.x*13 + b.y*7) % 17, of = k => L.filter(t => t[2] === k), wk = of('wick').map(([x, y]) => [Math.floor(X) + Math.floor(x - .3), Math.round(Y + y), 1]);
-    if (wk.length){ flames.push({k: key + .002, wk, seed: ph}); add(key + .002, () => { for (const [x, y, w] of wk) candleFlame(g, x, y, w, now, x + ph); }); }
+    if (wk.length){ flames.push({k: key + .002, wk, seed: ph, halo: wk.length > 2 ? 2.6 : 5}); add(key + .002, () => { for (const [x, y, w] of wk) candleFlame(g, x, y, w, now, x + ph); }); }
     for (const [x, y] of of('fire')) add(key + .002, () => { const f = flick(now)(ph*3.1, 1.2), fr = Math.floor(now*8 + ph); spr(g, 'flame' + (fr & 1), X + x - 2, Y + y + 3); spr(g, 'flame' + (fr + 1 & 1), X + x + 2, Y + y + 4); glow(g, X + x, Y + y, 6*f, '255,150,60', .35*f); this.ember(X + x, Y + y - 6, .4); });
     for (const [x, y] of of('steam')) add(key + .002, () => { const a0 = g.globalAlpha; g.fillStyle = '#ecf0f4'; for (let i = 0; i < 4; i++){ const t = (now*.45 + i/4 + ph) % 1; g.globalAlpha = a0*.42*Math.sin(t*3.14); g.fillRect(Math.round(X + x + Math.sin(t*5 + i*2 + ph)*2.2 - 1), Math.round(Y + y - 1 - t*11), t > .35 ? 3 : 2, 2); } g.globalAlpha = a0; });
     if (nightK < .3 && SEASON.month < 9) for (const [x, y] of of('bees')) add(key + .002, () => { for (let i = 0; i < 4; i++){ const t = now*(1.3 + i*.23) + i*2.1 + ph, r = 4 + i*1.6; g.fillStyle = i & 1 ? '#3a2a14' : '#d8a030'; g.fillRect(Math.round(X + x + Math.cos(t)*r + Math.sin(t*2.7)*2), Math.round(Y + y - 1 + Math.sin(t*1.6 + i)*r*.6), 1, 1); } }); }
@@ -1532,6 +1532,8 @@ export class WorldView {
     if (RSEC){ const [hx0, hy0] = S(RING.cx, RING.cy); for (const sc of RSEC){ if (!sc.cv || !exp[Math.floor(sc.my)*d.W + Math.floor(sc.mx)]) continue; const x = hx0 + sc.ox, y = hy0 + sc.oy;
       add(sc.key, () => g.drawImage(sc.cv, x, y), sc.back ? [x, y, x + sc.cv.width, y + sc.cv.height] : null); }
       for (const q of towerWall(g, run, RING, now, hx0, hy0, exp)) add(q.key, q.f, null); }      // (what the far wall's gaps look out on, view/towerlife.js, 448)
+    // how high a wall cell of natural rock stands: full where its face is seen, low along the near edge (null: deep in the rock)
+    const rockH = (c, r) => { if (isFloor(c, r)) return 0; if (isFloor(c - 1, r) || isFloor(c, r - 1) || isFloor(c - 1, r - 1)) return 8; if (seenFloor(c + 1, r) || seenFloor(c, r + 1) || seenFloor(c + 1, r + 1)) return WALL; return isFloor(c + 1, r - 1) || isFloor(c - 1, r + 1) ? 8 : null; };
     for (const [c, r, x, y] of cells){
       if (isFloor(c, r) || c >= E0 && c < E1 || hid && hid[r*d.W + c] || d.chasm && d.chasm[r*d.W + c] || RSEC && RING.skip[r*d.W + c]) continue;      // (a chasm's cells: its pit, drawn flat above)
       let near = false; for (let dr = -1; dr <= 1 && !near; dr++) for (let dc = -1; dc <= 1; dc++) if (isFloor(c + dc, r + dr)){ near = true; break; }
@@ -1547,8 +1549,8 @@ export class WorldView {
       else if (bk){ const n = tall + ((c*7 + r*3) % 4); add(c + r + 1, () => { if (!(WST && wallAt(c, r, x, y - WALL, true))) spr(g, n, x, y - WALL); }, boxOf(n, x, y - WALL)); }      // (another guild's hall in its own stone, iq-m5-276)      // (faint where it hides someone, like any tall wall)
       else if (st){ const n = tall + ((c*7 + r*3) % 4); add(c + r + 1, () => { if (st >= WALL) return spr(g, n, x, y - WALL); g.save(); g.beginPath(); g.moveTo(x - 16, y + 8); g.lineTo(x, y + 16); g.lineTo(x + 16, y + 8); g.lineTo(x + 16, y - 90); g.lineTo(x - 16, y - 90); g.closePath(); g.clip(); spr(g, n, x, y - st); g.restore(); }, boxOf(n, x, y - st)); }
       else if (front && !behind && ((d.cut && d.cut[r*d.W + c]) || (OPEN && LK.cut[r*d.W + c]))){ const n = tall + ((c*7 + r*3) % 4); add(c + r + 1, () => cutWall(g, n, x, y, WST ? () => wallAt(c, r, x, y - WALL, true) : null, WST ? wallPic(c, r, true) : null), null, {ob: [x - 16, y - 40, x + 16, y + 16]}); }      // walls down: cut, with its capstone (iq-m5-055); a ruin under the sky, broken low (iq-m5-067)
-      else if (CAVE || (LK ? LK.rock : hw === 4)){ const rv = (c*7 + r*13 + (c*r) % 5) & 7, look = CAVE || (LK && LK.rock) || d.rock || 'plain';      // natural rock: a scene's cliffs, a gallery's face, a cave's or a den's hollow (view/cliffart.js, iq-m5-116, iq-m5-142)
-        if (front && !behind) add(c + r + 1, () => drawCliff(g, look, rv, x, y - WALL, true, WALL), boxOf('iw_0', x, y - WALL)); else add(c + r + 1, () => drawCliff(g, look, rv, x, y - 8, false, WALL)); }
+      else if (CAVE || (LK ? LK.rock : hw === 4)){ const look = CAVE || (LK && LK.rock) || d.rock || 'plain', h = front && !behind ? WALL : 8;      // natural rock: a scene's cliffs, a gallery's face, a cave's or a den's hollow (view/cliffart.js, iq-m5-116, iq-m5-142)
+        add(c + r + 1, () => drawCliff(g, look, c, r, x, y - h, h, rockH, d.kind === 'scene' && !d.under), h > 8 ? boxOf('iw_0', x, y - WALL) : null); }
       else if (front && !behind){ const n = tall + ((c*7 + r*3) % 4); add(c + r + 1, () => { if (!(WST && wallAt(c, r, x, y - WALL, true))) spr(g, n, x, y - WALL); }, boxOf(n, x, y - WALL)); }
       else add(c + r + 1, () => { if (!(WST && wallAt(c, r, x, y - 8, false))) spr(g, low + ((c + r) % 2), x, y - 8); }, null, {ob: [x - 16, y - 24, x + 16, y + 16]});
     }
@@ -1606,7 +1608,8 @@ export class WorldView {
       add(p.x + p.y + (p.dk || 0), () => { spr(g, name, x, y + 6, false, k); if (lit) lit(); if (FLm) FLm(); if (SMk) this.wisp(g, x + 1, y0 - FLc.lift - 12, (p.x*.37 + p.y*.11) % 1, now, 12); }, boxOf(name, x, y + 6, k));
     }
     // the woods past a scene's edge (view/margin.js, iq-m5-116): in the depth order like any tree, only those on screen
-    { const MT = MG ? MG.trees : d.estate && !DEEPV ? estateMargin(d).trees : d.outland && PAST ? townMargin(d).trees : null; if (MT) for (const q of MT){ const [x, y] = S(q.c, q.r); if (x < -40 || x > W + 40 || y < -10 || y > H + 90) continue; const sp = marginSprite(q); add(q.c + q.r, () => spr(g, sp, x, y)); } }
+    { const MT = MG ? MG.trees : d.estate && !DEEPV ? estateMargin(d).trees : d.outland && PAST ? townMargin(d).trees : null; if (MT) for (const q of MT){ const [x, y] = S(q.c, q.r); if (x < -40 || x > W + 40 || y < -10 || y > H + 90) continue; if (/^f_rock/.test(q.sp)){ const A = art('fieldrock', stoneLook(CATALOGUE[q.sp].as3d[1], Math.floor(q.c), Math.floor(q.r), stoneOf(d)), null, SEASON.now), X = Math.round(x + A.ox), Y = Math.round(y - 8 + A.oy); add(q.c + q.r, () => { if (A.sh) g.drawImage(A.sh.cv, Math.round(x + A.sh.ox), Math.round(y - 8 + A.sh.oy)); g.drawImage(A.cv, X, Y); }); continue; }      /* (stones there as here: view/rockmodels.js) */
+      const sp = marginSprite(q); add(q.c + q.r, () => spr(g, sp, x, y)); } }
     // a crowd the scene keeps for the view (the King's Lists' stands, iq-m5-116): on their tiers, cheering in their own time
     for (const q of d.crowd || []){ const [x, y0] = S(q.x, q.y), hop = run.inFight && Math.sin(now*7 + q.ph) > .55 ? 1 : 0, y = y0 - q.z - hop; add(q.x + q.y + (q.z ? .9 : 0), () => spr(g, q.look, x, y + 6, q.flip)); }
     // the party's campfire
@@ -2079,7 +2082,7 @@ export class WorldView {
     // covers its wick; one hidden stays as the sorted pass drew it, dimmed by the dark like what hides it
     for (const F of flames) for (const [sx, sy, ww] of F.wk){ const tx = sx + ww/2, ty = sy - 2;
       if (coveredAfter(F.k + .001, tx, ty)) continue;
-      candleFlame(g, sx, sy, ww, now, sx + F.seed); glow(g, tx, sy - 2, 5, '255,190,90', .55); }
+      candleFlame(g, sx, sy, ww, now, sx + F.seed); glow(g, tx, sy - 2, F.halo || 5, '255,190,90', .55); }      /* (halo: tight where many stand close, or their glows run into one) */
     if (camp){ const [x, y] = S(camp.x, camp.y), f = fire(camp.x + camp.y, 1.3); glow(g, x, y - 6, 18*f, '255,150,60', .4*f); this.ember(x, y - 8, 2); }
     drawCampGlow(run, S, g, now, (x, y, n) => this.ember(x, y, n));
     for (const dc of d.deco) if (dc.type === 'itorch' && dc.shown){ const [x, y] = S(dc.c, dc.r), [fx, fy] = torchCup(dc, x, y);

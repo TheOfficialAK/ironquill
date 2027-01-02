@@ -594,7 +594,7 @@ export class HallMap {
         d.props.push({type: pick, x: x + .5, y: y + .5, view: true}); held.add(i); } }
     // outdoors, a well, a bench, a lamp, a cart, a fence, hay and firewood are drawn in 3D like the rest of the grounds (src/world/catalogue.js as3d); under the sky
     // means what the weather says (d.sky, closeUp): the old foundations and a room still in scaffolding are open to it (iq-m5-216)
-    this.r3 = as3d(d.props, (x, y) => !!(d.sky ? d.sky[y*W + x] : !inB(x, y)), true).concat(as3d(d.props.filter(p => p.type === 'statue' && !p.r3), () => true), greatR3, feastR3, vaultR3);      // statues in 3D indoors too, so a pair never differs
+    this.r3 = as3d(d.props, (x, y) => !!(d.sky ? d.sky[y*W + x] : !inB(x, y)), true, d).concat(as3d(d.props.filter(p => p.type === 'statue' && !p.r3), () => true), greatR3, feastR3, vaultR3);      // statues in 3D indoors too, so a pair never differs
     // the beds, cots, bedrolls and the massage couch two cells long, at a person's size, and the forge's anvils on their
     // stumps (iq-m5-055, src/world/catalogue.js inside3d); a bed's second cell is kept clear here, in the view's own copy
     // of the grid (the sim's raids build their own and are unchanged)
@@ -1776,7 +1776,7 @@ export class HallMap {
     if (!away) this.doorTick(null, run);
     if (away){ dressRival(run, this.g); if (!d._hx) d._hx = rivalPieces(d); }      // its stone, its ground, its rooms cut away and its back walls hung (view/rivalhall.js)
     if (!d._feast){ const G0 = (d.rooms || []).find(q => q.id === 'great'), B0 = d.block.slice(); d._feast = G0 && G0.state !== 'ruin' ? feastHall({d, rooms: {great: Object.assign({}, G0, {state: 'built'})}, keep: new Set()}, {c: 3, g: away ? null : this.g}) : []; d.block.set(B0); }      /* (laid on the grid this very raid is fought on: its cells left as the raid has them, or a raid watched ends otherwise than it was settled) */      /* (their great hall's tables as whole long boards with their benches and the high table, as ours, R8: never rows of one-cell tables) */
-    if (!d._r3) d._r3 = as3d(d.props, (x, y) => x < d.raid.zoneX && !B.some(b => b.state === 'built' && x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h), true).concat(as3d(d.props.filter(p => p.type === 'statue' && !p.r3 && p.x < d.raid.zoneX), () => true), d._feast || []);
+    if (!d._r3) d._r3 = as3d(d.props, (x, y) => x < d.raid.zoneX && !B.some(b => b.state === 'built' && x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h), true, d).concat(as3d(d.props.filter(p => p.type === 'statue' && !p.r3 && p.x < d.raid.zoneX), () => true), d._feast || []);
     if (dry) return null;
     const whole = away ? this.rivalWhole(run) : [];      // a rival's hall stands whole when zoomed out (BC7, iq-m5-306)
     const objs = this.raidObjs(run); if (!objs.length) return whole;

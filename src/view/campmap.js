@@ -120,7 +120,7 @@ export class CampMap {
     if (this.S.post){ const h0 = hashSeed('campguards', camp.place) >>> 0, n1 = GUARD_NAMES[h0 % GUARD_NAMES.length], n2 = GUARD_NAMES[(h0 >>> 4) % GUARD_NAMES.length] === n1 ? GUARD_NAMES[(h0 % GUARD_NAMES.length + 3) % GUARD_NAMES.length] : GUARD_NAMES[(h0 >>> 4) % GUARD_NAMES.length];
       for (const [id, nm, lay, at, k] of [['guard1', n1, 'hs_scout', this.S.post, 0], ['guard2', n2, 'hs_scout_b', this.S.patrol[0], 1]]){ const w = mk(id, nm, [lay], at, {role: 'guard', staff: true, gk: k, pi: 0, nameTag: false}); w.hold = (G, X, Y, e, now, o) => guardHold(G, X, Y, e, now, o, this.night); } }
     this.more = dressForward(d, this.S, hashSeed('cxforward', camp.place, camp.at | 0), camp);      // twice the art (15 Dec): the camp's own new pieces, a handful, put into its own grid so its folk walk round and use them
-    if (!d._r3) ownLooks(d.objs), d._r3 = as3d(d.props, () => true).concat(inside3d(d.props, (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1));      // (bedrolls at a person's length, iq-m5-055)
+    if (!d._r3) ownLooks(d.objs), d._r3 = as3d(d.props, () => true, false, d).concat(inside3d(d.props, (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1));      // (bedrolls at a person's length, iq-m5-055)
     this.seats = seatBook(d, d.objs.concat(d._r3));      // the log and the stumps round the fire (iq-m5-068)
     // the bedrolls round the fire, each a 3D bed at a person's length (inside3d gave its prop p.bed): who sleeps where at
     // night, nearest the fire first; anyone past them sleeps in the guild's tent (iq-m5-144, the user's point 10)

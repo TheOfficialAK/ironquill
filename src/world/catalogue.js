@@ -172,6 +172,7 @@ M('light', 'lanternpost'); set('lanternpost', {aff: ['weald', 'tiers', 'lane', '
 M('decor', 'cairn'); set('cairn', {aff: ['pass', 'summit', 'trail'], biomes: ['alpine', 'glacier', 'snow', 'hills']});
 M('nature', 'gianttree larch krummholz juniper'); set('gianttree', {foot: [4, 4], tree: 3, biomes: ['weald'], aff: ['weald', 'tiers']}); set('larch', {tree: 1, biomes: ['alpine', 'snow', 'hills'], season: true});
 set('krummholz', {foot: [2, 1], biomes: ['alpine', 'glacier'], bush: true}); set('juniper', {b: 'soft', biomes: ['alpine', 'hills'], bush: true});
+M('nature', 'fieldrock', {b: 'soft', aff: ['hills', 'snow', 'ash', 'field', 'wood', 'fen']});
 M('nature', 'meadow scree drift windcrust fern foxglove', {b: 'soft'}); for (const id of ['meadow', 'scree']) set(id, {biomes: ['alpine']}); for (const id of ['drift', 'windcrust']) set(id, {biomes: ['glacier', 'snow']}); for (const id of ['fern', 'foxglove']) set(id, {biomes: ['weald', 'wood'], bush: true});
 M('nature', 'serac crevasse cornice icefall buttress nurselog waterfall'); for (const [id, w, h] of [['serac', 2, 2], ['crevasse', 2, 1], ['cornice', 2, 1], ['icefall', 2, 2], ['buttress', 2, 2], ['nurselog', 3, 1], ['waterfall', 3, 2]]) set(id, {foot: [w, h]});
 for (const id of ['serac', 'crevasse', 'cornice', 'icefall']) set(id, {biomes: ['glacier']}); for (const id of ['buttress', 'nurselog']) set(id, {biomes: ['weald']}); set('waterfall', {aff: ['falls', 'river', 'weald'], solo: true});      // (on the bank, its falls pouring into the water below its front)
@@ -275,6 +276,7 @@ for (const [id, m, v, n] of [['f_well', 'well', 1], ['f_bench', 'settle', 0], ['
   // on their poles, a raised room's scaffold and the wood's ferns stand in 3D under the sky too (the Guild Quarter's
   // field, a town's yards, a road scene, an open-air dungeon); the sim's pieces and their uses are unchanged
   ['ipillar', 'column', 1], ['f_dummy', 'dummy', 0, 3], ['f_butt', 'target', 0, 3], ['f_rack', 'weaponrack', 0], ['istand', 'armourstand', 0, 3], ['f_standard', 'bannerpole', 0, 4], ['f_scaffold', 'scaffold', 0], ['f_fern', 'fern', 0, 4],
+  ['boulder', 'fieldrock', 0], ['f_rocks', 'fieldrock', 8], ['f_rock_moss', 'fieldrock', 32], ['f_rock_snow', 'fieldrock', 48],      /* (a field's stones, view/rockmodels.js: stoneLook below) */
   ['f_coffin', 'coffin', [0, 2]], ['f_quench', 'quench', 0]]) set(id, {as3d: n ? [m, v, n] : [m, v]});
 // depth everywhere (30 Oct, the user: "this should be done for all assets across all surfaces"): a town's and the hall's
 // trees drawn as flat sprites stand as the 3D trees of their kind (src/world/rules.js SPECIES: the oak for the broad
@@ -489,7 +491,7 @@ const FRONT = {
   stormhut: [0, 'lane'], shieling: [0, 'lane'], treehall: [0, 'centre'], chainpath: [0, 'wall'], lampniche: [0, 'wall'], ropebridge: [1, 'free'], walkway: [1, 'free'], oreboat: [1, 'free'],
   bellows: [0, 'free'], waterfall: [0, 'free'], lanternpost: [0, 'free'], cairn: [0, 'free'], minepillar: [0, 'free'], gianttree: [0, 'free'], larch: [0, 'free'], krummholz: [0, 'free'], juniper: [0, 'free'],
   wallow: [0, 'free'], wolfden: [0, 'free'], shedskin: [0, 'free'], mammothbed: [0, 'free'], eyrie: [0, 'free'], stagring: [0, 'free'], ashvent: [0, 'free'], hoard: [0, 'free'], charbones: [0, 'free'], pyrenest: [0, 'free'], scorchperch: [0, 'free'], burnfeather: [0, 'free'], hornscrape: [0, 'free'], tuskrest: [0, 'free'], stormtree: [0, 'free'], serpentrock: [0, 'free'], gibbetroost: [0, 'free'], denmouth: [0, 'free'], clawtrunk: [0, 'free'], eggclutch: [0, 'free'], shellscrape: [0, 'free'], cocoons: [0, 'free'],      /* (the great beasts' spoor, iq-m5-277: lying where it fell) */
-  meadow: [0, 'free'], scree: [0, 'free'], drift: [0, 'free'], windcrust: [0, 'free'], serac: [0, 'free'], crevasse: [0, 'free'], cornice: [0, 'free'], icefall: [0, 'free'], fern: [0, 'free'], foxglove: [0, 'free'], buttress: [0, 'free'], nurselog: [0, 'free'],
+  meadow: [0, 'free'], scree: [0, 'free'], drift: [0, 'free'], windcrust: [0, 'free'], serac: [0, 'free'], crevasse: [0, 'free'], cornice: [0, 'free'], icefall: [0, 'free'], fern: [0, 'free'], fieldrock: [0, 'free'], foxglove: [0, 'free'], buttress: [0, 'free'], nurselog: [0, 'free'],
   suitstand: [0, 'wall'], armstable: [0, 'free'], helmshelf: [0, 'wall'], polerack: [0, 'wall'], swordbarrel: [0, 'free'], toolrack: [0, 'wall'], cooltable: [0, 'free'], potionshelf: [0, 'wall'], alembic: [0, 'free'],
   herbtable: [0, 'free'], jewelcase: [0, 'wall'], boltrack: [0, 'wall'], garmentrail: [0, 'wall'], breadtable: [0, 'free'], goodsshelf: [0, 'wall'],      // the trades' goods on show (iq-m5-273)
   trophyboard: [0, 'wall'], trophyroundel: [0, 'wall'], trophyplaque: [0, 'wall'], trophygreat: [0, 'wall'], trophycase: [0, 'free'], trophystand: [0, 'free'], shardcase: [0, 'free'], trophyplinth: [0, 'free'], trophyrack: [0, 'wall'], trophychest: [0, 'wall'],      // (iq-m5-337b: turned to the aisle or the door by the trophy placing)
@@ -578,10 +580,17 @@ export const isTree = id => !!(C[id] && C[id].tree);
 export const isBush = id => !!(C[id] && C[id].bush);
 export const isLow = id => !!(C[id] && C[id].low);
 export const stopsLight = id => !!(C[id] && C[id].opaque);
+/* a field rock's look (view/rockmodels.js): its shape and its turn by its cell, a mossy or a snowy one always so, any other
+   in the stone of its country (stoneOf: 0 grey, 1 a farmland's buff, 2 mossy, 3 under snow, 4 the Cinder Reach's basalt) */
+export const stoneOf = d => !d ? 0 : d.rock === 'snow' || !d.rock && d.snow ? 3 : d.rock === 'ash' || d.cinder ? 4 : d.rock === 'moss' ? 2 : d.region === 'heartland' || d.terrain === 'farm' ? 1 : 0;
+export function stoneLook(v, x, y, stone){ let h = Math.imul(x + 4127, 374761393) ^ Math.imul(y + 4211, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); h = (h ^ (h >>> 16)) >>> 0;
+  const k = (v & 15) >= 8 ? 8 + h % 6 : v >> 4 === 3 && h % 5 < 2 ? 8 + (h >> 4) % 6 : h % 8; return faced(k + 16*(v >> 4 || stone), (h >> 8) & 1); }
 /* the sprite things that stand outdoors drawn as their 3D model instead: marks each (p.r3) and returns the models to draw */
-export function as3d(props, outdoor, trees){ const out = []; for (const p of props){ const e = C[p.type]; if (!e || !e.as3d || p.r3 === false || e.tree3d && !trees) continue; const x = Math.floor(p.x), y = Math.floor(p.y); if (!outdoor(x, y)) continue;
+/* (d, dx: the map they lie on, for its stone, and how far a road has moved on under its cells) */
+export function as3d(props, outdoor, trees, d, dx){ const out = []; for (const p of props){ const e = C[p.type]; if (!e || !e.as3d || p.r3 === false || e.tree3d && !trees) continue; const x = Math.floor(p.x), y = Math.floor(p.y); if (!outdoor(x, y)) continue;
   p.r3 = true; const V = e.as3d[1], hv = ((x*7 + y*13) >>> 0), v = Array.isArray(V) ? V[hv % V.length] : V + (e.as3d[2] ? hv % e.as3d[2] : 0);
   if (e.tree3d){ const [fw, fh] = footOf(e.as3d[0], v); out.push({type: e.as3d[0], v, x: x - (fw - 1)/2, y: y - (fh - 1)/2, w: fw, h: fh, from: p, tree: true, season: e.season3d || null}); continue; }      // a 2x2 crown centred on the sprite's cell
+  if (e.as3d[0] === 'fieldrock'){ out.push({type: 'fieldrock', v: stoneLook(v, x + (dx | 0), y, p.stone != null ? p.stone : stoneOf(d)), x, y, w: 1, h: 1, from: p}); continue; }
   out.push({type: e.as3d[0], v: ownLook(e.as3d[0], p.face != null ? faceAs(e.as3d[0], v, p.face) : v, x, y), x, y, w: 1, h: 1, from: p}); } return out; }
 /* a sprite drawn as its model, turned so its front faces the way the placer chose for the sprite (p.face); a model that
    is not square keeps its footprint's run (it is drawn on the sprite's own cell) */
