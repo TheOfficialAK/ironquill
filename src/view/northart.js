@@ -109,7 +109,7 @@ export function shieling(v, snow){
    - spire: a great star-glass spire thrown up by an old fall, taller than a house, its facets catching the light
    - scrub: the Shatter's hardy rust-brush and grey thorn, low and clumped
    - scree: a fan of broken red stone and glass at a slope's foot
-   - nunatak: a black rock peak standing out of the ice sheet, snow in its ledges
+   - nunatak: a broken ridge of dark rock standing out of the ice sheet, snow along its ledges, no two alike
    - seastack: a stack of the Skerry Coast standing in the sea, birds' white on its ledges, surf at its foot
    - stake: one stake of a palisade, its point sharpened (boomtown's raw planks paler)
    - lavvu: a herder's tent of hides on its poles, smoke from its top
@@ -147,11 +147,18 @@ export function scree(v){
     return S(c, ax, ay); });
 }
 export function nunatak(v){
-  return memo(`nun${v}`, () => { const r = rnd(v*211 + 3), W = 28, H = 26, c = cv(W, H), g = c.getContext('2d'), ax = 14, ay = H - 5, P = NPAL.stone; foot(g, ax, ay, 11, 2);
-    const pk = [ax + (r() - .5)*6, 3 + r()*4]; poly(g, [[2, ay], pk, [ax, ay + 2]], P[2]); poly(g, [[ax, ay + 2], pk, [W - 2, ay - 1]], P[0]);
-    for (let k = 0; k < 14; k++){ const t = .2 + r()*.7, x = 2 + (pk[0] - 2)*t + r()*4, y = ay - (ay - pk[1])*t; px(g, x, y, NPAL.ice[5]); px(g, x + 1, y, NPAL.ice[4]); }      // snow in its ledges
-    for (let x = 0; x < W; x++) if (r() < .7) px(g, x, ay + (x > ax ? -1 : 0), NPAL.ice[4]);      // the ice lapping its foot
-    outline(c, '#141420'); return S(c, ax, ay); });
+  return memo(`nun${v}`, () => { const r = rnd(v*211 + 3), W = 46, H = 32, c = cv(W, H), g = c.getContext('2d'), ay = H - 6, P = NPAL.stone, n = 2 + Math.floor(r()*2.6), R = [], flip = r() < .5; foot(g, 23, ay + 1, 15, 3);
+    /* a ridge of two to four broken heads, the tallest off centre, each its own width; the line between them never smooth */
+    let x0 = 23 - n*4.2; for (let i = 0; i < n; i++){ const w = 7 + r()*6, h = (i === (flip ? n - 1 : Math.min(1, n - 1)) ? 15 + r()*8 : 6 + r()*8); R.push([x0 + w*.5, h, w]); x0 += w*.72; }
+    const top = x => { let t = 0; for (const [cx, h, w] of R){ const d = Math.abs(x - cx - (x > cx ? w*.06 : 0))/w; if (d < 1) t = Math.max(t, h*(1 - Math.pow(d, 1.25))); } return t ? t + Math.sin(x*2.3 + v*5)*.9 + Math.sin(x*.9 + v)*.9 : 0; };
+    for (let x = 1; x < W - 1; x++){ const t = Math.round(top(x)); if (t < 2) continue; const sl = top(x - 1.5) - top(x + 1.5), far = sl > 0, lap = Math.round(Math.sin(x*.55 + v)*1.2 + Math.abs(x - 23)*.05);
+      for (let k = 0; k <= t; k++){ const y = ay + lap - k, m = k/t, rib = Math.sin(x*1.35 + k*.33 + v*3) + Math.sin(x*.52 - k*.5 + v)*.7;      /* (ribs and gullies running down the face) */
+        let col = far ? (rib > .7 ? P[1] : P[0]) : rib > .9 ? P[3] : rib < -.9 ? P[1] : P[2];
+        const led = ((k + Math.round(x*(far ? -.35 : .35)) + v) % 6 + 6) % 6; if (led === 0 && rib > -.3 && m < .9 && r() < (far ? .45 : .8)) col = far ? NPAL.ice[3] : NPAL.ice[5];      /* (snow along its ledges) */
+        if (k >= t - 1 && !far && t > 4) col = NPAL.ice[5]; if (k < 2 + (rib > 0 ? 1 : 0)) col = far ? NPAL.ice[3] : NPAL.ice[4]; px(g, x, y, col); } }
+    /* stones it has shed, lying on the ice to its lee */
+    for (let k = 0; k < 4; k++){ const x = Math.round(23 + (r() - .3)*26), y = ay + 2 + Math.floor(r()*3); px(g, x, y, P[1]); px(g, x + 1, y, P[0]); if (r() < .5) px(g, x, y - 1, P[2]); }
+    return S(c, 23, ay); });
 }
 export function seastack(v){
   return memo(`stack${v}`, () => { const r = rnd(v*149 + 31), W = 16, H = 26 + Math.floor(r()*8), c = cv(W, H), g = c.getContext('2d'), ax = 8, ay = H - 3, P = NPAL.stone;

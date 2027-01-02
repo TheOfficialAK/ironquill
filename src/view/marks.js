@@ -5,7 +5,8 @@
    - on grass a puddle is a shallow wet hollow with the grass standing in it;
    - trodden earth is a broken patch, grass coming back in at its edges, a stone or two, a root; on a road, churned
      darker ground with the prints of boots and hooves;
-   - fallen leaves lie singly, thick in the middle and thinning out.
+   - fallen leaves lie singly, thick in the middle and thinning out;
+   - snow lies thin and ragged in a hollow, the ground showing through (a scene's; a town's keeps its own).
    They stand where the map's own decals lie (d_puddle, d_mud, d_dirt, d_leaves under the open sky of a road scene, a hunt,
    a camp or a town; the list itself is never changed), each its own size, turn and edge from its cell, the edge from the
    ground's noise at that place, so no two are alike and none is cut at a chunk. Indoors and in dungeons the same things
@@ -14,7 +15,7 @@
 import { h2, vn, mix, scale, B4, roadAt, ROADS, ROADHW } from './ground.js';
 
 export const MARKS = {on: true};
-const KIND = {d_puddle: 0, d_mud: 1, d_dirt: 2, d_leaves: 3}, PUDDLE = 0, MUD = 1, LEAVES = 3;
+const KIND = {d_puddle: 0, d_mud: 1, d_dirt: 2, d_leaves: 3, d_snow0: 4, d_snow1: 4, d_snow2: 4}, PUDDLE = 0, MUD = 1, LEAVES = 3, SNOW = 4;
 const C = s => (0xff000000 | (parseInt(s.slice(5, 7), 16) << 16) | (parseInt(s.slice(3, 5), 16) << 8) | parseInt(s.slice(1, 3), 16)) >>> 0;
 const EARTH = ['#463826', '#665036', '#7d6443', '#927750', '#a98c60'].map(C), CHURN = C('#5a4731'), WETEARTH = C('#4a3a28'), STONES = ['#c0b8a8', '#968e80', '#4c4234'].map(C);
 const BED = C('#5e5442'), MURK = C('#6b6c66'), SKY = ['#75848c', '#94a5ad', '#bccace'].map(C), ROOTS = ['#8c7252', '#54402b'].map(C);
@@ -34,12 +35,12 @@ export function leafOn(col, X, Y, k, s, F = FALLEN){
 /* the marks of a map as the painter reads it (I, view/ground.js info): by cell those that reach it, and which decals they stand for */
 export function planMarks(I, d){ if (!MARKS.on || !d.fk || d.under || !(d.kind === 'scene' || d.outland)) return null;
   const by = new Map(), own = new Set(), s = I.seed, W = I.W, P = I.P;
-  for (const dc of d.decals || []){ const k = KIND[dc.type]; if (k === undefined || own.has(dc) || d.sky && !d.sky[dc.r*d.W + dc.c]) continue; const f = d.fk[dc.r*d.W + dc.c]; if (f < 3 || f === 9) continue;      // (a laid floor or a deck keeps its own)
+  for (const dc of d.decals || []){ const k = KIND[dc.type]; if (k === undefined || k === SNOW && d.kind !== 'scene' || own.has(dc) || d.sky && !d.sky[dc.r*d.W + dc.c]) continue; const f = d.fk[dc.r*d.W + dc.c]; if (f < 3 || f === 9) continue;      // (a laid floor or a deck keeps its own)
     const r = n => h2(dc.c, dc.r, s + 500 + n); let x = dc.c + .5 + (r(0) - .5)*.6, y = dc.r + .5 + (r(1) - .5)*.6, a = r(2)*Math.PI, on = false, L = .8 + r(3)*.55, B = .55 + r(4)*.35;
     if (I.line){ roadAt(I.line, x, y, s); const q = ROADS; if (Math.abs(q) < ROADHW - (k === LEAVES ? .3 : .1)){ on = true; const e = .05; roadAt(I.line, x + e, y, s); const gx = (ROADS - q)/e; roadAt(I.line, x, y + e, s); const gy = (ROADS - q)/e, g = Math.hypot(gx, gy) || 1; a = Math.atan2(-gx/g, gy/g);
-        if (k !== LEAVES){ const dip = r(5) < .28, to = (q < 0 ? -1 : 1)*(dip ? .12 + r(6)*.2 : .38 + r(6)*.05); x += gx/g*(to - q); y += gy/g*(to - q);      // (into the nearer rut, or a dip between the two)
+        if (k !== LEAVES && k !== SNOW){ const dip = r(5) < .28, to = (q < 0 ? -1 : 1)*(dip ? .12 + r(6)*.2 : .38 + r(6)*.05); x += gx/g*(to - q); y += gy/g*(to - q);      // (into the nearer rut, or a dip between the two)
           L = dip ? .8 + r(3)*.6 : 1.15 + r(3)*1.2; B = dip ? .42 + r(4)*.16 : .26 + r(4)*.12; if (k !== PUDDLE){ L *= .9; B = .4 + r(4)*.3; } } } }
-    if (k === LEAVES){ L = 1.15 + r(3)*.7; B = .85 + r(4)*.5; } else if (!on && k !== PUDDLE){ L = .95 + r(3)*.6; B = L*(.6 + r(4)*.3); }
+    if (k === LEAVES || k === SNOW){ L = 1.15 + r(3)*.7; B = .85 + r(4)*.5; } else if (!on && k !== PUDDLE){ L = .95 + r(3)*.6; B = L*(.6 + r(4)*.3); }
     own.add(dc); const m = {k, x, y, ca: Math.cos(a), sa: Math.sin(a), L, B, on, s: s + 600 + (dc.c*31 + dc.r*17) % 97, root: r(7)}, R = L*1.37 + .71;
     for (let yy = Math.floor(y - R); yy <= y + R; yy++) for (let xx = Math.floor(x - R); xx <= x + R; xx++){ const dx = xx + .5 - x, dy = yy + .5 - y; if (Math.hypot((dx*m.ca + dy*m.sa)/(L*1.37 + .71), (dy*m.ca - dx*m.sa)/(B*1.37 + .71)) > 1) continue; const c = xx + P, q = yy + P; if (c < 0 || q < 0 || c >= W || q >= I.H) continue; const i = q*W + c, l = by.get(i); if (l) l.push(m); else by.set(i, [m]); } }
   return own.size ? {by, own} : null; }
@@ -52,8 +53,12 @@ export function markOn(L, col, bare, wc, wr, X, Y){
   for (const m of L){ const dx = wc - m.x, dy = wr - m.y, u = (dx*m.ca + dy*m.sa)/m.L, v = (dy*m.ca - dx*m.sa)/m.B, q = 1 - u*u - v*v; if (q < -.85) continue;
     const f = m.k === PUDDLE ? 1.9 : 1.5, n1 = vn(wc*f, wr*f, m.s) - .5, n2 = vn(wc*5.5, wr*5.5, m.s + 1) - .5, D = B4[(Y & 3)*4 + (X & 3)], e = q + n1*(m.k === PUDDLE ? 1.25 : 2.7) + n2*.6;
     if (m.k === LEAVES){ if (e > -.35) col = leafOn(col, X, Y, Math.min(.8, .1 + (e + .35)*.5), m.s + 2); continue; }
+    if (m.k === SNOW){ col = snowlie(m, col, e, n2, D); continue; }
     if (m.k === PUDDLE) col = puddle(m, col, bare, e, u, v, n2, D, X, Y); else col = earth(m, col, bare, e, u, v, n1, n2, D, wc, wr, X, Y); }
   return col; }
+/* snow lying in a hollow: thin and broken at its edge, the ground showing through, a blue shade along its near lip */
+const LIE = ['#b9c6d6', '#d3dde8', '#e9eff5', '#f8fbfd'].map(C);
+function snowlie(m, col, e, n2, D){ const k = e + n2*.9 + D*.3 - .1; if (k < .12) return k < 0 ? col : mix(col, LIE[1], .35); return k < .34 ? LIE[0] : k < .58 ? LIE[1] : k < 1 ? LIE[2] : LIE[3]; }
 function puddle(m, col, bare, e, u, v, n2, D, X, Y){ if (e < -.1) return col; const far = -(u*(m.ca + m.sa)/m.L + v*(m.ca - m.sa)/m.B);      // (far: above 0 on the side away from the eye)
   if (!bare){ const b = blade(X, Y, .75 - e*.55, m.s + 3); if (e < .2) return e < .02 + D*.2 ? col : scale(col, .86); if (b) return scale(col, b === 2 ? .98 : .72); }      // (the grass in it, thinner where it is deeper)
   else if (e < .42){ const k = (e + .1)/.52 + D*.3; if (k < .3) return col; if (h2(X, Y, m.s + 5) < .03) return scale(col, 1.12); return mix(col, WETEARTH, k < .65 ? .28 : far > 0 ? .72 : .5); }      // wet earth, a fleck of dry grit in it

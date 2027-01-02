@@ -276,7 +276,7 @@ for (const [id, m, v, n] of [['f_well', 'well', 1], ['f_bench', 'settle', 0], ['
   // on their poles, a raised room's scaffold and the wood's ferns stand in 3D under the sky too (the Guild Quarter's
   // field, a town's yards, a road scene, an open-air dungeon); the sim's pieces and their uses are unchanged
   ['ipillar', 'column', 1], ['f_dummy', 'dummy', 0, 3], ['f_butt', 'target', 0, 3], ['f_rack', 'weaponrack', 0], ['istand', 'armourstand', 0, 3], ['f_standard', 'bannerpole', 0, 4], ['f_scaffold', 'scaffold', 0], ['f_fern', 'fern', 0, 4],
-  ['boulder', 'fieldrock', 0], ['f_rocks', 'fieldrock', 8], ['f_rock_moss', 'fieldrock', 32], ['f_rock_snow', 'fieldrock', 48],      /* (a field's stones, view/rockmodels.js: stoneLook below) */
+  ['boulder', 'fieldrock', 0], ['f_rocks', 'fieldrock', 8], ['f_rock_moss', 'fieldrock', 32], ['f_rock_snow', 'fieldrock', 48], ['f_rubble', 'fieldrock', 14],      /* (a field's stones, view/rockmodels.js: stoneLook below) */
   ['f_coffin', 'coffin', [0, 2]], ['f_quench', 'quench', 0]]) set(id, {as3d: n ? [m, v, n] : [m, v]});
 // depth everywhere (30 Oct, the user: "this should be done for all assets across all surfaces"): a town's and the hall's
 // trees drawn as flat sprites stand as the 3D trees of their kind (src/world/rules.js SPECIES: the oak for the broad
@@ -584,7 +584,7 @@ export const stopsLight = id => !!(C[id] && C[id].opaque);
    in the stone of its country (stoneOf: 0 grey, 1 a farmland's buff, 2 mossy, 3 under snow, 4 the Cinder Reach's basalt) */
 export const stoneOf = d => !d ? 0 : d.rock === 'snow' || !d.rock && d.snow ? 3 : d.rock === 'ash' || d.cinder ? 4 : d.rock === 'moss' ? 2 : d.region === 'heartland' || d.terrain === 'farm' ? 1 : 0;
 export function stoneLook(v, x, y, stone){ let h = Math.imul(x + 4127, 374761393) ^ Math.imul(y + 4211, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); h = (h ^ (h >>> 16)) >>> 0;
-  const k = (v & 15) >= 8 ? 8 + h % 6 : v >> 4 === 3 && h % 5 < 2 ? 8 + (h >> 4) % 6 : h % 8; return faced(k + 16*(v >> 4 || stone), (h >> 8) & 1); }
+  const k = (v & 15) >= 14 ? 14 + (h & 1) : (v & 15) >= 8 ? 8 + h % 6 : v >> 4 === 3 && h % 5 < 2 ? 8 + (h >> 4) % 6 : h % 8; return faced(k + 16*(v >> 4 || stone), (h >> 8) & 1); }
 /* the sprite things that stand outdoors drawn as their 3D model instead: marks each (p.r3) and returns the models to draw */
 /* (d, dx: the map they lie on, for its stone, and how far a road has moved on under its cells) */
 export function as3d(props, outdoor, trees, d, dx){ const out = []; for (const p of props){ const e = C[p.type]; if (!e || !e.as3d || p.r3 === false || e.tree3d && !trees) continue; const x = Math.floor(p.x), y = Math.floor(p.y); if (!outdoor(x, y)) continue;
