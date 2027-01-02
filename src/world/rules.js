@@ -408,7 +408,7 @@ export const SCALE = {
   innstair: {h: [1.9, 2.6]}, loftladder: {h: [1.8, 2.6]}, loom: {h: [.65, .95]}, spinwheel: {h: [.45, .75]}, washstand: {h: [.4, .62]}, cookpot: {h: [.4, .7]}, stubcandles: {h: [.42, .7]}, dresser: {h: [.8, 1.1]},
   shrine: {h: [.9, 1.5]}, stonebench: {h: [.2, .3], across: [2, 2], seat: SEAT}, bench: {h: [.42, .62], across: [2, 2], seat: SEAT}, settle: {h: [.42, .62], seat: SEAT}, lamp: {h: [1.4, 2.1]}, lamppost: {h: [1.4, 2.1]}, doorlantern: {h: [1.2, 1.6]}, bollard: {h: [.4, .7]},
   // the market: stalls and booths at the waist with headroom under the awning; carts' beds a little over the waist
-  snugscreen: {h: [.75, 1]}, cellartrap: {h: [.03, .1]}, stall: {h: [1.4, 1.9], counter: [.45, .62], clear: HEAD}, trestle: {h: [1.1, 1.6], counter: [.45, .62], clear: [.95, 1.3]}, tradebooth: {h: [1.4, 2], counter: [.45, .62], clear: HEAD}, booth: {h: [1.4, 1.9], counter: [.45, .62], clear: HEAD},
+  snugscreen: {h: [.75, 1]}, cellartrap: {h: [.3, .7]}, stall: {h: [1.4, 1.9], counter: [.45, .62], clear: HEAD}, trestle: {h: [1.1, 1.6], counter: [.45, .62], clear: [.95, 1.3]}, tradebooth: {h: [1.4, 2], counter: [.45, .62], clear: HEAD}, booth: {h: [1.4, 1.9], counter: [.45, .62], clear: HEAD},
   marketcart: {h: [1.3, 1.9], bed: WAIST, clear: HEAD}, handcart: {h: [.5, 1.1], bed: [.45, .7]}, haywain: {h: [1.2, 1.8], bed: WAIST}, wagon: {h: [.95, 1.6], bed: WAIST}, cartgo: {h: [1.3, 1.8]}, coachgo: {h: [1.6, 2.1]},
   // goods stood about
   barrelstack: {h: [.5, 1.1]}, cratestack: {h: [.35, 1]}, cargo: {h: [.3, .9]}, sacks: {h: [.35, .7]}, baskets: {h: [.3, .7]}, crate: {h: [.35, .9]}, barrow: {h: [.4, .8]}, rainbarrel: {h: [.4, .7]},

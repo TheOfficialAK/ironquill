@@ -48,7 +48,7 @@ const S = {
   rimeurn: [150, 165], lampniche: [220, 240], hullribs: [210, 230], ropecoil: [35, 50], nest: [40, 55], eyrienest: [100, 115], creelheap: [65, 80], fallen: [65, 80], grave: [55, 130],
   icestall: [240, 260], oarrack: [280, 300], lightstone: [250, 315], rootknot: [300, 315], canopyrail: [195, 210],
   // a garden's and a bathhouse's things; a yard's
-  flowerbed: [40, 55], topiary: [170, 230], spapool: [20, 35], hotspring: [45, 60], snugscreen: [165, 185], cellartrap: [8, 20], beehives: [100, 120], coop: [150, 170], kennel: [95, 115],
+  flowerbed: [40, 55], topiary: [170, 230], spapool: [20, 35], hotspring: [45, 60], snugscreen: [165, 185], cellartrap: [50, 120], beehives: [100, 120], coop: [150, 170], kennel: [95, 115],
   // the street's furniture people stand by
   bench: [95, 110], settle: [95, 110], stonebench: [40, 55], crate: [60, 170], barrelstack: [100, 190], sacks: [90, 115], trough: [35, 60], rainbarrel: [70, 125], barrow: [70, 130]};
 /* a piece's line: by its own name, or by its family (feasttable5 is a feasttable, armsrack3 an armsrack) */

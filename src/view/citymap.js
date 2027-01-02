@@ -1011,7 +1011,10 @@ function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
     return {side: RIV.through ? 'e' : (metro && metro.riverSide) || RIV.edge, run: RIV.through ? 'y' : 'x', edge: !RIV.through, at: [+((main.x + main.w/2 - q.x - q.w/2)/half).toFixed(3), +((main.y + main.h/2 - q.y - q.h/2)/half).toFixed(3)], bridges: bridgesL.length}; })() : null;
   PL.spanRuns({wood: woodOfStyle(styleKeyOf(P))});      /* (the streets' and yards' lines too: stumps sat on in pairs become a log, U9 in R1) */
   /* the yards' boundaries by country and the walled cities' own walls (view/bounds.js, world growth 6): looks only */
-  ownLooks(objs); { const sk = styleKeyOf(P); if (!NT || /^(fells|wealdedge)$/.test(sk)) dressBounds(objs, boundLand(sk, P)); if (ramp.length && !NT) d.rampart = planRampart(sk, [...new Set(ramp.map(([x, y]) => at(x, y)))].filter(i => i >= 0 && tiles[i] === T.VOID), W); }
+  ownLooks(objs);
+  { const sk = styleKeyOf(P); if (!NT || /^(fells|wealdedge)$/.test(sk)) dressBounds(objs, boundLand(sk, P)); if (ramp.length && !NT) d.rampart = planRampart(sk, [...new Set(ramp.map(([x, y]) => at(x, y)))].filter(i => i >= 0 && tiles[i] === T.VOID), W); }
+  for (const o of objs) if (o.type === 'signpost'){ const i = at(o.x, o.y); if (street[i] || [FK.stone, FK.flag, FK.cobble, FK.ring, FK.plank].includes(fk[i])) o.v += 12; }      /* (set in the paving: no grass at its foot) */
+  { const S = props.filter(p => p.type === 'f_stump'); for (let i = decals.length; i--;) if (decals[i].type === 'd_straw' && S.some(p => Math.abs(p.x - .5 - decals[i].c) < 2 && Math.abs(p.y - .5 - decals[i].r) < 2)) decals.splice(i, 1); }      /* (its own chips lie round a chopping block, no wisps of straw) */
   // what grew, for the realm map (src/world/grow.js) and the policing
   const grow = growth && {side: growth.side, D: growth.D, razed: growth.razed, homes: growth.homes, rehoused: growth.rehoused, out: growth.out, lost: growth.lost, reason: growth.reason, why: growth.why || null, rect: growth.rect, q: growth.q, main: growth.main, lanes: growth.lanes, N};
   if (!P.dyn) noteGrowth(P.id, wkey, grow || null);
@@ -1985,8 +1988,9 @@ function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
         case 'temple': case 'shrine': case 'churchhouse': case 'library': case 'guild': case 'courthall': case 'sagahouse': if (r() < .5) r();      // (the town's stream drawn as before, so the rest of it is laid out the same)
           if (/^(temple|shrine|churchhouse)$/.test(b.svc)){ obj('stonebench', ax, ay, ly ? 4 : 0); obj('planter', bx2, by2, hk % 4) || put('f_planter', bx2, by2); } else { obj('bench', ax, ay, ly ? 4 : 0); obj('planter', bx2, by2, hk % 4); } break;
         default: if (r() < .5) put(r.pick(['f_planter', 'f_barrels', 'f_bench']), ax, ay); else if (hk % 3 === 0) obj('rainbarrel', ax, ay, hk % 2); } }
-    // signposts where a street meets a main street
-    for (let y = cy0; y < y1; y++) for (let x = x0; x < x1; x++){ const i = at(x, y); if (street[i] !== 3 || used[i]) continue; const side = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dy]) => street[at(x + dx, y + dy)] === 2 || street[at(x + dx, y + dy)] === 1).length; if (side && hashSeed('sp', x, y) % 6 === 0 && !stilt) obj('signpost', x, y, hashSeed('spv', x, y) % 3) || put('f_sign', x, y); }
+    // signposts where a street meets a main street, never two in one view (the cell kept either way, so the rest is laid out the same)
+    const posts = stilt ? [] : [[sx - 1, Math.floor(gateAt[1])]];
+    for (let y = cy0; y < y1; y++) for (let x = x0; x < x1; x++){ const i = at(x, y); if (street[i] !== 3 || used[i]) continue; const side = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dy]) => street[at(x + dx, y + dy)] === 2 || street[at(x + dx, y + dy)] === 1).length; if (side && hashSeed('sp', x, y) % 6 === 0 && !stilt){ if (posts.some(([a, b]) => Math.abs((x - y) - (a - b)) < 25 && Math.abs(x + y - a - b) < 80)){ used[i] = 1; continue; } posts.push([x, y]); obj('signpost', x, y, hashSeed('spv', x, y) % 3) || put('f_sign', x, y); } }
     yield 'dressing';
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const i = at(x, y); if (!street[i] || street[i] === 4 || tiles[i] !== T.FLOOR) continue; const h0 = hashSeed('wr', P.id, x, y) % 1000;
       if (snowy){ decal(h0 < 450 ? 'd_snow2' : 'd_snow1', x, y); continue; } if (ashy && h0 < 160){ decal(h0 < 80 ? 'd_ash' : 'd_dirt', x, y); continue; }
