@@ -7,7 +7,7 @@
    milliseconds a frame and kept while it is looked at, then let go. View only but for one mark in the save, the moments
    already shown (g.sets.shown), so another device never shows them again. */
 import { SETS, SET_POWERS, SET_IDS } from '../sim/setdata.js';
-import { fixSets, gotOf, copiesOf, setFor, wearersOf, setReading, twoWords, fourWords, wornBy, missingOf, whereFrom, SETQ } from '../sim/sets.js';
+import { fixSets, gotOf, copiesOf, whereOf, setFor, wearersOf, setReading, twoWords, fourWords, wornBy, missingOf, whereFrom, SETQ } from '../sim/sets.js';
 import { makeSetPiece, SLOTS } from '../sim/items.js';
 import { the } from '../sim/words.js';
 import { siteById } from '../sim/realm.js';
@@ -104,14 +104,17 @@ export function wholeFor(G, id, name){ const h = G.heroes[name], S = SETS[id], g
 export function setShowSheet(h, g, x, y, w, ht){ const G = h.guild, m = h.modal, id = m.id, S = SETS[id], B = [], t = performance.now()/1000;
   nine(g, 'slate', x, y, w, ht); const ttl = titled(S && setKnown(G, id) ? S.name.toUpperCase() : 'A SET', w - 20, textWidth); sheetHead(g, x, y, w, ttl); const end = () => h.hits.push({x, y, w, h: ht, fn: () => {}});
   if (!S || !setKnown(G, id)){ B.push(h.tb(g, 'The guild has not heard of this set yet.', x + 10, w - 20, FAINT)); h.pagedBlocks(g, 'setshow', B, x, y + 14, w, y + ht - 8); end(); return; }
-  const [RN, RC] = rarOf(id), held = heldOf(G, id), got = gotOf(G, id), np = S.pieces.length, all = held.length === np, sw = Math.min(361, w - 8);
+  const [RN, RC] = rarOf(id), held = heldOf(G, id), np = S.pieces.length, all = held.length === np, sw = Math.min(361, w - 8);
   B.push({h: SHOW.h + 24, draw: by => { if (h._measuring) return; const y0 = by; by += 12; const K = suitOf(id + ':' + held.join(), {id, w: w, found: new Set(held)}), sx = Math.round(x + w/2 - sw/2); stage(g, K, sx, by, sw, t, {lit: held.length/np});
     const lab = `${RN} SET`, lw = textWidth(lab); T(g, lab, x + w/2, y0, RC, 'center'); g.fillStyle = RC; for (const s of [-1, 1]){ const a = Math.round(x + w/2 + s*(lw/2 + 6)); g.fillRect(s > 0 ? a : a - 22, y0 + 3, 22, 1); g.fillRect(s > 0 ? a + 24 : a - 26, y0 + 2, 2, 2); }
     T(g, all ? 'THE GUILD HOLDS IT WHOLE' : `${NW[held.length].toUpperCase()} OF ${NW[np].toUpperCase()} HELD`, x + w/2, by + SHOW.h - 1, all ? '#a8f0dc' : CREAM, 'center'); h.tipHit(sx + 60, by, sw - 120, SHOW.h, 'setShow'); }});
-  // the pieces: their pictures and names, lit or dark
-  { const cw = Math.floor((w - 12)/np), N = S.pieces.map(q => wrap(q[1], cw - 4)), rows = Math.max(...N.map(l => l.length)), st = S.pieces.map((q, p) => held.includes(p) ? null : got.includes(p) ? 'found once' : 'not found');
-    B.push({h: 24 + rows*10 + 12, draw: by => { S.pieces.forEach((q, p) => { const c = x + 6 + p*cw + cw/2, on = held.includes(p), X = Math.round(c - 10); g.fillStyle = on ? RC : '#343a46'; g.fillRect(X, by, 20, 20); g.fillStyle = '#14161c'; g.fillRect(X + 1, by + 1, 18, 18); g.save(); g.globalAlpha = on ? 1 : .2; const ic = itemIcon({slot: q[0], kind: q[0], rar: S.rar || 'leg', set: {id, p}, ic: q[2]}); blit(g, ic, X + 2, by + 2); g.restore();
-      N[p].forEach((l, i) => T(g, l, c, by + 23 + i*10, on ? CREAM : FAINT, 'center')); if (st[p]) T(g, st[p], c, by + 23 + N[p].length*10, FAINT, 'center'); h.tipHit(X - 4, by - 1, 28, 24, 'setHeld'); }); }}); }
+  // the pieces: their pictures and names: lit when held; dimmer in an amber frame when found before but not here now, with a
+  // line on where it went; dark under a question mark when never found (sim/sets.js whereOf; the user, 1 Jan)
+  const at = S.pieces.map((q, p) => whereOf(G, id, p));
+  { const cw = Math.floor((w - 12)/np), N = S.pieces.map(q => wrap(q[1], cw - 4)), rows = Math.max(...N.map(l => l.length)), st = at.map(a => a && a.short);
+    B.push({h: 24 + rows*10 + 12, draw: by => { S.pieces.forEach((q, p) => { const c = x + 6 + p*cw + cw/2, on = !at[p], seen = !on && at[p].k !== 'never', X = Math.round(c - 10); g.fillStyle = on ? RC : seen ? '#a8743c' : '#343a46'; g.fillRect(X, by, 20, 20); g.fillStyle = '#14161c'; g.fillRect(X + 1, by + 1, 18, 18); g.save(); g.globalAlpha = on ? 1 : seen ? .6 : .14; const ic = itemIcon({slot: q[0], kind: q[0], rar: S.rar || 'leg', set: {id, p}, ic: q[2]}); blit(g, ic, X + 2, by + 2); g.restore(); if (!on && !seen) T(g, '?', X + 10, by + 6, FAINT, 'center');
+      N[p].forEach((l, i) => T(g, l, c, by + 23 + i*10, on ? CREAM : seen ? DIM : FAINT, 'center')); if (st[p]) T(g, st[p], c, by + 23 + N[p].length*10, seen ? '#ffb070' : FAINT, 'center'); h.tipHit(X - 4, by - 1, 28, 24, 'setHeld'); }); }}); }
+  for (const a of at) if (a && a.say) B.push(h.tb(g, a.say, x + 10, w - 20, '#ffb070', 3, 'setHeld'));
   if (S.tale) B.push(h.tb(g, S.tale, x + 10, w - 20, FAINT, 5, 'iset:' + id));
   // what it does
   const P = SET_POWERS[S.power]; B.push(h.tb(g, `WHOLE, IT GIVES ${P[0].toUpperCase()}`, x + 10, w - 20, RC, 2, 'iset:' + id));
@@ -126,7 +129,7 @@ export function setShowSheet(h, g, x, y, w, ht){ const G = h.guild, m = h.modal,
     B.push(h.tb(g, !up && down ? `As ${first(who)} stands today, the gear worn now is stronger.` : C.made ? `Against what ${first(who)} wears now. The pieces the guild lacks are reckoned as they drop at level ${G.heroes[who].lv || 1}.` : `Against what ${first(who)} wears now, with the pieces the guild holds.`, x + 10, w - 20, !up && down ? '#ffb070' : FAINT, 4, 'setCompare')); }
   // where the rest lies
   const Q = fixSets(G).q[id], site = siteById(S.quest), n = fixSets(G).seals[id] || 0;
-  if (!all && Q && Q.open != null && site) B.push(h.tb(g, `The rest lies in ${the(site.name)}.${n ? ` ${n} of the ${SETQ.seals} seals that make a missing piece at the forge ${n === 1 ? 'is' : 'are'} held.` : ''}`, x + 10, w - 20, DIM, 2, 'setQuest'));
+  if (!all && Q && Q.open != null && site) B.push(h.tb(g, `${at.some(a => a && a.k === 'gone') ? 'What the guild lacks can be won' : 'The rest lies'} in ${the(site.name)}.${n ? ` ${n} of the ${SETQ.seals} seals that make a missing piece at the forge ${n === 1 ? 'is' : 'are'} held.` : ''}`, x + 10, w - 20, DIM, 2, 'setQuest'));
   else if (!all && !site) B.push(h.tb(g, whereFrom(id), x + 10, w - 20, DIM, 2, 'iset:' + id));
   else if (all && missingOf(G, id).length) B.push(h.tb(g, 'One whole suit is held. The quest goes on for another of the Company it suits.', x + 10, w - 20, DIM, 2, 'setCopies'));
   h.pagedBlocks(g, 'setshow', B, x, y + 14, w, y + ht - 8); end(); }

@@ -493,8 +493,7 @@ function settleSquad(g, q, know, forQuest){
   { const fresh = R.feed.filter(e => !before.has(e)), id = noteSquadRun(g, {q, site, res, before: was, gold: g.gold - gold0, keep: kept, renown: R.renown - rn0});
     const named = fresh.filter(e => String(e.text || '').includes(q.name)); if (id != null && !named.length){ feed(g, `${q.name} ${won ? 'cleared' : 'came back beaten from'} ${site.name}.`, {good: !!won, bad: !won}); named.push(R.feed[R.feed.length - 1]); }
     tagFeed(named, id); if (T.night) noteNight(g, q, T, won, id); }
-  const BN = noteBeyond(g, {kind: 'squad', seed: T.seed >>> 0, party: snapParty(g, names), lv: opts.level, grade: site.grade, fam: ((opts.monsters || {}).list || [{}])[0].fam || 'undead', won, land: {terrain: site.terrain}, where: site.name, sub: `${q.name} at ${site.name}`, line: `${q.name} ${won ? 'cleared' : 'fell back from'} ${site.name}.`, site: site.id, gold: Math.max(0, q.last.gold || 0), ...noticeOf});
-  if (BN) for (const f of R.feed) if (!before.has(f) && String(f.text || '').includes(q.name)) f.beyond = BN.id;      // its feed line: WATCH (view/hud.js feedSheet, the owner 15 Dec)
+  noteBeyond(g, {kind: 'squad', seed: T.seed >>> 0, party: snapParty(g, names), lv: opts.level, grade: site.grade, fam: ((opts.monsters || {}).list || [{}])[0].fam || 'undead', won, land: {terrain: site.terrain}, where: site.name, sub: `${q.name} at ${site.name}`, line: `${q.name} ${won ? 'cleared' : 'fell back from'} ${site.name}.`, site: site.id, gold: Math.max(0, q.last.gold || 0), ...noticeOf});
   hookNow(g, forQuest ? (won ? 'squad:lairwon' : 'squad:lairlost') : won ? 'squad:won' : 'squad:lost', {who: names});      /* the squad tells its own day when home (TK6) */
   if (won){ const C = (M || {}).champion;      /* (a great deed may earn it a new name, sim/squadnames.js) */
     if (C && C.slain && C.named) earnName(g, q.id, 'slew', C.name);

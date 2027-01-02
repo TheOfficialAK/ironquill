@@ -51,7 +51,7 @@ import { gemName, gemText, GEMS } from '../sim/forge.js';
 import { the } from '../sim/words.js';
 import { SETS, SET_COL, SET_POWERS } from '../sim/setdata.js';
 import { setsWorn, ALL_SLOTS } from '../sim/items.js';
-import { twoWords, fourWords, gotOf, wornBy, setFor, setReading } from '../sim/sets.js';
+import { twoWords, fourWords, whereOf, wornBy, setFor, setReading } from '../sim/sets.js';
 import { KINDS, PRIZES } from '../sim/beastdata.js';
 import { rolledWhat } from '../sim/naming.js';
 import { lookWords } from './namelook.js';      // the great beasts' prizes (iq-m5-277)
@@ -270,20 +270,20 @@ export function cardRows(hud, g, G, it, o, x, w){
     if ((it.named || it.mw) && (full || quirkWords(it) && it.qk)){ const rl = full && renownLine(it), qk = quirkWords(it), D = it.qk; rule();
       if (rl) line(rl, '#e8c878', it.named ? 'namedEpic' : 'masterwork');
       if (qk && D) line(`Its quirk: ${qk} (${statWord(D)}).`, DIM, 'quirk'); }
-    if (it.set && SETS[it.set.id]){ const Q = setOf(it, hh && hh.gear), {S, sid, worn, n, np, fits, SA} = Q, got = gotOf(G, sid); rule();
+    if (it.set && SETS[it.set.id]){ const Q = setOf(it, hh && hh.gear), {S, sid, worn, n, np, fits, SA} = Q, at = S.pieces.map((q, p) => whereOf(G, sid, p)); rule();
       rows.push({h: 12, draw: by => { const a = T(g, S.name.toUpperCase(), X, by, SET_COL); tip(X - 2, by - 2, a + 4, 12, 'iset:' + sid); if (hh){ const t = n ? `${who} wears ${n >= np ? 'all ' + NW[np] : NW[n]}` : `${who} wears none`; T(g, t, X + iw, by, FAINT, 'right'); } }});
       if (setKnown(G, sid)) rows.push({h: 24, draw: by => { chip(hud, g, X, by + 2, 'SEE THE SET', () => { hud.cardOpen = null; openShow(hud, sid); }); hud.withTip('setShow'); }});      // its showpiece (24 Dec, view/setshow.js)
       // WORN BY (iq-m5-302, the Armoury Plan's G6): the set's type of hero, its callings and the paths that join it
       if (full){ const L = wrap(wornBy(sid), iw); rows.push({h: L.length*10 + 2, draw: by => { L.forEach((l, i) => T(g, l, X, by + i*10, DIM)); tip(X - 2, by - 2, iw + 4, L.length*10 + 2, S.type ? 'htype:' + S.type : 'wornBy'); }}); }
-      // the pieces held and missing, as small pictures for the hero the card is read for: bright worn, dimmer the guild's, dark not found yet
-      rows.push({h: 24, draw: by => { S.pieces.forEach((q, p) => { const on = worn.includes(p), seen = got.includes(p), x = X + p*22;
-          g.fillStyle = on ? SET_COL : seen ? '#2a5a52' : '#2a2834'; g.fillRect(x, by, 20, 20); g.fillStyle = '#16141e'; g.fillRect(x + 1, by + 1, 18, 18);
+      // the pieces held and missing, as small pictures for the hero the card is read for: bright worn, dimmer the guild's, amber-framed found before but not held, dark not found yet
+      rows.push({h: 24, draw: by => { S.pieces.forEach((q, p) => { const on = worn.includes(p), seen = !at[p] || at[p].k !== 'never', x = X + p*22;
+          g.fillStyle = on ? SET_COL : seen ? at[p] ? '#a8743c' : '#2a5a52' : '#2a2834'; g.fillRect(x, by, 20, 20); g.fillStyle = '#16141e'; g.fillRect(x + 1, by + 1, 18, 18);
           g.save(); g.globalAlpha = on ? 1 : seen ? .55 : .22; blit(g, itemIcon({slot: q[0], kind: q[0], rar: 'leg', set: {id: sid, p}, ic: q[2]}), x + 2, by + 2); g.restore();
           if (!seen){ g.fillStyle = FAINT; g.fillRect(x + 9, by + 6, 2, 5); g.fillRect(x + 9, by + 13, 2, 2); }
           tip(x - 1, by - 1, 22, 22, 'setHeld'); }); }});
-      if (full) S.pieces.forEach(([sl, nm], p) => { const on = worn.includes(p), seen = got.includes(p);
-        rows.push({h: 10, draw: by => { g.fillStyle = on ? SET_COL : seen ? '#3a6a60' : '#2a2a36'; g.fillRect(X + 2, by + 2, 4, 4); if (on){ g.fillStyle = '#c8fff0'; g.fillRect(X + 2, by + 2, 1, 1); }
-          T(g, nm + (on ? '' : seen ? '' : '  (not found yet)'), X + 10, by, on ? CREAM : seen ? DIM : FAINT); tip(X - 2, by - 2, iw + 4, 10, 'iset:' + sid); }}); });
+      if (full) S.pieces.forEach(([sl, nm], p) => { const on = worn.includes(p), seen = !at[p] || at[p].k !== 'never';
+        rows.push({h: 10, draw: by => { g.fillStyle = on ? SET_COL : seen ? at[p] ? '#a8743c' : '#3a6a60' : '#2a2a36'; g.fillRect(X + 2, by + 2, 4, 4); if (on){ g.fillStyle = '#c8fff0'; g.fillRect(X + 2, by + 2, 1, 1); }
+          T(g, nm + (on || !at[p] ? '' : `  (${at[p].k === 'gone' ? 'found before, not held' : at[p].short})`), X + 10, by, on ? CREAM : seen ? DIM : FAINT); tip(X - 2, by - 2, iw + 4, 10, 'iset:' + sid); }}); });
       const L2 = wrap(Q.two, iw), L4 = wrap(Q.all, iw);
       rows.push({h: L2.length*10 + 2, draw: by => { L2.forEach((l, i) => T(g, l, X, by + 2 + i*10, Q.c2)); tip(X - 2, by, iw + 4, L2.length*10 + 2, 'itemSet'); }});
       rows.push({h: L4.length*10, draw: by => { L4.forEach((l, i) => T(g, l, X, by + i*10, Q.c4)); tip(X - 2, by - 2, iw + 4, L4.length*10 + 2, 'itemSet'); }});

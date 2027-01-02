@@ -413,14 +413,21 @@ export function wallHour(g){
   // what happened, and the day's chatter, in each guild's own voice (sim/wall.js, iq-m5-064)
   const H = Math.floor((g.clock || 0) / HOUR);
   wallEvents(g, on, {avgLv, list: R.rivals.list.filter(q => q.alive), arcTitle: id => (arcById(id) || {title: 'a tale'}).title.replace(/^[IVX]+ · /, ''), feastsNow: feastsAhead(R.seed, H, 1).filter(f => f.start === H)});
-  // a request for the guild, at most one open at a time
+  // a request for the guild, at most one open at a time: only where yes and no each cost or bring something (the user, 29 Dec:
+  // "how is this a request, it's useless"). A tip is free, so it is no request: told in the feed, and it works at once
   if (!R.request && r() < .04){ const q = r.pick(on), kind = r.weighted([['lend', 2], ['trade', 2], ['tip', 1.5], ['truce', q.stand < -20 ? 2 : 0]]), lv = Math.round(avgLv(q)), gs = powerAt(lv) / 720;
     if (kind === 'lend'){ postAsk(g, q, r, on); return; }      // (an ask for a hand on the wall; a request comes to you when one of ours fits)
     const s = r.pick(SITES.filter(z => !z.gone && R.sites[z.id] && R.sites[z.id].state === 'charted')) || SITES[0];
+    if (kind === 'tip'){ tellTip(g, q, s.id); return; }
     R.request = {from: q.id, name: q.name, col: q.banner.cols[0], kind, until: g.clock + 6*HOUR, site: s.id, gold: Math.round((kind === 'lend' ? 400 : 900) * gs),
       text: ''};
-    R.request.text = ({lend: `${q.name} asks to borrow a hero for a day for a run at ${s.name}. They offer {gold} gold and owe the guild a favour.`, trade: `${q.name} offers a sealed chest from ${s.name} for {gold} gold. Could be anything.`, tip: `${q.name} has a tip about a quiet way into ${s.name}, free, as a gesture.`, truce: `${q.name} proposes a truce. No raids, no racing for vaults.`})[kind].replace('{gold}', whole(R.request.gold)); }
+    R.request.text = ({lend: `${q.name} asks to borrow a hero for a day for a run at ${s.name}. They offer {gold} gold and owe the guild a favour.`, trade: `${q.name} offers a sealed chest from ${s.name} for {gold} gold. Could be anything.`, truce: `${q.name} proposes a truce. Say yes and the bad blood is over: you are Neutral to each other, and the Steward leaves their hall alone. Say no and the feud goes on.`})[kind].replace('{gold}', whole(R.request.gold)); }
 }
+/* another guild's tip: one of our charted dungeons is richer than it looks. Nothing to answer. */
+function tellTip(g, q, site){ const R = g.realm, s = siteById(site), st = s && R.sites[s.id]; if (!s) return; if (st) st.grown = Math.max(st.grown || 0, 1);
+  if (q.id) touchRival(g, q, 0, 'request', 'They passed the «G» a tip.'); R.feed.push({day: dayNo(g), text: `${q.name} passes on a tip: ${s.name} is richer than it looks.`, col: q.col || q.banner.cols[0]}); }
+/* an older save may hold a tip still waiting for an answer: it is told as it loads (sim/guild.js fixGuild) */
+export function oldTip(g){ const R = g.realm, Q = R && R.request; if (!Q || Q.kind !== 'tip' || !R.feed || !R.sites) return; R.request = null; tellTip(g, ((R.rivals || {}).list || []).find(z => z.id === Q.from) || {name: Q.name, col: Q.col}, Q.site); }
 /* answer the open request (or let the Charter answer it when the timer runs out) */
 export function answerRequest(g, yes, intoStash, makeChest){
   const R = g.realm, Q = R.request; if (!Q) return;
@@ -441,7 +448,7 @@ function answerRequest0(g, yes, intoStash, makeChest){
     if (!L){ say(`No hero was free to lend ${Q.name}.`); return; }
     if (q) touchRival(g, q, 0, 'request', `The «G» said yes to their request for a hero.`); }      /* (nothing for saying yes: the run's outcome moves it, sim/loans.js) */
   else if (Q.kind === 'trade'){ if (g.gold < Q.gold){ say(`The guild couldn't afford ${Q.name}'s chest.`); return; } spend(g, Q.gold, 'purchases'); const it = makeChest(Q); if (it) intoStash(it); if (q) touchRival(g, q, 0, 'request', 'The «G» bought a chest from them.'); say(`Bought ${Q.name}'s chest${it ? `: ${it.name}` : ''}.`); }      // (the headless tools give no chest)
-  else if (Q.kind === 'tip'){ const s = siteById(Q.site), st = R.sites[s.id]; if (st){ st.grown = Math.max(st.grown || 0, 1); } if (q) touchRival(g, q, 0, 'request', 'The «G» took their tip.'); say(`${Q.name}'s tip: ${s.name} is richer than it looks.`); }
+  else if (Q.kind === 'tip') tellTip(g, q || {name: Q.name, col: Q.col}, Q.site);      /* (only an older save's) */
   else if (Q.kind === 'truce'){ if (q) touchRival(g, q, Math.max(0, 0 - (q.stand || 0)), 'request', 'A truce with the «G».');      /* (a truce brings them to Neutral at most, iq-m5-334m) */ say(`A truce with ${Q.name}.`); }
 }
 /* the Charter's answer: Bold says yes to work and deals, Careful says no, Save never buys */

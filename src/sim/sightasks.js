@@ -20,6 +20,8 @@ import { journeyPlan } from './travel.js';
 import { priceScale } from './town.js';
 import { rng, hashSeed } from './rng.js';
 import { onDay } from './calendar.js';
+import { changeWhy } from './trip.js';
+import { the } from './words.js';
 
 export const ASK = {first: 2, gap: [4, 7], open: 14, again: 28, reach: 900, near: 6, detour: 1.2, more: 5};
 /* the helps carried into the next dungeon (g.realm.sights.boon, spent by sim/trip.js boonFor): what the run is given, and
@@ -92,18 +94,24 @@ export const sightPath = (g, place, id, to) => { const S = sightById(id), s = pl
 export function bound(g, S){ const N = nextStop(g), T = g.realm.trip, at = sightNow(g); if (at && at.S === S) return 'there';
   if (T && T.phase === 'out' && T.sight === S.id && (T.events || []).some(e => e.sight === S.id && e.firedAt == null)) return 'road';
   return T && T.change && T.change.sight === S.id ? 'change' : N && N.sight === S.id ? 'next' : null; }
-/* why the Company cannot be sent now, in plain words, or null */
-export function sendWhy(g, S){ const R = g.realm, T = R.trip; if (!T) return 'The Company has not set out yet.';
+/* why the Company truly cannot be sent now, with what frees it, or null (the user, 29 Dec: "i can't control my own company?"):
+   a hunt, a raid scouted, a hurt member or others coming along no longer bar you, they are said instead (leftBehind) */
+export function sendWhy(g, S){ const T = g.realm.trip; if (!T) return 'The Company has not set out yet.';
   if (!placeById(S.near)) return 'There is no road there yet.';
-  if (T.phase === 'epic') return 'The Company is on an epic journey.';
-  if (T.raid != null) return 'The Company rides with the warband.';
-  if (T.mend || (T.carry || []).length) return 'The Company is seeing to its wounded first.';
-  if ((R.raids || {}).plan || (R.raids || {}).live) return 'The hall is threatened: the Company goes nowhere for a look round.';
-  if (R.beasts && R.beasts.hunt) return 'The Company is on a hunt.';
-  if (T.phase === 'out' && T.kind === 'contract' && (R.bring || {}).site === T.site && ((R.bring.out || []).length || (R.bring.picks || []).length)) return 'Others are coming with it to its dungeon: it goes there first.';
-  if (!mayStop(g, T.party || [])) return 'One of the Company is badly hurt.';
-  return null; }
+  return T.phase === 'delve' ? null : changeWhy(g, S.near, S.id); }
+/* others are on their way to the Company's dungeon with it: that comes first */
+export const othersComing = g => { const R = g.realm, T = R.trip, B = R.bring; return !!(T && T.phase === 'out' && T.kind === 'contract' && B && B.site === T.site && (B.picks || []).length); };
+/* what waits while the Company goes there, in plain words, or null */
+export function leftBehind(g){ const R = g.realm, T = R.trip || {}, out = [], B = R.beasts || {}, H = B.hunt, b = H && !H.noCo && (B.list || []).find(x => x.id === H.id);
+  if (othersComing(g)) out.push(`Others are going into ${the((siteById(T.site) || {name: 'its dungeon'}).name)} with it: it does that first, then comes here.`);
+  if (b){ const who = (H.called || []).map(s => s.name).concat((H.allies || []).map(a => a.name)).filter(Boolean), L = who.length > 1 ? who.slice(0, -1).join(', ') + ' and ' + who[who.length - 1] : who[0];
+    out.push(`It is on the hunt for ${H.what || 'a great beast'}. The beast is at bay and waits${L ? `, and so ${who.length > 1 || (H.called || []).length ? 'do' : 'does'} ${L}` : ''}; the hunt goes on when it is back.`); }
+  if (((R.raids || {}).plan || (R.raids || {}).live) && (T.phase === 'home' && (T.place || 'hall') === 'hall')) out.push('The hall is under threat, and the Company would not be there.');
+  if ((T.carry || []).length) out.push('It carries its wounded along.');
+  return out.length ? out.join(' ') : null; }
+/* what keeps the Steward from it, though not you: he lets no hunt wait, and leaves the hall, the wounded and guests to nobody */
+const stewWhy = (g, S) => { const R = g.realm, T = R.trip; return sendWhy(g, S) || (T.carry || []).length || (R.raids || {}).plan || (R.raids || {}).live || (R.beasts && R.beasts.hunt) || othersComing(g) || !mayStop(g, T.party || []); };
 /* the Steward's own steer (sim/company.js stewardNext): an ask within a few hours, once a place's ask */
 export function askSteer(g, from){ const N = askNow(g); if (!N || N.q.went) return null; const T = g.realm.trip;
-  if (sendWhy(g, N.S)) return null; const h = legHours(g, sightPath(g, from, N.S.id, N.S.near)); if (h > ASK.near) return null;
+  if (stewWhy(g, N.S)) return null; const h = legHours(g, sightPath(g, from, N.S.id, N.S.near)); if (h > ASK.near) return null;
   return {place: N.S.near, sight: N.S.id, why: `${N.A.who} of ${placeName(N.S.near)} asks for help at ${lower(N.S)}`, purpose: {k: 'pick'}}; }

@@ -17,7 +17,9 @@
      - If they fall: carried out like any of the Company, mended as usual, never lost.
    R.learn: {site, name, out (set off), in (inside), by 'you' | 'steward', lv0} or null. No dice. */
 import { HOUR, DAY, dayNo, siteById, siteLevel } from './realm.js';
-import { easyRun, setNext, companyPlace, fixCompany } from './company.js';
+import { easyRun, setNext, companyPlace, fixCompany, keptWith } from './company.js';
+import { trueHealer } from './classes.js';
+import { the } from './words.js';
 import { fixRejoin, rejoinOf, sendHome, sendToMend, trek } from './rejoin.js';
 import { reversePath } from './travel.js';
 import { lendable } from './loans.js';
@@ -59,7 +61,7 @@ export function toggleLearner(g, siteId, name){ const s = siteById(siteId), R = 
   const why = learnWhy(g, siteId); if (why) return `Nobody can come to learn: ${why}.`;
   const c = learnChoices(g, siteId).find(z => z.name === name); if (!c || !c.can) return c ? `${name}: ${c.why}.` : `${name} would learn nothing there.`;
   if (R.learn) clearLearner(g, true);
-  const road = !!(T && T.site === siteId && T.phase === 'out'); if (!road && !(R.next && R.next.place === siteId)) setNext(g, siteId);
+  const road = !!(T && T.site === siteId && T.phase === 'out'); if (!road && !(R.next && R.next.place === siteId)) setNext(g, siteId, true);
   R.learn = {site: siteId, name, out: false, by: 'you'}; if (road) send(g, R.learn);
   return road ? `${name} sets out for ${s.name}: about ${hrs(c.hours)}.` : `${name} will come to learn. They set out when the Company does.`; }
 /* off by the roads: in the Company's own file when it leaves from the hall, else alone */
@@ -78,15 +80,23 @@ export function learnDepart(g, siteId){ const R = R_(g); if (R.learn && R.learn.
     if (!c || injured(g, h) || !lendable(g, true).includes(L.name)){ R.learn = null; feed(g, `${L.name} cannot come to ${siteById(siteId).name} after all.`); return; }
     send(g, L); feed(g, `${L.name} goes along to ${siteById(siteId).name} to learn beside the Company.`, true); return; }
   if (learnWhy(g, siteId)) return; const b = learnChoices(g, siteId).find(c => c.best); if (!b) return;
-  if (callsMode(g) === 'steward'){ if ((R.raids || {}).plan) return; R.learn = {site: siteId, name: b.name, out: false, by: 'steward'}; send(g, R.learn); feed(g, `The Steward sends ${b.name} along to ${siteById(siteId).name} to learn beside the Company.`, true); return; }
+  if (callsMode(g) === 'steward'){ if ((R.raids || {}).plan) return; R.learn = {site: siteId, name: b.name, out: false, by: 'steward'}; send(g, R.learn); feed(g, `The Steward sends ${b.name} (level ${b.lv}) along to ${siteById(siteId).name} to learn: an easy road for the Company, so they take the easier fights and learn half as much again.`, true); return; }
   feed(g, `An easy road for the Company: the Steward suggests ${b.name} (level ${b.lv}) go along to ${siteById(siteId).name} to learn. Still time to bring them, on its page.`); }
+/* why a hero outside the Company is with it, or on the way there, in words for their page (view/hud.js): {head, say, tip}, or null.
+   One along to learn, one standing in for a member who is mending, one who keeps an empty seat or a newcomer's */
+export function withCoWhy(g, n){ const T = R_(g).trip, L = R_(g).learn, C = fixCompany(g); if (C.members.includes(n)) return null;
+  if (L && L.name === n && L.out){ const s = siteById(L.site), at = s ? the(s.name) : 'its dungeon', who = L.by === 'steward' ? 'The Steward sent them' : 'You sent them', h = g.heroes[n];
+    return {head: L.in ? 'With the Company, to learn' : 'Off to learn with the Company', tip: 'learner', say: `${who} along to learn${L.in ? '' : ` at ${at}`}. ${h && trueHealer(h.cls) ? 'They tend the Company\'s wounds' : 'The Company lets them take the easier fights'}, and they learn half as much again.${L.in ? '' : ` LEAVE AT HOME on its page turns them back until the Company goes in.`}`}; }
+  if (!T || !(T.party || []).includes(n) || (T.phase === 'home' && (T.place || 'hall') === 'hall') || !keptWith(g).has(n)) return null;
+  const m = (Object.entries(T.stand || {}).find(([, s]) => s === n) || [])[0], k = (Object.entries(C.hand || {}).find(([, s]) => s === n) || [])[0];
+  return {head: 'With the Company, standing in', tip: 'standIn', say: m ? `Standing in for ${m} until they are back with the Company.` : k ? `Keeping the seat for ${k}, who is on the way to the Company.` : 'Standing in where the Company has an empty seat, until you give it to somebody.'}; }
 /* the Company at the mouth: {names, hours} while it waits for them, or null */
 export function learnWaits(g, T){ const L = learnAt(g, T.site), q = entry(g, L); if (!q || q.end <= clock(g)) return null; const by = T.end + ((L.by === 'steward' ? BRING.ask : BRING.wait) + BRING.grace)*HOUR; return clock(g) >= by ? null : {names: L.name, hours: (Math.min(by, q.end) - clock(g))/HOUR}; }
 /* everyone goes in */
 export function learnIn(g, T){ const L = R_(g).learn, q = entry(g, L); if (!L || L.site !== T.site) return; if (!q || q.end > clock(g) + 1){ feed(g, `The Company goes in without ${L.name}, who never reached the mouth in time.`); clearLearner(g, true); return; }
   L.in = true; L.lv0 = (g.heroes[L.name] || {}).lv || 1; Object.assign(q, {phase: 'wait', from: q.to, path: null}); delete q.withCo; }
 /* their entry in the contract's options (sim/trip.js contractOpts), or null */
-export const learnerIn = (g, siteId) => { const L = learnAt(g, siteId); return L && L.in ? partyEntry(g, L.name, LEARN.xk) : null; };
+export const learnerIn = (g, siteId) => { const L = learnAt(g, siteId); return L && L.in ? Object.assign(partyEntry(g, L.name, LEARN.xk), {by: L.by}) : null; };      /* (by: who sent them, for the word as they go in, sim/run.js) */
 /* the contract over (sim/trip.js tripBack): the hurt stay with the Company till they mend, the gravely hurt go to the healers, the rest set out for home */
 export function learnBack(g, T){ const L = R_(g).learn; if (!L || !L.in || L.site !== T.site) return; const h = g.heroes[L.name], F = fixRejoin(g), s = siteById(L.site); R_(g).learn = null; if (!h) return;
   const up = (h.lv || 1) - (L.lv0 || 1), said = up > 0 ? `${L.name} comes out of ${s.name} at level ${h.lv}, ${up === 1 ? 'a level' : `${up} levels`} up` : `${L.name} has learned a little at ${s.name}`; R_(g).taught = {name: L.name, site: L.site, up, down: injured(g, h), day: dayNo(g)};

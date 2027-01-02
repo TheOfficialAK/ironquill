@@ -70,7 +70,7 @@ import { gearHold, readyWord, smithDetour, wearHour, mendSpot, wornEnough } from
 import { planSet, questSetAt, missingOf as setMissingOf } from './sets.js';
 import { SET_IDS as SETS_ALL } from './setdata.js';
 const setNeedMap = g => { const out = {}; for (const id of SETS_ALL) if (((g.sets || {}).got || {})[id]) out[id] = setMissingOf(g, id); return out; };      // item sets (iq-m5-217)
-import { huntDest, huntSetOut, huntBegin, huntEnd, giantAfter, giantBegin, beastName, BEAST } from './beasts.js';
+import { huntDest, huntWaits, huntHold, huntSetOut, huntBegin, huntEnd, giantAfter, giantBegin, beastName, BEAST } from './beasts.js';
 import { emberRoster } from './phoenix.js';      // the phoenix's young in the fire dungeons (iq-m5-337e)      // the great beasts (iq-m5-277, M6.2)
 import { holdFor } from './together.js';      // a town held with an ally against the Cult: the Company waits there for the night (iq-m5-291)
 import { planNamed, heldRenowned } from './renownplay.js';      /* named epics and masterworks (iq-m5-353) */
@@ -327,7 +327,7 @@ function reroute(g, T){
 }
 /* a pick from NEXT STOP or the map: the next stop, and on the road a turn for it at once (iq-m5-407); 'ok' turned, 'later'
    off at the next stop, 'next' set as the next stop (at rest, in a dungeon, or the Steward's reason first), false refused */
-export function pickNow(g, place){ if (!setNext(g, place)) return false; const T = g.realm && g.realm.trip;
+export function pickNow(g, place){ if (!setNext(g, place, true)) return false; const T = g.realm && g.realm.trip;
   return (T && place && reroute(g, T)) || 'next'; }
 /* CHANGE DESTINATION (iq-m5-324b, the user, 21 Nov): the Company on the road turns where it stands and heads for the new
    place from that very point, never walking on to the old one first (CHANGE NEXT STOP is the stop after this). On a hired
@@ -335,10 +335,10 @@ export function pickNow(g, place){ if (!setNext(g, place)) return false; const T
    Steward's own reasons still stand: home for a raid, to the healers with the wounded, the warband's ride, an epic */
 export function changeWhy(g, place, sight){ const T = g.realm && g.realm.trip; if (!T) return null;
   if (T.phase === 'delve') return 'The Company is inside the dungeon: it can change where it goes once it is out.';
-  if (T.phase === 'epic') return 'The Company is on an epic journey: it goes on by its own way until it comes back.';
-  if (T.raid != null) return 'The Company rides with the warband to the rival\'s hall.';
-  if (T.mend) return 'The Steward takes the wounded to the healers first.';
-  if (coCalled(g) && /defend/.test(T.why || '')) return 'You called the Company home to defend the hall.';
+  if (T.phase === 'epic') return 'The Company is on an epic journey. It is free once it takes LEAVE FOR NOW at a haven, or comes back.';
+  if (T.raid != null) return 'The Company rides with the warband to a rival\'s hall. It is free once the raid is over.';
+  if (T.mend) return 'The Company is taking its badly wounded to the healers. It is free once they are in care.';
+  if (coCalled(g) && /defend/.test(T.why || '')) return 'You called the Company home to defend the hall. Take that back first, and it goes where you like.';
   if (sceneNow(g) || sightNow(g)) return 'Something is happening on the road: it changes its way once that is over.';
   if (place && !sight && (T.phase === 'out' || T.phase === 'back') && (T.phase === 'back' ? 'hall' : T.dest || T.site) === place) return 'It is on its way there already.';
   return null; }
@@ -355,11 +355,13 @@ export function callCompanyHome(g, until){ const T = g.realm && g.realm.trip, c0
 export const CO_HOME = 'you called it home to defend the hall';
 export function changeDest(g, place, sight){      /* (sight: by way of a sight, sim/sightasks.js) */ const T = g.realm && g.realm.trip; if (!T || !place) return 'Nowhere to go.';
   const why = changeWhy(g, place, sight); if (why) return why;
-  if (T.phase === 'home'){ if (setNext(g, place) && sight) g.realm.next.sight = sight; return 'next'; }      // (at rest, where it goes is its next stop)
+  if (T.phase === 'home'){ if (setNext(g, place, true) && sight) g.realm.next.sight = sight; return 'next'; }      // (at rest, where it goes is its next stop)
+  const newest = () => { const N = nextStop(g); if (N && N.place !== place) g.realm.next = null; };      // (an older pick still standing, a hunt's say, would turn it straight back: the newest word holds)
   const legs = T.legs || [], f = movedFrac(T, g.clock), L = legAt(legs, f);
   if (L.mode && L.mode !== 'foot' && L.mode !== 'camp'){ const leg = legs.find(q => q.mode === L.mode && f >= q.t0 - 1e-9 && f <= q.t1 + 1e-9);
-    const at = leg ? T.start + leg.t1*(T.end - T.start) : g.clock; T.change = sight ? {place, at, sight} : {place, at}; R_feed(g, `The Company will get off the ${modeName(L.mode)} at its next stop and make for ${goName(place, sight)}, as you asked.`); return 'later'; }
-  return turnFor(g, T, place, sight) ? 'ok' : 'There is no way from here.'; }
+    const at = leg ? T.start + leg.t1*(T.end - T.start) : g.clock; T.change = sight ? {place, at, sight} : {place, at}; R_feed(g, `The Company will get off the ${modeName(L.mode)} at its next stop and make for ${goName(place, sight)}, as you asked.`); newest(); return 'later'; }
+  if (turnFor(g, T, place, sight)){ newest(); return 'ok'; }
+  return 'There is no way from here.'; }
 export const goName = (place, sight) => { const S = sight && sightById(sight); return S ? S.name.replace(/^The /, 'the ') : placeName(place); };
 const R_feed = (g, text) => g.realm.feed.push({day: dayNo(g), text});
 /* the point on a path at a share l of its length */
@@ -375,7 +377,7 @@ export function turnFor(g, T, place, sight){
   if (!best) return false; const to = placeNode(place), end = placePt(place);
   let plan = null; { const EB = placeEnds(place, end); plan = journeyPlan(g, best.u, to, priceScale(g), here, end, {a: [best.v], b: EB.slice(1)}); }      /* (from either end of the stretch and into a roadside dungeon by either end of its road, in one search: iq-m5-407) */
   const S = sight && sightById(sight), way = S && sightWay(g, here, [best.u, best.v], S, place); if (S && !way) return false;
-  if (!plan || plan.pts.length < 2) return false;
+  if (!plan || plan.pts.length < 2) return false; huntHold(g, sight ? null : place);      /* (a hunt it was riding to waits, sim/beasts.js) */
   const raw = way || Object.assign(plan.pts.map(q => q.slice()), {hours: Math.max(.3, plan.hours), legs: plan.legs, fare: plan.fare}), path = withNights(raw, hourOfDay(g)), hours = legHours(g, path), site = siteById(place), N0 = nextStop(g), q0 = N0 && N0.place === place ? N0.quest || null : null;
   const base = {phase: 'out', from: T.phase === 'back' ? 'hall' : T.dest || T.site || T.from, party: T.party, carry: T.carry || [], stand: T.stand || {}, start: g.clock, end: g.clock + hours*HOUR, events: [], mods: T.mods || {}, path, legs: path.legs || null, changed: true};
   if (site && !isStop(place)){ const ent = pickEntrance(g, site);
@@ -461,6 +463,7 @@ export function tripStep(g){
     // what it settled; the Company at the beast's village begins it once the squads it called are there; a giant waits for
     // your word (the Steward's when you are away) and for whoever was called
     if (T && T.hunt){ if (g.clock < T.hunt.end) return null; huntEnd(g, T); }
+    if (T && R.beasts && R.beasts.hunt && huntWaits(g) && huntHold(g)) T.readyAt = Math.min(T.readyAt || 0, Math.max(g.clock, T.restUntil || 0));      /* (you sent it elsewhere first) */
     { const Bh = R.beasts && R.beasts.hunt; if (T && Bh && Bh.dest && T.place === Bh.dest){ if (g.clock < (Bh.start || 0)){ T.readyAt = Math.max(T.readyAt || 0, Bh.start); T.why = 'waits for the squads it called'; return null; } if (huntBegin(g, T)) return null; } }
     { const CW = climbWaiting(g); if (T && CW && T.place === CW.at && !T.hunt){ T.readyAt = Math.max(T.readyAt || 0, g.clock + HOUR); T.why = 'waits at the Foot for the climb to set out'; return null; } }      /* (a climb in the waiting room with the Company in it: it holds at the Foot till every party sets out, R10 U6) */
     { const Gt = R.beasts && R.beasts.giant; if (T && Gt && T.place === Gt.site){ if (!Gt.answer || g.clock < (Gt.start || 0)){ T.readyAt = Math.max(T.readyAt || 0, Math.max(g.clock, Gt.start || 0) + HOUR); return null; } if (giantBegin(g, T)) return null; } }
@@ -509,7 +512,7 @@ export function tripStep(g){
     // a great beast to hunt (sim/beasts.js, iq-m5-277; the card's answer, yours or the Steward's): to the village nearest it,
     // the squads called riding out from the hall to be there in time; never while the hall is threatened
     // (461: your pick goes first and the hunt waits its turn, taken up again where the Company left it for the pick)
-    { const HD = huntDest(g), Bh = HD && R.beasts.hunt, AF0 = R.ashfall, NP = nextStop(g); if (HD && (!Bh.dest || Bh.dest !== place) && (!NP || NP.place === HD.dest) && !coCalled(g) && !(AF0 && AF0.ask && AF0.ask.yes && !AF0.war)){      /* (never while the Company marches on Highmoor for the Ashfall War, sim/ashfall.js) */
+    { const HD = huntDest(g), Bh = HD && R.beasts.hunt, AF0 = R.ashfall, NP = nextStop(g); if (HD && (!Bh.dest || Bh.dest !== place) && (!NP || NP.place === HD.dest) && !huntWaits(g) && !coCalled(g) && !(AF0 && AF0.ask && AF0.ask.yes && !AF0.war)){      /* (never while the Company marches on Highmoor for the Ashfall War, sim/ashfall.js) */
         if (HD.dest === place){ huntSetOut(g, place, g.clock, BEAST.most - F.names.length, place); T.readyAt = Math.max(T.readyAt || 0, R.beasts.hunt.start); return null; }
         moveTo(g, place, HD.dest, F.names, carry, F.stand, `to hunt ${beastName(HD.b)}`, true); huntSetOut(g, HD.dest, R.trip.end, BEAST.most - F.names.length, place); return 'out'; } }
     // the next stop: the player's pick, else the Steward's

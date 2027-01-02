@@ -37,7 +37,7 @@ export function keeperSheet(h, g, x, y, w, ht, closeBtn){
     const N = nextStop(G), on = !!(N && N.place === place), nm = (P && P.name) || 'this town';
     B.push(h.tb(g, on ? `The Company comes to ${nm} next; talk and news wait until it is here.` : 'Talk and news wait until the Company is here.', x + 10, iw, FAINT, 4));
     B.push({h: 26, draw: by => { const bw = Math.min(190, w - 20), bx = Math.round(x + w/2 - bw/2); h.button(g, bx, by, bw, on ? 'NEXT STOP: CANCEL' : 'COMPANY: GO HERE NEXT', null, on ? '#8fd46a' : GOLD);
-      h.hits[h.hits.length - 1].fn = () => { if (!on && !setNext(G, place)){ h.note = {text: 'The Company can\'t go there yet.', t: 0}; return; } if (on) setNext(G, null); h.onGuild && h.onGuild();
+      h.hits[h.hits.length - 1].fn = () => { if (!on && !setNext(G, place, true)){ h.note = {text: 'The Company can\'t go there yet.', t: 0}; return; } if (on) setNext(G, null); h.onGuild && h.onGuild();
         const wt = pickWait(G); h.note = {text: on ? 'The Steward chooses the Company\'s next stop again.' : `The Company goes to ${nm} next${wt ? `; it ${wt}` : ', setting out as soon as it is ready'}.`, t: 0}; }; h.withTip('nextStop'); }});
   } else {
     h.deciding = true;      // time stands still while they are talking (a choice may be waiting)

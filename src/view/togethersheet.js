@@ -270,7 +270,7 @@ function callCard(h, g, x, w, m){
   else if (r.ref.L){ const L = r.ref.L; B.push(listingBlock(h, g, x, w, L, true), ...squadBlocks(h, g, x, w, L, true), ...guildBlocks(h, g, x, w, L), ...inviteBlocks(h, g, x, w, L)); }      /* (INVITE GUILDS shows its guilds here too; the squads open, the owner, 14 Dec) */
   else if (r.kind === 'rift' && r.ref.s){ const s = r.ref.s, RL = riftLines(G, s);
     if (RL){ B.push(h.tb(g, `${RL.when} ${RL.pays}`, x + 10, w - 20, CREAM, 4, 'rift')); for (const c of RL.conds) B.push(h.tb(g, `${c.name}${c.what ? `: ${c.what}` : ''}`, x + 10, w - 20, DIM, 2, 'rift')); }
-    two(['GO HERE NEXT', () => { if (!setNext(G, s.id)){ act(h, 'The Company can\'t go there yet.'); return; } done(null, `The Company makes for ${s.name} next.`); }, r.group === 'cannot' ? FAINT : GOLD], ['SHOW ON MAP', () => h.showPlace && h.showPlace(s.id), DIM, 'showOnMap']); }
+    two(['GO HERE NEXT', () => { if (!setNext(G, s.id, true)){ act(h, 'The Company can\'t go there yet.'); return; } done(null, `The Company makes for ${s.name} next.`); }, r.group === 'cannot' ? FAINT : GOLD], ['SHOW ON MAP', () => h.showPlace && h.showPlace(s.id), DIM, 'showOnMap']); }
   else if (r.kind === 'graid' && r.ref.site){ const P = ((G.realm || {}).graid || {}).plan;
     if (P && P.site === r.ref.site){ B.push(h.tb(g, r.sub, x + 10, w - 20, CREAM, 4, 'guildRaid'));
       two(['SHOW ON MAP', () => h.showPlace && h.showPlace(P.site), GOLD, 'showOnMap'], ['CALL IT OFF', () => askFirst(h, {title: 'Call off the guild raid?', lines: ['The other parties are told it is off, and the Company is no longer bound there.'], yes: 'CALL IT OFF', danger: true, act: () => { cancelGraid(G); done(null, 'The guild raid is called off.'); }}), DIM]); }

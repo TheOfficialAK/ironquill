@@ -59,7 +59,7 @@ import { propsOf } from './view/dundress.js';      // (a dungeon's view-only dre
 import { beyondScene, beyondAhead } from './view/beyondscene.js';
 import { newPace, paceTick, fightK } from './view/fightpace.js';      // watched fights at their natural pace (24 Dec)
 import { bossScene } from './view/bossreplay.js';      // a boss fight watched again (iq-m5-330)
-import { watchable, beyondList } from './sim/beyond.js'; import { workReel, reelable, autoReel } from './view/workreel.js'; import { frameCtl } from './view/watchframe.js'; import { GONE, GoneReel, goneMark } from './view/gonereel.js';      // the work watched as a reel, and the one watch frame (2x, SKIP), the owner 15 Dec      // which happenings beyond the dungeon are offered to watch (iq-m5-289: never a squad's contract)      // what happened beyond the dungeon, staged to watch (iq-m5-067)
+import { watchable, beyondList } from './sim/beyond.js'; import { frameCtl } from './view/watchframe.js'; import { GONE, GoneReel, goneMark } from './view/gonereel.js';      // the one watch frame (2x, SKIP), the owner 15 Dec      // which happenings beyond the dungeon are offered to watch (iq-m5-289: never a squad's contract)      // what happened beyond the dungeon, staged to watch (iq-m5-067)
 import { WorldView, giantOf } from './view/world.js';
 import { Hud, coWhere } from './view/hud.js';
 import { keepChron } from './view/chronsheet.js';      // the chronicle keeps 200 lines, each with its floor (iq-m5-405)
@@ -649,11 +649,6 @@ function watchBout(id, back){ const b = boutById(guild, id); if (!b) return fals
 function watchEvent(k, back){ const C = ((guild.realm.tourney || {}).cur) || null, now = guild.clock || 0; if (!C) return false;
   const L = ((guild.realm.tourney || {}).bouts || []).filter(b => b.kind === k && b.day === C.day && b.start <= now); if (!L.length) return false;
   const b = L.filter(q => !q.side).pop() || L[L.length - 1]; return watchBout(b.id, back); }
-/* the work watched (view/workreel.js): a squad's contract, a lent hero's day, a run with another guild, as a reel of scenes
-   played one after another in the watch frame; its card at the end with the pay landing in the purse */
-function watchReel(e, back){ let R = null; try { R = workReel(e, guild); } catch (err) { R = null; } if (!R || !R.clips.length) return false;
-  const c = R.clips[0]; frameClock = null; forcedScene = {e: {scene: {o: c.o, time: c.time}}, start: guild.clock, place: null, beyond: true, frame: {kind: 'work', R, i: 0, hold: 4.5, rate: 1, id: e.id}};
-  sceneSeen = null; hud.sceneFade = null; (hud.beyondSeen || (hud.beyondSeen = new Set())).add(e.id); hud.sceneBack = back || {k: 'realm'}; hud.modal = null; hud.watchScene = true; return true; }
 /* the watch frame's clock (view/watchframe.js): 2x plays it at twice the pace, SKIP goes to its last beats; a reel's next
    scene follows the moment one ends. View only: the scenes were settled before, so how fast they are shown changes nothing */
 let frameClock = null;
@@ -687,7 +682,7 @@ function goneCam(sr, d, F){ const t = performance.now()/1000, c = sceneCam.c, A 
 function goneStep(F, now){ const R = F.reel, over = F.skip || now - forcedScene.start >= forcedScene.e.scene.time; if (R.work(F.skip ? GONE.wait : GONE.ms) && over){ goneNext(F); return; }
   if (over && !R.left){ guild.realm.report.seen = true; frameClose(); } }
 /* played by itself (the owner, 15 Dec: "defaults to watching"; then, that day: only what he sends himself): our bout as it
-   begins, or the work of a call or a notice as it comes in, when the player sent them himself (sim/sentby.js), their kind is
+   begins, or a hunt or an ally's call just fought, when the player sent them himself (sim/sentby.js), their kind is
    on WATCH under RIDING OUT, and the player is looking at the map or the Quarter with nothing else open; each once. The
    Steward's sends are only told, with WATCH on their line in the feed (unless THE STEWARD'S SENDS is on WATCH) */
 const AUTO = new Set();
@@ -695,7 +690,7 @@ function autoWatch(){ if (catchUp || forcedScene || hud.watchScene || hud.decidi
   const m = hud.modal, back = m && !m.prev && (m.k === 'realm' || m.k === 'hallmap') ? {k: m.k, co: m.co} : null; if (!back) return;
   const now = guild.clock || 0;
   for (const b of ((guild.realm.tourney || {}).bouts) || []){ if (AUTO.has('b' + b.id)) continue; AUTO.add('b' + b.id); if (boutLive(guild, b) && now - b.start < 30 && autoPlays(guild, 'tourney', b.own)){ watchBout(b.id, back); return; } }
-  for (const e of beyondList(guild)){ if (AUTO.has('y' + e.id)) continue; AUTO.add('y' + e.id); if (autoReel(e) && autoPlays(guild, REEL_SET[e.kind], e.own) && now - e.at < DAY/12 && (reelable(e) || watchable(e))){ if (reelable(e)) watchReel(e, back); else watchBeyond(e); if (forcedScene) hud.sceneBack = back; return; } } }
+  for (const e of beyondList(guild)){ if (AUTO.has('y' + e.id)) continue; AUTO.add('y' + e.id); if (watchable(e) && autoPlays(guild, REEL_SET[e.kind], e.own) && now - e.at < DAY/12){ watchBeyond(e); if (forcedScene) hud.sceneBack = back; return; } } }
 /* a boss fight watched again (iq-m5-330, sim/hunts.js, view/bossreplay.js): its scene built from its note, played from the start */
 function watchBoss(e){ let sc = null; try { sc = bossScene(e); } catch (err) { sc = null; } if (!sc) return false;
   forcedScene = {e: {scene: {o: sc.o, time: sc.time}}, start: guild.clock, place: null, beyond: true}; sceneSeen = null; hud.sceneBack = {k: 'realm'}; hud.modal = null; hud.watchScene = true; return true; }
@@ -1336,7 +1331,7 @@ function frameBody(now){
   } else {
     towerSight(run, guild, hourF());      /* the tower's floors: the hour outside, whose pennants hang there, before the floor is dressed (view/towerlife.js, 448) */
     if (run && run.d){ const d = run.d; if (!d._d3 && !run.home && !run.raid) lairBedding(d.props, run.where && run.where.set); if (!d._d3) d._d3 = dungeonPieces(d.props, (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1, {lie: giantOf(run) > 1 ? d.props.filter(p => !GIANT_SCALE.beds.includes(p.type)) : d.props, open: !!(floorLook(run, d) || {}).open, dress: propsOf(d, run)}); if (!(floorLook(run, d) || {}).open && !run.home && !run.raid){ const fl = (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1; d._d3 = d._d3.concat(reskin(d, run.where && run.where.set, propsOf(d, run), d._d3, fl)); }      /* the setting's own pieces and the rooms' furniture in 3D facing out from its wall (view/dunskin.js, the art pass of 11 Dec) */      // the dungeon's 3D pieces, as they are seen (src/world/catalogue.js; under the open sky its yard's things too, iq-m5-216)
-      run.buildings = d._d3.length ? d._d3.filter(q => seenCells(run)[q.y*d.W + q.x] && !sweptAt(run, q)).map(q => ({x: q.x, y: q.y, B: art(q.type, q.v, q.cond), a: 1, birds: 0})) : null; }
+      run.buildings = d._d3.length ? d._d3.filter(q => seenCells(run)[q.y*d.W + q.x] && !sweptAt(run, q)).map(q => ({type: q.type, x: q.x, y: q.y, B: art(q.type, q.v, q.cond), a: 1, birds: 0})) : null; }
     if (run && run.d && !run.home && !run.raid) run.buildings = scarBuildings(run, run.buildings, view.fx);      /* what fights broke here, as it lies or as it was mended (view/roomscars.js) */
     if (run && run.d){ const CB = campBuildings(run); if (CB.length) run.buildings = (run.buildings || []).concat(CB); }
     if (run && run.d){ const DB = dressBuildings(run); if (DB && DB.length) run.buildings = (run.buildings || []).concat(DB); }
@@ -1710,13 +1705,13 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
     if (next){ const L = hall.namedPeople().map(w => hall.personInfo(w.id, guild)).filter(I => I && I.worth); const i = L.findIndex(I => I.id === id), n = L[(i + 1) % Math.max(1, L.length)]; if (!n) return; id = n.id; }
     const I = hall.personInfo(id, guild), w = hall.walkers.get(id); if (!I || !w) return; hud.follow = null; hud.peek = null; hud.followInfo = null;
     if (I.worth){ hud.npc = {id}; if (next) hall.cam = [w.x, w.y]; } else { hud.npc = null; w.nameUntil = now + 3.5; } };
-  hud.onWatchBeyond = e => watchBeyond(e); hud.onWatchReel = e => !!e && watchReel(e);      // a contract played again from its line in the feed (view/workreel.js)
+  hud.onWatchBeyond = e => watchBeyond(e);
   hud.onWatchBoss = e => watchBoss(e); hud.onWatchGone = () => { if (gone) gone.want = true; };
   hud.onFinale = () => startFinale(true);
   hud.onWarAgain = () => { const L = ((guild.realm.ashfall || {}).last) || {}, C = L.climax; if (!C || !C.snap || warOn(guild)) return false;      // WATCH THE WAR AGAIN: the climax only, from Ashgrave's unbinding to his fall, a minute or two (R10)
     const W = warFromSnap(C.snap, {}); W.replay = (C.cards || []).slice(); const secs = (C.n || 0)*WAR.dt;
     warWatch = {W, view: new WarView(), cam: [W.ash.x, W.ash.y], z: .9, acc: 0, live: false, hold: true, replay: true, follow: 'ash', pace: Math.max(1, secs/100)}; hud.modal = null; hud.tabTo && hud.tabTo('company'); hud.warShown = true; return true; };
-  hud.onTower = () => { const listed = placeOf(FOOT_ID), ok = listed && setNext(guild, FOOT_ID); hud.glideTo(listed ? FOOT_ID : 'ashgate');      // GO TO THE TOWER: the Foot the Company's next stop (R10, FN-U2)
+  hud.onTower = () => { const listed = placeOf(FOOT_ID), ok = listed && setNext(guild, FOOT_ID, true); hud.glideTo(listed ? FOOT_ID : 'ashgate');      // GO TO THE TOWER: the Foot the Company's next stop (R10, FN-U2)
     hud.note = {text: ok ? 'The Company makes for the Foot of the Unending once it has rested.' : 'The Keepers are still pitching their lodge at the tower\'s foot; the Foot opens tomorrow.', t: 0}; };
   hud.onWatchBout = id => watchBout(id); hud.onWatchEvent = k => watchEvent(k); hud.groundPic = (w, h, live, names) => groundPic(w, h, live, names);      /* (the archery and the melee watched on the tourney ground, 15 Dec) */      // a bout of the Guild Tourney from its feed line: live while fought, else again (iq-m5-349)      // a boss fight watched again from the HUNTS board (iq-m5-330)
   hud.onWatchRaid = (at, back) => watchRaid(at, back);

@@ -71,7 +71,7 @@ export function proposeGraid(g, api, sid){ const D = raidOf(api, sid); if (!D) r
   return {site: sid, name: D.name, grade: D.grade, wings: D.wings, parties: P.slice(0, 2), choices: P.slice(0, 6)}; }
 /* send it: the Company is bound for the dungeon (its next stop), the plan kept until it goes in */
 export function launchGraid(g, api, plan){ const why = graidWhy(g, api, plan && plan.site); if (why) return why; if (!plan.parties || plan.parties.length !== 2) return 'Two parties are needed beside the Company';
-  if (!api.setNext(g, plan.site)) return 'The Company cannot go there yet'; const G = fixGraid(g);
+  if (!api.setNext(g, plan.site, true)) return 'The Company cannot go there yet'; const G = fixGraid(g);
   G.plan = {site: plan.site, name: plan.name, wings: plan.wings, parties: plan.parties.map(p => Object.assign({}, p)), set: dayOf(g)};
   for (const p of G.plan.parties) if (p.squad != null){ const e = waysTo(g, plan.site, {}).find(x => x.q.id === p.squad);      /* a squad of ours rides there by the roads and waits (iq-m5-353) */
     if (e) p.names = p.names.filter(n => e.fit.includes(n));      // only those fit now: hurt or gear worn past fit since the proposal stay home

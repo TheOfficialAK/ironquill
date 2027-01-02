@@ -1,15 +1,15 @@
 /* The watch frame (the owner, 15 Dec: "my interactions like tourneys are not visually seen... im just tapping shit and
    sending heroes but i see none of it, hence.. what cannot be seen... doesnt exist", and "i want depth"). One frame round
-   every piece of the guild's work played out on the scene engine: a bout of the Guild Tourney, the joust, the archery or
+   every fight shown again on the scene engine: a bout of the Guild Tourney, the joust, the archery or
    the melee on Highmoor's tourney ground, an iso instance like a camp (sim/tourney.js stages it, view/tourneyclips.js
-   plays it, view/tourneyground.js gives it its crowd and its lists), a contract taken from a notice, a lent hero's day or a run with another guild (view/workreel.js:
-   the way in, the master, the haul or the road home). main.js plays the scenes and keeps the frame's clock (2x, SKIP, the
+   plays it, view/tourneyground.js gives it its crowd and its lists), and the moments of WHILE YOU WERE GONE
+   (view/gonereel.js). main.js plays the scenes and keeps the frame's clock (2x, SKIP, the
    reel's next scene); this file draws what the frame adds over the scene:
    - the ribbon: WATCHING, what it is, the part playing, 2x and SKIP, and how far it has played;
    - a bout's scoreboard: our four's health against theirs, the day's rounds as pips, the herald's call as it opens;
    - the end: the bout's plate with the King's purse, the champions' plate once they are crowned before the King's stand
      on the ground itself (never a flat picture: the crowning is the reel's last scene), the archer's mark at the butts or
-     the melee bout's end (real scenes on the combat engine, 15 Dec), or the work's card with what it paid, the coins flying into the purse once (view/tapfeel.js).
+     the melee bout's end (real scenes on the combat engine, 15 Dec), the coins flying into the purse once (view/tapfeel.js);
    - a bout between two other guilds, or another guild's beast round (the build after 409: fought on the combat engine as
      ours are, watched only when the player asks from THE GUILD TOURNEY): named for both guilds, their colours on the
      scoreboard, no purse;
@@ -20,15 +20,13 @@
 import { text as T, textWidth, fit } from '../gfx/font.js';
 import { nine } from '../gfx/draw.js';
 import { guildCols } from '../sim/heraldry.js';
-import { HOUSES } from '../sim/houses.js';
 import { ROUND_WORD } from '../sim/tourney.js';
 import { FEEL } from './tapfeel.js';
 import { liveDraw } from './framepace.js';
 import { whole } from '../sim/numfmt.js';
-import { isMany } from '../sim/squadnames.js';
 
 const CREAM = '#e6e8ec', DIM = '#c8ccd4', FAINT = '#a2a8b4', GOLD = '#f2c55e', GREEN = '#8fd46a', AMBER = '#ffb070', SHADOW = 'rgba(20,16,34,';
-export const WATCH = {herald: 4.5, ribbon: 26, score: 20, card: 64};      // seconds the herald's card stands; the ribbon's, the scoreboard's and the work card's heights (px)
+export const WATCH = {herald: 4.5, ribbon: 26, score: 20};      // seconds the herald's card stands; the ribbon's and the scoreboard's heights (px)
 const nowS = () => (typeof performance !== 'undefined' ? performance.now() : Date.now())/1000;
 const cap1 = s => String(s || '').charAt(0).toUpperCase() + String(s || '').slice(1);
 const roundWord = b => b.kind === 'beast' ? 'the beast round' : b.kind === 'joust' ? 'the joust' : b.kind === 'archery' ? 'the archery' : b.kind === 'melee' ? (b.last ? 'the melee\'s final' : 'the melee') : ROUND_WORD[b.round] || 'the bout';
@@ -51,8 +49,8 @@ function played(C){ if (C.kind === 'gone'){ const c = C.F.clip, n = C.F.n; retur
 export function watchTop(hud, g, run, W, y){ const C = hud.watchCtl; if (!C) return 0; const F = C.F, w = W - 8, rh = WATCH.ribbon;
   nine(g, 'plate', 4, y, w, rh, 4);
   const sk = 'SKIP', fs = F.rate > 1 ? '1x' : '2x', skw = textWidth(sk) + 14, fw = textWidth(fs) + 14, cx2 = 4 + w - 6 - skw, cx1 = cx2 - 4 - fw, done = atEnd(C);
-  const cl = clipOf(C), many = !!(F.R && F.R.clips.length > 1), gone = C.kind === 'gone' && F.clip, lead = gone ? cap1(gone.text) : 'WATCHING', title = gone ? `${F.n} OF ${F.reel.n}` : C.kind === 'bout' ? `THE GUILD TOURNEY: ${roundWord(F.b).toUpperCase()}` : F.R.title;
-  const part = gone ? gone.sub || '' : C.kind === 'bout' ? (many && cl ? `${cl.cap}, ${F.i + 1} OF ${F.R.clips.length}` : F.b.kind === 'beast' ? `${sideOf(F.b)} against ${F.b.foe}` : F.b.kind === 'archery' ? `${whoOf(F.b)}, at the butts` : F.b.kind === 'melee' ? `${whoOf(F.b)} against ${F.b.rider || 'the other'} of ${F.b.foe || 'another guild'}` : `${sideOf(F.b)} against ${F.b.foe || 'the field'}`) : `${F.R.clips[F.i].cap}, ${F.i + 1} OF ${F.R.clips.length}`;
+  const cl = clipOf(C), many = !!(F.R && F.R.clips.length > 1), gone = C.kind === 'gone' && F.clip, lead = gone ? cap1(gone.text) : 'WATCHING', title = gone ? `${F.n} OF ${F.reel.n}` : `THE GUILD TOURNEY: ${roundWord(F.b).toUpperCase()}`;
+  const part = gone ? gone.sub || '' : many && cl ? `${cl.cap}, ${F.i + 1} OF ${F.R.clips.length}` : F.b.kind === 'beast' ? `${sideOf(F.b)} against ${F.b.foe}` : F.b.kind === 'archery' ? `${whoOf(F.b)}, at the butts` : F.b.kind === 'melee' ? `${whoOf(F.b)} against ${F.b.rider || 'the other'} of ${F.b.foe || 'another guild'}` : `${sideOf(F.b)} against ${F.b.foe || 'the field'}`;
   T(g, lead, 12, y + 4, GOLD); T(g, fit(title, cx1 - 18 - textWidth(lead) - 6), 18 + textWidth(lead), y + 4, CREAM); T(g, fit(cap1(part), cx1 - 18), 12, y + 14, DIM);
   if (!done && !C.live){ [[cx1, fw, fs, () => C.fast(), 'watchFast'], [cx2, skw, sk, () => C.skip(), 'watchSkip']].forEach(([x, bw, t, fn, tip]) => { nine(g, 'slate', x, y + 4, bw, 16, 3); T(g, t, x + bw/2, y + 8, t === '1x' ? GREEN : GOLD, 'center');
     hud.hits.push({x: x - 2, y: y, w: bw + 4, h: rh, fn, tip}); }); }
@@ -97,7 +95,7 @@ function herald(g, W, y, C){ const F = C.F, b = F.b, a = Math.min(1, C.at/.5, (W
 /* ---- the end ---- */
 /* drawn once the last scene has played: true when the frame's card stands (the HUD keeps its back button under it) */
 export function watchEnd(hud, g, run, W, H, navY){ const C = hud.watchCtl; if (!C || !atEnd(C)) return false; const k = Math.min(1, (C.at - C.time)/.4);
-  g.globalAlpha = k; try { if (champFinal(C)) champCard(hud, g, W, navY, C); else if (C.kind === 'bout' && (C.F.b.kind === 'archery' || C.F.b.kind === 'melee')) eventCard(hud, g, W, navY, C); else if (C.kind === 'bout') boutCard(hud, g, W, navY, C); else workCard(hud, g, W, navY, C); } finally { g.globalAlpha = 1; }
+  g.globalAlpha = k; try { if (champFinal(C)) champCard(hud, g, W, navY, C); else if (C.kind === 'bout' && (C.F.b.kind === 'archery' || C.F.b.kind === 'melee')) eventCard(hud, g, W, navY, C); else boutCard(hud, g, W, navY, C); } finally { g.globalAlpha = 1; }
   liveDraw(); return true; }
 /* coins from the card's line to the purse, once a watch */
 function paid(C, r, n){ if (C.F.paid) return; C.F.paid = true; const t = nowS(); for (let i = 0; i < n; i++) FEEL.flights.push({from: r, to: 'purse', pop: 'purse', t0: t + .25 + i*.07, i, last: i === n - 1}); liveDraw(); }
@@ -111,11 +109,6 @@ function boutCard(hud, g, W, navY, C){ const b = C.F.b, beast = b.kind === 'beas
   T(g, fit(head, R.w - 16), W/2, R.y + 7, b.other ? CREAM : b.won ? GOLD : AMBER, 'center'); T(g, fit(sub, R.w - 16), W/2, R.y + 19, DIM, 'center');
   if (b.won && b.purse){ T(g, 'THE KING\'S PURSE', W/2, R.y + 31, FAINT, 'center'); goldLine(g, W/2, R.y + 41, b.purse, C, R.w); }
   hud.hits.push({x: R.x, y: R.y, w: R.w, h, fn: () => {}, tip: b.other ? 'tourneySideBout' : b.kind === 'beast' ? 'tourneyBeast' : joust ? 'tourneyJoust' : 'tourneyBout'}); }
-function workCard(hud, g, W, navY, C){ const R0 = C.F.R, H0 = HOUSES[R0.house] || (R0.house ? {name: R0.house} : null), h = WATCH.card, R = card(g, W, navY, h);
-  const one = R0.kind === 'squad' && !isMany(R0.who) ? 's' : '', head = R0.won ? `${R0.who} clear${one} ${R0.dest}` : `${R0.who} fall${one} back from ${R0.dest}`, note = R0.notice === 'urgent' ? 'The urgent notice is answered; the town is grateful.' : R0.notice === 'patron' ? `${H0 ? H0.name : 'The patron'} hears it done.` : R0.kind === 'squad' ? 'The squad\'s share comes home.' : R0.kind === 'lend' ? 'The hero comes home with the fee.' : 'The run\'s share comes home.';
-  T(g, R0.title, W/2, R.y + 7, GOLD, 'center'); T(g, fit(head, R.w - 16), W/2, R.y + 19, R0.won ? CREAM : AMBER, 'center'); T(g, fit(R0.won ? note : 'They come home hurt, but whole.', R.w - 16), W/2, R.y + 31, DIM, 'center');
-  if (R0.gold > 0) goldLine(g, W/2, R.y + 45, R0.gold, C, R.w); else T(g, 'Nothing paid this time.', W/2, R.y + 45, FAINT, 'center');
-  hud.hits.push({x: R.x, y: R.y, w: R.w, h, fn: () => {}, tip: 'watchWork'}); }
 
 /* the champions crowned: they were crowned before the King's stand on the ground itself (the reel's last scene, view/
    tourneyclips.js), so the plate only names them and pays the King's purse for the title */

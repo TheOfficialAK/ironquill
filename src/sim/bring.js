@@ -112,7 +112,7 @@ export function toggleBring(g, siteId, key){ const s = siteById(siteId), R = R_(
   const C = bringChoices(g, siteId).find(c => c.key === key); if (!C || !C.can) return C ? `${C.name}: ${C.why}.` : 'They cannot come.';
   const held = (B ? B.picks.length : 0) + hostedAt(g, siteId).length, most = roomFor(s); if (held >= most) return most === 1 ? 'One party beside the Company here. Call the other off first.' : 'Two parties at most beside the Company here. Call one off first.';
   const road = !!(T && T.site === siteId && T.phase === 'out');
-  if (!B){ if (R.bring) clearBring(g); if (!road && !(R.next && R.next.place === siteId)) setNext(g, siteId); B = R.bring = {site: siteId, picks: [], out: road, since: t}; }
+  if (!B){ if (R.bring) clearBring(g); if (!road && !(R.next && R.next.place === siteId)) setNext(g, siteId, true); B = R.bring = {site: siteId, picks: [], out: road, since: t}; }
   B.picks.push(key); B.ask = null; delete B.by;
   if (road || (C.own && C.way.kind !== 'hall')){ if (road) B.out = true; if (!send(g, B, C, road ? T.end : t)){ drop(g, B, key); return `${C.name} cannot set out now.`; }
     return C.own && C.way.kind === 'after' ? `${C.name} will come, straight from the contract in hand.` : `${C.own ? says(C.name, 'sets') : C.name + ' set'} out for ${s.name}: about ${hrs(C.hours)}.`; }

@@ -16,6 +16,7 @@
 // Run on its own: node tools/police/sights309.mjs
 import { F } from './lib.mjs';
 import { player } from './sim.mjs';
+import { setupFail } from './honest.mjs';
 const imp = p => import(new URL('../../' + p, import.meta.url));
 const AT = 'src/sim/sights.js';
 
@@ -185,6 +186,23 @@ export async function asks(bent){
     if (S.sightNow(g) && !TB.sightBack(g, s)) { /* there now: nothing to take back */ }
     if (S1.sent) bad(`${nm}: been there, and still marked as sent.`); if (!S1.log.some(q => q.id === s.id && q.ask === A.k)) bad(`${nm}: nobody remembers it.`); }
   if (!out.length) out.push(F('info', 'sights', `${S.SIGHTS.filter(s => s.asks).length} sights ask for the guild, each ask gone to, seen and settled.`, 'src/sim/sightasks.js'));
+  return out; }
+
+/* your own Company, sent in the middle of a hunt (the user, 29 Dec: "i can't control my own company?"): it goes, sees the
+   sight, and the hunt is taken up again with the beast still at bay; your word is taken back; the Steward never does it */
+export async function overHunt(bent){ const out = [], bad = t => out.push(F('error', 'sights', t, 'src/sim/sightasks.js')), S = await imp(AT), K = await imp('src/sim/sightasks.js'), R = await imp('src/sim/realm.js'), TB = await imp('src/sim/takeback.js'), B = await imp('src/sim/beasts.js'), HU = await imp('src/sim/hunts.js'), C = await imp('src/sim/company.js');
+  for (const road of [false, true]){ const P = await player(4100), g = P.g, nm = road ? 'on the road to a hunt' : 'at rest with a hunt in hand', s = S.SIGHTS.find(q => q.asks && !q.land && !q.late && (q.near === 'greywater' || C.pathBetween('greywater', q.near, g)));
+    g.realm.rank = 'C'; for (const h of Object.values(g.heroes)) h.lv = 60; g.gold = 4000; const party = C.fixCompany(g).members; g.realm.trip = {phase: 'home', place: 'greywater', party, readyAt: g.clock, restUntil: g.clock}; K.sightState(g).ask = {id: s.id, k: 0, day: R.dayNo(g), until: R.dayNo(g) + 14};
+    const near = road ? 'millbrook' : s.near, pt = C.placePt(near), t = g.clock || 0, day = R.dayNo(g), b = {id: ++B.fixBeasts(g).n, kind: 'greymaw', tier: 'lesser', born: day, region: 'vellmarch', since: day, stay: 30, next: day + 30, phase: 'roam', near, from: pt.slice(), to: pt.slice(), t0: t, t1: t, trail: [pt.slice()], burned: [], learned: 0, answer: null, remember: 0, tries: 0, passed: false, offered: 0}; B.fixBeasts(g).list = [b];
+    const e0 = HU.sendCompany(g, b.id, []); if (e0){ out.push(setupFail('sights', `the hunt could not begin: ${e0}`, AT)); continue; }
+    if (K.askSteer(g, 'greywater')) bad(`The Steward would leave a hunt for a look round (${nm}).`);
+    if (road) for (let h = 0; h < 48 && g.realm.trip.phase !== 'out'; h++) P.advance(R.HOUR/4);
+    if (road && !(g.realm.trip.dest === b.near && g.realm.beasts.hunt.dest)){ out.push(setupFail('sights', 'the Company never set out for the hunt', AT)); continue; }
+    if (!/hunt/.test(K.leftBehind(g) || '')) bad(`Nothing says the hunt waits (${nm}).`);
+    const e1 = bent ? 'The Company is on a hunt.' : TB.sendToSight(g, s); if (e1){ bad(`The Company cannot be sent ${nm}: ${e1}`); continue; }
+    const U = TB.sightBack(g, s); if (!U || U.why) bad(`The word cannot be taken back ${nm}.`);
+    let seen = false, back = false; for (let h = 0; h < 24*9*2 && !back; h++){ P.advance(R.HOUR/2); const T = g.realm.trip, H = g.realm.beasts.hunt; if ((T.events || []).some(e => e.sight === s.id && e.firedAt != null)) seen = true; if (seen && ((H && H.dest) || (T.hunt && T.hunt.k === 'beast'))) back = true; if (!seen && T.hunt) break; }
+    if (!seen) bad(`Sent ${nm}, the Company never got there.`); else if (!back) bad(`Sent ${nm}, the Company never took the hunt up again.`); }
   return out; }
 
 export async function canary(){
