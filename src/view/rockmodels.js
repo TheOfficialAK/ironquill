@@ -7,8 +7,8 @@ export const ROCKS = {big: 8, low: 6, stone: {grey: 0, buff: 1, moss: 2, snow: 3
 export function rockProps(MODELS, MAT, {polyOf, ell, rod, R5, hh, K}){ const NL = {noLine: true}, LT = {noLine: true, noShadow: true};
   Object.assign(MAT, {
     fsgrey: {r: R5('#b9b6ac', '#98958d', '#77756f', '#57565a', '#37373f'), tex: 'rough'}, fsbuff: {r: R5('#d2c4a4', '#b3a384', '#8f8067', '#6a5e4e', '#443c38'), tex: 'rough'}, fsmoss: {r: R5('#a8a894', '#868776', '#68695c', '#4c4e46', '#31342f'), tex: 'rough'},
-    fsmossy: {r: R5('#8a9c52', '#6e8442', '#556a34', '#40522a', '#2e3c20'), tex: 'leaf'}, fscold: {r: R5('#a6acb4', '#858b95', '#666b77', '#4a4e5b', '#2f323e'), tex: 'rough'}, fsash: {r: R5('#7c7470', '#625b59', '#4b4546', '#373237', '#232026'), tex: 'rough'}, fsdust: {r: R5('#9c948c', '#857d77', '#6c6561', '#534d4c', '#3a3536')}});
-  const ST = [{m: 'fsgrey', foot: 'grass', soil: 'earth'}, {m: 'fsbuff', foot: 'grass', soil: 'earth'}, {m: 'fsmoss', cap: ['fsmossy', .5, .8], foot: 'grass', soil: 'fsmossy'}, {m: 'fscold', cap: ['snow', .55, .97], soil: 'snow'}, {m: 'fsash', cap: ['fsdust', .7, .7], soil: 'ash'}];
+    fsmossy: {r: R5('#8a9c52', '#6e8442', '#556a34', '#40522a', '#2e3c20'), tex: 'leaf'}, fscold: {r: R5('#a6acb4', '#858b95', '#666b77', '#4a4e5b', '#2f323e'), tex: 'rough'}, fsash: {r: R5('#7c7470', '#625b59', '#4b4546', '#373237', '#232026'), tex: 'rough'}, fscap: {r: R5('#f2f6fa', '#dbe5ef', '#bccbdc', '#9cafc4', '#7c8fa8')}, fsdust: {r: R5('#9c948c', '#857d77', '#6c6561', '#534d4c', '#3a3536')}});
+  const ST = [{m: 'fsgrey', foot: 'grass', soil: 'earth'}, {m: 'fsbuff', foot: 'grass', soil: 'earth'}, {m: 'fsmoss', cap: ['fsmossy', .5, .8], foot: 'grass', soil: 'fsmossy'}, {m: 'fscold', cap: ['fscap', .7, .86], soil: 'snow'}, {m: 'fsash', cap: ['fsdust', .7, .7], soil: 'ash'}];
   /* a broken stone about (x, y): flat faces cut round a flattened egg (rx, ry cells, h px over the ground), its top tipped t
      toward angle a, the whole leaning by lean [x, y] px a px of height; n faces about its sides; sink: how deep it sits */
   const stone = (x, y, z, rx, ry, h, o) => { const {m, n = 6, t = .15, a = 1, q, cap, sink = .35, dots, lean} = o, R = [rx*K, ry*K, h/(1 + sink)*(1 + .12)], C = [x*K, y*K, z + h*sink/(1 + sink) - (sink > .3 ? 1 : 0)], pl = [];
@@ -48,12 +48,12 @@ export function rockProps(MODELS, MAT, {polyOf, ell, rod, R5, hh, K}){ const NL 
     for (let i = 0; i < 3; i++){ const a = -.3 + i*1.1 + r(i, 21), q = .42*big; s.push(stone(.5 + Math.cos(a)*q, .5 + Math.sin(a)*q, 0, .05 + r(i, 22)*.03, .05, 1.6 + r(i, 23), {m: S.m, q: 200 + i, n: 4, sink: .5})); }
     if (S.foot) for (let i = 0; i < (k < 8 ? 5 : 3); i++){ const a = i*1.35 + r(i, 31), q = .4*big + r(i, 32)*.06; tuft(s, .5 + Math.cos(a)*q, .5 + Math.sin(a)*q, 2.6 + r(i, 33)*2.4, S.foot); }
     return {w: 1, h: 1, solids: s}; };
-  /* a drift (1x1): snow blown up to a lip and trailing away downwind, never a ball */
+  /* a drift (1x1): snow blown into a long low ridge, never a ball */
   Object.assign(MAT, {fsdrift: {r: R5('#ffffff', '#f6f9fc', '#eaf0f6', '#d8e2ec', '#c4d1e0')}});
   MODELS.drift = v => { const k = v & 3, h = (a, b) => hh(a, b, 50 + k), s = [], n = 9, bend = .16 + h(0, 1)*.16, turn = k & 1 ? -1 : 1;
-    /* a crescent: thin horns trailing downwind (+x), a lip in the middle, its hollow in the lee */
-    for (let i = 0; i < n; i++){ const t = i/(n - 1)*2 - 1, m = 1 - t*t; s.push(ell(.38 + t*t*(.34 + bend) + (h(i, 2) - .5)*.05, .5 + t*.5*turn + (h(i, 3) - .5)*.05, 0, .13 + m*.12, .1 + m*.03, .7 + m*(2.6 + k*.3) + h(i, 4)*.5, 'fsdrift', {noLine: true, noShadow: m < .5})); }
+    /* one long ridge lying with the wind (along y, as the ground's own crests run), full in its middle, its tail thinning out */
+    for (let i = 0; i < n; i++){ const t = i/(n - 1), m = Math.sin(Math.PI*Math.pow(t, .7)); s.push(ell(.5 + Math.sin(t*2.6 + k*1.7)*bend*.5*turn + (h(i, 2) - .5)*.04, -.15 + t*1.3, 0, .05 + m*(.15 + k*.02), .17, .5 + m*(2.5 + k*.35) + h(i, 4)*.3, 'fsdrift', LT)); }
     return {w: 1, h: 1, solids: s}; };
   /* wind crust (1x1): the snow carved into low broken ridges along the wind */
-  MODELS.windcrust = v => { const s = []; for (let i = 0; i < 6; i++){ const h = b => hh(i, b, 60 + (v & 7)); s.push(ell(.15 + h(1)*.7, .1 + i*.16, 0, .2 + h(2)*.2, .05 + h(3)*.03, 1.1 + h(4)*1.1, 'fsdrift', LT)); } return {w: 1, h: 1, solids: s}; };
+  MODELS.windcrust = v => { const s = []; for (let i = 0; i < 6; i++){ const h = b => hh(i, b, 60 + (v & 7)); s.push(ell(.08 + i*.17, .2 + h(1)*.6, 0, .035 + h(3)*.03, .16 + h(2)*.26, .7 + h(4)*.8, 'fsdrift', LT)); } return {w: 1, h: 1, solids: s}; };
 }
