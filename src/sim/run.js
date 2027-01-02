@@ -76,7 +76,7 @@ import { fits as wordsFit } from './wordfit.js';      // words that fit the spea
 import { RED } from './redrift.js';      // Red Rifts (15 Dec)
 import { NORTH_TRAITS, northTrait, northHurt } from './northfoes.js';
 import { BASE_TRAITS, baseTrait, baseHurt, sporeZone } from './basefoes.js';
-import { KARN_TRAITS, karnTrait, karnHurt, karnFall } from './karn.js';      // the first legendary dungeon's people
+import { KARN_TRAITS, karnTrait, karnHurt, karnFall } from './karn.js'; import { karnMaster, karnMasterFall, karnCrack, postStep, KM_TALK } from './karnmasters.js';      // the first legendary dungeon's people
 import { subRide } from './subriders.js';      // the paths' marks on the calling's own skills (15 Dec)      // the first eight families' own tricks (skills rework, 15 Dec)
 import { tidePace, auroraDawn } from './northspecial.js';
 import { uniqueInit, uniquePace, uniqueHurt, uniqueHear, uniqueSpawn, uniqueTick } from './northunique.js';      // the north's specials (M6.11b)      // the north's seven families' tricks (M6.8)
@@ -383,7 +383,7 @@ export function newRun(opts){
   ladderInit(run, opts);      // the ladder's plan for this contract: auras, mythics, conditions, a happening, a twist (sim/delve.js, iq-m5-077)      // another party on these floors (sim/meet.js, iq-m5-067)      // a quest's own dungeon (iq-m5-058, sim/questrun.js): its escort comes in with the party
   enterFloor(run, opts.from || 0);
   run.stance = run.charter.temperament; run.counsel = !!opts.counsel;      /* Alastair's Battle Counsel: the Company set out from the hall with his word (iq-m5-336e) */
-  logLine(run, `${opts.squad ? 'The squad goes' : 'The Company goes'} into ${the(run.name)}${opts.entName ? ' by the ' + opts.entName.replace(/^The /, '').toLowerCase() : ''}. Stance: ${run.stance}.`);
+  logLine(run, `${opts.squad ? 'The squad goes' : 'The Company goes'} into ${the(run.name)}${opts.entName ? ' by the ' + opts.entName.replace(/^The /i, '').toLowerCase() : ''}. Stance: ${run.stance}.`);
   if (run.tale && run.tale.spot) logLine(run, `SPOTTED IT: ${run.tale.by} sees the tale of this place was off. ${run.tale.truth === 'worse' ? (run.tale.kind === 'hold' ? 'More of them than they said, and tougher.' : 'Someone has been here first.') : (run.tale.kind === 'hold' ? 'Fewer of them than they said.' : 'There is more here than they said.')}`, run.tale.truth === 'worse' ? 'warn' : '');      // (sim/tales.js, iq-m5-188)
   if (run.story && STORY_LOG[run.story]) logLine(run, STORY_LOG[run.story], 'gold');      // (the story's work in between, iq-m5-328)
   if (run.quest) questIntro(run, qApi(run));
@@ -1079,6 +1079,10 @@ function openSecret(run, s, h, how){
 }
 /* the epic quests' foes' helpers (sim/epicfoes.js, E4; one per run) */
 const EPA = new WeakMap();
+const KMA = new WeakMap();
+function kmApi(run){ let A = KMA.get(run); if (A) return A;
+  A = {DT, dist, addZone, log: logLine, hurt, isTank, isHealer, isCaster, isRanged, adds: (f, n) => spawnAdds(run, f, n, ['skel', 'skel_archer']), own: (f, n) => hurt(run, null, f, n, 'mech'), move: (h, x, y) => moveToward(run, h, x, y, CLASSES[h.cls].speed, {near: .5}),
+    call: (h, kind) => { if (run.bubbles.some(b => b.id === h.id)) return; const t = freshBark(run, inPlace(run, h, KM_TALK[kind][voiceOf(h)] || KM_TALK[kind].stoic, kind)); if (t) bubble(run, h, voiceLine(run, h, t)); }}; KMA.set(run, A); return A; }
 function epicApi(run){ let A = EPA.get(run); if (A) return A;
   A = {DT, dist, solidAt, auraOn, addZone, startCast, log: logLine, hurt}; EPA.set(run, A); return A; }
 /* the puzzles' helpers: what sim/puzzles.js stages a puzzle with (one per run) */
@@ -2079,6 +2083,7 @@ function hurt(run, src, tgt, amount, kind){
   if (run.epic || run.efoes){ const ek = epicHurt(run, src, tgt, kind, epicApi(run)); if (!ek){ run.events.push({type: 'dmg', x: tgt.x, y: tgt.y, n: 0, immune: true, team: tgt.team, kind}); return; } amount *= ek; }      // the epics' foes: light, blessings, rime; a great beast under the rock (E4)
   if (NORTH_TRAITS.has((tgt.k || {}).trait) || NORTH_TRAITS.has(((src || {}).k || {}).trait)) amount *= northHurt(run, src, tgt, kind);
   if (KARN_TRAITS.has(((src || {}).k || {}).trait) || KARN_TRAITS.has((tgt.k || {}).trait)) amount *= karnHurt(run, src, tgt, kind);
+  if (tgt.kmCrack) amount *= karnCrack(tgt);
   if (BASE_TRAITS.has(((src || {}).k || {}).trait)) amount *= baseHurt(run, src, tgt, kind);      // a cultist's zeal, a demon's fel brand (sim/basefoes.js)      // glass, plates, the tide, the Gaunt's cold (sim/northfoes.js, M6.8)
   if (run.where && run.where.unique) amount *= uniqueHurt(run, src, tgt);      // the Cathedral's choir, Moonhollow's dark moon (M6.11c)
   if (run.lad) amount *= hitK(run, src, tgt);      // a shrine's blessing or chill, false-hallowed light (iq-m5-077)
@@ -2554,6 +2559,7 @@ function heroAct(run, h, foesNear){
   const potAt = ({Push: .25, Balanced: .3, Protect: .38})[run.charter.care] + (hasTrait(h, 'cautious') ? .1 : 0) - (hasTrait(h, 'brave') ? .08 : 0) + (run.charter.edicts.includes('potions') ? .12 : 0) + (run.tac && run.tac.plan && run.tac.plan.regroup ? .12 : 0);      // (regrouping: the hurt drink, iq-m5-171)
   if ((h.hp < h.maxHp*potAt || (doom && h.hp < h.maxHp*.8)) && run.supplies.pot_hp > 0 && h.cd3 <= 0){ run.supplies.pot_hp--; const n = Math.round(h.maxHp*.45*(1 + stat(h, 'potion') + stat(h, 'mend'))); h.hp = Math.min(h.maxHp, h.hp + n); h.cd3 = 6; run.events.push({type: 'heal', x: h.x, y: h.y, n, id: h.id, potion: true}); noteUse(run, 'pot_hp', h, {healed: n, who: String(h.name).split(' ')[0]}); say(run, h, 'low'); if (run.supplies.pot_hp <= 3) note(run, 'low_potions', {n: run.supplies.pot_hp}); }
   if (dodgeStep(run, h)) return true;                         // getting out of a marked area beats everything else
+  if (h.post && postStep(run, h, kmApi(run))) return true;      /* somewhere to be in a master's fight (sim/karnmasters.js) */
   if (foesNear.length) manaStep(run, h, foesNear);              // a mana draught when the fight calls for a skill again
   if (isTank(h) && braceStep(run, h, foesNear)) return true;
   const allies = standing(run);
@@ -3339,7 +3345,7 @@ function famTrait(run, f, k, heroes, tgt){
 }
 /* what a family does when one falls */
 function famFall(run, f){
-  const T = f.k.trait; if (KARN_TRAITS.has(T)) karnFall(run, f);
+  const T = f.k.trait; if (KARN_TRAITS.has(T)) karnFall(run, f); if (f.km) karnMasterFall(run, f);
   if (T === 'spores' && !f.minion) addZone(run, sporeZone(f));      // a fungal growth bursts in spores (sim/basefoes.js)
   if (T === 'burst' && !f.minion) addZone(run, {kind: 'burst', fx: 'elburst', shape: 'circle', x: f.x, y: f.y, r: 1.4, t: 1, pct: .07, el: f.k.el === 'physical' ? null : f.k.el});
   if (T === 'split' && f.m && f.m.look === 'mother' && !f.split){ const base = {fam: 'wraith', look: 'motes', role: 'skirmisher', el: f.m.el, head: 0};
@@ -3591,6 +3597,7 @@ function bossAct(run, f, k, heroes, tgt){
   if (f.ph && f.ph.turning){ f.stagger = 0; f.stunT = 0; }      // a turn is never stunned out of (R10c)
   if (f.mech && mechHold(run, f, heroes, bApi(run))) return true;      // its ways' own clocks; fallen while its twin stands (sim/bossmech.js)
   if (f.stagger > 0){ f.cd = Math.max(f.cd, .3); return true; }
+  if (f.bspec && f.bspec.karn && karnMaster(run, f, heroes, tgt, enrageMul(f)*(f.mechK || 1), kmApi(run))) return true;      // the first legendary dungeon's masters (sim/karnmasters.js)
   if (f.bspec && f.bspec.great && greatStep(run, f, heroes, tgt, enrageMul(f)*(f.mechK || 1), epicApi(run))) return true;      // a great beast's own moves (sim/epicfoes.js, E4)
   if (f.immune){ f.shellT -= DT; f.still = 'in its shell'; f.stillT = run.t; const adds = run.foes.filter(q => q.alive && q.summoned === f.id);
     if (!adds.length || f.shellT <= 0){ f.immune = false; run.events.push({type: 'shell_end', id: f.id});

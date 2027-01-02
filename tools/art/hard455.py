@@ -191,7 +191,7 @@ def main():
     from multiprocessing import Pool
     with Pool(4) as pool: NEW = dict(pool.map(one, [(n, bk) for n in FIGS if not only or n in only for bk in (0, 1)], 1))
     if look:
-        K = 5; sh = Image.new('RGB', (sum(i.size[0]*K + 10 for i, *_ in NEW.values()), 105*K), (74, 82, 72)); x = 5
+        K = 5; sh = Image.new('RGB', (sum(i.size[0]*K + 10 for i, *_ in NEW.values()), max(i.size[1] for i, *_ in NEW.values())*K + 10), (74, 82, 72)); x = 5
         for i, *_ in NEW.values(): t = i.resize((i.size[0]*K, i.size[1]*K), 0); sh.paste(t, (x, sh.size[1] - t.size[1]), t); x += t.size[0] + 10
         sh.save(look); sys.exit()
     mp = os.path.join(repo, 'src', 'gfx', 'atlas-meta.js'); text = open(mp).read(); m = re.search(r'export const META = (\{.*?\});\n', text, re.S); META = json.loads(m.group(1)); fp = os.path.join(repo, 'assets', PAGE[0]); P2 = np.array(Image.open(fp).convert('RGBA')) if os.path.exists(fp) else np.zeros((1, 1024, 4), np.uint8)

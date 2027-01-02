@@ -27,11 +27,11 @@ export const LEGENDS = {
   crucible: {id: 'crucible', gear: {ids: KARN_IDS, of: KARN_GEAR, make: karnPiece, suits: karnSuits}, name: 'The Crucible Under Karn', from: 'cinderhold', after: 'levygate', low: 84, open: false, country: 'ash', region: 'cinder', terrain: 'ash',
     parts: [{set: 'tenement', fams: ['kept']}, {set: 'forge', fams: ['kept', 'poured']}, {set: 'forge', fams: ['poured']}],
     stages: [
-      F('stair', 'The Ninth Stair', 1, {words: 'A street of stairs going down between house fronts, and no street lamp on it lit.'}), F('court', 'Washing Court', 1, {words: 'Lines of washing seven storeys up, and somebody still taking it in.'}), F('landings', 'Two Landings', 1, {words: 'The stair is broken, and each party took its own way across from the other.', vast: 'split'}), F('row', 'The Long Row', 1, {words: 'A covered street, one door after another.', vast: 'row', k: 'master'}),
+      F('stair', 'The Ninth Stair', 1, {words: 'A street of stairs going down between house fronts, and no street lamp on it lit.'}), F('court', 'Washing Court', 1, {words: 'Lines of washing seven storeys up, and somebody still taking it in.'}), F('landings', 'Two Landings', 1, {words: 'The stair is broken, and each party took its own way across from the other.', vast: 'split'}), F('row', 'The Long Row', 1, {words: 'A covered street, one door after another.', vast: 'row', k: 'master', boss: {fam: 'kept', form: 'knocker', name: 'The Knocker-Up'}}),
       {id: 'chapel', name: 'The works\' chapel', k: 'haven', camp: 1, words: 'Pews pushed back, one good window, and a fire for each party.'},
-      F('hoist', 'The Hoist', 2, {words: 'Down in an iron cage, stopping where it liked.'}), F('lofts', 'The Pattern Lofts', 2, {words: 'Racks of wooden shapes, some of them people.'}), F('chain', 'The Chain Road', 2, {words: 'One party up on the gantry, the other on the casting floor under it.', vast: 'split'}), F('ladle', 'The Ladle Hall', 2, {words: 'The hall where the metal was carried over people\'s heads.', vast: 'hall', k: 'master'}),
+      F('hoist', 'The Hoist', 2, {words: 'Down in an iron cage, stopping where it liked.'}), F('lofts', 'The Pattern Lofts', 2, {words: 'Racks of wooden shapes, some of them people.'}), F('chain', 'The Chain Road', 2, {words: 'One party up on the gantry, the other on the casting floor under it.', vast: 'split'}), F('ladle', 'The Ladle Hall', 2, {words: 'The hall where the metal was carried over people\'s heads.', vast: 'hall', k: 'master', boss: {fam: 'kept', form: 'tilter', name: 'The Tilter'}}),
       {id: 'rest', name: 'The tappers\' rest', k: 'haven', camp: 2, words: 'A low brick vault, a warm floor, and a row of clogs by the door.'},
-      F('beds', 'The Cooling Beds', 3, {words: 'Castings in rows, set out to cool.'}), F('sluices', 'Two Sluices', 3, {words: 'A river of metal, and a gate on either side of it.', vast: 'split'}), F('finishing', 'The Finishing Rooms', 3, {words: 'Faces on shelves, waiting to be fitted.'}), F('pour', 'The Pour', 3, {words: 'Where it all comes from.', vast: 'hall', k: 'master'})]}};
+      F('beds', 'The Cooling Beds', 3, {words: 'Castings in rows, set out to cool.'}), F('sluices', 'Two Sluices', 3, {words: 'A river of metal, and a gate on either side of it.', vast: 'split'}), F('finishing', 'The Finishing Rooms', 3, {words: 'Faces on shelves, waiting to be fitted.'}), F('pour', 'The Pour', 3, {words: 'Where it all comes from.', vast: 'hall', k: 'master', boss: {fam: 'poured', form: 'forewoman', name: 'The Forewoman'}})]}};
 export const legendId = id => 'legend:' + id;
 export const isLegendId = id => String(id || '').startsWith('legend:');
 export function fixLegend(g){ const R = g.realm, L = R.legend || (R.legend = {sites: {}}); if (!L.sites) L.sites = {}; return L; }
@@ -54,7 +54,7 @@ export function legendLacks(g, id, P){ const lv = legendLevel(g, id); if (P.n < 
 /* ---------------------------------------------------------------- the journey, for the epic engine */
 function spec(g, id){ const D = LEGENDS[id], stages = D.stages.map((S, i) => { const P = D.parts[(S.part || D.stages.slice(0, i).reverse().find(q => q.part).part) - 1];
     return Object.assign({floors: 1, country: D.country, set: P.set, fams: P.fams, grade: 10, n: D.stages.slice(0, i + 1).filter(q => q.part).length, where: {kind: P.set, terrain: D.terrain, region: D.region}, map: 'gallery', land: {terrain: 'under', region: D.region, open: false}}, S,
-      S.k === 'master' ? {boss: null, lair: {fled: 'Both parties fall back the way they came. Nobody is left down there.'}} : S.k === 'haven' ? {stay: 10, map: 'karncamp', land: {terrain: 'under', region: D.region, open: false, camp: S.id}} : {}); });
+      S.k === 'master' ? {boss: S.boss, lair: {fled: 'Both parties fall back the way they came. Nobody is left down there.'}} : S.k === 'haven' ? {stay: 10, map: 'karncamp', land: {terrain: 'under', region: D.region, open: false, camp: S.id}} : {}); });
   return {id: legendId(id), site: id, kind: 'legend', built: true, name: D.name, from: D.from, to: D.from, level: legendLevel(g, id), grade: 10, set: D.parts[0].set, fams: D.parts[0].fams.slice(), where: {kind: D.parts[0].set, terrain: D.terrain, region: D.region},
     giver: {name: 'Osric', look: 'tf_man_d'}, say: '', rescuers: 'the other party', kit: [], rewards: {}, stages}; }
 /* registered for a save; a camp kept too long is given back to the dark */
@@ -64,7 +64,7 @@ const tell = (g, text, o) => { const R = g.realm; R.feed = R.feed || []; R.feed.
 /* a floor's own grade and level: the level fixed as they set out (O.lv) */
 const deep = (S, O) => ({grade: Math.min(GRADES.length - 1, 7 + (S.part || 1)), level: O.lv, heat: null, conds: null});      // (its ordinary finds a grade better in each part)
 const the = t => t.replace(/^The /, 'the ');
-const where = S => ({vast: S.vast || undefined, id: S.id});
+const where = S => ({vast: S.vast || undefined, id: S.id, wits: 3});
 /* set out: the level read and kept, the parties beside the Company */
 export function startLegend(g, id, party){ const why = legendWhy(g, id); if (why) return why; if (!party || !(party.allies || []).length) return 'It takes two parties at least: the Company and one more.';
   const L = fixLegend(g), S = siteOf(g, id), E = fixEpics(g), k = legendId(id); if (E.on) return 'The Company is on a journey of its own.'; L.party = party; S.lv = legendLevel(g, id); EPICS[k] = spec(g, id); E.go = {id: k, from: LEGENDS[id].from, at: g.clock || 0, watch: true}; return null; }

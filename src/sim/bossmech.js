@@ -52,7 +52,7 @@ const FIT = {undead: {servants: 1.4, twin: 1.3}, barrow: {servants: 1.3, ground:
 /* each family's own version (the mender, the shield-bearer, the rite's name, the ward, the twin); a default for the rest */
 const W0 = {mend: 'mender', guard: 'shield-bearer', rite: 'the Great Rite', ward: 'ward', twin: 'twin', split: 'rises beside it'};
 const FW = {
-  kept: {mend: 'lamp-trimmer', guard: 'door-holder', rite: 'the Calling of the Shift', ward: 'soot and iron', twin: 'relief', split: 'calls its relief up the stair'},
+  kept: {mend: 'lamp-trimmer', guard: 'door-holder', rite: 'the Calling of the Shift', ward: 'coat of soot and iron', twin: 'relief', split: 'calls its relief up the stair'},
   poured: {mend: 'mould-tender', guard: 'plate-bearer', rite: 'the Second Pour', ward: 'cold skin', twin: 'casting', split: 'is cast a second time'},
   stoked: {mend: 'coal-tender', guard: 'furnace-door bearer', rite: 'the Long Shift', ward: 'slag crust', twin: 'relief', split: 'calls its relief up from the pit'},
   petitioner: {mend: 'candle-warden', guard: 'door-keeper', rite: 'the Reading of the Names', ward: 'hoarfrost', twin: 'second in line', split: 'calls the next in line'},
@@ -116,7 +116,7 @@ HEAT_HOOKS.tyrant = (run, f) => { f.tyrant = true; };
 /* ------------------------------------------------------------------ in the fight */
 /* a master dressed (sim/run.js dressBoss, once its spec is on it) */
 export function mechDress(run, f){
-  if (!f || !f.boss || f.lt || run.epic || f.great || run.scene || run.raid && !run.raid.mon || f.mech) return;
+  if (!f || !f.boss || f.lt || run.epic && !(run.where && run.where.wits) || f.great || run.scene || run.raid && !run.raid.mon || f.mech) return;
   if (!f.bspec && !run.site) return;      // (a test run with no site keeps the M1 tuning exactly)
   const fam = f.bspec ? f.bspec.fam : 'undead', nm = f.bspec ? f.bspec.name : f.name;      // (the Bone Warden keeps its name and lore, and walks the same ladder as the dead)
   const keys = mechDraw(witOf(run), fam, {site: run.site, name: nm, mythic: !!f.mythic, tyrant: !!f.tyrant}); if (run.where && run.where.wits >= 3) keys.push('remake'); if (!keys.length) return;

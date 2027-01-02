@@ -20,7 +20,7 @@ function line(g, x0, y0, x1, y1, c, a, w){ if (!(a > .004)) return; g.strokeStyl
 const dot = (g, x, y, s, c, a) => { if (!(a > .004)) return; g.fillStyle = rgba(c, a); g.fillRect(r0(x - s/2), r0(y - s/2), s, s); };
 const who = (run, id) => (run.heroes || []).find(h => h.id === id) || (run.foes || []).find(f => f.id === id);
 
-const LIFE = {castover: 1.1, castburst: .8, grip: .8, soften: .9, crack: .8, tookplace: 1, hunt: .7, parting: .45, reknit: .9, zeal: .8, pounce: .55, undertow: .8, blink: .6, felburst: .7, hook: .75, shove: .7, cleanse: .9, pop: .7, flurry: .8, bloodprice: .7, trapsnap: .6, reflect: .45, tempo: 1, rescue: .7, sunflare: .6, hellfire: .7, shadowcut: .5, subride: .7};
+const LIFE = {post: 9.5, postdone: .9, castover: 1.1, castburst: .8, grip: .8, soften: .9, crack: .8, tookplace: 1, hunt: .7, parting: .45, reknit: .9, zeal: .8, pounce: .55, undertow: .8, blink: .6, felburst: .7, hook: .75, shove: .7, cleanse: .9, pop: .7, flurry: .8, bloodprice: .7, trapsnap: .6, reflect: .45, tempo: 1, rescue: .7, sunflare: .6, hellfire: .7, shadowcut: .5, subride: .7};
 let SEQ = 1;
 /* an event of a reworked move becomes an fx; false for anything else (the older cleanse, with no skill, falls through) */
 export function reworkIngest(e, fx){
@@ -76,6 +76,12 @@ const DRAW = {
   tookplace(g, e, k, S, run, R, rnd){ const f = who(run, e.id), [ax, ay] = S(e.x0, e.y0), [bx, by] = f ? S(f.x, f.y) : S(e.x, e.y), a = 1 - k;
     for (let i = 0; i < 26; i++){ const t = clamp(k*1.7 - i*.028); dot(g, ax + (bx - ax)*t + Math.sin(i*1.7)*2.4, ay + (by - ay)*t, 3 - i*.05, i % 3 ? '196,212,222' : '255,255,255', t > 0 && t < 1 ? 1 : 0); }
     if (k > .5) ell(g, bx, by - 14, 9 + k*5, 18 + k*4, '230,244,250', a*1.6, 2); },
+  /* somewhere one of them must be (sim/karnmasters.js): a ring on the floor closing as the time goes, filling in gold as
+     they hold it; the ladle coming down, on its master or on everybody */
+  post(g, e, k, S, run, R, rnd){ const [x, y] = S(e.x, e.y); if (!e.p){ const q = clamp(k*9.5/1.4), a = 1 - q, big = e.kind === 'pour', rr = big ? 120 : 46; if (q >= 1) return; for (let j = 0; j < 3; j++) ell(g, x, y, rr*ease(clamp(q*1.3 - j*.1)), rr*.5*ease(clamp(q*1.3 - j*.1)), ['255,250,210', '255,190,90', '230,90,40'][j], a, 3); glow(g, x, y - 10, big ? 60 : 34, '255,170,80', .8*a); for (let i = 0; i < 26; i++){ const t = rnd()*TAU, d = rr*rnd()*ease(q); dot(g, x + Math.cos(t)*d, y + Math.sin(t)*d*.5 - 26*q*(1 - q)*rnd()*4, 2, i % 3 ? '255,190,90' : '255,250,210', a); } return; }
+    const P = e.p; if (!run.posts || !run.posts.includes(P)) return; const left = clamp((P.until - run.t)/7), got = clamp(P.held/P.hold), pul = .6 + .4*Math.sin(run.t*6), hot = left < .35 ? '255,120,80' : '255,206,120';
+    ell(g, x, y + 2, 13 + 9*left, 6.5 + 4.5*left, hot, P.done ? .3 : .75*pul, 2); if (got > 0){ g.strokeStyle = rgba('255,236,160', .95); g.lineWidth = 3; g.beginPath(); g.ellipse(x, y + 2, 13, 6.5, 0, -Math.PI/2, -Math.PI/2 + TAU*got); g.stroke(); } if (!P.done) glow(g, x, y - 12, 11, hot, .28*pul); },
+  postdone(g, e, k, S, run, R, rnd){ const [x, y] = S(e.x, e.y), a = 1 - k; ell(g, x, y + 2, 12 + 20*ease(k), 6 + 10*ease(k), '255,236,160', a, 2); glow(g, x, y - 14, 18, '255,220,130', .7*a); for (let i = 0; i < 10; i++){ const t = rnd()*TAU; dot(g, x + Math.cos(t)*16*ease(k), y - 14 + Math.sin(t)*10*ease(k), 1.8, '255,240,180', a); } },
   undertow(g, e, k, S, run, R, rnd){ const [ax, ay] = S(e.x0, e.y0), [bx, by] = S(e.x1, e.y1), a = 1 - k;
     if (e.chain){ const f = who(run, e.id); if (!f) return; const [fx, fy] = S(f.x, f.y), q = clamp(k*2.2), back = clamp((k - .45)*2.2), hx = k < .45 ? fx + (ax - fx)*ease(q) : ax + (bx - ax)*ease(back), hy = k < .45 ? fy + (ay - fy)*ease(q) : ay + (by - ay)*ease(back), n = Math.max(4, Math.hypot(hx - fx, hy - fy)/4 | 0);      /* (iron links thrown, biting, then hauled) */
       for (let i = 0; i <= n; i++){ const t = i/n; dot(g, fx + (hx - fx)*t, fy - 22 + (hy - fy + 6)*t + Math.sin(t*Math.PI)*(k < .45 ? 7 : 1.5), i % 2 ? 2.6 : 1.8, i % 2 ? '112,118,134' : '204,210,222', Math.min(1, a*3)); }

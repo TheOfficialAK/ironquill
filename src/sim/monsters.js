@@ -602,7 +602,7 @@ export function bossSpec(site, lt, floor){
   const want = lt ? KIND_FRAME[lt] : null, grade = Math.max(1, Math.min(8, site.grade || 1));
   // the frame: a lieutenant keeps its own; a master takes its grade's usual frame, or (Grades I and II) the one its body suits
   let forms = GREAT[fam].filter(b => (!want || b.frames.includes(want)) && !(lt && b.master)); if (!forms.length) forms = GREAT[fam].filter(b => !(lt && b.master)); if (!forms.length) forms = GREAT[fam]; if (!lt && GREAT[fam].some(b => b.master)) forms = GREAT[fam].filter(b => b.master);      /* (a family's own master form never a lieutenant, and a master always its own, M6.8) */
-  const body = r.pick(forms), u = usualFrame(grade);
+  const body = (site.form && forms.find(b => b.look === site.form)) || r.pick(forms), u = usualFrame(grade);
   // (Grade III: a brute may stand on the bulwark frame, measured even with the warden there; the caller is not, it is far
   // harder under the Deathmark, so it never takes a Grade III master; from Grade IV the warden alone)
   const frame = want || (grade >= 4 ? 'warden' : grade === 3 ? (body.frames.includes('bulwark') && r() < .5 ? 'bulwark' : 'warden') : body.frames.includes(u) ? u : body.frames.find(f => f !== 'warden') || u);
@@ -922,6 +922,10 @@ Object.assign(TITLES, {kept: ['the Ninth Floor Back', 'the Never-Late'], poured:
 Object.assign(FORMS, {kept: ['Back on Shift', 'Twice-Kept', 'Thrice-Kept', 'the Always-In'], poured: ['Poured Again', 'Twice-Poured', 'Thrice-Poured', 'the Ever-Cast']});
 Object.assign(RETURN_LINE, {kept: 'Its bed was still warm, and there was a shift to fill.', poured: 'They kept the mould.'});
 Object.assign(FAM_KIN, {kept: 'undead', poured: 'construct'});
-GREAT.kept = GREAT.undead; GREAT.poured = GREAT.construct;      // (their masters are drawn with their floors)
-Object.assign(FAM_WORDS, {kept: {adds: 'Knock on the Doors', feast: 'Eat Standing', hands: 'Hands on the Rail', sweep: 'Swing of the Pole', charge: 'Late for the Shift', bulwark: 'Shut the Door', slam: 'Down Tools', prison: 'Kept In', ward: 'Boarded Up', shell: 'Nobody Home', ltmend: 'Pass the Lamp', ltcall: 'Call the Landing', lash: 'Chain Swing', ltburst: 'Kick the Brazier'},
-  poured: {adds: 'Break the Mould', feast: 'Take It Back', hands: 'Hands from the Sand', sweep: 'Swing of the Ladle', charge: 'Run of Metal', bulwark: 'Cold Iron', slam: 'Tap the Furnace', prison: 'Cast In', ward: 'Scale', shell: 'Set Hard', ltmend: 'Pour Over', ltcall: 'Next in the Row', lash: 'Run-out', ltburst: 'Burst Mould'}});
+Object.assign(B, {knocker: {body: 'biped', look: 'knocker', sprite: 'mg_karn_knocker'}, tilter: {body: 'biped', look: 'tilter', sprite: 'mg_karn_tilter', el: 'fire'}, forewoman: {body: 'biped', look: 'forewoman', sprite: 'mg_karn_forewoman', el: 'fire'}});
+Object.assign(TITLES, {knocker: ['the Knocker-Up'], tilter: ['the Tilter'], forewoman: ['the Forewoman']});
+/* its three masters (tools/art/karnmasters.py, sim/karnmasters.js), each asked for by its floor (bossSpec site.form) */
+GREAT.kept = [{look: 'knocker', great: 'mg_karn_knocker', master: true, gsize: 1, body: 2.3, size: 1, frames: ['warden', 'bulwark']}, {look: 'tilter', great: 'mg_karn_tilter', master: true, gsize: 1.15, body: 2.8, size: 1, frames: ['bulwark', 'warden']}, ...GREAT.undead];
+GREAT.poured = [{look: 'forewoman', great: 'mg_karn_forewoman', master: true, gsize: 1.1, body: 2.5, size: 1, frames: ['warden', 'bulwark']}, ...GREAT.construct];
+Object.assign(FAM_WORDS, {kept: {adds: 'Knock on the Doors', feast: 'Eat Standing', hands: 'Hands on the Rail', sweep: 'Swing of the Pole', charge: 'Late for the Shift', bulwark: 'Shut the Door', slam: 'Down Tools', prison: 'Kept In', ward: 'Boarded Up', shell: 'Iron Shutters', ltmend: 'Pass the Lamp', ltcall: 'Call the Landing', lash: 'Chain Swing', ltburst: 'Kick the Brazier'},
+  poured: {adds: 'Break the Mould', feast: 'Take It Back', hands: 'Hands from the Sand', sweep: 'Swing of the Ladle', charge: 'Run of Metal', bulwark: 'Cold Iron', slam: 'Tap the Furnace', prison: 'Cast In', ward: 'Scale', shell: 'Mould', ltmend: 'Pour Over', ltcall: 'Next in the Row', lash: 'Run-out', ltburst: 'Burst Mould'}});
