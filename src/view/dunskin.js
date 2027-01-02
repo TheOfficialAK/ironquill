@@ -10,7 +10,7 @@
      trough, a mine's ore bin, a forge's quench trough, a fey hall's bier), and the columns its own (a mine's pit props, a
      fey hall's root pillars, a frost vault's rimed stone).
    What the sim reads is untouched: the same cells block, are searched and are lit; only the models drawn change. */
-import { entry, faced, rotOf, DIRS, rotToward } from '../world/catalogue.js';
+import { entry, ownLooks, faced, rotOf, DIRS, rotToward } from '../world/catalogue.js';
 
 /* a sprite stood as its 3D model in a dungeon room: [model, look] ('wall': its back to a wall when one is beside it) */
 export const DUN3D = {f_rack: ['weaponrack', 0], f_rack_rust: ['weaponrack', 1], f_barrels: ['barrelstack', 0], f_kegs: ['barrelstack', 1], icrate: ['crate', 0],
@@ -40,4 +40,4 @@ export function reskin(d, set, props, pieces, isFloor){ const S = SKIN[set] || n
   for (const p of props){ if (p.r3 || SKIP.has(p.type) || p.part || p.light || p.searched) continue; const e = entry(p.type); if (e && (e.after || e.light)) continue;
     const to = S && S.flat[p.type] || DUN3D[p.type]; if (!to) continue; const x = Math.floor(p.x), y = Math.floor(p.y);
     p.r3 = true; out.push({type: to[0], v: faced(to[1], faceFor(to[0], d, x, y, isFloor)), x, y, w: 1, h: 1, from: p}); }
-  return out; }
+  ownLooks(out); return out; }
