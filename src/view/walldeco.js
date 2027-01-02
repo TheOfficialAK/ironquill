@@ -11,6 +11,7 @@
    piece's height and hang to a person). The guild's colours and arms (sim/livery.js) come from setArms (view/hallmap.js).
    Painted only: nothing here reaches the sim (a room's finishing touches do one thing each, but sim/touches.js decides it). */
 import { cloth } from './bannerart.js';
+import { roomWalls } from './roomart.js';      /* (shelves of books, niches and torches) */
 
 const WALL = 44, FACE = 16;
 /* the ramps, lightest first (hue-shifted: warm lights, cool darks, never black) */
@@ -644,6 +645,7 @@ Object.assign(PIECES, {
     slab(P, mid + 1, y0 + 20, 5, 6, R.iron, 3); P.p(mid + 3, y0 + 22, '#14121a'); P.p(mid + 3, y0 + 23, '#14121a'); P.r(mid - 3, y0 + 21, 2, 2, R.iron[1], R.iron[4]);
     for (let x = x0 - 4; x < x0 + w + 4; x++) P.p(x, 42 + (hsh(x, 2, 6) % 4 === 0 ? 1 : 0), R.stone[1], R.stone[3]); P.r(x0 - 3, 43, w + 6, 1, R.stone[2], R.stone[3]);
     P.outline(); } }});
+Object.assign(PIECES, roomWalls(R, hsh));
 export const WALL_PIECES = Object.keys(PIECES);
 export const pieceSpan = t => (PIECES[t] && PIECES[t].span) || 1;
 /* how high a piece hangs: [its top, its bottom] in pixels down from the wall's top (WALL high); for the scale checks */
@@ -655,7 +657,7 @@ export { WALL as WALL_PX };
 const ART = new Map();
 export function pieceArt(type, v, face){ const key = type + ':' + v + ':' + face + ':' + ARMS.key + ((type === 'wd_window' || type === 'wd_rose' || type === 'wd_sickwindow') && NIGHT ? ':n' : '') + (type === 'wd_taken' ? ':' + TAKEN_KEY : '') + (type === 'wd_ascbanner' || type === 'wd_asclikeness' ? ':' + ASCW_KEY : ''); let A = ART.get(key); if (A) return A;
   const D = PIECES[type]; if (!D) return null; const w = FACE*D.span, P = painter(w, WALL); D.draw(P, v | 0);
-  const out = mk(w, WALL), c = out.getContext('2d');
+  const out = mk(w, WALL), c = out.getContext('2d'); if (D.under) D.under(c, v | 0);      /* (soot on the wall behind it) */
   const sh = mk(w, WALL), s = sh.getContext('2d'); s.drawImage(P.cv, 0, 0); s.globalCompositeOperation = 'source-in'; s.fillStyle = SHADOW; s.fillRect(0, 0, w, WALL);
   if (!D.wash){ c.globalAlpha = .55; c.drawImage(sh, 2, 2); c.globalAlpha = .35; c.drawImage(sh, 1, 3); c.drawImage(sh, 3, 1); } c.globalAlpha = 1; c.drawImage(P.cv, 0, 0);
   if (face === 'R'){ c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(28,22,46,.2)'; c.fillRect(0, 0, w, WALL); c.globalCompositeOperation = 'source-over'; }
@@ -669,9 +671,9 @@ function laid(A, w, sl){ let K = LAID.get(A); if (K) return K; const H2 = WALL +
 export function slanted(A, sl){ const w = A.width, h = A.height, lift = sl > 0 ? 0 : Math.floor((w - 1)/2), K = mk(w, h + Math.ceil(w/2)), c = K.getContext('2d');
   for (let u = 0; u < w; u++) c.drawImage(A, u, 0, 1, h, u, lift + sl*Math.floor(u/2), 1, h); return K; }
 /* where a piece's own flame burns on screen (a sconce's candle), for its light (view/world.js) */
-export function pieceFlame(dc, x, y){ const D = PIECES[dc.type]; if (!D || !D.flame) return null; const span = D.span, sl = dc.face === 'L' ? 1 : -1;
-  const ox = Math.round(dc.face === 'L' ? x - 16 : x - 16*(span - 1)), oy = Math.round(dc.face === 'L' ? y + 8 : y + 16 + 8*(span - 1)), u = Math.round(D.flame[0]);
-  return [ox + u, oy - WALL + sl*Math.floor(u/2) + D.flame[1]]; }
+export function pieceFlame(dc, x, y){ const D = PIECES[dc.type], F = D && (typeof D.flame === 'function' ? D.flame(dc.v | 0) : D.flame); if (!F) return null; const span = D.span, sl = dc.face === 'L' ? 1 : -1;
+  const ox = Math.round(dc.face === 'L' ? x - 16 : x - 16*(span - 1)), oy = Math.round(dc.face === 'L' ? y + 8 : y + 16 + 8*(span - 1)), u = Math.round(F[0]);
+  return [ox + u, oy - WALL + sl*Math.floor(u/2) + F[1], F[2] || 6]; }
 /* draw a piece on its wall face. (x, y): the cell's place on screen (view/world.js S(c, r), the floor diamond's top);
    L: the north wall's inside face, sloping down to the right; R: the west wall's, sloping up to the right (a two-cell
    piece on R runs on to the next cell along, r + 1, down to the left). Laid a column at a time on the 2:1 step */
@@ -684,7 +686,7 @@ export function drawWallPiece(g, dc, x, y, now){
   let ox, oy, sl; if (dc.face === 'L'){ ox = x - 16; oy = y + 8; sl = 1; } else { ox = x - 16*(span - 1); oy = y + 16 + 8*(span - 1); sl = -1; }
   ox = Math.round(ox); oy = Math.round(oy);
   const K = laid(A, w, sl), lift = sl > 0 ? 0 : Math.floor((w - 1)/2); g.drawImage(K, ox, oy - WALL - lift);      // (laid on its slope once, then one image a frame)
-  const D = PIECES[dc.type]; if (D.flame){ const [X, Y] = pieceFlame(dc, x, y);
-    const f = .5 + .5*Math.sin(now*9 + x*.37), F = R.fire; g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(255,170,80,.16)'; g.beginPath(); g.arc(X, Y - 1, 6 + f, 0, 7); g.fill(); g.restore();
+  const FP = pieceFlame(dc, x, y); if (FP){ const [X, Y, hr] = FP;
+    const f = .5 + .5*Math.sin(now*9 + x*.37), F = R.fire; g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(255,170,80,.16)'; g.beginPath(); g.arc(X, Y - 1, hr + f, 0, 7); g.fill(); g.restore();
     g.fillStyle = F[2]; g.fillRect(X - 1, Y - 3, 2, 3); g.fillStyle = F[1]; g.fillRect(X - 1, Y - 4 - Math.round(f), 1, 2 + Math.round(f)); g.fillStyle = F[0]; g.fillRect(X, Y - 2, 1, 1); }
 }

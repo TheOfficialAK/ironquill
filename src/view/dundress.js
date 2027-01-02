@@ -302,7 +302,7 @@ export function roomRole(d, rm){
 }
 const hv = (x, y, k) => { let h = Math.imul(x + 31, 374761393) ^ Math.imul(y + 17, 668265263) ^ Math.imul((k | 0) + 7, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const pick = (list, u) => { let tot = 0; for (const [, w] of list) tot += w; let r = u*tot; for (const [id, w] of list){ r -= w; if (r < 0) return id; } return list[0][0]; };
-const IN3D = id => { const e = entry(id); return !!(e && (e.in3d || e.d3)); };
+const IN3D = id => { const e = entry(id); return !!(e && id !== 'f_candelabra' && (e.in3d || e.d3)); };      /* (a candle stand's model keeps to its one cell) */
 const GIANT_OK = new Set(GIANT_SCALE.kinds.concat(['bookcase']));
 /* a piece's name to what is drawn: {sprite} or {model, look, len} (len: the cells it takes along its wall) */
 /* a group's bookcases standing side by side laid as one long case of 2 to 4 (U9 in R1, view/longprops.js bookcase) */
@@ -487,6 +487,7 @@ const pickW = (list, u) => { let tot = 0; for (const q of list) tot += wOf(q); l
 /* a piece stood against its wall, facing into the room: a sprite (the north wall's 'bookcase' its left-hand case, the west
    wall's its right; a mirrored sprite mirrored on the west wall, as the sim's placer does) or a 3D model turned to face out */
 function putPiece(got, P, id, wall, x, y, rm, giant, PV){
+  if (id === 'f_candelabra' && !giant) P = {model: 'candlestand', look: ((x*7 + y*13) >>> 0) % 6, len: 1};      /* (view/roomart.js, its look by its cell as the rooms' own) */
   if (P.sprite){ let type = P.sprite; if (type === 'bookcase') type = wall === 'N' ? 'f_bookcase_l' : 'f_bookcase_r';
     if (PV && !PV.take(type, x, y, 0, [1, 1], wall === 'N' ? 0 : 1)) return false;      // (a sprite faces the room from its wall: +y off the north wall, +x off the west)
     const e = entry(type), flip = !!(e && e.mirror && wall === 'W'), it = {type, x: x + .5, y: y + .5, view: true, dress: true, group: rm.id, wall};

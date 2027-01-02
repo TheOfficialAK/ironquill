@@ -15,6 +15,7 @@ import { boundProps } from './bounds.js';
 import { hedgeProps } from './hedgeart.js';
 import { yardProps } from './yardart.js';
 import { goodsProps } from './goodsart.js';
+import { roomProps } from './roomart.js';
 import { rockProps } from './rockmodels.js';
 import { hashSeed } from '../sim/rng.js';
 import { northProps } from './northprops.js';
@@ -262,6 +263,7 @@ function texIdx(m, x, y, z, n, i, sd){
     case 'sack': { const q = (Math.atan2(n[1], n[0]) + 4)*2.1; return i - (n[2] < .55 ? 1 : 0) + (n[2] > .3 && n[2] < .9 && q - Math.floor(q) < .26 ? 1 : 0); }
     case 'wicker': { const c = Math.floor((z + 64)/1.5), u = Math.floor((Math.atan2(n[1], n[0]) + 4)*3.2); return (u + c) & 1 ? i - 1 : Math.min(4, i + 1); }
     case 'boards': { const u = Math.floor((Math.abs(n[0]) > Math.abs(n[1]) ? y : x)*16 + 64), b = Math.floor(u/3), t = hh(b, 7, sd); if (u % 3 === 0) return Math.min(4, i + 2); const kn = hh(u, Math.floor(z/2), sd); return Math.max(0, i + (t < .3 ? 1 : t > .8 ? -1 : 0) + (kn < .07 ? 1 : 0)); }
+    case 'glaze': { if (Math.abs(n[2]) > .7) return i; const u = (Math.abs(n[0]) > Math.abs(n[1]) ? y : x)*16 + 64, a = Math.floor(u/4), c = Math.floor((z + 40)/4), d = u - a*4, e = z + 40 - c*4; return d < 1 || e < 1 ? i + 2 : d < 2 && e > 3 ? i - 1 : hh(a, c, sd) < .2 ? i + 1 : i; }      /* a stove's glazed tiles, each with its glint */
     case 'bands': return Math.floor(z/3) % 2 ? i + 1 : i;
     case 'tiles': { const c = Math.floor(z/3); return z % 3 < .8 ? i + 1 : hh(Math.floor((x - y)*16/5 + (c & 1)*.5), c, sd) < .2 ? i + 1 : i; }
     case 'leaf': { const k = hh(Math.floor(x*16/2), Math.floor(y*16/2), Math.floor(z/2)); return k < .2 ? i + 1 : k > .86 ? Math.max(0, i - 1) : i; }
@@ -3072,15 +3074,6 @@ export const MODELS = {
     s.push(box(.1, .3, 22, .9, .46, 24.6, 'oak'), box(.1, .56, 9, .9, .66, 10.6, 'oak'), box(.2, .36, 11, .8, .4, 22, 'cream', {noLine: true}), box(.2, .36, 10.4, .8, .42, 15, C, {noLine: true}));
     s.push(rod([.14, .6, 7.6], [.86, .6, 7.6], 1.8, C), rod([.18, .5, 17], [.82, .5, 17], .7, 'wood'));
     return {w: 1, h: 1, solids: s}; },
-  // a spinning wheel: the slanted bench, its wheel on two posts, the treadle, a distaff with its wool
-  spinwheel: (v) => { const s = [box(.18, .36, 3, .82, .64, 4.6, 'oak')];
-    for (const [x, y] of [[.22, .4], [.78, .4], [.5, .62]]) s.push(rod([x, y, 3], [x + (x - .5)*.2, y + (y - .5)*.3, 0], .8, 'oak'));
-    s.push(box(.56, .44, 4.6, .6, .48, 13, 'oak'), box(.56, .56, 4.6, .6, .6, 13, 'oak'));
-    const cx = .58, cz = 12, r = .28*19.6, P = []; for (let k = 0; k < 12; k++){ const a = k/12*Math.PI*2; P.push([cx + Math.cos(a)*.28, cz + Math.sin(a)*r]); }
-    for (let k = 0; k < 12; k++){ const [x0, z0] = P[k], [x1, z1] = P[(k + 1) % 12]; s.push(rod([x0, .52, z0], [x1, .52, z1], .8, 'wood')); }
-    for (let k = 0; k < 6; k++){ const [x0, z0] = P[k], [x1, z1] = P[k + 6]; s.push(rod([x0, .52, z0], [x1, .52, z1], .35, 'oak', {noLine: true})); }
-    s.push(rod([.28, .5, 4.6], [.24, .5, 16], .6, 'oak'), ell(.24, .5, 15, .06, .06, 2.6, v % 2 ? 'cream' : 'cloth'), box(.3, .3, .3, .7, .4, 1, 'oak', {noLine: true}));
-    return {w: 1, h: 1, solids: s}; },
   // a wash stand: a little table with a basin and a jug on it, a towel on its rail, a shelf below
   washstand: (v) => { const m = v % 2 ? 'wood' : 'oak', s = [];
     for (const x of [.14, .8]) for (const y of [.24, .7]) s.push(box(x, y, 0, x + .06, y + .06, 8.4, m));
@@ -4705,6 +4698,7 @@ hedgeProps(MODELS, MAT, {polyOf, box, rod, ell, R5, hh, K});
 yardProps(MODELS, MAT, {polyOf, box, cyl, cone, rod, ell, sph, obox, pent, gable, prismN, R5, hh, K});
 /* goods: crates, casks, sacks and baskets, and the small makers that every cart, stall and load here draws them with */
 const {sack, keg, basket, crate2, barrel, crate} = goodsProps(MODELS, MAT, {box, cyl, cone, rod, ell, sph, obox, R5, hh, K});
+roomProps(MODELS, MAT, {box, cyl, cone, rod, ell, sph, obox, R5, hh, K});
 rockProps(MODELS, MAT, {polyOf, ell, rod, R5, hh, K});
 boundProps(MODELS, {box, cyl, cone, ell, rod, obox, hh, K});      /* (the yards' boundaries by country, world growth 6) */
 export const LONG_BUILD = longProps(MODELS, {box, cyl, cone, ell, rod, sph, hh, MAT, R5});

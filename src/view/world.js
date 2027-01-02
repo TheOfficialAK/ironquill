@@ -87,6 +87,7 @@ import { drawBarrier, drawDeepWater, drawDaisFaces, drawLever, drawSluice, drawS
 import { drawCell, drawShrine, drawCache, drawNpcBar } from './questart.js';
 import { floorLook } from './settinglook.js';      // a dungeon's setting's walls, floor and sky (iq-m5-067)
 import { drawWallPiece, pieceFlame } from './walldeco.js';
+import { walledAs } from './roomart.js';
 import { WALLART, wallBlock, wallStyle, caveRock, wallFloor } from './wallart.js';
 import { ringOf, ringSectors } from './towerring.js';
 import { towerWall, towerLights, towerAir, offGap } from './towerlife.js';
@@ -1566,9 +1567,10 @@ export class WorldView {
       if (dc.k === 'wd'){ dc.shown = true; const [x, y] = S(c, r); if (!this.offScr(x, y, 96)) add(c + r + (dc.span || 1) + .01 + (dc.dk || 0), () => drawWallPiece(g, dc, x, y, now)); continue; }      // (a piece two cells long is drawn after its second cell's wall, iq-m5-191: the wall had hidden its far half)      // the hall's own wall pieces drawn by hand (view/walldeco.js, iq-m5-073)
       if (dc.cut){ if (dc.type !== 'itorch') continue; dc.shown = true; const [x, y] = S(c, r), [fx] = torchCup(dc, x, y); add(c + r + 1.01, () => cresset(g, fx, y + 8)); continue; }      // walls down: a torch's flame in a cresset on the capstone, the banners and shelves down with the wall
       dc.shown = true;
-      const [x, y] = S(c, r); if (this.offScr(x, y, 96)) continue; const tall = META[dc.type] && META[dc.type][3] > 30;
-      if (dc.face === 'L') add(c + r + 1.01, () => blit(g, dc.type, x - 14, y - WALL + 18 + (dc.type === 'itorch' ? 6 : 0) - (tall ? 10 : 0)));
-      else add(c + r + 1.01, () => blit(g, dc.type, x + 2, y - WALL + 18 + (dc.type === 'itorch' ? 6 : 0) - (tall ? 18 : 0)));
+      const [x, y] = S(c, r); if (this.offScr(x, y, 96)) continue; const own = walledAs(dc, run.home); if (own){ add(c + r + 1.01, () => drawWallPiece(g, own, x, y, now)); continue; }      /* (books, niches and torches: view/roomart.js) */
+      const tall = META[dc.type] && META[dc.type][3] > 30;
+      if (dc.face === 'L') add(c + r + 1.01, () => blit(g, dc.type, x - 14, y - WALL + 18 - (tall ? 10 : 0)));
+      else add(c + r + 1.01, () => blit(g, dc.type, x + 2, y - WALL + 18 - (tall ? 18 : 0)));
     }
     // a puzzle's barrier standing shut on its cells; the raised dais and gallery with their steps (iq-m5-057)
     if (PZA) for (const [i, p] of PZA){ if (d.tiles[i] !== TILE.SEAL || p.look === 'water' || p.look === 'bridge' || !exp[i] || (run.gatesTook && run.gatesTook.has(p))) continue;      /* (a gate across its passage drawn whole instead, view/dungates.js) */ const c = i % d.W, r = (i / d.W) | 0, [x, y] = S(c, r);

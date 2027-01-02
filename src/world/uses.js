@@ -177,6 +177,7 @@ export const BEDS = {f_bunk: 'slept in, a hero or a helper at night', f_cot: 'la
   loftbed: 'slept in up on the loft, its sleeper climbing the ladder at bedtime (iq-m5-336a)',   kingbed: 'slept in by Alastair and Jasmine (iq-m5-321)', childbed: 'slept in by Jovane',   cot: 'lain in (the 3D cot)', bedroll: 'slept in (the 3D bedroll)', bedcover: 'its top, drawn up over whoever sleeps in it', couch: 'lain on for a massage', f_massage: 'lain on for a massage', litter: 'the wounded carried and laid on it', leanto: 'slept under, two bedrolls beneath it'};
 /* drawn things only to look at (nobody would use them; the reasons said) */
 export const EXEMPT = {
+  candlestand: 'how f_candelabra is drawn: lit and trimmed as that piece (view/roomart.js)', roomstove: 'how f_stove is drawn: its fire fed as that piece (view/roomart.js)',
   grandstand: 'the Lists\' tiered benches: the crowd seated on them is painted with them, watching the bouts (iq-m5-404)',
   kingstand: 'the King\'s stand at the head of the tourney ground\'s ring: a royal box watched from, the champions crowned before it (15 Dec)',
   heraldbox: 'the herald\'s box over the lists: a raised booth the herald cries from, drawn with its lanterns (15 Dec)',
