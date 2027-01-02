@@ -271,7 +271,7 @@ for (const id of ['fountain_grand', 'fountain', 'fountain_small', 'buttercross',
 for (const [id, m, v, n] of [['f_well', 'well', 1], ['f_bench', 'settle', 0], ['f_lamp', 'lamp', 0], ['f_cart', 'handcart', 0, 4], ['f_fence_u', 'fence', 0], ['f_fence_v', 'fence', 4],
   ['f_hay', 'haystack', 0], ['f_sign', 'signpost', 0], ['f_woodpile', 'firewood', 0],
   ['f_stall_r', 'booth', 0], ['f_stall_g', 'booth', 1], ['f_stall_b', 'booth', 2], ['f_stall_y', 'booth', 3], ['f_barrels', 'barrelstack', 0, 3], ['f_kegs', 'barrelstack', 1], ['icrate', 'crate', 0, 3],
-  ['f_sacks', 'sacks', 0, 3], ['f_washline', 'washline', 0, 2], ['f_bollard', 'bollard', 0, 2], ['f_orecart', 'orecart', 0], ['f_minehead', 'minehead', 0], ['f_planter', 'planter', 0, 4], ['statue', 'statue_small', 0, 2], ['f_wagon', 'wagon', 0], ['f_reeds', 'reeds', 0, 4], ['f_tallgrass', 'reeds', 8, 4],
+  ['f_sacks', 'sacks', 0, 3], ['f_washline', 'washline', 0, 2], ['f_bollard', 'bollard', 0, 6], ['f_orecart', 'orecart', 0], ['f_minehead', 'minehead', 0], ['f_planter', 'planter', 0, 4], ['statue', 'statue_small', 0, 2], ['f_wagon', 'wagon', 0], ['f_reeds', 'reeds', 0, 4], ['f_tallgrass', 'reeds', 8, 4],
   // no flat sprite on any surface (iq-m5-216): the training field's dummies, butts, racks and armour stands, the standards
   // on their poles, a raised room's scaffold and the wood's ferns stand in 3D under the sky too (the Guild Quarter's
   // field, a town's yards, a road scene, an open-air dungeon); the sim's pieces and their uses are unchanged
@@ -560,7 +560,8 @@ export const mirrorOf = d => d === 0 ? 1 : d === 1 ? 0 : d;
    there are of each; the version by its cell, so no two side by side are alike (dx: how far a road has moved on under
    its cells). Looks only: the meaning, the turn and the cell stay */
 const OWN = {haystack: [1, 6], cookpot: [1, 4], signpost: [3, 4], weaponrack: [4, 4], beehives: [1, 4], privy: [2, 4],
-  barrelstack: [3, 4], cratestack: [3, 4], crate: [3, 4], sacks: [3, 4], cargo: [4, 3], baskets: [3, 3], rainbarrel: [2, 3]};      /* (and goods, view/goodsart.js) */
+  barrelstack: [3, 4], cratestack: [3, 4], crate: [3, 4], sacks: [3, 4], cargo: [4, 3], baskets: [3, 3], rainbarrel: [2, 3],      /* (and goods, view/goodsart.js) */
+  strongbox: [1, 4], showcase: [1, 4], dressform: [5, 3], creels: [3, 3], peatstack: [1, 4], tx_noticepillar: [1, 4], tx_snowman: [1, 6], bollard: [2, 3]};      /* (shop pieces and curios, view/shopart.js) */
 const ownLook = (id, v, x, y) => { const e = OWN[id]; if (!e) return v; const h = Math.imul((x >> 2) + 31, 374761393) ^ Math.imul((y >> 2) + 17, 668265263); return faced(lookOf(v) % e[0] + e[0]*((x*2 + y*3 + (h >>> 13) % 7) % e[1]), rotOf(id, v)); };
 export function ownLooks(objs, dx){ for (const o of objs) if (OWN[o.type]) o.v = ownLook(o.type, o.v, o.x + (dx | 0) + 4096, o.y + 4096); }
 /* the light a placed thing gives, in the props' own terms ('candle', 'lamp', 'hearth', 1 for a fire), or null */

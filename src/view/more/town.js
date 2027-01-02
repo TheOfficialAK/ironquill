@@ -248,11 +248,6 @@ export function townModels(MODELS, MAT, P){
     for (const [x, y] of [[.33, .33], [.67, .33], [.33, .67], [.67, .67]]) s.push(box(x - .04, y - .04, 26, x + .04, y + .04, 33, 'stone')); s.push(box(.38, .38, 26, .62, .62, 33, 'fire', {noShadow: true, noLine: true}));
     s.push(cone(.5, .5, .32, .04, 33, 39, 'stone'), box(.47, .47, 39, .53, .53, 44, 'stone'), box(.47, .4, 41.5, .53, .6, 43, 'stone'));
     return {w: 1, h: 1, solids: s}; });
-  // the crier's pillar: a round column pasted with bills and notices, a little conical cap
-  add('tx_noticepillar', (look, sd) => { const s = []; s.push(cyl(.5, .5, .36, 0, 2, 'stone'), cyl(.5, .5, .3, 2, 30, look % 2 ? 'pale' : 'plaster'), cyl(.5, .5, .36, 30, 32, 'stone'), cone(.5, .5, .38, .05, 32, 40, look % 2 ? 'verdigris' : 'slate'), sph(.5, .5, 40.5, 1, 'iron'));
-    for (const [d, z, h, m] of [[.38, 21, 4, 'cream'], [-.42, 23, 3.4, 'tx_weld'], [-.02, 11.5, 4.2, 'cream'], [.72, 10, 3.4, 'red'], [-.75, 12, 4, 'cream']]){ const a = Math.PI/4 + d + (hh(sd, 7, z) - .5)*.12, c = Math.cos(a), n = Math.sin(a);      // bills pasted round its seen side, each ruled with a line or two of print
-      s.push(obox([.5 + c*.3, .5 + n*.3, z], [c, n, 0], [-n, c, 0], [0, 0, 1], .5, 2.5, h, m)); if (m === 'cream') for (const q of [1.8, -.6]) s.push(obox([.5 + c*.32, .5 + n*.32, z + q], [c, n, 0], [-n, c, 0], [0, 0, 1], .4, 1.6, .5, 'soot', {noLine: true})); }
-    return {w: 1, h: 1, solids: s}; });
   // a mounting block: three stone steps up to a horse's back, worn hollow on the treads
   add('tx_mountblock', () => ({w: 1, h: 1, solids: [box(.15, .2, 0, .85, .85, 2.4, 'stone'), box(.15, .2, 2.4, .85, .62, 4.8, 'stone'), box(.15, .2, 4.8, .85, .4, 7.2, 'stone'), ell(.5, .7, 2.4, .18, .08, .4, 'dark', {noLine: true})]}));
   // the market bell: a bell in a timber frame under a little roof, its rope down to be rung at the opening of the market
@@ -645,13 +640,6 @@ function townModels2(MODELS, MAT, P, H){
     s.push(rod([.6, .5, 0], [.6, .5, 18], 1.2, 'bark'), rod([.6, .45, 18], [.6, .4, 21], .6, 'bark'), rod([.6, .55, 18], [.6, .6, 21], .6, 'bark'));
     s.push(rod([.05, .5, 9], [1.6, .5, 27], .7, 'wood'), ell(.08, .5, 8.5, .13, .13, 2.2, 'stone'), rod([1.55, .5, 26], [1.55, .5, 9], .15, 'rope', {noLine: true}), cyl(1.55, .5, .09, 6, 9, 'oak'));
     return {w: 2, h: 1, solids: s}; });
-  // a puppet booth: a tall striped booth, the little stage window with its curtains and two puppets, a bench for the children before it
-  add('tx_puppetbooth', (look) => { const s = []; const a = cloth(look), b = 'cream';
-    s.push(box(.2, .2, 0, .8, .65, 24, a, {cut: [box(.3, .5, 15, .7, .7, 22, a)]}), box(.3, .5, 15, .7, .58, 15.6, 'oak'), box(.21, .6, 0, .79, .66, 14, b, {noLine: true}));
-    for (let k = 0; k < 3; k++) s.push(box(.24 + k*.2, .64, 1, .3 + k*.2, .67, 13, a, {noLine: true}));
-    s.push(box(.28, .6, 15, .32, .68, 22, 'red', {noLine: true}), box(.68, .6, 15, .72, .68, 22, 'red', {noLine: true}), gable(.15, .15, .85, .7, 24, 29, 'x', a));
-    s.push(sph(.42, .55, 17.5, 1.1, 'skin'), ell(.42, .55, 16.2, .05, .04, 1.1, 'red', {noLine: true}), sph(.58, .55, 17.5, 1.1, 'skin'), ell(.58, .55, 16.2, .05, .04, 1.1, 'blue', {noLine: true}));
-    return {w: 1, h: 1, solids: s}; });
   // a swing tree: a broad old tree, a rope swing from its lower bough, the grass worn bare under it
   add('tx_swingtree', (look, sd) => { const s = [], c = 1; tree(s, c - .2, c - .2, 1.0, 66, look % 2 ? 'oakleaf' : 'birchleaf');
     s.push(rod([c - .2, c - .2, 26], [c + .7, c + .3, 30], 1.6, 'bark'), rod([c + .45, c + .1, 29], [c + .45, c + .1, 6], .15, 'rope', {noLine: true}), rod([c + .62, c + .25, 29.5], [c + .62, c + .25, 6], .15, 'rope', {noLine: true}));
@@ -967,15 +955,6 @@ function townModels3(MODELS, MAT, P, H){
       s.push(sph(c + dx*.6, c + dy*.6, 12, 1.6, 'bronze'), rod([c + dx*.62, c + dy*.62, 11.4], [c + dx*.74, c + dy*.74, 11], .4, 'bronze', {noLine: true}), box(c + dx*.75 - .02, c + dy*.75 - .02, 5, c + dx*.75 + .02, c + dy*.75 + .02, 11, 'water', {noShadow: true, noLine: true})); }
     s.push(box(c - .16, c - .63, 2, c + .16, c - .6, 15, 'oak'), box(c - .2, c - .64, 15, c + .2, c - .6, 16.4, 'stone', {noLine: true}));
     return {w: 2, h: 2, solids: s}; });
-  // a fire engine: a painted tank on four wheels, the pump's two brass barrels and air vessel, the long rocking handles
-  // worked from both ends, a leather hose coiled on top
-  add('tx_fireengine', () => { const s = []; for (const x of [.36, 1.6]) for (const y of [.1, .9]) wheel(s, x, y, 5, 5, 'y');
-    s.push(rod([.36, .1, 5], [.36, .9, 5], .8, 'iron'), rod([1.6, .1, 5], [1.6, .9, 5], .8, 'iron'), box(.16, .2, 5, 1.84, .8, 13.6, 'red'));
-    for (const x of [.4, .98, 1.6]) s.push(box(x - .03, .19, 5, x + .03, .81, 13.8, 'iron', {noLine: true})); s.push(box(.16, .19, 12.2, 1.84, .81, 13.6, 'gold', {noLine: true}));
-    s.push(cyl(.75, .5, .08, 13.6, 20, 'brass'), cyl(1.25, .5, .08, 13.6, 20, 'brass'), cyl(1, .5, .09, 13.6, 20, 'brass'), ell(1, .5, 21, .1, .1, 4, 'brass'));
-    s.push(box(.96, .44, 13.6, 1.04, .56, 25, 'oak'), rod([.04, .5, 23.6], [1.96, .5, 25.6], .8, 'oak'), rod([.04, .12, 23.6], [.04, .88, 23.6], .7, 'wood'), rod([1.96, .12, 25.6], [1.96, .88, 25.6], .7, 'wood'));
-    s.push(cyl(.45, .5, .2, 13.6, 15.4, 'leather', {cut: [cyl(.45, .5, .08, 13, 17, 'leather')]}), cyl(.45, .5, .18, 15.4, 16.6, 'leather', {cut: [cyl(.45, .5, .08, 13, 17, 'leather')]}), rod([.45, .5, 16.6], [.2, .5, 18], .5, 'brass', {noLine: true}));
-    return {w: 2, h: 1, solids: s}; });
   // the fire hooks: a timber rack under a pent roof holding the long hooks for pulling down burning thatch, the ladder and
   // a row of leather buckets on their pegs
   add('tx_firehooks', () => { const s = []; posts(s, [[.08, .18], [1.92, .18]], 0, 32, .05, 'oak'); posts(s, [[.08, .62], [1.92, .62]], 0, 28, .045, 'oak');
@@ -1087,15 +1066,6 @@ function townModels3(MODELS, MAT, P, H){
     for (let k = 0; k < 6; k++) s.push(sph(.9 + (k % 3)*.08, .8 + Math.floor(k/3)*.07, 1.2 + Math.floor(k/3)*0, 1.2, 'snow', {noLine: true})); s.push(sph(.98, .84, 3, 1.2, 'snow', {noLine: true}));
     s.push(rod([1.7, .4, 6], [1.72, .42, 20], .35, 'bark'), box(1.73, .4, 16, 1.92, .43, 20, cloth(look), {noLine: true}));
     return {w: 2, h: 2, solids: s}; });
-  // a snowman: three rolled balls of snow, coal eyes and buttons, a carrot nose, a scarf, stick arms and an old hat, the
-  // snow scuffed ragged round its foot
-  add('tx_snowman', (look, sd) => { const s = []; for (let k = 0; k < 6; k++){ const a = k/6*Math.PI*2 + hh(sd, k, 1); s.push(ell(.5 + Math.cos(a)*.3, .5 + Math.sin(a)*.28, 0, .12, .1, 1 + 1.2*hh(sd, k, 2), 'snow', {noLine: true})); }
-    s.push(ell(.5, .5, 5, .3, .28, 5.4, 'snow'), ell(.5, .5, 13, .22, .2, 4.2, 'snow'), sph(.5, .5, 19.6, 3, 'snow'));
-    for (const z of [11.6, 14]) s.push(sph(.5, .7, z, .4, 'black', {noLine: true})); s.push(sph(.45, .63, 20.6, .35, 'black', {noLine: true}), sph(.55, .63, 20.6, .35, 'black', {noLine: true}), rod([.5, .64, 19.6], [.5, .82, 19.2], .45, 'pumpkin', {noLine: true}));
-    s.push(cyl(.5, .5, .2, 16.4, 17.6, cloth(look), {noLine: true}), box(.56, .62, 12.6, .62, .66, 17, cloth(look), {noLine: true}));
-    s.push(rod([.28, .5, 14], [.08, .5, 19], .35, 'bark', {noLine: true}), rod([.72, .5, 14], [.92, .46, 18], .35, 'bark', {noLine: true}), rod([.86, .47, 16.6], [.94, .52, 18.6], .25, 'bark', {noLine: true}));
-    s.push(cyl(.5, .5, .2, 22.2, 22.6, 'black'), cyl(.5, .5, .12, 22.6, 26, 'black'));
-    return {w: 1, h: 1, solids: s}; });
 
   /* ---------------------------------------------------------------- the countries' own: the fen, the coast, the Reach, the Weald */
   // the fen: a reed lean-to: a back of bundled reeds on poles under a thatched pent, eel glaives and punt poles stood in it,

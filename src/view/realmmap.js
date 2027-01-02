@@ -275,11 +275,11 @@ function layoutPlaces(seed, biome, keep = [], snowAt = null){
        taller (REALM_SCALE.house.city), with their two rows of windows. kind: the window's lights at night (0 a home,
        1 an inn or tavern, 2 a great house or a temple) */
     const busy = MET && (pl.kind === 'capital' || pl.kind === 'port');
-    const building = (x, y, w, d, hw, rh, st, v, wk = 0) => { if (pl.north && !st.stilts){ hw = Math.max(2, Math.round(hw*.55)); rh = Math.round(rh*1.45); st = Object.assign({}, st, {chimney: false}); }      /* (the north's own forms on the map, iq-m5-352: low longhouses under long roofs, a smoke hole for a chimney) */
+    const building = (x, y, w, d, hw, rh, st, v, wk = 0) => { const long = !st.stilts && (pl.north || st.roof === 'turf'); if (long){ hw = Math.max(2, Math.round(hw*.55)); rh = Math.round(rh*1.45); st = Object.assign({}, st, {chimney: false}); }      /* (the north's own forms on the map, iq-m5-352: low longhouses under long roofs, a smoke hole for a chimney) */
       const q = k => hsh(Math.round(x*3), Math.round(y*3), k + pl.id.length*31), big = !st.stilts && busy && Math.hypot(x + w/2 - cx, y + d/2 - cy) < R*(pl.kind === 'capital' ? .62 : .5);
       const thatch = st.roof === 'straw', st2 = Object.assign({tone: Math.floor(q(1)*(thatch ? 5 : 3)), wt: q(2) < .45 ? 0 : 1 + Math.floor(q(3)*2), hip: w >= d && q(4) < (busy || st.stilts ? .35 : .16), lean: !st.stilts && w < 14 && q(5) < .2 ? 3 + Math.floor(q(6)*2) : 0}, st, st.stilts ? {stilts: 3 + Math.floor(q(7)*4), porch: q(8) < .5} : {});
       if (snowAt) st2.snow = snowAt(x + w/2, y + d/2);
-      const s = A.house(w, d, big ? hw + HCITY : hw, rh, st2, v); foot.push([x, y, w, d]); add(x, y, s, x + w + y + d);
+      const s = long ? NA.longhouse(w, d, hw, rh, st2, A.PAL.walls[st2.wall], Math.floor(q(4)*96), Math.floor(q(1)*5)) : A.house(w, d, big ? hw + HCITY : hw, rh, st2, v); foot.push([x, y, w, d]); add(x, y, s, x + w + y + d);
       const ix = IX(x, y), iy = IY(x, y); for (const [wx, wy] of s.win) out.windows.push([ix + wx - s.ax, iy + wy - s.ay, wk, q(9)]); if (s.smoke) out.smoke.push([ix + s.smoke[0] - s.ax, iy + s.smoke[1] - s.ay, pl.kind === 'mining' || pl.region === 'cinder' ? 1 : 0]); return s; };
     const rs = () => ({wall: style.wall, roof: style.roofs[Math.floor(r()*style.roofs.length)], timber: style.wall === 'timber' && r() < .6, chimney: r() < (pl.kind === 'mining' ? .8 : .4), snow, stilts: pl.kind === 'stilt' ? 4 : 0});
     // streets: out from the centre along every road that leaves the place, a ring in the larger places, a square in the middle

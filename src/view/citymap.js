@@ -3199,7 +3199,7 @@ export class CityMap {
       const w = this.walker('ca' + k, '', null, i % d.W + .5, Math.floor(i / d.W) + .5, {cart: true, speed: 1.05, wait: R('cw' + k)*10, art: (dir, fr) => cartArt(v, dir, fr), cartV: v}); delete w.layers; this.walkers.set('ca' + k, w); }
     // the works' builders: masons and labourers at the site by day (src/world/works.js)
     (L.works || []).filter(q => q.site && q.spots && q.spots.length).forEach((q, n) => { for (let k = 0; k < 3; k++){ const at = q.spots[(k*5 + n) % q.spots.length], id = 'wk' + n + '_' + k;
-      this.walkers.set(id, this.walker(id, '', [['tf_porter', 'tf_cart', 'tf_man_d'][k]], at[0], at[1], {worker: q, role: 'porter', wait: k})); } });
+      this.walkers.set(id, this.walker(id, '', [['tf_porter', 'tf_docker', 'tf_man_d'][k]], at[0], at[1], {worker: q, role: 'porter', wait: k})); } });
     if (L.moot) for (const p of L.moot.pitches) if (p.k >= 0) for (let j = 0; j < 2; j++){ const id = `mt${p.k}_${j}`; this.walkers.set(id, this.walker(id, '', [['tf_guard_b', 'tf_man_c', 'tf_porter', 'tf_man_d', 'tf_woman_c', 'tf_man_a'][(p.k + j*3) % 6]], p.front[j][0], p.front[j][1], {moot: [p.k, j], role: 'hand', bgone: true, wait: R(id)*2})); }
     if (L.garth) for (let k = 0; k < 3; k++){ const id = 'gk' + k, at = L.garth.walk[k*2]; this.walkers.set(id, this.walker(id, '', [['tf_elder', 'tf_priest', 'tf_woman_a'][k]], at[0], at[1], {airs: k, leg: k*2, role: 'relic-keeper', speed: 1, wait: R(id)*2})); }
     if (L.fold){ L.fold.lamps.forEach(([x, y], k) => { const id = 'cw' + k; this.walkers.set(id, this.walker(id, '', [['tf_woman_c', 'tf_man_d'][k % 2]], x + 1.6, y + .6, {fence: k, role: 'walkedout', bgone: true, wait: R(id)*2})); });

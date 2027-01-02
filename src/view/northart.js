@@ -201,3 +201,48 @@ export function icepost(v){
   return memo(`ipost${v}`, () => { const c = cv(5, 12), g = c.getContext('2d'); g.fillStyle = '#4a3a2a'; g.fillRect(2, 2, 1, 9); px(g, 1, 2, '#3a5a34'); px(g, 3, 3, '#3a5a34'); px(g, 2, 1, '#4a6a3a'); px(g, 3, 6, '#c03a2a');
     return S(c, 2, 10); });
 }
+
+/* A northern house in little (the look over, 2 Jan: "one green loaf copied twenty times, no doors, windows or smoke"): a
+   turf longhouse as the north builds them, on the plot w x d a southern house would take: low walls of boulders, sods or
+   planks, a boarded gable end with its door and crossed barge boards, a shaggy steep roof sagging a little between its
+   posts, the smoke hole in it with its weather board. Six forms (a long hall, one with its byre built on lower, one with a
+   porch, a farm of two or three gables in a row, a short old house slumped and half grown over, a hall with its wood
+   stacked along it), the turf fresh, heathery, straw-brown or peat-dark by its age. Snow (0 to 3, by the month) lies
+   deep to one end, thin to the other, and never by the smoke hole, where the hearth melts it. Returns win and smoke as
+   realmart.js house does */
+const TURFS = [['#35431f', '#4b5c2c', '#62753a', '#7f9150'], ['#433f22', '#5e5730', '#7a7040', '#968a54'], ['#4c3c22', '#6a5532', '#876e44', '#a4895a'], ['#2f2c20', '#45402c', '#5c553a', '#756c4c'], ['#3c4a2a', '#54653a', '#6c7e4a', '#8a9a62']];
+const OTHER = {felt: ['#6e624e', '#94866c', '#b8a888', '#d4c6a6'], shingle: ['#4a4640', '#666058', '#847c72', '#a29a8e'], slate: ['#2e3040', '#424660', '#5a607e', '#7a809c'], dark: ['#242126', '#36313a', '#4a454e', '#5e5862'], brown: ['#4a3022', '#6a442c', '#8a5a3a', '#a8744c'], straw: ['#7a6230', '#a0843e', '#c4a652', '#dcc46c']};
+const SNOWY = ['#aab8d0', '#ccd6e8', '#e8eef8', '#ffffff'], DOORS = ['#7a2e22', '#a8742c', '#3e5a72', '#5a4028', '#4e6a3a'], BOARDS = ['#55371f', '#7c5433', '#a0744a', '#d0a874'];
+export function longhouse(w, d, hw, rh, style, wall, v, tone){
+  const sn = style.snow === true ? 1 : style.snow | 0;
+  return memo(`lh${w}|${d}|${hw}|${rh}|${style.roof}|${style.wall}|${sn}|${tone}|${v}`, () => { const r = rnd(v*7919 + tone*131 + w*17 + d*5 + 3); for (let i = 0; i < 4; i++) r();
+    const R = OTHER[style.roof] && style.roof !== 'straw' ? OTHER[style.roof] : TURFS[tone % TURFS.length], turfy = !OTHER[style.roof] || style.roof === 'straw', pw = w + d + 16, c = cv(pw, (w + d)/2 + hw + rh + 18), g = c.getContext('2d'), ox = d + 7, oy = hw + rh + 10, win = []; let smoke = null;
+    const Q = (x, y, z) => [ox + x - y, oy + (x + y)/2 - z], nz = (a, b, s) => { const f = (i, j) => { let h = Math.imul(i + 57, 374761393) ^ Math.imul(j + 91, 668265263) ^ Math.imul(v*13 + s, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0)/4294967296; }, i = Math.floor(a), j = Math.floor(b), p = a - i, q = b - j; return (f(i, j)*(1 - p) + f(i + 1, j)*p)*(1 - q) + (f(i, j + 1)*(1 - p) + f(i + 1, j + 1)*p)*q; };
+    const door = DOORS[Math.floor(r()*5)], drift = r() < .5 ? 1 : -1, warm = r();
+    /* one roof on its walls: along x (ax 0: its long side lit, its gable end in shade) or along y (ax 1: the gable lit) */
+    const block = (ax, x0, y0, L, D, H, Z, o = {}) => { const P = ax ? (u, t, z) => Q(x0 + t, y0 + u, z) : (u, t, z) => Q(x0 + u, y0 + t, z), sg = ax ? -1 : 1, lit = ax ? 0 : 1, W = wall, e = 1, drop = 1.4;
+      poly(g, [P(0, D, 0), P(L, D, 0), P(L, D, H), P(0, D, H)], W[lit ? 2 : 1]);      /* the long wall, its stones or sods in courses */
+      for (let u = 0; u < L; u++) for (let z = 1; z < H; z++) if ((u*2 + z*3 + v) % 5 < 2){ const [a, b] = P(u + .5, D, z); px(g, a, b, W[(u + z) % 3 === 0 ? (lit ? 1 : 0) : lit ? 1 : 2]); }
+      const gT = H + Z, B = BOARDS, k0 = lit ? 0 : 1;      /* the gable end, boarded up to the ridge */
+      poly(g, [P(L, 0, 0), P(L, D, 0), P(L, D, H), P(L, D/2, gT), P(L, 0, H)], o.stone ? W[lit ? 1 : 2] : B[k0 + 1]);
+      if (!o.stone) for (let t = .5; t < D; t += 1){ const top = H + Z*(1 - Math.abs(t - D/2)/(D/2)); for (let z = 0; z < top; z++){ const [a, b] = P(L, t, z); if (Math.floor(t) % 2) px(g, a, b, B[k0 + (z > H ? 1 : 0)]); else if (nz(t, z, 4) > .72) px(g, a, b, B[k0 + 2]); } }
+      for (let t = 0; t < D; t += 1){ const [a, b] = P(L, t + .5, .6); px(g, a, b, W[0]); }
+      if (o.door){ const [a, b] = P(L, D/2, 0), x = Math.round(a) - 1, y = Math.round(b), h = Math.min(5, Math.round(H + Z*.45)); g.fillStyle = B[3]; g.fillRect(x - 1, y - h - 1, 4, h + 1); g.fillStyle = '#1c120e'; g.fillRect(x, y - h, 2, h); if (o.door > 1){ g.fillStyle = door; g.fillRect(x, y - h, 2, h); px(g, x + 1, y - h, '#1c120e'); } win.push([x, y - h + 1]); }
+      else if (o.eye){ const [a, b] = P(L, D/2, H + Z*.28); g.fillStyle = '#1e1a22'; g.fillRect(Math.round(a), Math.round(b), 2, 2); px(g, a, b, '#8a7a52'); win.push([Math.round(a), Math.round(b)]); }
+      /* the roof's near slope, pixel by pixel: u along the ridge, k from the ridge (0) to the eave (1) */
+      const sag = (o.sag || .8)*.6, hu = L*(o.hole || .45), run = D/2 + e + Z + drop, xs = [P(-1, 0, 0), P(L + 1, 0, 0), P(-1, D + 1, 0), P(L + 1, D + 1, 0)].map(q => q[0]), snows = (u, k) => { if (!sn || o.hole && Math.hypot(u - hu, (k - .1)*run*.7) < 1.9 + warm*1.3) return false; const q = nz(u*.28, k*.9, 7), b = (u/L - .5)*drift*.55; return k < (sn > 2 ? .5 : sn > 1 ? .2 : -.06) + q*(sn > 2 ? .6 : .45) + b - warm*.2; };
+      for (let sx = Math.floor(Math.min(...xs)) - 1; sx <= Math.max(...xs) + 1; sx++) for (let sy = 0; sy < c.height; sy++){ const X = (sx + .5 - ox)*sg - (x0 - y0)*sg, Y = sy + .5 - oy - (x0 + y0)/2, k = (Y - X/2 - D/2 + gT)/run, t = D/2 + k*(D/2 + e), u = X + t;
+        if (u < -.9 || u > L + 1) continue; const s0 = Math.sin(Math.max(0, Math.min(1, u/L))*Math.PI)*sag/run, s1 = 1 + (turfy ? (nz(u*.8, 9, 5) - .5)*1.7/run : 0); if (k < s0 - .02 || k > s1) continue;
+        const q = nz(u*.4, k*2.6, 1), course = turfy ? (k*run + u*.15) % 3.2 < .8 && q > .45 : Math.floor(k*run) % 2 === 1; let i = lit ? q > .74 ? 3 : 2 : q > .7 ? 2 : 1; if (course) i--; if (k > s1 - 1/run) i = 0; if (k < s0 + 1/run) i = Math.min(3, i + 1);
+        let col = R[Math.max(0, i)]; if (snows(u, k)){ const edge = !snows(u, k + 1.1/run); col = edge ? SNOWY[0] : SNOWY[k < s0 + 1/run ? 3 : lit ? q > .5 ? 3 : 2 : q > .55 ? 2 : 1]; } px(g, sx, sy, col); }
+      if (!o.stone){ for (const s of [0, 1]) for (let f = 0; f <= 1.001; f += 1/Math.max(4, D*1.5)){ const t = s ? D/2 + f*(D/2 + e) : D/2 - f*D/2, [a, b] = P(L + (s ? .9 : .1), t, gT - f*(Z + (s ? drop : 0))); px(g, a, b, B[s ? 3 : 2]); }      /* the barge boards down both slopes, crossed at the peak */
+        if (o.horn){ const [a, b] = P(L + .9, D/2, gT); px(g, a - 1, b - 1, B[2]); px(g, a + 1, b - 1, B[2]); px(g, a - 2, b - 2, B[3]); px(g, a + 2, b - 2, B[3]); } }
+      if (o.hole){ const [a, b] = P(hu, D/2, gT - .6), x = Math.round(a), y = Math.round(b); g.fillStyle = '#16100e'; g.fillRect(x - 1, y, 3, 1); g.fillStyle = B[2]; g.fillRect(x - 1, y - 1, 3, 1); px(g, x - 1, y, B[1]); smoke = smoke || [x, y - 2]; } };
+    const ax = w >= d ? 0 : 1, L0 = Math.max(w, d) + 2, D0 = Math.min(w, d), D = Math.max(6, Math.min(7.4, D0*.72)), pad = (D0 - D)/2, at = (u, t) => ax ? [t, u] : [u, t], f = v % 6, pile = (u0, n, t) => { for (let i = 0; i < n; i++) for (let z = 0; z < 3; z++){ const [a, b] = Q(...at(u0 + i, t), z + .5); px(g, a, b, (i + z) % 2 ? '#c49a66' : '#7a5434'); } };
+    if (f === 3 && w >= 9){ const n = w >= 12 ? 3 : 2, u = w/n; for (let i = 0; i < n; i++) block(1, i*u + .3, 1 + (i === 1 && n > 2 ? 0 : .8), d - 1, u - .4, hw, rh*.82, {door: i === (n > 2 ? 1 : v >> 3 & 1) ? 2 : 0, eye: 1, horn: i === 0, hole: i === n - 1 ? .5 : 0, sag: .4}); }
+    else if (f === 1){ const a = L0*.64, [x, y] = at(0, pad); block(ax, x, y, a, D, hw, rh, {hole: .55, horn: 1}); const [x2, y2] = at(a, pad + D*.14); block(ax, x2, y2, L0 - a, D*.8, Math.max(2, hw - 1), rh*.66, {door: 1, sag: .3}); const [x3, y3] = at(a*.38, pad + D - 1); block(1 - ax, x3, y3, 2.8, 3.6, hw - .4, rh*.4, {door: 2, sag: 0}); }
+    else if (f === 2){ const [x, y] = at(0, pad - .6); block(ax, x, y, L0, D, hw, rh, {hole: .35, horn: 1, eye: 1}); const [x3, y3] = at(L0*.5, pad + D - 1.4); block(1 - ax, x3, y3, 3.4, 4, hw, rh*.46, {door: 2, sag: 0}); }
+    else if (f === 4){ const [x, y] = at(L0*.12, pad); block(ax, x, y, L0*.78, D, Math.max(2, hw - 1), rh*.86, {hole: .5, door: 1, stone: 1, sag: 1.8}); pile(L0*.2, 3, pad + D + 1); }
+    else { const [x, y] = at(0, pad); block(ax, x, y, L0, D, hw, rh, {hole: f ? .6 : .4, door: 2, horn: 1, sag: f ? 1.2 : .7}); if (f) pile(L0*.15, Math.round(L0*.4), pad + D + 1); }
+    outline(c, OUT); return Object.assign(S(c, ox, oy), {win, smoke: warm > .25 ? smoke : null}); });
+}
