@@ -524,5 +524,5 @@ export function dressBuildings(run){ const d = run && run.d; if (!isDungeon(d, r
     const look = run.flm && coldIn(run, q) ? 'unlit' : undefined;
     if (!artReady(q.type, q.v, undefined, look)){ const k = q.type + ':' + q.v + (look || ''); let it = PAINTING.get(k); if (!it) PAINTING.set(k, it = artSteps(q.type, q.v, undefined, look));
       while (performance.now() - t0 < DUNDRESS.budget){ if (it.next().done){ PAINTING.delete(k); break; } } if (!artReady(q.type, q.v, undefined, look)) continue; }
-    out.push({x: q.x, y: q.y, B: art(q.type, q.v, undefined, look), a: 1, birds: 0, heave: d.elev && d.elev[q.y*d.W + q.x] ? EL : 0}); }      // (up on a ledge or a dais: lifted with it)
+    out.push({x: q.x, y: q.y, type: q.type, B: art(q.type, q.v, undefined, look), a: 1, birds: 0, heave: d.elev && d.elev[q.y*d.W + q.x] ? EL : 0}); }      // (up on a ledge or a dais: lifted with it)
   return out; }

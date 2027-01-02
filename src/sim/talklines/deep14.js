@@ -353,4 +353,70 @@ A: Left hand on the wall. / B: It's wet. / A: Is it a wall? / B: I'm choosing to
 # lamps.foul x.lamps.foul
 Breathe through your sleeve. / Your sleeve or mine? / Whichever's been washed.
 ~It tastes of pennies. / Don't taste it. / It's air. I've not got another way of doing it.
+# fire.sign x.fire.sign
+~Can you smell tallow? / I can smell you. / Under that.
+Mind your sleeve on that lamp. / It's nowhere near me. / It's nearer than it was.
+Everything down here is wood. / And? / And nobody's swept it since it was nailed down.
+[a.n.Odrin] Dry as a lecture, this stair. / Is that good? / For books. Not for stairs.
+# fire.timber x.fire.timber
+Look up. / Beams. / Look how many.
+These shelves go all the way back. / Full? / Of paper. All of it paper.
+# fire.wax x.fire.wax
+Who lit all these? / Somebody with a great deal of wax and nobody to talk to. / Don't blow on them.
+It's run right across the floor. I'm sticking. / Walk on the edges. / I am the edges.
+# fire.coal x.fire.coal
+~Put your hand on that hearth. / It's warm. / That's what I thought you'd say.
+They've floored over the old pits with boards. / Boards, next to a forge? / I didn't say they were clever.
+# fire.start x.fire.start plain
+~Is that fog? / Breathe in. / ... / Oh.
+It's behind us. / How far behind? / One room. It was two.
+Did you leave something lit? / I had it in my hand the whole time. / Then who did?
+~Go back and stamp on it! / With what? It's taller than me. / Go forward, then.
+There's another way out. / Is there? / There's always another way out. Keep walking while I think of it.
+[a.n.Brann] Nobody runs yet. / Yet? / You'll know when. I'll be shouting.
+[a.n.Wren] Well, it's warm for once. / Wren. / I'm only saying what we're all thinking.
+[a.n.Brynja] My gran kept a bucket by every door. / And where's ours? / I looked. There is no bucket.
+# fire.start.three x.fire.start plain three
+A: Who's last? / B: Me. / C: No, I'm last. / A: Both of you come and be first.
+A: What's that noise? / B: Rain? / C: Underground? / A: ...Don't turn round. Just go a bit quicker.
+# fire.over x.fire.over plain
+It's on the ceiling. / It can't be on the ceiling. / Tell it that.
+~Down! Under the smoke, there's air by the floor. / I'm already as low as I go. / Lower.
+Cloak over your mouth. / It's wool. / It's wet wool. Here, take mine.
+It went past us. Over the top. / So it's in front now? / It's everywhere now.
+Don't touch the handle! / It's only a door. / Hold your hand near it. Near it. Feel that?
+My eyebrows have gone. / They were never much. / They were mine.
+[a.n.Odrin] It breathes. Do you hear it? It draws, and it waits, and it draws. / Can you stop it? / I can admire it from further off.
+[a.n.Brynja] Walk on the stones. Wood lies to you when it's hot. / How can you tell which is which? / The stones don't sing.
+# fire.over.three x.fire.over plain three
+A: I can't see you! / B: Hold my belt. / C: That's my belt. / B: Then hold that one.
+A: Left. / B: Left's burning. / A: Right, then. / C: Right's burning a little less.
+# fire.beam x.fire.beam plain
+Did you hear it creak? / I heard it land. / Next time go on the creak.
+~Was anybody under that? / No. / Say it again, all of you, one at a time.
+That was holding the roof up. / What's holding it up now? / Habit.
+~Lift! On three! / One... / Never mind three!
+# fire.fell x.fire.fell plain
+Well, that's done. Which way did we come in? / That way. / That way's on fire. / Yes.
+~Anybody know how long a room burns for? / Longer than I want to sit here. / Then we don't sit.
+Soak everything. Hair too. / That's the drinking water. / Drink it through your hat, then.
+We came for this, and I can hardly see it. / Did you get it? / I got it. I think I got it. It's hot, whatever it is.
+# fire.ash x.fire.ash
+It's so quiet. / It's snowing. / That isn't snow.
+~There was a door here. / That's the door. You're stood on it.
+I can see the sky. / So can I. / I never thought there'd be sky down here.
+Walk where I walk. It's still hot underneath. / It looks like a field in winter. / That's why people die in it.
+There was a whole wall of books. / I know. / I only looked at the one.
+Your face is grey. / So is yours. / Even your teeth.
+# fire.run x.fire.run plain
+~Ready? / No. / Good. Nobody is. Go!
+Keep to the middle. / There isn't a middle! / Then keep to me.
+~Don't stop, don't stop, don't stop... / I'm not stopping! / I'm talking to me.
+Your cloak's alight. / Which side? / Just take it off!
+How much further? / You asked me that on the way in. / It was further then.
+# fire.rain x.fire.rain
+~What was that? / The roof. / All of it? / Listen. Listen to that. That's rain.
+Put your head back. Open your mouth. / It tastes of soot. / It's the best thing I ever drank.
+Hear it hiss. / It sounds cross. / Let it be cross.
+I'm cold. / You're cold? / I know. Isn't it lovely?
 `;

@@ -85,4 +85,23 @@ Somebody's trimmed every wick in the long passage. / Done well? / Better than yo
 # now.lamps.folk @town w.lamps f.f
 My father worked those galleries. He said you never took the last lamp off the wall. / Why not? / He said it wasn't yours.
 They shut the lower level after the lamps went. / Who lights them now, then? / Nobody. That's what I'm telling you.
+# now.fire w.fire h.h
+[a.co b.co] You've washed that shirt three times. / It still smells of it. / It's your hair that smells of it.
+[!a.co b.co] What happened to your eyebrows? / They went on ahead. / Will they be back? / So I'm told.
+[a.co b.co] You're sitting a long way from the hearth. / I can feel it from here. / So can I. Budge up.
+[a.co !b.co] Who stacked the logs against the wall like that? / I did. It's tidy. / Do me a kindness and be untidy, further off.
+[a.co b.co] I found ash in my boot this morning. / Only in the one? / I've not been brave enough to look in the other.
+[a.co b.co] Do you know what I think about? The books. / Nobody could have carried them. / I could have carried one.
+[!a.co b.co] Is it true it goes over your head? / It goes wherever there's wood. / There's a lot of wood in this room. / Yes. I've counted it.
+[a.co] Would you put that candle in the dish, not on the shelf? / It's always been on the shelf. / I know. In the dish. Thank you.
+# now.fire.kitchen w.fire s.h
+[b.co] I've let the stove go down a bit, while you're sat there. / You didn't have to do that. / The bread will have to like it.
+[b.co] That cloak's past saving. / It saved me. / Then I'll cut it up for something good.
+# now.fire.staff w.fire s.s
+There's a bucket outside every door this morning. / Full? / Full. And nobody'll own to it.
+I've scrubbed that stair twice, and there's still grey footprints on it. / Leave the last few. / Why? / I don't know. They all came back up it.
+# now.fire.folk @town w.fire f.f
+You could see the glow from our back window. / What did you do? / Got the children up to look. Then wished I hadn't.
+Smoke for two days, my cousin says. / And they walked out of that? / Walked, she says. Then sat down in her turnips.
+I always said that place would go up. / You always said it would fall down. / Well, it's done that too.
 `;
