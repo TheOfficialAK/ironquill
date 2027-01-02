@@ -15,6 +15,11 @@ const crustAt = (u, v, w) => { if (w >= 1.2 || w < -9) return w; for (const B of
 /* white stone by how much light it takes, 0 to 1, warmed in the sun and blue in the shade */
 const stone = (l, s) => mix(along(STONE, l), [244, 226, 196], s*.35);
 /* the water in clean steps of colour, as everything else here is drawn */
+/* the hill in a low sun: warm and bright where it faces it, cool blue-grey where it is turned away */
+const SUNLIT = [[82, 94, 122], [116, 128, 152], [152, 160, 176], [194, 194, 194], [232, 220, 198], [252, 240, 214], [255, 252, 238]], lit = l => along(SUNLIT, l);
+/* where a pool has worn its lip through and goes over in one sheet: [its level, where, how wide] */
+const SPILLS = [[50, -.95, .3], [27, -3.1, .22], [73, .9, .2], [15, 4.3, .2], [95, -2.2, .16]];
+const ROCKS = [[50, .75, 33.75, .17], [50, .42, 33.6, .1], [50, -3.6, 34.35, .13], [27, -1.3, 37.1, .1], [42, 4.2, 35.2, .1]];
 const banded = t => Math.round(t*9)/9;
 const MAIN = BASINS[0], tuftOf = (x, g) => vn(x*.5 + 90, g*.24);
 export const hillArt = () => { const it = hillSteps(); for (;;){ const q = it.next(); if (q.done) return q.value; } };
@@ -27,24 +32,35 @@ function* hillSteps(){
     for (let g = u0*16; g < u1*16; g++){ const u = g/16, {z, P, f} = hillAt(u, v), Z = Math.round(z), wt = P ? 1 : crustAt(u, v, whiteAt(u, v)), y = g - Z - y0, gr = vn(x*.9, g*.9), fine = vn(x*.35, g*.5);
       const lip = pz != null && Z < pz - 2 && (wt > .45 || last); if (lip){      /* a lip: the wall under it, down to what lies below */
         const top = py + 1, n = y - top, slope = (edgeOf(was, u - .1, v + .12) - edgeOf(was, u - .1, v - .12))/.24, lean = cl(slope, -1, 1), wet = was.wet, run = vn(v*2.3 + was.z, 2), rust = cl((vn(v*1.3 + was.z*3, 8) - .44)*3.4)*vn(v*17, was.z*2), fl = vn(v*13 + was.z, 1), fl2 = vn(v*29, was.z);
-        const dome = v*(1.9 + .5*Math.sin(was.z)) + vn(v*.8 + was.z, 5)*1.8, id = Math.floor(dome), dt = dome - id - .5, step = 6.5 + 3*vn(id*3.1 + was.z, 9), lay = dt*dt*(1.5 + 2.4*vn(id*1.7, was.z + 3)) + vn(id*5.3, was.z*1.3)*.9, wetW = wet === 1 ? cl((run*.55 + vn(id*2.9 + was.z, 21)*.6 - .42)*5) : 0;
-        wall.length = 0; for (let k = 0; k <= n; k++){ const q = k/Math.max(1, n), Y = k/step + lay, b = k < 4 ? k/12 : Y - Math.floor(Y), low = Math.pow(cl(b), 1.6);
-          let l = .97 - lean*.2 - q*.12 - low*.3 - (b > .84 ? .2 : 0) - dt*dt*.55 + (fl - .5)*.07 + (gr - .5)*.03; if (q > .92) l -= .1;
-          let c = stone(l, lean < 0 ? .8 : .45); if (wet){ c = mix(c, OCHRE, rust*.6*(.5 + low*.5)); c = mix(c, RUST, cl(rust - .5)*.6); } else c = mix(c, GREY, .22);
-          if (wetW > .05){ const th = vn(x*.6 + id, k*.09 + was.z), at = wetW*(.62 + .2*th)*(1 - Math.abs(dt)*.5); c = b < .13 && k > 3 ? mix(c, [255, 255, 252], at) : mix(c, mix([206, 236, 236], [118, 188, 206], low*.8 + .2*th), at); if (q > .88) c = mix(c, [252, 254, 250], wetW*.75); }
+        const spill = SPILLS.reduce((q, [z0, v0, r0]) => z0 === was.z ? Math.max(q, cl((r0 - Math.abs(v - v0))/.16)) : q, 0), kv = vn(v*.62 + was.z*.71, was.z*.37 + 4) + (vn(v*4 + 3, was.z) - .5)*.1, kind = spill > .3 ? 4 : kv < .36 ? 0 : kv < .5 ? 1 : kv < .66 ? 2 : 3;
+        const dome = v*(kind === 0 ? 1.1 : 2.1 + .8*Math.sin(was.z)) + vn(v*.8 + was.z, 5)*1.8, id = Math.floor(dome), dt = dome - id - .5, wetW = kind === 4 ? spill : wet !== 1 || kind === 3 ? 0 : cl((run*.55 + vn(id*2.9 + was.z, 21)*.6 - .5)*5);
+        let edge = 0; const steps = [], lay = dt*dt*(1 + 2.2*vn(id*1.7, was.z + 3)); { let e = 3 + 3*vn(was.z, 8); for (let q = 0; e < 130; q++){ steps.push(e + lay*7); e += 5 + 13*Math.pow(vn(was.z*1.9 + q*3.7, id*.13 + 2), 1.6); } }      /* its bands, no two of a height */
+        const teeth = [0, 1, 2].map(q => { const w = 5.3 + q*2.7, t = v*w + q*3.1 + vn(v*2, q)*1.3, n0 = Math.floor(t), d0 = Math.abs(t - n0 - .5)*2; return (.25 + .75*vn(n0*7.3, was.z + q*9))*(1 - d0*d0*.75); }), drip = Math.max(...teeth);
+        wall.length = 0; for (let k = 0; k <= n; k++){ const q = k/Math.max(1, n); while (edge < steps.length - 1 && k > steps[edge]) edge++; const e0 = edge ? steps[edge - 1] : 0, b = cl((k - e0)/Math.max(3, steps[edge] - e0));
+          let l; if (kind === 0) l = .6 - Math.pow(Math.abs(q - .3), 1.3)*.52 - dt*.34 - dt*dt*.5;      /* smooth and swelling, like a loaf */
+          else if (kind === 1) l = q < drip*.94 ? .68 - q*.2 - (vn(v*17, 3 + was.z) - .5)*.22 : .3 + .05*fl;      /* hung with drips, and dark behind them */
+          else if (kind === 2) l = .7 - Math.pow(b, 1.5)*.36 - (b > .86 ? .12 : 0) - q*.1 - dt*dt*.5;      /* ledge under ledge */
+          else if (kind === 3) l = .5 - q*.12 + (vn(v*6, k*.16 + was.z) - .5)*.26 - (Math.abs(vn(v*3.3 + 8, k*.09 + was.z) - .5) < .03 ? .2 : 0);      /* dry, cracked and gone grey */
+          else l = .8 - q*.1;
+          l -= lean*.3 + (gr - .5)*.04; if (k < 3) l = 1 - lean*.12; else if (k < 6) l -= .06; if (q > .9) l -= .1;
+          let c = lit(l); if (kind === 3) c = mix(c, GREY, .34); else if (wet && kind !== 4){ const st = cl(rust*(kind === 0 ? .7 : 1.2) + .16*vn(v*3.1 + 5, was.z)); c = mix(c, OCHRE, st*.7*cl(l + .4)); c = mix(c, RUST, cl(st - .5)*.75); }
+          if (wetW > .05){ const th = kind === 4 ? vn(x*.75 + was.z, k*.05) : vn(x*.6 + id, k*.09 + was.z), at = wetW*(kind === 4 ? .5 + .42*vn(x*.4, 7 + was.z) : .5 + .22*th); c = mix(c, (kind === 4 ? th > .56 : l > .66 || th > .72) ? [240, 252, 252] : mix([104, 164, 180], [196, 220, 212], cl(l*1.2)), at); if (n - k < (kind === 4 ? 2 + 7*vn(x*.55, was.z + 1) : 1.5)*wetW) c = mix(c, [252, 254, 250], wetW*.7); }
           put(x, top + k, c); wall.push(c); }
         if (wetW > .3) lips.push([x, top, n]); foot = y; runs = wetW > .3 ? 1 : 0; runY = y; }
       let c, a = 255;
       if (P){ const back = (z - slopeAt(u, v))/5.7, e = -f, d = Math.min(e, back);
         if (P.wet){ c = along(P.wet === 1 ? DEEP : MILK, banded(Math.pow(cl(d/1.05), .72)*(P.t || .84) + (fine - .5)*.05 + (vn(v*1.1, u*2.4 + P.z) - .5)*.2)); const s = y - foot; if (s >= 0 && s < wall.length*1.15 && d > .1) c = mix(c, wall[Math.max(0, wall.length - 1 - Math.floor(s/1.15))], .42*(1 - s/(wall.length*1.4)));
-          if (d < .2) c = mix(c, [246, 246, 234], (1 - d/.2)*.7); }
+          if (d < .62){ const net = Math.abs(vn(v*5.2 + P.z, u*5.2) - .5) + Math.abs(vn(v*8 + 4, u*8 + P.z) - .5)*.5, k0 = 1 - d/.62; c = mix(c, net < .1 ? [250, 250, 236] : [206, 214, 188], k0*(net < .1 ? .5 : .32)); if (vn(v*13 + 7, u*13 + P.z) > .84) c = mix(c, [150, 140, 122], k0*.6); }      /* the bottom, through clear shallow water */
+          if (d < .16) c = mix(c, [250, 248, 232], (1 - d/.16)*.7);
+          if (d > .25 && Math.abs(v + 2.4 + (u - 30)*.09) < 1.1 + vn(u*.7, 3) && vn(v*2.6 + P.z, u*9.5) > .78 && vn(v*7, u*4 + P.z) > .64 && (g & 1)) c = [255, 255, 250];      /* where the sun catches it */
+          for (const [z0, rv, ru, rr] of ROCKS){ if (z0 !== P.z) continue; const X = (v - rv)/rr, Yk = (u - ru)*1.5/rr, D = Math.hypot(X, Yk) + (fine - .5)*.3; if (D < 1) c = Yk < -.1 - X*.4 ? [236, 222, 196] : Yk < .5 ? [158, 152, 150] : [92, 100, 118]; else if (D < 1.4 && Yk > 0) c = mix(c, [30, 84, 116], .5); else if (D < 1.25) c = mix(c, [246, 250, 244], .7); } }
         else { c = mix(stone(.7 + (gr - .5)*.16 + (fine - .5)*.22, .3), [196, 192, 186], cl(d*1.1)*.6); if (Math.abs(vn(v*3.2, u*3.2) - .5) < .025) c = mix(c, [150, 146, 142], .5); }
-        if (e < .15 + fine*.05){ const k = e/.17; c = stone(.98 - Math.abs(k - .45)*.3 + (gr - .5)*.08, .35); } }
-      else { const zl = slopeAt(u, v - .1), zr = slopeAt(u, v + .1), zd = slopeAt(u + .2, v), zu = slopeAt(u - .2, v), up = z > 0, bulge = 2*z - zl - zr + (2*z - zd - zu)*.6, rib = Math.abs(vn(v*7 + vn(v, u)*2, u*1.3) - .5), l = up ? .87 + (zr - zl)*.15 + (zu - z - 1)*.12 + bulge*.05 + (gr - .5)*.09 - (rib < .05 ? .07*(1 - rib/.05) : 0) : .8 + (fine - .5)*.2 + (gr - .5)*.12;
-        c = stone(l, .25);
+        if (e < .15 + fine*.05){ const k = e/.17; c = lit(1 - Math.abs(k - .4)*.22 + (gr - .5)*.06); } }
+      else { const zl = slopeAt(u, v - .1), zr = slopeAt(u, v + .1), zd = slopeAt(u + .2, v), zu = slopeAt(u - .2, v), up = z > 0, bulge = 2*z - zl - zr + (2*z - zd - zu)*.6, rib = Math.abs(vn(v*7 + vn(v, u)*2, u*1.3) - .5), l = up ? .7 + (zr - zl)*.4 + (zu - z - 1)*.12 + bulge*.05 + (gr - .5)*.09 - (rib < .05 ? .07*(1 - rib/.05) : 0) : .8 + (fine - .5)*.2 + (gr - .5)*.12;
+        c = up ? mix(stone(.8 + (gr - .5)*.12, .3), lit(l), cl((z + (vn(v*2.2, 6) - .5)*9)/13)) : stone(l, .25);
         if (up && z > 2){ /* the slope between is all small steps, each with its own thin lip and the wet lying behind it */
           const st = q => { const Y = slopeAt(q, v)/6.5 + vn(v*3.2, q*.4 + 60)*1.5 + vn(v*9, 3)*.35; return Y - Math.floor(Y); }, b0 = st(u), b1 = st(u + .07), b2 = st(u + .16), wetK = vn(v*.9 + 20, u*.5 + 6);
-          if (b1 > b0 + .3) c = stone(.99, .4); else if (b0 > .62){ c = mix(c, stone(.42, .2), .5*(b0 - .62)/.38 + .1); } else if (b2 > b0 + .3 && wetK > .45) c = mix(c, [176, 216, 216], .6*cl((wetK - .45)*4)); else if (wetK > .5 && b0 < .34) c = mix(c, [190, 222, 220], .5*cl((wetK - .5)*4)); }
+          if (b1 > b0 + .3) c = lit(.96); else if (b0 > .62){ c = mix(c, lit(.24), .5*(b0 - .62)/.38 + .1); } else if (b2 > b0 + .3 && wetK > .45) c = mix(c, [176, 216, 216], .6*cl((wetK - .45)*4)); else if (wetK > .5 && b0 < .34) c = mix(c, [190, 222, 220], .5*cl((wetK - .5)*4)); }
         const seep = cl((vn(v*2.2 + 40, u*.5) - .5)*3.2)*(.3 + .7*cl((vn(v*9 + fine*1.4, u*.7 + 12) - .28)*2.6))*cl((44.6 - u)/3.4); c = mix(c, OCHRE, seep*.5); c = mix(c, RUST, cl(seep - .6)*.5); c = mix(c, GREY, cl((vn(v*1.4 + 9, u*1.1 + 70) - .6)*3)*.2); if (runs > 0 && y - runY < 34){ const q = (y - runY)/34; c = mix(c, q < .12 ? [250, 252, 244] : [196, 220, 214], .6*(1 - q)*(vn(x*.5, 7 + y*.05) > .35 ? 1 : .35)); } const ck = cl((2.6 - wt)/2)*cl((u - 40.6)/1.5); if (ck > 0 && Math.abs(vn(v*2.6 + 5 + gr*.1, u*2.6) - .5) < .012 + .02*ck) c = mix(c, [164, 152, 136], .55*ck); }
       if (wt < 1 && !P){ /* the crust thins out: islands of white on warm bare soil, dead grass, the moor, and out */
         const side = cl((42 - u)/2), cr = (vn(v*2.6, u*2.6 + 30)*.6 + vn(v*6, u*6 + 9)*.32 + gr*.08)*(1 - side) + (vn(v*1.25 + 4, u*1.15 + 30)*.86 + vn(v*3.4, u*3.2 + 9)*.12 + gr*.02)*side, s = along(SOIL, .45 + (fine - .5)*.7 + (gr - .5)*.4), m = -wt, isl = wt > cr*1.5 - .42 && (m < .7 || u > 41); rim = isl ? 0 : rim + 1;
@@ -54,7 +70,7 @@ function* hillSteps(){
           if (m < 2.8) c = mix(c, gr > .55 ? [206, 190, 140] : [170, 150, 106], cl(1.25 - m*.45)*(vn(x*.5 + 7, g*.24) > .4 ? .7 : .25));      /* dead straw where the ground is warm */
           const way = Math.abs(v - 2.7 - .5*Math.sin(u*.9)); if (u > 40 && way < .55 + .2*vn(v*4, u*3)) c = mix(c, along(SOIL, .55 + (fine - .5)*.6), .5*cl((1.5 - way*1.6)*2)*(gr > .3 ? 1 : .45));      /* worn by the herders' feet, camp to water */
           /* the land rolls: a slow swell of light and shade over it, peat showing dark where it dips, and the hill's own shade down its far side */
-          const sw = (vn(v*.62 + 60, u*.5 + 9) - vn(v*.62 + 60.34, u*.5 + 9.3))*2.1 + (vn(v*1.7 + 20, u*1.4) - vn(v*1.7 + 20.4, u*1.4 + .4))*.7, hag = vn(v*.62 + 60, u*.5 + 9); c = sw > 0 ? mix(c, [206, 188, 130], cl(sw)*.42) : mix(c, [34, 30, 34], cl(-sw)*.36); if (hag < .3 && m > 1) c = mix(c, [44, 36, 34], cl((.3 - hag)*5)*.5*(gr > .3 ? 1 : .5));
+          const sw = (vn(v*.62 + 60, u*.5 + 9) - vn(v*.62 + 60.34, u*.5 + 9.3))*2.1 + (vn(v*1.7 + 20, u*1.4) - vn(v*1.7 + 20.4, u*1.4 + .4))*.7, hag = vn(v*.62 + 60, u*.5 + 9); c = sw > 0 ? mix(c, [206, 188, 130], cl(sw)*.42) : mix(c, [34, 30, 34], cl(-sw)*.18); if (hag < .3 && m > 1) c = mix(c, [44, 36, 34], cl((.3 - hag)*5)*.22*(gr > .3 ? 1 : .5));
           if (z > 1.5){ /* the hill goes on beside the white: grass in narrow steps down it, each with a lit lip and a dark riser, and the rock coming through */
             const q = z/10.5 + vn(v*.9 + 70, u*.5)*1.7 + vn(v*3.6 + 9, u*1.8)*.42, b = q - Math.floor(q), rk = vn(v*1.15 + 33, u*.95 + 2) + (vn(v*4.2, u*3.4 + 7) - .5)*.34, up1 = vn(v*1.15 + 33, (u - .28)*.95 + 2) + (vn(v*4.2, (u - .28)*3.4 + 7) - .5)*.34;
             c = b < .2 ? mix(c, [186, 178, 116], .4) : b > .66 ? mix(c, [40, 42, 32], .16 + .34*(b - .66)/.34*(gr > .25 ? 1 : .5)) : c;
@@ -66,14 +82,14 @@ function* hillSteps(){
       /* the warm beck they feed: out of the foot pool and away down the moor, a white crust along it and green where it keeps the frost off */
       if (z <= .5 && !P && a && u > 42.5){ const [bv, bw] = beckAt(u), raw = Math.abs(v - bv) - bw, e = raw - (vn(v*2 + 7, u*1.5) - .5)*.26 - (vn(v*8 + 2, u*6) - .5)*.04, st = vn(v*4.4 + 60, u*2.6); if (e >= 0) brim = y; if (e < 1.8){
         const G = cl(1 - (e - .05)/1.7)*cl(-wt*1.4 + .3 + (fine - .5)*.8)*(.45 + .75*vn(v*1.6, u*1.6 + 5)), blade = tuftOf(x, g), grass = blade > .6 ? [150, 158, 78] : blade > .34 ? [104, 122, 58] : [62, 80, 44];
-        if (e < 0 && st > .74 && u > 44.6){ const k = cl((st - .74)*9); c = k < .35 ? mix(c, [52, 64, 66], .7) : along(STONE, .3 + .5*k + (gr - .5)*.3); }      /* stones it runs round */
+        if (e < 0 && st > .74 && u > 44.6){ const k = cl((st - .74)*9); c = k < .35 ? mix(c, [52, 64, 66], .7) : mix([104, 96, 88], [172, 158, 136], cl(k + (gr - .5)*.4)); }      /* stones it runs round */
         else if (e < 0 && y - brim < 4 && brim > 0 && u > 44) c = y - brim < 3 ? mix([72, 58, 42], [110, 90, 62], gr) : [38, 74, 88]; else if (e < 0){ const t = cl(-e/.3); c = mix([172, 198, 184], [74, 146, 162], t); const rp = vn(v*9 + 3, u*1.7 + st); if (rp > .7) c = mix(c, [230, 242, 236], .6); else if (rp < .25) c = mix(c, [46, 108, 130], .4); }
         else if (e < .09 && vn(v*2.2 + 13, u*1.9) > .5 && u < 46) c = mix(stone(.74 + (gr - .5)*.3, .4), OCHRE, .3); else if (e < .1) c = mix(c, [40, 42, 32], .55*cl(u - 43.6));      /* here a rag of old crust, there a cut bank under the grass */
         else c = mix(c, grass, cl(G)*.88); } }
       if (z <= .5 && !P) for (const B of FOOTPOOLS){ const e = -edgeOf(B, u, v); if (e < -.3) continue; const R = POOLS[B.kind];
         if (e < 0) dip = y; else if (y - dip < 4){ c = y - dip < 3 ? mix([196, 182, 160], [150, 140, 130], (y - dip)/3) : [64, 104, 116]; a = 255; continue; }
         if (e < 0){ if (wt < 1.4) c = mix(c, stone(e > -.13 ? 1 : .8 + (gr - .5)*.14, .5), cl(1 + e/.3)*.95); } else { c = along(R, .18 + .82*Math.round(cl(e/(B.kind === 2 ? .3 : .62) + (fine - .5)*.12)*7)/7); if (e < .05) c = mix(c, [250, 247, 234], .8); else if (e < .12) c = mix(c, [96, 124, 128], .4); } a = 255; }
-      { const s = y - foot, sp = runs && y - runY < 9; if (foot > 0 && s >= 0 && s < 8 && wt > .5) c = sp ? mix(c, [250, 253, 248], .75*(1 - s/9)*(gr > .3 ? 1 : .4)) : mix(c, [58, 74, 98], .4*(1 - s/8)); }      /* the shade under a lip, or foam where the water comes down */
+      { const s = y - foot, sp = runs && y - runY < 9; if (foot > 0 && s >= 0 && s < 15 && wt > .5) c = sp && s < 8 ? mix(c, [250, 253, 248], .75*(1 - s/9)*(gr > .3 ? 1 : .4)) : mix(c, [48, 66, 102], .52*(1 - s/15)); }      /* the shade under a lip, or foam where the water comes down */
       if (u < 38 && wt > 0) c = mix(c, [214, 224, 232], cl((34 - u)/19)*.42);      /* the hill goes back into the air */
       if (P && P === MAIN && -f >= .12 && y >= 0 && y < h) ids[y*w + x] = 1;
       if (a){ if (py && y - py > 1 && !lip) for (let q = py + 1; q < y; q++) put(x, q, y - py < 4 ? c : mix(c, [52, 44, 40], .22 + .3*(q - py)/(y - py) + .12*(vn(x*.8, q*.35) - .5)), a); put(x, y, c, a); } pz = Z; was = P || was; last = P; py = y; if (!P && wt < -.2) pz = null; } }
@@ -133,6 +149,8 @@ function snagArt(n){ /* (drawlint: made once, kept in SNAGS) */ const c = canvas
   const limb = (x, y, a, len, w, d, i) => { for (let k = 0; k < len; k++){ a += (hh(n*31 + i, k) - .5)*.16; x += Math.cos(a); y -= Math.sin(a); const W = Math.max(1, Math.round(w*(1 - k/len*.75))); px(x - W/2, y, W, '#cfc8b8'); if (W > 1){ px(x - W/2, y, 1, '#f0eadc'); px(x + W/2 - 1, y, 1, '#857f78'); } else if (k % 3 === 0) px(x, y, 1, '#a8a196');
       if (d && k > len*.3 && hh(n*17 + i*7, k) < .13 - d*.02) limb(x, y, a + (hh(n, k + i) < .5 ? -1 : 1)*(.5 + .6*hh(n + 3, k + i)), len*(.28 + .22*hh(n + 5, k)), Math.max(1, W*.6), d - 1, i*5 + k); } };
   limb(28, 69, 1.45 + (hh(n, 1) - .5)*.5, 36 + 22*hh(n, 2), 5 + hh(n, 3)*2, 2, 1); for (let i = 0; i < 7; i++) px(23 + i + 3*hh(n, 60 + i), 69 + (i % 3 ? 0 : 1), 2, i % 2 ? '#b4ac9c' : '#78726c'); return c; }
+/* the hottest pools, that smoke all day: [u, v, height, how much] */
+const STEAMS = [[42.5, -1.4, 0, 1.1], [33.4, -3, 50, 1.2], [32.9, 1, 50, 1], [29, .9, 73, 1], [36.4, -3.6, 27, 1], [25.6, -2.6, 95, .9], [38.2, 4.6, 15, .8]];
 export const SNAG_AT = [[43.8, -5.2], [40.4, 7.3], [46.9, -4.3], [40.2, -7.4], [49.4, 8.3]];
 const HERD = [[41.5, 2.9, 45.5, 13, 0], [41.9, 4.9, 42.6, 13.6, 2], [45.4, 3.7, 49, 12.2, 1], [44.3, 5.4, 47.4, 13.4, 3], [42.2, -5.9, 43.4, -13, 0], [45.4, -6.3, 48, -12.4, 1]];
 /* where a figure's feet are: the hill's height, or the pool's floor once it is let down */
@@ -192,6 +210,7 @@ export function whitepools(F, sr, d, h, sky, now){ if (typeof document === 'unde
     const folk = [...sr.heroes, ...(sr.npcs || [])].filter(e => !e.gone).map(e => { const [a, b] = S(e.x, e.y); return [a, b - (e.heave || 0) - 12]; });      /* it drifts round people, never over a face */
     for (let i = 0; i < 88; i++){ const low = i % 3 !== 0, B = i % 9 === 8 ? null : BASINS[i % 4 === 0 ? 0 : Math.floor(hh(i, 282)*11)], L = B ? B.l[Math.floor(hh(i, 283)*B.l.length)] : FOOTPOOLS[0].l[0], p = (now*(low ? .026 + .02*hh(i, 280) : .045 + .035*hh(i, 280)) + hh(i, 281)) % 1, heat = B === MAIN ? down > .5 ? .25 : .15 + .85*warm : B && !B.wet ? .2 : .85, [x, y0] = S(...uv(L[1] - .6 + 1.2*hh(i, 285), L[0] + L[2]*1.6*(hh(i, 284) - .5))), y = y0 - (B ? B.z : 0), w = (low ? 72 : 32)*(.8 + .6*hh(i, 286)) + (low ? 66 : 84)*p, tall = low ? .32 : .6 + .5*p;
       let clear = 1; for (const [px, py] of folk) clear = Math.min(clear, Math.max(.12, Math.hypot((x - px)/1.5, y - py)/70 - .35)); g.globalAlpha = a0*clear*Math.min(.22 + .1*k, (low ? .44 : .5)*(1.25 - .25*k)*veil)*Math.sin(p*Math.PI)*day*heat*(low && hh(i, 341) < .5 ? .45 : 1)*(wet ? 1.2 : 1); g.drawImage(P, Math.round(x + (low ? 2.4 : 1.7)*wind*p + 7*Math.sin(now*.5 + i + p*4) - w/2), Math.round(y - (low ? 14 : 80)*p - w*tall*.5), Math.round(w), Math.round(w*tall)); }
+    for (let w = 0; w < STEAMS.length; w++){ const [u0, v0, z0, big] = STEAMS[w], [sx, sy] = S(...uv(u0, v0)).map(Math.round), ph = hh(w, 460); for (let i = 0; i < 9; i++){ const p = (now*.055 + i/9 + ph) % 1, x = sx + 52*Math.pow(p, 1.25)*(1 + .2*Math.sin(now*.2)) + 5*Math.sin(p*7 + now*.5 + w), y = sy - z0 - 6 - 62*p*big, W = (9 + 30*p)*big; let clear = 1; for (const [px, py] of folk) clear = Math.min(clear, Math.max(.1, Math.hypot(x - px, y - py)/44 - .3)); g.globalAlpha = a0*clear*.42*(.5 + .5*k)*Math.sin(Math.pow(p, .6)*Math.PI); g.drawImage(P, Math.round(x - W/2), Math.round(y - W*.55), Math.round(W), Math.round(W*1.1)); } }
     const [hx, hy] = S(...fire).map(Math.round), lick = .75 + .25*Math.sin(now*7.3)*Math.sin(now*4.1); if (EMBER === null) EMBER = emberPuff(P);
     for (let i = 0; i < 9; i++){ const p = (now*(.1 + .05*hh(i, 290)) + hh(i, 291)) % 1, w = 34 + 70*p; g.globalAlpha = a0*.15*(1 - k)*Math.sin(p*Math.PI)*lick; g.drawImage(EMBER, Math.round(hx - 34 + 68*hh(i, 292) + wind*p - w/2), Math.round(hy - 12 - 62*p - w*.25), Math.round(w), Math.round(w*.55)); }
     for (let i = 0; i < 4; i++){ const p = (now*.45 + i/4) % 1, w = 7 + 16*p; g.globalAlpha = a0*.6*(1 - p)*day; g.drawImage(P, Math.round(hx + 9 + 7*p - w/2), Math.round(hy - 21 - 24*p), Math.round(w), Math.round(w*.8)); }

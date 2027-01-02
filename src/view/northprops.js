@@ -168,13 +168,15 @@ export function northProps(MODELS, MAT, P){
       for (let k = 0; k < 3; k++) s.push(ell(.5, .5, 4 + k*4, .36 - k*.03, .32 - k*.03, 2.6, ['fur', 'chestnut', 'fur'][(k + v) % 3]));
       s.push(ell(.5, .48, 15, .28, .2, 2, v & 1 ? 'whitefur' : 'fur'), rod([.16, .5, 3], [.16, .5, 13], .45, 'rope', {noLine: true}), rod([.84, .5, 3], [.84, .5, 13], .45, 'rope', {noLine: true}));
       return {w: 1, h: 1, solids: s}; },
-    lavvu: (v) => { const s = [], m = v & 1 ? 'hide' : 'leather';
-      s.push(cone(1, 1, .92, .1, 0, 42, m, {cut: [box(.82, 1.6, 0, 1.18, 2.2, 15, m)]}));      // the cover with its door flap open on the front
-      s.push(box(.84, 1.5, 0, 1.16, 1.84, 14, 'soot', {noLine: true}));
+    lavvu: (v) => { const s = [], m = v & 1 ? 'hide' : 'leather', R = z => .93 - z/42*.82, at = (a, z, o = 0) => [1 + Math.cos(a)*(R(z) + o), 1 + Math.sin(a)*(R(z) + o), z];
+      s.push(cone(1, 1, .92, .1, 0, 42, m, {cut: [box(.8, 1.5, 0, 1.2, 2.2, 17, m)]}));      // the cover, open on the front
+      s.push(box(.82, 1.42, 0, 1.18, 1.7, 15, 'soot', {noLine: true}), box(.92, 1.6, 2, 1.08, 1.74, 9, 'ember', {noLine: true}), box(.84, 1.4, 0, 1.16, 1.9, 1.2, 'hide', {noLine: true}));      // somebody's lamp inside, and a skin on the floor
+      for (let k = 0; k < 13; k++){ const a = k/13*Math.PI*2 + .22 + (k % 3)*.07; if (Math.abs(a - Math.PI/2) < .34) continue; s.push(rod(at(a, 0, .015), at(a + .05, 27 + (k*5) % 11, .005), 1.5 - (k % 2)*.4, m, {noLine: true})); }      // it hangs in folds between its poles, deepest at the foot
+      s.push(rod(at(Math.PI/2 + .3, 1, .05), at(Math.PI/2 + .16, 17, .03), 2, m), rod(at(Math.PI/2 + .42, 0, .1), at(Math.PI/2 + .22, 14, .06), 1.6, m, {noLine: true}));      // the flap, turned back
       for (let k = 0; k < 6; k++){ const a = k/6*Math.PI*2 + .3; s.push(rod([1 + Math.cos(a)*.1, 1 + Math.sin(a)*.1, 38], [1 + Math.cos(a)*.24, 1 + Math.sin(a)*.24, 52], .6, 'wood', {noLine: true})); }
-      for (let k = 0; k < 9; k++){ const a = k/9*Math.PI*2 + .5 + (k % 3)*.09, h = 41, p = z => { const r = .93 - z/42*.82; return [1 + Math.cos(a)*r, 1 + Math.sin(a)*r, z]; }; s.push(rod(p(0), p(h), .55, k % 3 ? 'tarwood' : 'wood', {noLine: true})); }      // the poles laid over the hides to hold them down
-      for (const [a, z, l] of [[.2, 9, .5], [1.35, 20, .42], [2.1, 12, .4], [5.9, 24, .4], [.75, 30, .3]]){ const p = (q, y) => { const r = .935 - y/42*.82; return [1 + Math.cos(q)*r, 1 + Math.sin(q)*r, y]; }; s.push(rod(p(a, z), p(a + l, z + 1.5), .4, 'soot', {noLine: true})); }      // where one hide is stitched to the next
-      return {w: 2, h: 2, solids: s, chim: [[1, 1, 46, 1]]}; },
+      for (let k = 0; k < 5; k++){ const a = k/5*Math.PI*2 + .9 + (k % 3)*.09; if (Math.abs(a - Math.PI/2) < .34) continue; s.push(rod(at(a, 0, .04), at(a, 41, .02), .55, k % 2 ? 'tarwood' : 'wood', {noLine: true})); }      // a few poles laid over the hides to hold them down
+      for (const [a, z, l] of [[.2, 9, .5], [2.3, 14, .4], [5.9, 24, .4], [.6, 30, .3]]) s.push(rod(at(a, z, .03), at(a + l, z + 1.5, .03), .4, 'soot', {noLine: true}));      // where one hide is stitched to the next
+      return {w: 2, h: 2, solids: s, chim: [[1, 1, 46, 6]]}; },
     snowwall: (v) => { const s = [];
       for (let c = 0; c < 3; c++) for (let i = 0; i < 5 - c; i++){ const x = .25 + i*.38 + c*.19, y = .55 - Math.sin((x/2)*Math.PI)*.25; s.push(box(x - .18, y - .14, c*6, x + .18, y + .14, c*6 + 5.6, 'rimesnow')); }
       return {w: 2, h: 1, solids: s}; },
