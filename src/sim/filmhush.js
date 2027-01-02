@@ -16,7 +16,7 @@ import { isOpenAir } from './settings.js';
 import { T, hallsBetween } from './dungeon.js';
 import { isTank, isScout } from './classes.js';
 
-export const HUSH = {gather: 15, hood: 3.4, pace: .4, gap: 1.55, clear: 1.05, most: 34, reach: 2, turn: .8, wake: [2.7, 3.35, 4], still: [2.4, 3.6], pause: 4.2, ring: 8, run: 1.5, claw: .1, bar: 3.2, off: 1.3};
+export const HUSH = {gather: 15, hood: 3.4, pace: .4, gap: 2, clear: 1.05, most: 34, reach: 2, turn: .8, wake: [2.7, 3.35, 4], still: [2.4, 3.6], pause: 4.2, ring: 8, run: 1.5, claw: .1, bar: 3.2, off: 1.3};
 const NOISE = {knight: 1, paladin: .95, berserker: .7, cleric: .6, bard: .55, warlock: .4, mage: .4, ranger: .24, rogue: .14};
 const HOST = new Set(['crypt', 'barrow', 'vault', 'tower', 'gate', 'abbey', 'temple']);
 export const HUSH_ENDS = {host: ['dawn', 'rise', 'gone']};
@@ -66,7 +66,7 @@ function lay(run, F, R, inR){ const d = run.d, L = [], r = rng(hashSeed(run.seed
   const dist = (x, y) => { let best = 99, at = 0; for (let s = F.a - 1.5; s <= F.b + 1.5; s += .25){ const p = pointAt(F, s), q = Math.hypot(p[0] - x, p[1] - y); if (q < best){ best = q; at = s; } } return [best, at]; };
   const cells = []; for (let y = R.y; y < R.y + R.h; y++) for (let x = R.x; x < R.x + R.w; x++) if (inR(x, y) && !d.block[y*d.W + x] && d.tiles[y*d.W + x] === 1) cells.push([x + .5, y + .5, ...dist(x + .5, y + .5)]);
   cells.sort((p, q) => p[2] - q[2]);      /* (the ranks by the way first, however large the hall) */
-  const odd = Math.floor(r()*2); for (const [x, y, near, at] of cells){ const u = along ? Math.floor(x) - R.x : Math.floor(y) - R.y, v = along ? Math.floor(y) - R.y : Math.floor(x) - R.x; if ((u + odd) % 2 || (v + odd) % 2 || L.length >= HUSH.most) continue; if (near < HUSH.clear || at < F.a - .2 || at > F.b + .2) continue; if (r() < .1) continue;
+  const odd = Math.floor(r()*2); for (const [x, y, near, at] of cells){ const u = along ? Math.floor(x) - R.x : Math.floor(y) - R.y, v = along ? Math.floor(y) - R.y : Math.floor(x) - R.x; if ((u + odd) % 2 || (v + odd) % 2 || L.length >= HUSH.most) continue; if (near < HUSH.clear || at < F.a - .2 || at > F.b + .2) continue; if (r() < .24) continue;      /* (gaps in the ranks, so each can be told from the next) */
     const q = pointAt(F, at); L.push({id: -400 - L.length, n: L.length, x: x + (r() - .5)*.16, y: y + (r() - .5)*.16, near, at, rank: v, look: Math.floor(r()*997), face: (q[0] - x) - (q[1] - y) >= 0 ? 1 : -1, t: null, up: null}); }
   return L; }
 export function pointAt(F, s){ const {way, len} = F; if (s <= 0) return way[0]; for (let i = 1; i < len.length; i++) if (len[i] >= s){ const k = (s - len[i - 1])/Math.max(1e-6, len[i] - len[i - 1]); return [way[i - 1][0] + (way[i][0] - way[i - 1][0])*k, way[i - 1][1] + (way[i][1] - way[i - 1][1])*k]; } return way[way.length - 1]; }
