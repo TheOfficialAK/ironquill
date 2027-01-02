@@ -3827,7 +3827,7 @@ export class CityMap {
       key = b.key + (cond ? ':' + cond : '') + (season ? ':' + season : '') + (ch ? ':g' + ch.bannerC.join('') + heraldryKey(g) : '');
     return {key, cond, spec: !cond && !season && !ch ? b.spec : Object.assign({}, b.spec, cond ? {cond} : {}, season ? {season} : {}, ch || {})}; }
   /* the look a thing in 3D is drawn in now (view()'s rule): the season's outdoors, the Cinder Reach's stone, a lamp out */
-  thingLook(o, season){ const sea = !o.in ? o.season || season : null; let look = sea || (this.L.d.cinder && !o.in ? 'cinder' : null);
+  thingLook(o, season){ const sea = !o.in ? o.season || season : null; let look = sea || (this.L.d.cinder && !o.in ? 'cinder' : null); if (this.L.d.snow && !o.in) look = (look ? look + ' ' : '') + 'snowed';
     const lq = o.lq || (o.from && o.from.light ? o.from : null); if (lq && lq.off) look = (look ? look + ' ' : '') + 'unlit'; return look; }
   view(g){
     { const was = SHOWN && SHOWN.deref(); if (was !== this){ if (was) for (const b of was.closed) b._B = null; SHOWN = new WeakRef(this); } }      // (a town no longer drawn lets go of its buildings' paintings: kept, each town kept held those it had near the screen when left, beyond the paintings' budget; the cache keeps them while it can, iq-m5-406)

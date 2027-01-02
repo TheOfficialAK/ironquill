@@ -379,8 +379,13 @@ export function buildArea(seed, map, land){
    wedding things"): 3D things laid by the view only (d.vobjs, drawn with the scene's own; nothing in the sim's way: no cell
    is blocked, the beats walk where they always walked) */
 export function sceneDress(id, d){
-  const S = d.spots || {}, out = [], mid = Math.floor(d.W/2), lane = S.mid ? Math.floor(S.mid[1]) : Math.floor(d.H/2), o = (type, x, y, v) => out.push({type, x: Math.floor(x), y: Math.floor(y), w: 1, h: 1, v: v || 0, low: false, view: true});
-  if (id === 'toll'){ o('tollchain', mid + 2, lane - 2, 0); o('barrelstack', mid + 3, lane - 3, 1); o('signpost', mid + 1, lane + 2, 0); }
+  const S = d.spots || {}, out = [], mid = Math.floor(S.mid ? S.mid[0] : d.W/2), lane = S.mid ? Math.floor(S.mid[1]) : Math.floor(d.H/2), o = (type, x, y, v) => out.push({type, x: Math.floor(x), y: Math.floor(y), w: 1, h: 1, v: v || 0, low: false, view: true});
+  /* (a lord's toll stop, view/tollart.js: the chain across the road just past the toll men, their booth, board of charges and
+     fire on the side away from the eye; each where nothing grows, or left out) */
+  if (id === 'toll'){ const open = (x, y, w, h) => !(d.props || []).some(p => p.x > x - .3 && p.x < x + w + .3 && p.y > y - .3 && p.y < y + h + .3) && !(d.objs || []).some(q => q.x < x + w && q.x + (q.w || 1) > x && q.y < y + h && q.y + (q.h || 1) > y) && !(d.tiles && [0, 1].some(a => [0, 1].some(b => { const i = (y + b*(h - 1))*d.W + x + a*(w - 1); return d.tiles[i] !== T.FLOOR || d.road && d.road[i] || d.block && d.block[i]; })));
+    const set = (type, w, h, L) => { const q = L.find(([x, y]) => open(x, y, w, h)); if (q) o(type, q[0], q[1], 0); return q; };
+    o('tollchain', mid + 2, lane - 2, 0); const B0 = set('tollbooth', 2, 2, [[mid - 3, lane - 5], [mid - 3, lane - 6], [mid - 4, lane - 5], [mid + 2, lane - 5], [mid + 3, lane - 5], [mid - 5, lane - 5]]) || [mid - 3, lane - 5]; set('tollboard', 2, 1, [[B0[0] - 3, lane - 4], [B0[0] - 4, lane - 4], [B0[0] - 3, lane - 5], [B0[0] + 5, lane - 4], [B0[0] - 5, lane - 4]]);
+    set('barrelstack', 1, 1, [[B0[0] + 2, B0[1]], [B0[0] + 2, B0[1] - 1], [B0[0] + 1, B0[1] - 1]]); const f = [[mid - 1, lane - 4], [mid - 1, lane - 3], [mid, lane - 5], [mid + 2, lane - 4], [mid + 1, lane - 4], [mid + 2, lane - 5], [mid + 3, lane - 4]].find(([x, y]) => open(x, y, 1, 1)); if (f && d.props) d.props.push({type: 'brazier', x: f[0] + .5, y: f[1] + .5, light: 'fire', view: true}); }
   if (id === 'wedding'){ const y = lane + 3; o('weddingarch', mid + 4, lane - 1, 0); o('longtable', mid - 3, y + 1, 1); o('longtable', mid - 3, y + 3, 1); o('barrelstack', mid, y + 1, 1); o('flowerbed', mid + 2, y, 0); o('flowerbed', mid + 6, y, 0); o('bannerpole', mid - 5, y - 1, 2); o('bannerpole', mid + 1, y + 4, 1); }
   for (const o of countryDress(d)) out.push(o);      // the fen's peat and withies, the Reach's old workings, out on the margin past the scene's edge (iq-m5-209)
   return out; }

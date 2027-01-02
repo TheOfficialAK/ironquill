@@ -435,8 +435,9 @@ function grass(I, wc, wr, X, Y, wear){
   // the green: the tiles' own, yellower in sun and meadow, bluer in shade and damp; dry where it is open and worn
   const hu = L(F_HUE) + (n2 - .5)*.35 - sh*.3 + B*.16, dry = L(F_DRY) + wear*.2 - sh*.6 + (n3 - .5)*.2 + B*.1;
   const R = dry > .86 ? GRASS[3] : hu < .3 ? GRASS[2] : hu > .7 ? GRASS[1] : GRASS[0];
-  // clover: small round light leaves in patches
-  const cl = vn(wc*.85, wr*.85, s + 11); if (cl > .76 && sh < .5 && ((X + (Y >> 1)) % 3) !== 0) t = Math.max(t, .62 + B*.1);
+  // clover: small round leaves, each where it came up (never rows: a patch of them read as hatching), close in the middle of a
+  // patch and singly at its edge, a lit top and a shaded stalk side
+  const cl = vn(wc*.85, wr*.85, s + 11); if (cl > .74 && sh < .5){ const q = Y >> 1, u = X + Math.floor(h2(q, 3, s + 15)*7), k = Math.floor(u/3), i = u - k*3, hl = h2(k, q, s + 16); if (hl < (cl - .74)*6 && i < 2) t = Math.max(t, (Y & 1 ? .52 : .66) + (i ? 0 : .04) + B*.1); else if (hl < .5 && cl > .8) t -= .1; }
   let lv = Math.max(0, Math.min(5, Math.floor(t*6)));
   // blades: a light tip, the blade, a dark root, three pixels standing up
   const bl = .07 + (n3 - .5)*.05; if (h2(X, Y, s + 9) < bl) lv = Math.min(5, lv + 2); else if (h2(X, Y - 1, s + 9) < bl) lv = Math.min(5, lv + 1); else if (h2(X, Y - 2, s + 9) < bl) lv = Math.max(0, lv - 1);

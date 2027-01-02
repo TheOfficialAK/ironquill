@@ -11,6 +11,7 @@ import { newScene, sceneStep, DT } from '../sim/run.js';
 import { partyAt } from '../sim/trip.js';
 import { movedFrac } from '../sim/company.js';
 import { partyOf, charterOf } from '../sim/placescenes.js';
+import { tollDown } from './tollart.js';
 import { roadY, STREAMS } from '../world/streams.js';
 import { as3d, inside3d } from '../world/catalogue.js';
 import { dressHedges } from './bounds.js';
@@ -150,6 +151,7 @@ export class RoadWalk {
     else if (ride){ const c = this.cart || (this.cart = {id: 'mount', name: '', cart: true, alive: true, odo: 0, anim: {walk: 0}, _dir: 0, x: X, y: this.road(X), px: X, py: this.road(X)}); heroes = [Object.assign(c, {coach: true, art: (dr, fr) => coachArt(body, dr, fr), _dir: 0})]; }
     else { heroes = this.men.filter(h => !(F.tier === 2 && (F.ride.includes(h.name) || h.hurt))); heroes = [...heroes, ...squiresFor(this, heroes, g, null, true)]; if (F.tier) heroes.push(this.mount(o)); if (F.tier === 2) heroes.push(...this.riders()); }
     heroes = [...heroes, ...waiting, ...this.folk.flatMap(u => u.men), ...(this.showStill ? this.still.filter(near) : [])];
+    const TD = P && tollDown(d.vobjs, P.sr.heroes); if (TD) this.built.delete(TD);      /* (the toll's chain let down as they go through) */
     const XS = crossStage(P && P.sr === ferry ? P.sr : ferry || base, o.sky, o.vclock) || {};
     return Object.assign(Object.create(base), {d, heroes, foes, bubbles: P ? P.sr.bubbles : this.bubbles, home: true, bars: false, cam: this.cam || [X, this.road(X)], buildings, sky: o.sky, ambient: o.ambient, stage: XS.stage || null, stageGround: o.lap ? o.lap(d, XS.stageGround) : XS.stageGround}); }
   /* the mule or the wagon on the road with them */

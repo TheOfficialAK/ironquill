@@ -14,7 +14,7 @@ export const HERO_CM = 175;
    hung from the roof beams) and a camp's kit, which the camps' redesign sizes (its own table) */
 export const EXEMPT = {
   building: ['column', 'hallcolumn', 'chandelier', 'greathearth', 'loftladder', 'innstair', 'loftdeck', 'loftbed', 'deckladder', 'workshelter', 'armsawning', 'minepillar', 'culvert', 'stand', 'grandstand', 'kingstand', 'heraldbox', 'heraldboard',
-    'bannerpole', 'weddingarch', 'tollchain', 'pitprop', 'gamepole', 'hitchrail', 'vaultdoor', 'dais3', 'dais4', 'dovecote'],
+    'bannerpole', 'weddingarch', 'tollchain', 'tollbooth', 'tollboard', 'pitprop', 'gamepole', 'hitchrail', 'vaultdoor', 'dais3', 'dais4', 'dovecote'],
   camp: ['campdesk', 'spit', 'fieldforge', 'sentrybox', 'gatebrazier', 'spearrack', 'leanto', 'litter', 'bedroll', 'bedcover', 'logseat', 'logseat3', 'logseat4', 'stumpseat']};
 const S = {
   // seats: a chair's back at a sitter's shoulder, an armchair's and a wing chair's to the ears, a settle's to the crown;

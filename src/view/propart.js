@@ -19,6 +19,7 @@ import { goodsProps } from './goodsart.js';
 import { roomProps } from './roomart.js';
 import { streetProps } from './streetart.js';
 import { shopProps } from './shopart.js';
+import { tollProps } from './tollart.js';
 import { rockProps } from './rockmodels.js';
 import { hashSeed } from '../sim/rng.js';
 import { northProps } from './northprops.js';
@@ -45,6 +46,8 @@ const pack = (r, g, b, a) => (((a == null ? 255 : a) << 24) | (Math.max(0, Math.
 const NLT = {noLine: true};
 const hh = (a, b, c) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul((c | 0) + 1, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 
+/* what a little roof over a well, a board or a shrine is laid with (snow lies on it as steep as a house's), and what no snow lies on */
+const ROOFY = new Set(['tile', 'slate', 'thatch', 'sootthatch', 'straw', 'bshingle', 'stile', 'sflag', 'sroofb', 'sthatch']), WET = new Set(['water', 'basin', 'dwater', 'gwater']);
 /* ------------------------------------------------------------------ materials: five tones, light to dark, and a texture */
 const R5 = (...h) => h.map(hexRGB);
 export const matRGB = (m, i) => { const c = (MAT[m] || MAT.stone).r[i]; return `rgb(${c[0]},${c[1]},${c[2]})`; };      /* (a material's tone for flat drawing: R10b's stand-ins, view/buildart.js blockArt) */
@@ -291,9 +294,10 @@ function texIdx(m, x, y, z, n, i, sd){
    creeping up the shaded face from the eaves, soot round the stacks, rain streaks below some tiles, the eave's thick edge
    wavering. Thatch its own: strands down the slope, its courses, the liggers by the ridge. Returns [colour, level] */
 const ROOFT = {cindertile: [3, 7, .09, 'darktile'], tile: [4, 6, .13, 'browntile'], browntile: [4, 6, .14, 'tile'], slate: [3, 7, .07, 'darktile'], bluetile: [3.5, 6, .1, 'slate'], darktile: [3, 7, .07, 'slate'], shingle: [3.5, 4, .16, 'newwood']};
-function roofPix(s, m, P, n, li, sd, soot, snowy){ const R = s.roof, ax = R.ax === 'x', x = P[0]/K, y = P[1]/K, z = P[2], rs = R.z1 - R.z0;
+function roofPix(s, m, P, n, li, sd, soot, snowy){ const R = s.roof, ax = R.pyr ? Math.abs(n[1]) > Math.abs(n[0]) : R.ax === 'x', x = P[0]/K, y = P[1]/K, z = P[2], rs = R.z1 - R.z0;
   let t, u, q;
   if (R.cone){ const [cx, cy, r] = R.cone; t = Math.max(0, Math.min(1, (R.z1 - z)/rs)); u = Math.atan2(y - cy, x - cx)*Math.max(.3, r*t)*16; q = t*Math.hypot(r*16, rs); }      /* (a spire or a turret's cone: courses round it, tiles along its girth) */
+  else if (R.pyr){ t = Math.max(0, Math.min(1, (R.z1 - z)/rs)); u = (ax ? x - R.pyr[0] : y - R.pyr[1])*16 + 400; q = t*Math.hypot(R.pyr[2]*16, rs); }      /* (a square spire: each face its own courses) */
   else { t = Math.min(1, Math.abs((ax ? y : x) - R.a)/R.hw); u = (ax ? x : y)*16; q = t*Math.hypot(R.hw*16, rs); }
   const sh = n[0]*LS[0] + n[1]*LS[1] + n[2]*LS[2] < .25, at = k => Math.max(0, Math.min(4, k));
   let c = m.r, L = li;
@@ -310,7 +314,7 @@ function roofPix(s, m, P, n, li, sd, soot, snowy){ const R = s.roof, ax = R.ax =
     if (hh(ti, 77, sd) < .1 && fx > .38 && fx < .62 && hh(ti, 78, sd) < t) L += 1;      // a rain streak run down from a tile
     if (t > .94 + .025*Math.sin(u*.27 + sd)) L += 1;      // the eave's edge, not ruler-straight
     if (R.mat === 'cindertile' && hh(ti, 91, sd) < .3 && fx > .3 && fx < .7) L += 1;      // the soot town's slates streaked black down from tile to tile
-    if (!snowy && R.mat !== 'cindertile' && sh && t > .55 && hh(Math.floor(u/5), Math.floor(q/4), sd + 9) < (t - .55)*.5 && hh(Math.floor(u/2), Math.floor(q/2), sd + 10) < .7){ c = MAT.turf.r; L = Math.min(4, li + 1); }      // a little moss low on the shaded face
+    if (!snowy && R.mat !== 'cindertile' && sh && t > .5){ const ms = soft(u/7, q/5, sd + 9) + .3*soft(u/2.2, q/1.8, sd + 10) + (f < .4 ? .07 : -.05) - 1.13 + (t - .5)*.42; if (ms > 0){ c = MAT.moss.r; L = li + (ms > .1 ? 0 : 1) + (hh(Math.floor(u), Math.floor(q), sd + 12) < .25 ? 1 : 0); } }      // moss low on the shaded face: soft cushions thick on the lips of the courses, thinning out into the tiles
     else if (!sh && hh(Math.floor(u/2), Math.floor(q/2), sd + 13) < .003) c = MAT.grey.r; }      // a fleck of lichen in the sun
   if (snowy && (R.mat === 'turf' || c === MAT.turf.r || c === MAT.grey.r)) c = R.mat === 'turf' || R.mat === 'thatch' ? MAT.shingle.r : m.r;      // (no moss or lichen where snow lies: between the snow, bare slate or a turf roof's bark edge)
   let col = pack(...c[at(L)]);
@@ -319,7 +323,7 @@ function roofPix(s, m, P, n, li, sd, soot, snowy){ const R = s.roof, ax = R.ax =
 /* deep snow on a roof as it lies, never one blank sheet: broad soft swells across the slope, the courses under it showing
    as faint steps, the cap thick and lit at the eave; here and there a patch has slid and the roof shows through */
 const soft = (u, v, k) => { const a = Math.floor(u), b = Math.floor(v), f = u - a, g = v - b, s = f*f*(3 - 2*f), t = g*g*(3 - 2*g); return (hh(a, b, k)*(1 - s) + hh(a + 1, b, k)*s)*(1 - t) + (hh(a, b + 1, k)*(1 - s) + hh(a + 1, b + 1, k)*s)*t; };
-function roofUV(R, x, y){ if (R.cone) return [Math.atan2(y - R.cone[1], x - R.cone[0])*R.cone[2]*16, Math.hypot(x - R.cone[0], y - R.cone[1])/Math.max(.01, R.cone[2]), R.cone[2]*16]; const ax = R.ax === 'x', d = (ax ? y : x) - R.a; return [(ax ? x : y)*16 + (d < 0 ? 900 : 0), Math.min(1, Math.abs(d)/R.hw), R.hw*16]; }
+function roofUV(R, x, y){ if (R.cone) return [Math.atan2(y - R.cone[1], x - R.cone[0])*R.cone[2]*16, Math.hypot(x - R.cone[0], y - R.cone[1])/Math.max(.01, R.cone[2]), R.cone[2]*16]; if (R.pyr){ const a = x - R.pyr[0], b = y - R.pyr[1], k = Math.abs(b) > Math.abs(a); return [(k ? a : b)*16 + (k ? 900 : 1800), Math.min(1, Math.max(Math.abs(a), Math.abs(b))/R.pyr[2]), R.pyr[2]*16]; } const ax = R.ax === 'x', d = (ax ? y : x) - R.a; return [(ax ? x : y)*16 + (d < 0 ? 900 : 0), Math.min(1, Math.abs(d)/R.hw), R.hw*16]; }
 function snowGap(R, x, y, sd){ const [u, t, w] = roofUV(R, x, y); return t > .62 && t < .96 && soft(u/16, 0, sd + 61) > .8 + (.96 - t)*.5 && soft(u/3, t*w/3, sd + 64) > .2; }      /* (slid off low by the eave, wider at its foot) */
 function snowTone(R, x, y, li, d, sd){ const [u, t, w] = roofUV(R, x, y), q = t*w; let v = (li < 2 ? .9 : li < 3 ? 1.9 : 2.8) + (soft(u/15, q/7, sd + 62) - .5)*1.7 + (q % 5 < 1 && soft(u/6, Math.floor(q/5), sd + 63) > .55 ? .7 : 0) - (t > .93 ? .8 : 0); return Math.max(0, Math.min(3, Math.floor(v + (d & 1)*.5))); }
 /* a town house's window painted pixel by pixel over its solid (s.win, view/rangeart.js light): the frame, the reveal's shade
@@ -402,8 +406,9 @@ export function* modelPix(md){
     const x = P[0]/K, y = P[1]/K, z = P[2];
     if (m.tex === 'flowers' && n[2] > .6 && hh(Math.floor(x*16), Math.floor(y*16), 11) < .42){ const c = FLOWERS[Math.floor(hh(Math.floor(x*16/2), Math.floor(y*16/2), 5)*FLOWERS.length)]; buf[i] = pack(c[0]*(li < 2 ? 1 : .82), c[1]*(li < 2 ? 1 : .82), c[2]*(li < 2 ? 1 : .82)); lvl[i] = li; continue; }
     if (s.dots && hh(Math.floor(x*16/1.5), Math.floor(y*16/1.5) + Math.floor(z/1.5)*7, 13) < s.dots[1]){ const c = MAT[s.dots[0]].r[li < 2 ? 1 : 2]; buf[i] = pack(...c); lvl[i] = li; continue; }
-    if (md.snowcap && n[2] > (s.roof ? .5 : .62) && !s.noSnow && s.m !== 'water' && s.m !== 'basin' && hh(Math.floor(x*16/4), Math.floor(y*16/4) + Math.floor(z/3)*5, 17) < (s.roof ? .985 : .94) && !(s.roof && snowGap(s.roof, x, y, sd))){ const c = MAT.snow.r[s.roof ? snowTone(s.roof, x, y, li, px + py, sd) : li < 2 ? 1 : li < 3 ? 2 : 3]; buf[i] = pack(...c); lvl[i] = li; continue; }      // snow lying on it (iq-m5-336k)
+    if (md.snowcap && n[2] > (s.roof ? .5 : ROOFY.has(s.m) ? .46 : .62) && !s.noSnow && !WET.has(s.m) && hh(Math.floor(x*16/4), Math.floor(y*16/4) + Math.floor(z/3)*5, 17) < (s.roof ? .985 : .94) && !(s.roof && snowGap(s.roof, x, y, sd))){ const c = MAT.snow.r[s.roof ? snowTone(s.roof, x, y, li, px + py, sd) : li < 2 ? 1 : li < 3 ? 2 : 3]; buf[i] = pack(...c); lvl[i] = li; continue; }      // snow lying on it (iq-m5-336k)
     if (s.cap && n[2] > s.cap[1] && hh(Math.floor(x*16/2), Math.floor(y*16/2), 19) < s.cap[2]){ buf[i] = pack(...MAT[s.cap[0]].r[s.cap[0] === 'snow' && li < 2 ? 1 : li]); lvl[i] = li; CP[i] = 1; continue; }      /* (what lies on a stone's upper faces: moss, snow, ash, view/rockmodels.js) */
+    if (s.roof && s.roof.endm && Math.abs(s.roof.ax === 'x' ? n[0] : n[1]) > .7){ const R = s.roof, em = MAT[R.endm] || m, d = R.z1 - ((R.ax === 'x' ? y : x) - R.a)/R.hw*(R.z1 - R.z0) - z, e = d < 3 ? Math.min(4, d < 1 ? li - 1 : li) : Math.max(0, Math.min(4, texIdx(em, x, y, z, n, li, sd) + (d < 4.5 ? 1 : 0))); lvl[i] = Math.max(0, e); buf[i] = pack(...(d < 3 ? MAT.oak : em).r[Math.max(0, e)]); continue; }      /* (a lean-to's end: its wall carried up under the slope, a bargeboard along the top) */
     if (s.roof){ const [cl, lv] = roofPix(s, m, P, n, li, sd, md.soot, md.snowcap); buf[i] = cl; lvl[i] = lv; continue; }
     li = Math.max(0, Math.min(4, texIdx(m, x, y, z, n, li, sd))); lvl[i] = li; buf[i] = pack(...m.r[li]); }
   // the outline: the edge of the silhouette darkest, a nearer part's edge over a farther one a step darker
@@ -419,9 +424,14 @@ export function* modelPix(md){
     if (edge){ const c = m.r[4]; out[i] = pack(c[0]*.72, c[1]*.72, c[2]*.78 + 6); }
     else if (step){ const c = m.r[Math.min(4, lvl[i] + 2)]; out[i] = pack(...c); } }
   /* where two roofs meet, lead flashing down the valley; under an overhanging eave, its deep shadow on the wall (R10b) */
-  if (md.front) for (let i = CW; i < N - 1; i++){ if ((i & 4095) === 4095) yield; const a = id[i]; if (a < 0) continue; const A = S[a];
-    if (A.roof){ for (const j of [i + 1, i + CW]){ const b = id[j]; if (b >= 0 && b !== a && S[b].roof && Math.abs(T[j] - T[i]) < .12){ out[i] = pack(112, 118, 132); break; } } continue; }
+  /* (a valley between two slopes: a dressed lead gutter three pixels wide, lit on one lip and dark in its channel, lapped a
+     sheet at a time, moss in cushions where the wet lies; under snow only the hollow's own blue shade. One slope running
+     down onto a gentler one the same way is tiled straight over and wants no line at all) */
+  const VAL = []; if (md.front) for (let i = CW; i < N - 1; i++){ if ((i & 4095) === 4095) yield; const a = id[i]; if (a < 0) continue; const A = S[a];
+    if (A.roof){ if (NZ[i] < .25) continue; for (const j of [i + 1, i + CW]){ const b = id[j]; if (b >= 0 && b !== a && S[b].roof && NZ[j] > .25 && Math.abs(T[j] - T[i]) < .12){ if (NX[i]*NX[j] + NY[i]*NY[j] < .1) VAL.push(i); break; } } continue; }
     for (const j of [i - CW, i - 2*CW]) if (j >= 0 && id[j] >= 0 && S[id[j]].roof && T[j] >= T[i] - .3){ const c = out[i]; out[i] = pack((c & 255)*.72, ((c >> 8) & 255)*.72, ((c >> 16) & 255)*.78); break; } }
+  for (const i of VAL){ const py = (i/CW) | 0, lap = (py + hh(i % CW >> 5, 3, sd)*9 | 0) % 13 === 0, moss = !md.snowcap && soft((i % CW)/5, py/4, sd + 23) > .74;
+    for (const [k, c] of md.snowcap ? [[0, [176, 188, 212]], [1, [206, 216, 232]]] : [[-1, [146, 152, 164]], [0, [72, 76, 88]], [1, [110, 116, 130]]]){ const j = i + k; if (id[j] < 0 || !S[id[j]].roof || NZ[j] < .25 || Math.abs(T[j] - T[i]) > .2) continue; const q = moss && hh(j % CW, py, sd + 5) < .8 ? MAT.moss.r[k < 0 ? 1 : k ? 2 : 3] : lap ? c.map(v => v*.78) : c; out[j] = pack(...q); } }
   yield;
   // window panes that light at night (a solid marked glass: R10b's ranges), and each pane's box for the street's glow
   yield; const glass = [], wr = new Map(); for (let i = 0; i < N; i++){ if ((i & 32767) === 32767) yield; if (id[i] < 0 || !out[i] || !S[id[i]].glass) continue; const w = S[id[i]].win ? WF[i] : 1; if (!w) continue; if (w === 1) glass.push(i); const x = i % CW, y = (i / CW) | 0, r = wr.get(id[i]);
@@ -993,10 +1003,10 @@ export const MODELS = {
   // columns taller than a man, an octagonal entablature, a slate roof rising to a stone cross; the old cross inside
   buttercross: () => { const s = [], c = 2, R = 1.62; s.push(prismN(c, c, 1.96, 0, 2.4, 'stone'), prismN(c, c, 1.78, 2.4, 4.8, 'stone'), prismN(c, c, 1.72, 4.8, 6, 'stone'), prismN(c, c, 1.44, 5, 6.3, 'basalt'));      /* (a dark floor in its own shade, stout pale columns before it: pale on pale could not be told apart) */
     for (let k = 0; k < 8; k++){ const a = (k + .5)/8*Math.PI*2, x = c + Math.cos(a)*R, y = c + Math.sin(a)*R; s.push(prismN(x, y, .24, 6, 9, 'pale', 4), cyl(x, y, .17, 9, 38, 'pale'), prismN(x, y, .24, 38, 42, 'pale', 4)); }
-    /* an arch from column to column, the octagon's hips rolled in lead up a roof that steepens to its cross, and a market day's baskets on the steps */
+    /* an arch from column to column, the octagon's hips in pale stone rolls up a roof that steepens to its cross, and a market day's baskets on the steps */
     const arch = Array.from({length: 8}, (_, k) => { const a = k/8*Math.PI*2, q = R*Math.cos(Math.PI/8); return ell(c + Math.cos(a)*q, c + Math.sin(a)*q, 31, .46, .46, 9.5, 'stone'); });
     s.push(prismN(c, c, R + .12, 32, 42, 'stone', 8, {cut: [cyl(c, c, R - .2, 30, 43, 'stone'), ...arch]}), prismN(c, c, 1.86, 42, 46, 'stone'), prismN(c, c, 1.96, 46, 47.6, 'pale'), cone(c, c, 2.04, 1.22, 47.4, 57, 'slate'), cone(c, c, 1.22, .15, 57, 78, 'slate'));
-    for (let k = 0; k < 8; k++){ const a = (k + .5)/8*Math.PI*2, P = (r, z) => [c + Math.cos(a)*r, c + Math.sin(a)*r, z]; s.push(rod(P(2.05, 47.8), P(1.24, 57.2), .8, 'iron', {noShadow: true}), rod(P(1.24, 57.2), P(.17, 77.6), .7, 'iron', {noShadow: true})); }
+    for (let k = 0; k < 8; k++){ const a = (k + .5)/8*Math.PI*2, P = (r, z) => [c + Math.cos(a)*r, c + Math.sin(a)*r, z]; s.push(rod(P(2.05, 47.6), P(1.24, 57), 1.2, 'rstone2', {noShadow: true, noLine: true}), rod(P(1.24, 57), P(.17, 77.4), 1, 'rstone2', {noShadow: true, noLine: true}), ell(...P(2.05, 48), .1, .1, 2.2, 'pale', {noLine: true})); }
     s.push(prismN(c, c, .24, 77, 80, 'stone'), box(c - .06, c - .06, 80, c + .06, c + .06, 89, 'stone'), box(c - .06, c - .22, 83.6, c + .06, c + .22, 86, 'stone'));
     basket(3.1, 2.55, 6, .2, 'pale', 3, s); basket(2.5, 3.2, 6, .22, 'green', 8, s); s.push(cyl(2.95, 2.95, .13, 6, 11, 'tile'), cyl(2.95, 2.95, .1, 11, 11.6, 'cream', {noLine: true}));
     s.push(prismN(c, c, .5, 6, 9, 'stone'), prismN(c, c, .3, 9, 12, 'stone'), box(c - .08, c - .08, 12, c + .08, c + .08, 34, 'stone'), box(c - .08, c - .26, 28, c + .08, c + .26, 31, 'stone'));
@@ -1753,8 +1763,10 @@ export const MODELS = {
   // a park bench two cells long (iq-m5-065, the user's point 13: "benches are tiny and not proportional to the heroes'
   // size"): room for two to sit, the seat at a sitter's hip (src/world/rules.js BODY), slats, a back to the shoulder blades,
   // iron ends and a middle leg; a settle is the one-cell bench by an inn's door or a camp's fire (the outdoor f_bench)
-  bench: (v) => { const s = [box(.06, .36, 5.6, 1.94, .64, 7, 'oak'), box(.06, .62, 7, 1.94, .67, 10.5, 'oak'), box(.06, .62, 11.5, 1.94, .67, 15, 'oak'),
-    box(.12, .62, 0, .2, .68, 15, 'iron'), box(1.8, .62, 0, 1.88, .68, 15, 'iron'), box(.12, .36, 0, .2, .44, 5.6, 'iron'), box(1.8, .36, 0, 1.88, .44, 5.6, 'iron'), box(.96, .4, 0, 1.04, .6, 5.6, 'iron')];
+  bench: (v) => { const s = [], NL = {noLine: true}, own = (v & 3) % 2, m = own ? 'oak' : 'wood';
+    for (const [y0, y1, q] of [[.33, .44, m], [.445, .545, own ? 'wood' : 'oak'], [.55, .66, m]]) s.push(box(.06, y0, 5.8, 1.94, y1, 7, q, y0 > .33 ? NL : {}));      /* (a seat of three slats, a back of two; a single board with its cut hearts on the other kind) */
+    if (own){ s.push(box(.06, .62, 8.6, 1.94, .67, 14.6, m), box(.06, .615, 13.6, 1.94, .68, 15, 'wood')); for (const x of [.6, 1, 1.4]) s.push(box(x - .05, .61, 10.4, x + .05, .68, 12.2, 'soot', NL)); } else s.push(box(.06, .62, 8, 1.94, .67, 10.6, m), box(.06, .62, 11.9, 1.94, .67, 15, m));
+    for (const x of [.1, 1.82]){ const q = own ? 'oak' : 'iron', r = own ? .1 : .07; s.push(box(x, .62, 0, x + r, .69, 15, q), box(x, .33, 0, x + r, .41, 10.4, q), box(x, .32, 9.8, x + r, .67, 10.9, q)); } s.push(box(.96, .36, 0, 1.04, .62, 5.8, own ? 'oak' : 'iron'));      /* (its ends, each with an arm to lean on, and a middle leg) */
     return {w: 2, h: 1, solids: turn(s, v >= 4), dims: {seat: 7}}; },
   settle: (v) => { const s = [box(.04, .36, 5.6, .96, .64, 7, 'oak'), box(.04, .62, 7, .96, .67, 15, 'oak'), box(.08, .4, 0, .16, .6, 5.6, 'iron'), box(.84, .4, 0, .92, .6, 5.6, 'iron')];
     return {w: 1, h: 1, solids: turn(s, v >= 4), dims: {seat: 7}}; },
@@ -2841,14 +2853,6 @@ export const MODELS = {
     const s = [prismN(.5, .5, .18, 0, 4, 'stone', 6), cone(.5, .5, .1, .05, 4, 7, 'iron'), cyl(.5, .5, .035, 4, 72, 'oak'), sph(.5, .5, 74, 2.2, 'gold'), rod([.5, .5, 67], [.97, .5, 67], 1, 'oak')];      /* (the cloth hung from a crossbar beside the pole, the pole at its hoist, broad side to the viewer, iq-m5-373) */
     s.push(box(.53, .49, 38, .95, .52, 66, m1, {cut: [obox([.74, .505, 38], [r2, 0, r2], [0, 1, 0], [-r2, 0, r2], 4, 2, 4, m1)]}), box(.53, .52, 57, .95, .525, 61, m2, {noLine: true}), rod([.74, .52, 49], [.74, .53, 49], 3.2, m2, {noLine: true}));
     return {w: 1, h: 1, solids: s}; },
-  // a toll chain across a road (iq-m5-116; the audit: "the toll without a chain"): two stout posts either side of the
-  // way, iron-capped, a ring on each, a heavy chain sagging between them in links, a board on the first; v >= 4 along x
-  tollchain: (v) => { const s = [], Y0 = .3, Y1 = 3.7, ZT = 17, ZM = 10.5;
-    for (const y of [Y0, Y1]){ s.push(cyl(.5, y, .1, 0, 22, 'oak'), cone(.5, y, .11, .04, 22, 25, 'iron'), cyl(.5, y, .11, 15.5, 17.5, 'iron')); }
-    const at = t => [.5, Y0 + (Y1 - Y0)*t, ZM + (ZT - ZM)*Math.pow(2*t - 1, 2)];
-    for (let k = 0; k < 14; k++){ const a = at(k/14), b = at((k + 1)/14); s.push(rod(a, b, .8, 'iron', {noLine: true})); if (k % 2) s.push(sph(...at((k + .5)/14), 1.3, 'iron', {noLine: true})); }
-    s.push(box(.42, Y0 + .1, 18, .44, Y0 + .62, 22, 'oak'), box(.41, Y0 + .14, 18.6, .42, Y0 + .58, 21.4, 'cream', {noLine: true}));
-    return {w: 1, h: 4, solids: turn(s, v >= 4)}; },
   /* a mining and forge town's industry (iq-m5-145, Cinderhold's proposal of iq-m5-085), set by the World Builder in the
      mine yards and the forges' yards (view/citymap.js industry), never on a street:
      a slag heap (2x2): the clinker tipped from the forges and the smelters, a mound of lumps fused into a ragged crest
@@ -3359,8 +3363,9 @@ export const MODELS = {
     for (const x of [.66, 1.34]) s.push(box(x - .02, .28, .8, x + .02, .3, 4.6, m, {noLine: true}));
     s.push(box(.08, .28, 5.4, 1.92, .66, 6.2, m), box(.14, .32, 6.2, 1.86, .62, 7.2, c));      // the seat board and its cushion
     s.push(box(.06, .62, 6.6, 1.94, .7, 18.4, m));      // the high back, to a sitter's crown (about 1.35 m, iq-m5-403: it stood 1.7 m, a man's height)
-    for (const x of [.5, 1, 1.5]) s.push(box(x - .03, .6, 8.6, x + .03, .62, 17.2, m, {noLine: true}));      // the muntins between its panels
-    s.push(box(.06, .6, 12.6, 1.94, .62, 13.4, m, {noLine: true}), box(.03, .58, 18.2, 1.97, .73, 19.4, m));      // a rail across the panels, the top rail
+    const pm = v % 2 ? 'newwood' : 'wood', NL = {noLine: true}; for (let k = 0; k < 4; k++){ const a = .13 + k*.44, b = a + .36;      /* (framed panels on both faces: a lighter field with a dark groove round it, a cut cross in the end ones; seen from behind it was one blank board) */
+      for (const [y0, y1, y2] of [[.605, .62, -.012], [.7, .715, .012]]) s.push(box(a, y0, 8.4, b, y1, 16.8, 'soot', NL), box(a + .05, y0 + y2, 9.2, b - .05, y1 + y2, 16, pm, NL), ...(k % 3 ? [] : [box(a + .15, y0 + 2*y2, 11, a + .21, y1 + 2*y2, 14.4, 'soot', NL), box(a + .11, y0 + 2*y2, 12.3, a + .25, y1 + 2*y2, 13.2, 'soot', NL)])); }
+    s.push(box(.06, .7, 1, 1.94, .715, 6.4, pm, NL), box(.03, .58, 18.2, 1.97, .73, 19.4, m)); for (const x of [.07, 1.93]) s.push(sph(x, .655, 19.8, 1.1, m, NL));      // the boarded foot behind, the top rail and its knobs
     for (const x of [.04, 1.89]) s.push(box(x, .26, 5.4, x + .07, .7, 15.4, m), box(x - .01, .25, 10.4, x + .08, .36, 11.4, m));      // the wings and their arms
     return {w: 2, h: 1, solids: s, dims: {seat: 7.2}}; },
   armchair: (v) => { const m = v % 2 ? 'wood' : 'oak', c = ['crimson', 'green', 'navy', 'ochre'][v & 3], s = [];
@@ -3396,7 +3401,8 @@ export const MODELS = {
     return {w: 2, h: 1, solids: s, dims: {top: T}}; },
   trestlebench: (v) => { const m = v % 2 ? 'wood' : 'oak', s = [], Y = .3, B = 6.4;      /* (drawn up to its board: its middle at .3 of the cell from the board's side) */
     for (const x of [.24, 1.76]) s.push(rod([x, Y - .17, 0], [x, Y - .07, B - 1.4], 1.2, 'oak'), rod([x, Y + .17, 0], [x, Y + .07, B - 1.4], 1.2, 'oak'));
-    s.push(box(.06, Y - .14, B - 1.5, 1.94, Y + .14, B, m), rod([.24, Y, 2.4], [1.76, Y, 2.4], .9, 'oak', {noLine: true}));      // the one narrow plank, the stretcher
+    s.push(box(.04, Y - .15, B - 1.6, 1.96, Y - .005, B, m), box(.06, Y + .005, B - 1.6, 1.94, Y + .15, B, v % 2 ? 'newwood' : 'wood'), rod([.12, Y, 2.4], [1.88, Y, 2.4], .9, 'oak', {noLine: true}));      // two planks worn pale, the stretcher through both ends
+    for (const x of [.24, 1.76]) for (const a of [-.07, .07]) s.push(box(x - .03, Y + a - .025, B, x + .03, Y + a + .025, B + .25, 'soot', {noLine: true}));      // the legs' tenons come up through the seat
     return {w: 2, h: 1, solids: s, dims: {seat: B}}; },
   /* the raised floor (iq-m5-336a; the user, 26 Nov: the lodge's staff "climb a ladder into nothing"): a loft on posts,
      reusable wherever a room wants a floor above (the household lodge's sleeping loft; the trophy hall's gallery to come).
@@ -3423,6 +3429,7 @@ export const MODELS = {
     const w = [.33, .35, .34, .33][st], y0 = .5 - w + (st === 1 ? .03 : 0), y1 = .5 + w - (st === 3 ? .02 : 0), X0 = .06, X1 = 1.62, T = Z + 5.6;      // (iq-m5-403: 90 to 96 cm wide, as a pallet is, so a hand's breadth or more of boards shows between two beds; a little gap on either side: the boards seen between the beds; the front .2 of the deck clear before the rail)
     if (st === 1) s.push(box(X0, y0, Z, X1, y1, T, 'straw'), box(X0, y0 + .02, T, X1, y0 + .06, T + .1, 'cream', {noLine: true}));      // a straw tick laid on the boards
     else s.push(box(X0, y0, Z, X1, y1, Z + 2.6, (v >> 8) & 1 ? 'oak' : 'wood'), box(X0 + .02, y0 + .02, Z + 2.6, X1 - .02, y1 - .02, T, 'straw'));      // the pallet and its mattress
+    s.push(box(.08, y0 + .03, T - .2, .98, y1 - .03, T + .25, st === 1 ? 'canvas' : 'ccream', {noLine: true}), box(0, y0 - .02, Z, .07, y1 + .02, T + 2.4, 'wood'));      // the sheet drawn over the tick, a headboard at the wall
     s.push(ell(.28, .5, T + .8, .15, w*.74, 2, st === 3 ? 'ccream' : 'cloth'));      // the pillow, against the wall
     if (st === 0) s.push(box(.96, y0, T - .5, X1, y1, T + 1, B), box(.9, y0, T - .4, 1.06, y1, T + 2, B), box(.92, y0 + .02, T + 2, 1.04, y1 - .02, T + 2.4, 'cream', {noLine: true}));      // the blanket thrown back in a roll
     else if (st === 1) for (let q = 0; q < 3; q++){ const xa = .96 + q*.22; s.push(box(xa, y0, T - .5, xa + .22, .5, T + 1, q % 2 ? B : B2, {noLine: true}), box(xa, .5, T - .5, xa + .22, y1, T + 1, q % 2 ? B2 : B, {noLine: true})); }      // a quilt of patches
@@ -4156,14 +4163,16 @@ Object.assign(MODELS, {
   /* a coffin on the floor of a crypt (the art pass of 11 Dec: it was a flat sprite in a room of 3D tombs): planks of oak
      narrowing to the foot, a lid of darker wood with an iron band at the head and foot; bit 0 the lid off, leant against
      it, the dark inside showing */
-  coffin: (v) => { const s = [], m = v & 2 ? 'wood' : 'oak', lid = v & 2 ? 'oak' : 'wood',
-      hex = (dx, dy, g, z0, z1, mt, o) => { const P = [[.1 - g, .34 - g], [.34, .26 - g], [.92 + g, .37 - g], [.92 + g, .63 + g], [.34, .74 + g], [.1 - g, .66 + g]].map(([x, y]) => [x + dx, y + dy]), pl = [];
+  coffin: (v) => { const s = [], m = v & 2 ? 'pittimber' : 'oak', lid = v & 2 ? 'newwood' : 'wood',
+      hex = (dx, dy, g, z0, z1, mt, o) => { const P = [[.03 - g, .32 - g], [.3, .18 - g], [.97 + g, .38 - g], [.97 + g, .62 + g], [.3, .82 + g], [.03 - g, .68 + g]].map(([x, y]) => [x + dx, y + dy]), pl = [];
         for (let i = 0; i < 6; i++){ const [ax, ay] = P[i], [bx, by] = P[(i + 1)%6]; let nx = by - ay, ny = ax - bx; const L = Math.hypot(nx, ny); nx /= L; ny /= L; if (nx*(.5 + dx - ax) + ny*(.5 + dy - ay) > 0){ nx = -nx; ny = -ny; } pl.push([nx, ny, 0, (nx*ax + ny*ay)*K]); }
         pl.push([0, 0, 1, z1], [0, 0, -1, -z0]); const xs = P.map(q => q[0]), ys = P.map(q => q[1]);
         return polyOf(pl, [Math.min(...xs), Math.min(...ys), z0, Math.max(...xs), Math.max(...ys), z1], mt, o); };
-    s.push(hex(0, 0, 0, 0, 6, m));                                         // the shouldered six-sided coffin, wide at the shoulders, narrow at the foot
-    if (v & 1){ s.push(hex(0, 0, -.04, 5.2, 6.05, 'soot', {noLine: true, noShadow: true}), hex(.08, .2, .015, 6, 7.4, lid)); }       // the lid slid aside: the dark inside shows at the head
-    else { s.push(hex(0, 0, .015, 6, 7.6, lid)); s.push(box(.36, .485, 7.6, .74, .515, 8.1, 'iron', {noLine: true}), box(.46, .42, 7.6, .49, .58, 8.1, 'iron', {noLine: true})); }   // the lid and its iron cross
+    s.push(hex(0, 0, 0, 0, 5.6, m));                                         // the shouldered six-sided coffin, wide at the shoulders, narrow at the foot
+    for (const x of [.46, .74]){ const y = .82 - (x - .3)*.3; s.push(rod([x - .07, y + .02, 4], [x, y + .03, 2.6], .5, 'rope', {noLine: true}), rod([x, y + .03, 2.6], [x + .07, y - .01, 4], .5, 'rope', {noLine: true})); }      // rope handles down its side
+    const cross = (z, dx, dy) => s.push(box(.2 + dx, .47 + dy, z, .84 + dx, .53 + dy, z + .5, 'pale', {noLine: true}), box(.32 + dx, .32 + dy, z, .39 + dx, .68 + dy, z + .5, 'pale', {noLine: true}));
+    if (v & 1){ s.push(hex(0, 0, -.06, 4.8, 5.65, 'soot', {noLine: true, noShadow: true}), ell(.2, .5, 5, .08, .1, 1, 'cream', {noLine: true}), hex(.06, .3, .0, 5.8, 7, lid)); cross(7, .06, .3); }       // the lid slid aside: the dark inside and its pillow show at the head
+    else { s.push(hex(0, 0, .03, 5.6, 6.6, m), hex(0, 0, -.03, 6.6, 7.8, lid)); cross(7.8, 0, 0); }   // the lid, moulded, with a pale cross along it
     return {w: 1, h: 1, solids: s}; },
   bier: (v) => { const s = [], m = v % 2 ? 'dark' : 'stone', sh = v % 3 === 2 ? 'canvas' : 'cream';
     s.push(box(.18, .22, 0, 1.82, .78, 3, m), box(.24, .27, 3, 1.76, .73, 9, m, {dots: ['moss', .05]}), box(.14, .2, 9, 1.86, .8, 11.4, m));
@@ -4504,9 +4513,9 @@ for (const [id, f] of Object.entries(TALLER)){ const fn = MODELS[id]; MODELS[id]
 const ART = new PixelLru('props 3D', 6e6, A => A.px + (A.sh ? A.sh.cv.width*A.sh.cv.height : 0));
 export function art(type, v, cond, season, pose){ const g = artSteps(type, v, cond, season, pose); let r; while (!(r = g.next()).done); return r.value; }
 /* the same, a slice at a time (artSteps yields while it paints; done, it returns the painting, cached as art's) */
-export function* artSteps(type, v, cond, season, pose){ v = v | 0; const season0 = season; pose = pose | 0; type = modelOf(type); const off = unlitOf(season); if (off) season = season.replace(UNLIT, '') || null;
+export function* artSteps(type, v, cond, season, pose){ v = v | 0; const season0 = season; pose = pose | 0; type = modelOf(type); const off = unlitOf(season); if (off) season = season.replace(UNLIT, '') || null; const sd = snowedOf(season); if (sd) season = season.replace(SNOWED, '') || null;
   const c = cond === 'burned' || cond === 'ruined' ? cond : '', cin = season === 'cinder', se = !cin && season && SEASONAL.has(type) && season !== 'summer' ? season : '';
-  const nb = noBloom(type, v, season), cap = snowCapped(type, season, c);
+  const nb = noBloom(type, v, season), cap = snowCapped(type, season, c) || sd && snowLies(type, c);
   const k = artKey(type, v) + (c ? ':' + c : '') + (se ? '~' + se : '') + (cin ? '#c' : '') + (off ? '!u' : '') + (pose ? '%' + pose : '') + (nb ? '^g' : '') + (cap ? '*s' : ''); let A = ART.get(k);      /* (an animal's pose at its ease, iq-m5-324) */      // one painting per look and turn, however the variant says it
   if (!A){ const lk = lookOf(v); EASE_NOW.p = pose; EASE_NOW.i = 0; let md; try { md = MODELS[type](type === 'fir' && se === 'winter' ? lk | 1 : lk, hashSeed('prop', type, lk), c, pose); } finally { EASE_NOW.p = 0; } md.seed = hashSeed(type, lk); if (c) md.solids = aged(md.solids, c, md.seed, md.w, md.h); if (nb) md.solids = unbloomed(md.solids); if (se) md.solids = seasonal(md.solids, se, md.seed); if (cin) md.solids = cindered(md.solids, CLOTHED.has(type)); if (off) md.solids = unlit(md.solids, type); if (cap) md.snowcap = true;
     turnModel(md, rotOf(type, v)); PAINTED.k = 'art ' + k; A = yield* paintModelSteps(md); const B = ART.get(k); if (B) return B;      // (painted meanwhile by a frame that could not wait)
@@ -4624,9 +4633,9 @@ export function groundArt(type, v){ const k = type + ':' + (v | 0); let C = GD.g
     const c = fn(x, y, v | 0); if (c){ const [r, g, b] = hexRGB(c); u[py*32 + px] = pack(r, g, b); } }
   q.putImageData(im, 0, 0); GD.set(k, cv); return cv; }
 const artKey = (type, v) => { const r = rotOf(type, v); return type + ':' + lookOf(v) + (r ? '@' + r : ''); };
-export const artReady = (type, v, cond, season, pose) => { const off = unlitOf(season); if (off) season = season.replace(UNLIT, '') || null;
+export const artReady = (type, v, cond, season, pose) => { const off = unlitOf(season); if (off) season = season.replace(UNLIT, '') || null; const sd = snowedOf(season); if (sd) season = season.replace(SNOWED, '') || null;
   const t = modelOf(type), c = cond === 'burned' || cond === 'ruined' ? cond : '';
-  return ART.has(artKey(t, v) + (c ? ':' + c : '') + (season && season !== 'cinder' && SEASONAL.has(t) && season !== 'summer' ? '~' + season : '') + (season === 'cinder' ? '#c' : '') + (off ? '!u' : '') + (pose ? '%' + pose : '') + (noBloom(t, v | 0, season) ? '^g' : '') + (snowCapped(t, season, c) ? '*s' : '')); };
+  return ART.has(artKey(t, v) + (c ? ':' + c : '') + (season && season !== 'cinder' && SEASONAL.has(t) && season !== 'summer' ? '~' + season : '') + (season === 'cinder' ? '#c' : '') + (off ? '!u' : '') + (pose ? '%' + pose : '') + (noBloom(t, v | 0, season) ? '^g' : '') + (snowCapped(t, season, c) || sd && snowLies(t, c) ? '*s' : '')); };
 /* a model's solids as art() would paint them in a season, unpainted (the policing: tools/police/snow336k.mjs) */
 export function seasonSolids(type, v, season){ type = modelOf(type); v = v | 0; const se = season && season !== 'cinder' && SEASONAL.has(type) && season !== 'summer' ? season : '', lk = lookOf(v), md = MODELS[type](type === 'fir' && se === 'winter' ? lk | 1 : lk, hashSeed('prop', type, lk), '', 0);
   let S = md.solids; if (noBloom(type, v, season)) S = unbloomed(S); if (se) S = seasonal(S, se, hashSeed(type, lk)); return {solids: S, cap: snowCapped(type, season, '')}; }
@@ -4640,6 +4649,9 @@ function unbloomed(S){ return S.map(q => { if (!BLOOMS.has(q.m) && !(q.dots && B
    on what is burned */
 const NO_CAP = new Set(['fire', 'firepit', 'campfire', 'brazier', 'bonfire', 'forge', 'furnace', 'oven', 'pond', 'fountain', 'well_water']);
 function snowCapped(type, season, c){ return !!season && /(^|\s)winter(\s|$)/.test(season) && !c && !NO_CAP.has(type); }
+/* where snow lies all the year (the look 'snowed', with the season's: the Frostspine's towns and roads): on the same tops as
+   in winter, whatever the month, so no bare red roof stands over a well in a white square. The trees keep their own way with it */
+const SNOWED = /\s?snowed$/, snowedOf = season => typeof season === 'string' && SNOWED.test(season), snowLies = (type, c) => !c && !NO_CAP.has(type) && !SEASONAL.has(type) && !/bench|trough/.test(type);      /* (a seat in use is swept, a trough's ice broken) */
 /* a lamp put out (iq-m5-086, the audit: "street lamps lit at noon"): the look 'unlit' (or 'cinder unlit'), its flame's
    glowing glass as cold glass by day, an oven's fire mouth dark; the same model otherwise (a material swap) */
 const UNLIT = /\s?unlit$/;
@@ -4681,6 +4693,7 @@ export const MORE_BUILD = moreProps(MODELS, MAT, {box, cyl, cone, ell, rod, sph,
 /* the street's and the yard's things: milestones, straw men and butts, kennels, sheds, pumps, anvils and their like */
 streetProps(MODELS, MAT, {polyOf, box, cyl, cone, rod, ell, sph, obox, pent, gable, prismN, wheel, mirror, R5, hh, K, sack, crateAt: GOODART.crateAt, cover: GOODART.cover, stand: GOODART.stand, pail: GOODART.pail, ...YARD});
 shopProps(MODELS, MAT, {polyOf, box, cyl, cone, rod, ell, sph, obox, pent, gable, prismN, R5, hh, K, scaleZ});
+tollProps(MODELS, MAT, {box, cyl, cone, rod, ell, sph, obox, gable, R5, hh, K, ...YARD});
 /* The Unending's centrepieces (R10, the main session: "the band's centrepiece ... each its own large 3D piece"): one great
    piece in the middle of each band's round hall, five cells by five, three or four people tall over the people round it, each made as the
    band's own thing (a bell pit, an orrery, a pool, a forge, a heart ...): tc_<band>, placed solid by sim/dungeon.js at the

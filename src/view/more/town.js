@@ -953,11 +953,14 @@ function townModels3(MODELS, MAT, P, H){
     s.push(rod([1.35, .22, 18], [1.88, .22, 18], .4, 'oak'));
     for (let k = 0; k < 4; k++){ const x = 1.42 + k*.13; s.push(rod([x, .22, 18], [x, .26, 16.6], .2, 'rope', {noLine: true}), cone(x, .28, .035, .05, 11.6, 16.4, 'leather')); }
     return {w: 2, h: 1, solids: s}; });
-  // a lamp standard: a three-armed cast iron column on a stepped plinth, a lantern on each arm and one on the top
-  add('tx_lampstandard', () => { const s = [], lant = (x, y, z) => s.push(cyl(x, y, .07, z, z + .8, 'iron'), cyl(x, y, .055, z + .8, z + 4.6, 'lampglass', {glow: true}), cyl(x, y, .07, z + 4.6, z + 5.2, 'iron', {noLine: true}), cone(x, y, .06, .015, z + 5.2, z + 7, 'iron', {noLine: true}));
-    s.push(prismN(.5, .5, .32, 0, 2.4, 'stone', 8), prismN(.5, .5, .24, 2.4, 5, 'pale', 8), cyl(.5, .5, .09, 5, 9, 'iron'), cyl(.5, .5, .055, 9, 33, 'iron'), cyl(.5, .5, .08, 18, 19.6, 'iron'), cyl(.5, .5, .08, 32, 33.4, 'iron'));
-    for (let k = 0; k < 3; k++){ const a = k*Math.PI*2/3 + Math.PI/2, x = .5 + Math.cos(a)*.3, y = .5 + Math.sin(a)*.3; s.push(rod([.5, .5, 31], [x, y, 34], .5, 'iron'), rod([.5 + Math.cos(a)*.15, .5 + Math.sin(a)*.15, 29], [.5 + Math.cos(a)*.22, .5 + Math.sin(a)*.22, 33], .3, 'iron', {noLine: true})); lant(x, y, 34); }
-    lant(.5, .5, 33.4);
+  // a street's great lamp: a stone step, a fluted iron post with a ladder bar, a scrolled arm either side with a square glazed
+  // lantern on it and a bigger one at the top, each with its pitched iron cap (it was three thin tubes, and read as a candelabrum)
+  add('tx_lampstandard', () => { const s = [], NL = {noLine: true}, lant = (x, y, z, r, h) => { s.push(box(x - r, y - r, z, x + r, y + r, z + 1, 'iron'), box(x - r*.8, y - r*.8, z + 1, x + r*.8, y + r*.8, z + h, 'fire', {noLine: true}));
+      for (const [a, b] of [[1, 1], [-1, 1], [1, -1]]) s.push(box(x + a*r*.9 - .018, y + b*r*.9 - .018, z + 1, x + a*r*.9 + .018, y + b*r*.9 + .018, z + h, 'iron', NL));
+      s.push(box(x - r*1.15, y - r*1.15, z + h, x + r*1.15, y + r*1.15, z + h + .9, 'iron'), cone(x, y, r*1.3, r*.3, z + h + .9, z + h + 3.2, 'iron'), sph(x, y, z + h + 3.6, .7, 'iron', NL)); };
+    s.push(prismN(.5, .5, .32, 0, 2.2, 'stone', 8), prismN(.5, .5, .24, 2.2, 4.4, 'pale', 8), cyl(.5, .5, .12, 4.4, 8, 'iron'), cyl(.5, .5, .09, 8, 9.2, 'iron', NL), cyl(.5, .5, .06, 9, 30, 'iron'), cyl(.5, .5, .09, 17, 18.2, 'iron', NL), rod([.5, .32, 24], [.5, .68, 24], .5, 'iron', NL));
+    for (const a of [-1, 1]){ const P = (t, z) => [.5 + a*t, .5, z]; s.push(rod(P(0, 21), P(.16, 19.4), .7, 'iron', NL), rod(P(.16, 19.4), P(.3, 20.6), .7, 'iron', NL), rod(P(.3, 20.6), P(.34, 23), .7, 'iron', NL), rod(P(0, 22.6), P(.34, 22.6), .6, 'iron', NL)); lant(.5 + a*.34, .5, 23, .11, 6.4); }
+    lant(.5, .5, 30, .135, 7.6);
     return {w: 1, h: 1, solids: s}; });
   // the hustings: a speaking stage of boards on trestles, its front hung with a striped cloth, a rail round it, the
   // speaker's lectern, a flag on a pole at the back corner and the steps up at the side
@@ -970,12 +973,28 @@ function townModels3(MODELS, MAT, P, H){
     s.push(cyl(1.82, .33, .03, 16, 42, 'wood'), box(1.84, .3, 33, 2.0, .36, 41, b, {noLine: true}), sph(1.82, .33, 42.6, .8, 'gold'));
     for (let k = 0; k < 3; k++) s.push(box(.2, 1.52 + k*.15, 0, .55, 1.67 + k*.15, 7.2 - k*2.4, 'oak'));
     return {w: 2, h: 2, solids: s}; });
-  // a stone horseman on his plinth: a moulded stone base with its plaque, a bronze horse with one forehoof raised and its
-  // rider with his sword up, gone green in the rain
-  add('tx_horsestatue', (look) => { const s = [], m = look % 2 ? 'tx_verdi' : 'bronze'; s.push(box(.3, .15, 0, 1.7, 1.85, 2, 'stone'), box(.38, .23, 2, 1.62, 1.77, 15, 'pale'), box(.32, .17, 15, 1.68, 1.83, 16.6, 'stone'), box(.75, 1.765, 6, 1.25, 1.78, 11, m, {noLine: true}));
-    const hz = 16.6 + 8; for (const [x, y, up] of [[.88, .7, 0], [1.12, .7, 1], [.88, 1.3, 0], [1.12, 1.3, 0]]) s.push(up ? rod([x, y, hz], [x, y - .22, hz - 2.4], 1, m) : rod([x, y, 16.6], [x, y, hz], 1, m));
-    s.push(ell(1, 1, hz + 3, .17, .42, 5, m), rod([1, .62, hz + 4], [1, .5, hz + 11], 2.4, m), ell(1, .38, hz + 11.4, .08, .15, 2.4, m), rod([1, 1.4, hz + 5], [1, 1.52, hz - 2], .8, m));
-    s.push(ell(1, 1.0, hz + 8, .16, .1, 2, m), ell(1, .98, hz + 13, .09, .07, 4.6, m), sph(1, .96, hz + 19, 2, m), rod([.82, 1, hz + 15], [.78, .84, hz + 24], .7, m), rod([.78, .84, hz + 24], [.76, .72, hz + 30], .4, 'steel', {noLine: true}), rod([1.14, 1.04, hz + 7], [1.16, 1.06, hz + 1], .8, m, {noLine: true}));
+  // the horseman of bronze gone green: a stepped and moulded plinth with its plaque and a laid wreath; a stallion at the walk,
+  // neck arched, one forehoof lifted, mane and long tail; his rider in helm and cloak, the reins gathered, a sword (or a staff
+  // and banner) held up
+  add('tx_horsestatue', (look) => { const s = [], m = look % 2 ? 'tx_verdi' : 'bronze', NL = {noLine: true}, H = 11.6, X = 1, R = (a, b, r, o) => s.push(rod(a, b, r, m, o || {})), E = (x, y, z, a, b, c, o) => s.push(ell(x, y, z, a, b, c, m, o || NL));
+    s.push(box(.34, .06, 0, 1.66, 1.94, 1.8, 'stone'), box(.46, .18, 1.8, 1.54, 1.82, 3.4, 'pale'), box(.54, .26, 3.4, 1.46, 1.74, H - 1.6, 'pale'), box(.47, .19, H - 1.6, 1.53, 1.81, H, 'stone'), box(1.455, .7, 4.6, 1.475, 1.3, 8.8, m, NL), box(.8, 1.735, 4.6, 1.2, 1.755, 8.8, m, NL));
+    /* legs: thigh, cannon and hoof; the near fore lifted and bent */
+    const leg = (x, y0, yk, yh, fore) => { const t = H + 11; R([x, y0, t + 1], [x, yk, H + 6], fore ? 1.5 : 1.9); R([x, yk, H + 6], [x, yh, H + 1.4], .95); s.push(cyl(x, yh - .02, .062, H, H + 1.6, m)); };
+    leg(X - .13, 1.42, 1.5, 1.44); leg(X + .13, 1.42, 1.34, 1.3); leg(X - .12, .62, .6, .62, 1);
+    R([X + .12, .6, H + 12], [X + .12, .42, H + 8.6], 1.5); R([X + .12, .42, H + 8.6], [X + .12, .5, H + 4.6], .95); s.push(ell(X + .12, .5, H + 4, .06, .07, 1.1, m, NL));
+    E(X, 1, H + 13.6, .185, .5, 4.3, {}); E(X, 1.34, H + 14, .195, .24, 4.7); E(X, .66, H + 13.8, .18, .2, 4.6);
+    R([X, .6, H + 15], [X, .4, H + 20.4], 3); R([X, .42, H + 19.6], [X, .3, H + 23], 2.3); R([X, .28, H + 23.2], [X, .12, H + 18.6], 1.65); E(X, .1, H + 18, .07, .07, 1.5);
+    for (const a of [-.05, .05]) s.push(cone(X + a, .32, .035, .005, H + 24.4, H + 27, m, NL));
+    for (let k = 0; k < 6; k++) E(X, .44 + k*.05, H + 23.4 - k*1.25, .045, .06, 1.7);
+    R([X, 1.56, H + 15.4], [X, 1.72, H + 12.6], 1.5); R([X, 1.72, H + 12.6], [X, 1.74, H + 5], 1.35); E(X, 1.74, H + 4.4, .06, .07, 2);
+    /* the saddlecloth, the rider, his cloak over the rump */
+    s.push(box(X - .2, .86, H + 11.4, X + .2, 1.2, H + 18, m, NL)); for (const a of [-1, 1]){ R([X + a*.12, 1.04, H + 18.4], [X + a*.23, .84, H + 14], 1.35); R([X + a*.23, .84, H + 14], [X + a*.235, .92, H + 9], 1.05); E(X + a*.235, .87, H + 8.6, .05, .1, .9); }
+    s.push(cone(X, 1.02, .125, .165, H + 17.6, H + 25.4, m)); E(X, 1.02, H + 25.4, .175, .11, 1.5); E(X, 1.18, H + 21, .17, .09, 5.4); E(X, 1.34, H + 17.8, .2, .16, 2.4);
+    s.push(sph(X, 1, H + 28.8, 2.1, m), cone(X, 1, .115, .05, H + 29.4, H + 31.6, m, NL)); for (let k = 0; k < 3; k++) E(X, 1.04 + k*.06, H + 32 - k*1.1, .03, .05, 1);
+    R([X - .17, 1, H + 25], [X - .15, .76, H + 21.4], .9, NL); R([X - .15, .76, H + 21.4], [X - .04, .36, H + 20], .35, NL);
+    R([X + .17, 1, H + 25], [X + .29, .88, H + 28], 1, NL); R([X + .29, .88, H + 28], [X + .28, .78, H + 32.4], .85, NL);
+    s.push(rod([X + .22, .78, H + 33], [X + .34, .78, H + 33], .5, m, NL), rod([X + .28, .78, H + 33], [X + .27, .68, H + 43], .6, 'steel', NL));
+    for (let k = 0; k < 9; k++){ const a = k/9*Math.PI*2; s.push(ell(1.49, 1 + Math.cos(a)*.13, 3.9 + Math.sin(a)*2.2 + .2, .03, .05, 1, k % 3 ? 'oakleaf' : 'hedge', NL)); }
     return {w: 2, h: 2, solids: s}; });
   // a memorial wall to the town's fallen: a low wall of pale stone on its plinth with a coping, its panels cut with names,
   // a bronze helm on crossed swords at its middle, wreaths and candles at its foot

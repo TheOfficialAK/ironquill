@@ -24,7 +24,14 @@ const hash = (x, y, k) => { let h = Math.imul(x + 97, 374761393) ^ Math.imul(y +
 export function dressBounds(objs, land){ if (!BOUNDS.on) return 0; const L = LANDS[land] || LANDS.heart, at = new Map(), all = new Map(); let n = 0;
   for (const o of objs){ const w = o.w || 1, h = o.h || 1; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) all.set((o.x + x) + ',' + (o.y + y), 1); if (KINDS.has(o.type)) at.set(o.x + ',' + o.y, o); }
   const makeOf = o => { const m = L[o.type]; return Array.isArray(m) ? m[hash(o.x >> 5, o.y >> 5, 9) % m.length] : m; };      /* (two makes: by the quarter of the town) */
-  const laid = []; for (const o of at.values()){ if (o.type === 'hedge' && !makeOf(o)) continue; const r = rotOf(o.type, o.v) & 1, dx = r ? 0 : 1, dy = r ? 1 : 0, make = makeOf(o), of = k => { const q = at.get((o.x + dx*k) + ',' + (o.y + dy*k)); return q && q.type === o.type && makeOf(q) === make && (rotOf(q.type, q.v) & 1) === r; };
+  /* (a scrap of a yard's fence on its own, three lengths or fewer, fenced nothing in: its cells hold what stands at a
+     yard's edge instead, EDGE below: a stack of logs, a water butt, a chopping block, a hutch. Looks only: each keeps
+     its cell and its line, and its two ends are its own) */
+  const laid = [], seen = new Set(), scraps = []; for (const o of at.values()){ if (seen.has(o)) continue; const g = [o]; seen.add(o);
+    for (let i = 0; i < g.length; i++) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const q = at.get((g[i].x + a) + ',' + (g[i].y + b)); if (q && !seen.has(q)){ seen.add(q); g.push(q); } }
+    if (g.length < 4 && g.every(q => q.type === 'fence' || q.type === 'paling')) scraps.push(g); }
+  for (const g of scraps){ const h = hash(g[0].x, g[0].y, 21) % 7; g.forEach((q, i) => { at.delete(q.x + ',' + q.y); laid.push([q, 4096 | (rotOf(q.type, q.v) & 1) << 10 | YARD | OWN | 1 + (i ? [3, 1, 0, 0, 1, 0, 0][h] + (i > 1 ? 4 : 0) : h) << 5 | 12 | hash(q.x, q.y, 1) % 4]); }); }
+  for (const o of at.values()){ if (o.type === 'hedge' && !makeOf(o)) continue; const r = rotOf(o.type, o.v) & 1, dx = r ? 0 : 1, dy = r ? 1 : 0, make = makeOf(o), of = k => { const q = at.get((o.x + dx*k) + ',' + (o.y + dy*k)); return q && q.type === o.type && makeOf(q) === make && (rotOf(q.type, q.v) & 1) === r; };
     const prev = of(-1), next = of(1), way = !next && of(2) && !all.has((o.x + dx) + ',' + (o.y + dy)), t = hash(o.x, o.y, 1) % 16;
     laid.push([o, 4096 | r << 10 | YARD | (make ? M(make) << 5 : OWN | (o.type === 'wall_lo' ? hash(o.x, o.y, 2) & 224 : 0)) | (t < 1 ? 3 : t < 3 ? 2 : t < 9 ? 1 : 0) | (prev && (o.x*dx + o.y*dy) % 4 ? 0 : 4) | (next ? 0 : 8) | (way ? 16 : 0)]); }
   /* (read whole before any is changed: rotOf reads the look; a turn of two or three quarters is the same line) */
@@ -85,7 +92,17 @@ export function boundProps(MODELS, P){ const {box, cyl, cone, rod, ell, obox, hh
     wall_lo: [17, 'rstone2', (s, k, sd, v) => { s.push(...own.wall_lo(k | (v >> 5 & 7) + 1 << 4, sd).solids); }]};
   /* the gate: open, folded back along the run on the yard's side, its boards braced, hung on the last post */
   const leaf = (s, m) => { for (let j = 0; j < 4; j++) s.push(box(.2 + j*.18, .8, 1.6, .34 + j*.18, .85, 9.4 + (j % 2), m)); s.push(box(.18, .85, 2.8, .9, .88, 4, 'oak', NL), box(.18, .85, 7, .9, .88, 8.2, 'oak', NL), rod([.24, .87, 3.6], [.84, .87, 7.6], .5, 'oak', NL), rod([.92, .56, 7.6], [.88, .84, 7.6], .5, 'iron', NL), rod([.92, .56, 3.4], [.88, .84, 3.4], .5, 'iron', NL)); };
-  for (const id of KINDS) MODELS[id] = (v, sd, ...a) => { if (v < YARD) return own[id](v, sd, ...a); const s = [], R = v & OWN ? kin[id] : G[MAKES[(v >> 5) & 7]], [hp, m, lay] = R; lay(s, v & 3, sd, v);
+  /* what stands where a scrap of fence stood (dressBounds): a stack of split logs, a hooped water butt with its pail, poles
+     laid up on two trestles, a sawhorse or a chopping block, a grindstone or a yoke and pails, a barrow or a trough of
+     herbs, a hutch or some crates; by the cell */
+  const kit = (...ids) => (s, k) => { const md = MODELS[ids[k % ids.length]](k); s.push(...md.solids); };
+  const EDGE = [null, (s, k) => { s.push(...MODELS[k & 1 ? 'firewood' : 'woodstack'](k).solids); },
+    (s, k) => { const x = .36, y = .46, H = 13 + k % 2; s.push(cyl(x, y, .24, 0, H, 'oak'), cyl(x, y, .2, H - .6, H + .1, 'water', NL)); for (const z of [2.4, H*.5, H - 2.6]) s.push(cyl(x, y, .255, z, z + 1.1, 'iron', NL));
+      const a = k > 1 ? .78 : .8, b = k & 1 ? .74 : .36; s.push(cone(a, b, .1, .13, 0, 5, 'wood'), cyl(a, b, .135, 3, 3.8, 'iron', NL), cyl(a, b, .1, 4.6, 5.1, 'water', NL), rod([a - .12, b, 5], [a, b, 8.6], .5, 'iron', NL), rod([a, b, 8.6], [a + .12, b, 5], .5, 'iron', NL)); if (k === 3) s.push(box(x - .25, y - .03, H, x + .05, y + .25, H + 1, 'wood')); },
+    (s, k) => { for (const x of [.2, .8]) s.push(rod([x, .25, 0], [x, .42, 8], .9, 'oak'), rod([x, .75, 0], [x, .58, 8], .9, 'oak'), box(x - .05, .24, 7.4, x + .05, .76, 8.8, 'oak'));
+      for (let j = 0; j < 5; j++){ const y = .31 + j*.095, z = 9.9 + (j % 2)*.3, o = (hh(j, k, 5) - .5)*.1; s.push(rod([.02 + o, y, z], [.98 + o, y, z], 1.3, ['bark', 'pittimber', 'wood', 'newwood'][(j + k) % 4])); } for (let j = 0; j < 2 + k % 2; j++) s.push(rod([.06, .36 + j*.1, 12.2], [.94, .36 + j*.1, 12.2], 1.2, j % 2 ? 'newwood' : 'bark')); s.push(rod([.5, .26, 9], [.5, .74, 9], .5, 'rope', NL)); },
+    kit('sawhorse', 'cx_chopblock'), kit('grindstone', 'cx_yokepails'), kit('barrow', 'planter'), kit('tx_rabbithutch', 'cratestack', 'barrelstack')];
+  for (const id of KINDS) MODELS[id] = (v, sd, ...a) => { if (v < YARD) return own[id](v, sd, ...a); if ((id === 'fence' || id === 'paling') && v & OWN && v >> 5 & 7){ const s = []; EDGE[v >> 5 & 7](s, v & 3); return {w: 1, h: 1, solids: s}; } const s = [], R = v & OWN ? kin[id] : G[MAKES[(v >> 5) & 7]], [hp, m, lay] = R; lay(s, v & 3, sd, v);
     const stout = /wall$|wall_lo/.test(v & OWN ? id : MAKES[(v >> 5) & 7]);
     for (const [on, x] of [[v & 4, .07], [v & 8, .93]]) if (on && hp) stout ? s.push(box(x - .07, .29, 0, x + .07, .71, hp - 1.6, m), box(x - .07, .27, hp - 1.6, x + .07, .73, hp, 'pale')) : post(s, x, hp, m, .065);
     if (v & 16){ if (!hp) post(s, .93, 13, 'oak', .07); leaf(s, m === 'pittimber' || m === 'bark' ? 'pittimber' : m === 'grey' ? 'grey' : 'wood'); }

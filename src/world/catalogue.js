@@ -112,7 +112,7 @@ set('fishslab', {aff: ['fishhall', 'docks', 'market'], life: {trade: 'fish'}}); 
 set('curio_cabinet', {aff: ['archive'], solo: true, light: Object.assign({}, LIGHT.candle, {z: 44})});      // its candle lights the shelves
 // the places' own scenes (iq-m5-043): the deep seam's pit props and headframe, the hunt lodge's game pole, the tiltyard's
 // barrier, stands and the heralds' board of champions
-M('furniture', 'pitprop gamepole tiltrail stand grandstand heraldboard kingstand heraldbox'); M('furniture', 'tollchain weddingarch'); set('tollchain', {foot: [1, 4]}); set('weddingarch', {foot: [1, 2]}); /* (a road scene's toll chain and a wedding's arch, iq-m5-116) */ M('building', 'headframe minehead');      // (minehead: a mine's shaft head, the old f_minehead in 3D outdoors, iq-m5-085)
+M('furniture', 'pitprop gamepole tiltrail stand grandstand heraldboard kingstand heraldbox'); M('furniture', 'tollchain tollbooth tollboard weddingarch'); set('tollchain', {foot: [1, 4]}); set('tollbooth', {foot: [2, 2]}); set('tollboard', {foot: [2, 1]}); set('weddingarch', {foot: [1, 2]}); /* (a road scene's toll chain and a wedding's arch, iq-m5-116) */ M('building', 'headframe minehead');      // (minehead: a mine's shaft head, the old f_minehead in 3D outdoors, iq-m5-085)
 set('pitprop', {aff: ['pithead', 'mine', 'gallery'], light: {k: 'lamp', z: 22, sched: 'always'}}); set('gamepole', {aff: ['lodge', 'camp']}); set('tiltrail', {aff: ['tiltyard']});
 set('stand', {aff: ['tiltyard', 'arena'], foot: [3, 2]}); set('grandstand', {aff: ['tiltyard'], foot: [5, 3], solo: true});      /* (the tourney's lists, iq-m5-404) */ set('heraldboard', {aff: ['tiltyard'], foot: [2, 1], solo: true}); set('kingstand', {aff: ['tiltyard'], foot: [6, 4], solo: true}); set('heraldbox', {aff: ['tiltyard'], foot: [3, 2], solo: true});      /* (the tourney ground's King's stand and herald's box, iq-m5-408) */ set('headframe', {aff: ['pithead', 'mine'], foot: [3, 3], solo: true});
 // the second batch (iq-m5-047): a ship's hull on the stocks (or afloat once launched), a rowing boat drawn up on the shore
@@ -242,7 +242,7 @@ M('street', 'trestle tradebooth'); for (const id of ['trestle', 'tradebooth']) s
 set('hitchrail', {turn: 8});
 // the 1x1 things that were drawn turned from variant 4 (their footprint does not change, but their facing does)
 for (const id of ['handcart', 'woodstack', 'hedge', 'hedgetall', 'wall_lo', 'fence', 'paling', 'bench', 'settle', 'counter', 'noticeboard', 'barrow', 'innsign', 'stonebench', 'ringrope', 'weaponrack', 'target']) set(id, {turn: 4});
-for (const id of ['tiltrail', 'gamepole', 'stand', 'grandstand', 'heraldboard', 'kingstand', 'heraldbox', 'pitprop', 'bellframe', 'hiderack', 'tollchain', 'weddingarch']) set(id, {turn: 4});
+for (const id of ['tiltrail', 'gamepole', 'stand', 'grandstand', 'heraldboard', 'kingstand', 'heraldbox', 'pitprop', 'bellframe', 'hiderack', 'tollchain', 'tollbooth', 'tollboard', 'weddingarch']) set(id, {turn: 4});
 // walked under or through; low enough to be drawn into the ground; trees and their crowns
 set('lychgate', {b: 'walk', aff: ['churchyard']});
 M('building', 'wardgate'); set('wardgate', {b: 'walk', foot: [3, 4], aff: ['hall']}); M('building', 'estategate'); set('estategate', {b: 'walk', foot: [4, 2], aff: ['hall']});      /* the estate's gate in stone from rank C (12 Dec, view/estategate.js) */      // the Garrison Ward's gate, walked through (view/hallmap.js wardGateTick, iq-m5-378)
@@ -475,7 +475,7 @@ const FRONT = {
   f_bunk: [1, 'wall', 1], f_cot: [1, 'wall', 1], f_throne: [0, 'wall', 1], f_hearth: [0, 'wall', 1], f_stove: [0, 'wall', 1], f_altar: [0, 'wall', 1], f_screen: [0, 'wall', 1], f_apothecary: [0, 'wall', 1],
   f_sauna_bench: [0, 'wall', 1],
   // the places' own scenes (iq-m5-043): a pit prop faces the gallery (set by the scene), the game pole and the board the lane, the stands the yard's middle
-  tollchain: [0, 'free'], weddingarch: [0, 'free'],
+  tollchain: [0, 'free'], tollbooth: [0, 'free'], tollboard: [0, 'free'], weddingarch: [0, 'free'],
   pitprop: [0, 'free'], gamepole: [0, 'wall'], tiltrail: [0, 'free'], stand: [0, 'centre'], heraldboard: [0, 'lane'], kingstand: [0, 'centre'], heraldbox: [0, 'centre'], headframe: [0, 'free'], minehead: [0, 'free'],
   // the second batch (iq-m5-047): a hull and a boat face their bow to the water (turned by the placer or the set piece), a
   // barrow its door to the watch hut; a clamp is round
@@ -619,11 +619,14 @@ export const LAIR_BEDS = {crypt: [5, 4], sewer: [2, 4, 0], mine: [1, 0, 5], feyh
 export function lairBedding(props, set){ const L = LAIR_BEDS[set] || [0, 1];
   for (const p of props){ if (p.type !== 'f_bunk' || p.m3 || p.r3) continue; const h = ((Math.floor(p.x)*73856093) ^ (Math.floor(p.y)*19349663)) >>> 0; p.m3 = 'lairbed'; p.m3v = L[h % L.length] + 6*((h >> 4) % 4); }
   return props; }
+/* a candle stand's look by its cell: no two alike beside each other, across a corner or two cells off (it went by a sum that
+   came round again on one diagonal, so a room's stood alike in a slanting row) */
+export const candleLook = (x, y) => ((x + 2*y + ((x + y) >> 1)) % 6 + 6) % 6;
 export function inside3d(props, isFloor, o){ o = o || {}; const out = [], busy = new Set(props.map(p => Math.floor(p.x) + ',' + Math.floor(p.y))), used = new Set();
   const free = (x, y) => isFloor(x, y) && !busy.has(x + ',' + y) && !used.has(x + ',' + y) && !(o.blocked && o.blocked(x, y));
   for (const p of props){ const e = C[p.type], as = e && (e.in3d || o.homes && !p.chest && e.home3d); if (!as || p.r3) continue; const x = Math.floor(p.x), y = Math.floor(p.y); if (o.only && !o.only(x, y)) continue;
     const [m0, n, looks] = as, m = p.m3 || m0, look = p.m3v != null ? p.m3v : ((x*7 + y*13) >>> 0) % 4;      /* (p.m3: a bed of its own, the Master Emeritus's four-poster and Jovane's bed, iq-m5-321) */
-    if (n === 1){ p.r3 = true; let v = looks ? ((x*7 + y*13) >>> 0) % looks : 0; if (C[m] && C[m].front != null){ const dir = p.face != null ? p.face : [0, 1, 2, 3].find(k => !isFloor(x - DIRS[k][0], y - DIRS[k][1]) && isFloor(x + DIRS[k][0], y + DIRS[k][1])); v = faceAs(m, v, dir != null ? dir : 0); }      /* (its back to the wall, its face to the room) */
+    if (n === 1){ p.r3 = true; let v = m === 'candlestand' ? candleLook(x, y) : looks ? ((x*7 + y*13) >>> 0) % looks : 0; if (C[m] && C[m].front != null){ const dir = p.face != null ? p.face : [0, 1, 2, 3].find(k => !isFloor(x - DIRS[k][0], y - DIRS[k][1]) && isFloor(x + DIRS[k][0], y + DIRS[k][1])); v = faceAs(m, v, dir != null ? dir : 0); }      /* (its back to the wall, its face to the room) */
       out.push({type: m, v, x, y, w: 1, h: 1, from: p}); continue; }
     /* (the king-sized four-poster, one piece two cells across, iq-m5-321: laid by its first half; the second half keeps its
        cells and its sleeper's place, the bed drawn once over both) */
