@@ -13,6 +13,7 @@ import { rng, hashSeed } from './rng.js';
 import { planPatrols, patrolStep, patrolAlerts, PATROL_TALK } from './patrol.js';
 import { isHard, beside, layHost, hostHeld, ringPlace, wingStep, lineHolds, hostKeeps, sendRunner, runnerStep } from './harder.js';      // the harder dungeons: hosts in ranks, runners for help
 import { HARD_TALK } from './hardtalk.js';
+import { GROUND_TALK } from './groundtalk.js';
 import { generateFloor, T, GRAND, LARGE, NORTH, DEEP, VCHEST } from './dungeon.js';
 import { findPath, passable, los, barred, nearWalk, lineClear, routeClear } from './path.js';
 import { gearTraits, addTraitStats, BASE_TUNE as BT, paceOf } from './bases.js';
@@ -477,7 +478,7 @@ function pwKill(run, h){ const K = h.pwK; if (!K || !h.alive || h.downed) return
   if (K.killCd){ for (const q of h.skills || []) if (q.kind !== 'passive' && q.cdT > 0) q.cdT = Math.max(0, q.cdT - K.killCd); pwFire(run, h, pwOfKind(h, 'killCd')); }
   if (K.killCrit || K.wisp || K.stoop || K.pullDeep || K.moonFrenzy) armKill(run, h, armA(run)); }
 /* what the room's part in a fight plays through (sim/elements.js) */
-const elApi = run => ({hurt, flooded: q => { const S = tideRooms(q); return S ? S.set : floodedRooms(q); }, log: logLine, los: (q, a, b) => los(q.d, a.x, a.y, b.x, b.y), solid: (q, x, y) => solidAt(q, x, y), mail: e => (isH(e) && CLASSES[e.cls] ? CLASSES[e.cls] : e.k || {}).armour, after: () => {}});
+const elApi = run => ({hurt, flooded: q => { const S = tideRooms(q); return S ? S.set : floodedRooms(q); }, log: logLine, los: (q, a, b) => los(q.d, a.x, a.y, b.x, b.y), solid: (q, x, y) => solidAt(q, x, y), mail: e => (isH(e) && CLASSES[e.cls] ? CLASSES[e.cls] : e.k || {}).armour, say: (q, h, kind, back) => { if (h && isH(h) && !h.downed && h.alive) openSay(q, h, kind, back); }});
 const pwOfKind = (h, k) => Object.keys(h.pw || {}).find(id => PWR[id] && PWR[id][3] === k);
 /* the api the set powers' mechanics play through (sim/armouryfx.js; no dice: a blow's strength the calling's middle) */
 function armA(run){ return run.armApi || (run.armApi = {fire: (h, k, o) => pwFire(run, h, pwOfKind(h, k), o), dist, hurt: (h, f, dm, k) => hurt(run, h, f, dm, k),
@@ -4471,8 +4472,8 @@ function hardMet(run, f, h){
 function hostCome(run, who){ for (const o of who){ o.aware = true; o.back = false; openBeat(run, o, false); } const round = who.some(o => o.wing); logLine(run, round ? 'The next rank comes round by the side.' : 'The next rank comes up out of the dark.', 'warn'); const h = leader(run); if (h) openSay(run, h, round ? 'hostFlank' : 'hostMore', 'hostReady'); }
 function openSay(run, h, kind, back){
   if (!kind || !h || !run.br || h.asleep || run.bubbles.some(b => b.id === h.id) || run.br() > .55) return;
-  const B = OPEN_TALK[kind] || PATROL_TALK[kind] || HARD_TALK[kind], t = freshBark(run, inPlace(run, h, B[voiceOf(h)] || B.stoic, kind)); if (!t) return; bubble(run, h, voiceLine(run, h, t), 1.6);
-  const f = friendOf(run, h); if (f && back && run.br() < .45){ const B2 = OPEN_TALK[back] || PATROL_TALK[back] || HARD_TALK[back], t2 = freshBark(run, inPlace(run, f, B2[voiceOf(f)] || B2.stoic, back)); if (t2) (run.mq || (run.mq = [])).push({t: run.t + 1, id: f.id, text: t2}); }
+  const B = OPEN_TALK[kind] || PATROL_TALK[kind] || HARD_TALK[kind] || GROUND_TALK[kind], t = freshBark(run, inPlace(run, h, B[voiceOf(h)] || B.stoic, kind)); if (!t) return; bubble(run, h, voiceLine(run, h, t), 1.6);
+  const f = friendOf(run, h); if (f && back && run.br() < .45){ const B2 = OPEN_TALK[back] || PATROL_TALK[back] || HARD_TALK[back] || GROUND_TALK[back], t2 = freshBark(run, inPlace(run, f, B2[voiceOf(f)] || B2.stoic, back)); if (t2) (run.mq || (run.mq = [])).push({t: run.t + 1, id: f.id, text: t2}); }
 }
 function afterFight(run){
   run.fightEnd = run.t;      // (a fight begun again soon after: still ready, iq-m5-327)

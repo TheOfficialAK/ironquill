@@ -2074,6 +2074,7 @@ export const MON_SAY = {turnout: L('Everyone out! Blades in front!', 'Get the ho
 /* ---------------------------------------------------------------- what each build is answered by (the language engine) */
 const GROWN_STAGES = new Set(['lift', 'chains', 'matriarch', 'moot', 'keepers', 'skyiron', 'burrow', 'greatlamp', 'horns', 'cornice', 'eyrie', 'library', 'mate', 'summit', 'raft', 'honey', 'lanterns', 'firebreak', 'heartwood', 'herders', 'deerrun', 'lightsring', 'barrows', 'gale', 'blizzard', 'oldlevels', 'roots', 'ledge', 'stilts', 'shrine', 'cellars', 'barracks', 'avalanche', 'allycamp']);
 export const FEATURES = {
+  'room': {what: 'the room taking part in a fight: lightning through water, somebody stung by it, held in ice or gone through it and the hand up, steam, a spreading fire', battle: ['elRuns', 'elRunsBack', 'elStung', 'elStungBack', 'elHeld', 'elFroze', 'elSteam', 'elBlaze', 'elDip', 'elDipBack', 'elIced']},
   'iq-m5-460': {what: 'somebody in a town near by asks for the guild at a sight: waiting, helped, or beaten back and to try again', topics: ['sight_ask']},
   'night-orders': {what: 'orders for the night: the squads sent deep, at one dungeon, at the building or kept home to rest and drill, and the days after it went well or badly', topics: ['night_orders']},
   'iq-m5-454': {what: 'another guild, or squads of ours sent alone, driven off by a great beast', topics: ['beast_held']},

@@ -61,7 +61,7 @@ const isStorm = (run, src, kind) => run.elm.now === 'storm' || kind === 'storm' 
 const isFire = (run, src, kind) => run.elm.now !== 'storm' && run.elm.now !== 'frost' && (kind === 'fire' || kind !== 'rot' && kind !== 'thorns' && kind !== 'mech' && !!(src && src.k && src.k.el === 'fire'));
 const waterOrIce = run => (x, y) => waterUnder(run, x, y) > 0;
 function flameAt(run, src, x, y, great){ const E = run.elm, got = fireAt(run, src ? src.id : 0, x, y, great, waterOrIce(run)), no = got + (run.fightNo || 0); if (!got || E.said.has(no)) return; E.said.add(no);
-  E.A.log(run, got === 'steam' ? 'The flame hits the water and the steam hides everyone in it.' : 'The fire takes hold of what lies about, and spreads.', ''); }
+  E.A.log(run, got === 'steam' ? 'The flame hits the water and the steam hides everyone in it.' : 'The fire takes hold of what lies about, and spreads.', ''); word(run, got, src && src.team === 0 && got !== 'steam' ? src : nearest(run, x, y), got === 'steam' ? 'elSteam' : 'elBlaze'); }
 
 /* a blow has landed (sim/run.js hurt): amount as it left the hand, before anybody's armour */
 export function elementHit(run, src, tgt, amount, kind){
@@ -80,6 +80,9 @@ export function elementZone(run, z){
   const at = {x: z.x, y: z.y, id: 0}, src = run.foes.find(f => f.id === z.by) || null, inIt = e => Math.hypot(e.x - z.x, e.y - z.y) <= (z.r || 1);
   runThrough(run, src, at, caught(run, src, at).filter(([e]) => !(e.team === 0 && inIt(e))), null, 'mech', null, z.pct);
 }
+/* a word about it from whoever it touched, once a fight for each thing (the lines: sim/groundtalk.js) */
+function word(run, key, h, kind, back){ const E = run.elm, no = key + (run.fightNo || 0); if (!h || h.team !== 0 || E.said.has(no)) return; E.said.add(no); E.A.say(run, h, kind, back); }
+const nearest = (run, x, y) => run.heroes.filter(h => h.alive && !h.downed && !h.dip).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
 function runThrough(run, src, at, L, amount, kind, struck, pct){
   const E = run.elm, P = poolFrom(run, at.x, at.y); E.busy = true; E.ran = run.fightNo || 0;
   const mean = pct ? run.heroes.reduce((a, h) => a + h.maxHp, 0)/Math.max(1, run.heroes.length) : 0;
@@ -91,15 +94,15 @@ function runThrough(run, src, at, L, amount, kind, struck, pct){
   const ours = L.filter(([e]) => e.team === 0).map(([e]) => e), theirs = L.filter(([e]) => e.team !== 0).length;
   if (L.length && !E.said.has(run.fightNo || 0)){ E.said.add(run.fightNo || 0);
     E.A.log(run, ours.length ? `The lightning runs through the water and finds ${ours.map(h => h.name).join(' and ')}${theirs ? ' and the foe alike' : ''}.` : 'The lightning runs through the water into everything standing in it.', ours.length ? 'bad' : 'gold'); }
-  E.A.after(run, src, struck, ours, theirs);
+  if (ours.length) word(run, 'stung', ours[0], 'elStung', 'elStungBack'); else if (theirs > 1 && src && src.team === 0) word(run, 'runs', src, 'elRuns', 'elRunsBack');
 }
 
 /* cold landing on water freezes it (sim/ice.js) */
 function frostOn(run, by, x, y, r, len = 0, dx = 0, dy = 0){ const E = run.elm, n = Math.hypot(dx, dy) || 1, got = freeze(run, by, x, y, r, len ? x + dx/n*len : null, len ? y + dy/n*len : null, (a, b) => waterUnder(run, a, b) > 0); if (!got) return;
-  for (const e of got) e.wetT = run.t + EL.soak; const ours = got.filter(e => e.team === 0), theirs = got.filter(e => e.team !== 0).length, no = 'f' + (run.fightNo || 0);
+  for (const e of got) e.wetT = run.t + EL.soak; const ours = got.filter(e => e.team === 0), theirs = got.filter(e => e.team !== 0).length, no = 'f' + (run.fightNo || 0); if (ours.length) word(run, 'held', ours[0], 'elHeld'); else if (theirs) word(run, 'froze', by && by.team === 0 ? by : nearest(run, x, y), 'elFroze');
   if (got.length && !E.said.has(no)){ E.said.add(no); E.A.log(run, ours.length ? `The water freezes and holds ${ours.map(h => h.name).join(' and ')} fast by the shins.` : 'The water freezes round their legs and holds them.', ours.length ? 'bad' : 'gold'); } }
 /* a great weight has come down: the ice under it breaks (sim/ice.js) */
-export function heavyBlow(run, by, x, y, r){ const E = run.elm, got = crack(run, by, x, y, r); if (!got || !got.length) return; const ours = got.filter(e => e.team === 0 && e.name), no = 'c' + (run.fightNo || 0);
+export function heavyBlow(run, by, x, y, r){ const E = run.elm, got = crack(run, by, x, y, r); if (!got || !got.length) return; const ours = got.filter(e => e.team === 0 && e.name), no = 'c' + (run.fightNo || 0); if (ours.length) word(run, 'dip', ours[0], 'elDip', 'elDipBack'); else word(run, 'iced', by && by.team === 0 ? by : nearest(run, x, y), 'elIced');
   if (!E.said.has(no)){ E.said.add(no); E.A.log(run, ours.length ? `The ice breaks and ${ours.map(h => h.name).join(' and ')} ${ours.length > 1 ? 'go' : 'goes'} in to the waist.` : 'The ice breaks under them and they go in to the waist.', ours.length ? 'bad' : 'gold'); } }
 /* a heavy skill has been used (sim/run.js) */
 export function heavyCast(run, h, q, X){ const F = CRACK_SK[q.id], at = F && (F[1] === 'me' ? h : X.at || X.tgt); if (at) heavyBlow(run, h, at.x, at.y, F[0]); }
@@ -151,6 +154,9 @@ export function dryStep(run, f){ if (!run.elm || run.elm.ran !== (run.fightNo ||
 export function stormPool(run, z){ if (!run.elm || z.el !== 'storm' && z.fx !== 'bolt' || !waterAt(run, z.x, z.y)) return; z.pool = new Set(poolFrom(run, z.x, z.y, 4).keys()); z.poolW = run.d.W; }
 export const inPool = (z, e) => !!(z.pool && z.pool.has(Math.floor(e.y)*z.poolW + Math.floor(e.x)));
 
+const tip = (title, what, forWhat, how) => ({title, what, forWhat, how, page: 'room'});
 export const EL_TIPS = {
-  elWater: ['Lightning in water', 'Lightning that strikes someone in water runs through it to everyone standing there, yours and theirs, weaker further off.', 'Send a mage who carries Arc Spark to a flooded place. They wait until your own are clear of the water.'],
-  elWet: ['Soaked', 'Whoever has waded or fallen in stays wet for a few seconds, and the next lightning can jump to them on dry ground.', 'It dries by itself. Heroes who see lightning gathering step out of the water.']};
+  elWater: tip('Lightning in water', 'Lightning that strikes someone in water runs through it to everyone standing there, yours and theirs, weaker further off.', 'It finds a whole pack at once, or your own line if they stand in the same pool.', 'Bring a mage who carries Arc Spark to a flooded place. They wait until your own are clear, and those who stand back look for dry ground.'),
+  elWet: tip('Soaked', 'Whoever has waded or fallen in stays wet for a few seconds.', 'The next lightning can jump to them on dry ground, and wading puts out whoever is alight.', 'It dries by itself once they are out of the water.'),
+  elIce: tip('Ice on water', 'Frost freezes water for a while: it holds the legs of those standing in it, then bears anyone, slippery underfoot.', 'A great weight coming down breaks it. Whoever stands there goes in to the waist and climbs out in seconds, slowed.', 'Frost skills freeze it, heavy blows break it. A friend beside them gives a hand; heavy armour takes longer. Nobody drowns, and it thaws by itself.'),
+  elFire: tip('Fire and steam', 'Straw, webs, papers, barrels and spilt oil catch from a flame and burn on to what lies beside them.', 'The burning floor hurts whoever stands in it. On water a great flame raises steam that archers and casters cannot see through.', 'Fire skills light it. Your own hold back where it would burn more of you than of them; each piece burns once.')};
