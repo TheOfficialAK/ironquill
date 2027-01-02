@@ -531,14 +531,6 @@ export function townbModels(MODELS, MAT, P){
       s.push(box(1.25, 1.86, 0, 1.75, 1.92, 16, 'soot', {noLine: true}));
       for (const x of [.95, 1.5, 2.05]){ s.push(cyl(x, 1, .03, 36, 48, 'gold')); s.push(obox([x + .1, 1, 45.5], [1, 0, 0], [0, 0, 1], [0, 1, 0], 2.4, 2.2, .3, cl[0])); }
       return {w: 3, h: 2, solids: s}; },
-    // a puppet booth: a tall striped box, the playboard's opening near its top with its little curtain, two puppets up
-    ox_puppetbooth: (v) => { const s = [], [a, b] = CLOTH[v & 3];
-      for (let i = 0; i < 4; i++){ const x0 = .15 + i*.175; s.push(box(x0, .3, 0, x0 + .175, .78, 22, i % 2 ? a : b)); }
-      s.push(box(.15, .3, 22, .85, .78, 28, 'oak', {cut: [box(.22, .6, 23, .78, .9, 27, 'oak')]}), box(.12, .28, 28, .88, .8, 30, a), box(.1, .26, 30, .9, .82, 31, 'gold'));
-      s.push(box(.22, .62, 23, .3, .74, 27, 'crimson'), box(.7, .62, 23, .78, .74, 27, 'crimson'), gable(.12, .28, .88, .8, 31, 35, 'x', b));
-      s.push(sph(.42, .7, 25, 1.4, 'skin'), cone(.42, .7, .06, .02, 26.4, 28.4, 'red', {noLine: true}), sph(.6, .7, 25.2, 1.4, 'skin'), cyl(.6, .7, .07, 26.2, 27, 'blue', {noLine: true}));
-      s.push(box(.2, .8, 6, .8, .82, 14, 'cream'));
-      return {w: 1, h: 1, solids: s}; },
     // a maypole: the tall pole with its garland crown, the ribbons running down to their pegs round its foot
     ox_maypole: (v) => { const s = [], C = ['red', 'blue', 'saffron', 'green', 'cream', 'crimson'];
       s.push(cyl(.5, .5, .06, 0, 62, 'pale'), cyl(.5, .5, .1, 0, 1.4, 'earth'), cyl(.5, .5, .14, 54, 56, 'leaf'), cone(.5, .5, .04, 0, 62, 65, 'gold'));
