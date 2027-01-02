@@ -158,6 +158,8 @@ export class Troupe {
   clear(m){ this.unblock(); if (m) for (const w of m.walkers.values()) if (w.job && w.job.mis === this){ w.job = null; w.seeBack = false; w.anim.work = null; } this.k = null; this.P = null; this.crowd.clear(); this.wag = null; }
   unblock(){ const B = this.blk; if (B) for (const i of B.c) B.d.block[i] = 0; this.blk = null; }
   block(m){ const d = m.L.d; if (this.blk && this.blk.d === d) return; this.blk = {d, c: []}; const S = this.site; for (const [x, y, w, h] of [[S.x, S.y, 4, 2], [S.wx, S.wy, 3, 1]]) for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++){ const q = j*d.W + i; if (!d.block[q]){ d.block[q] = 1; this.blk.c.push(q); } } }
+  /* whoever stands where the boards go up, a hen as much as a hero, steps out of the way */
+  shoo(m, dt){ const S = this.site; for (const w of m.walkers.values()) for (const [x, y, a, b] of [[S.x, S.y, 4, 2], [S.wx, S.wy, 3, 1]]) if (w.x > x - .1 && w.x < x + a + .1 && w.y > y - .1 && w.y < y + b + .1){ const e = [[w.x - x, -1, 0], [x + a - w.x, 1, 0], [y + b - w.y, 0, 1]].sort((p, q) => p[0] - q[0])[0]; w.x += e[1]*dt*1.5; w.y += e[2]*dt*1.5; } }
   /* open ground for the boards, the wagon behind and people in front, as near the square as there is; none, no call */
   find(m){ const L = m.L, d = L.d, r = L.rooms.court || L.rooms.approach || L.rooms.yard || L.rooms.great; if (!r) return null; const ok = (x, y) => x > 1 && y > 1 && x < d.W - 2 && y < d.H - 2 && !d.block[y*d.W + x] && (!d.sky || d.sky[y*d.W + x]) && !(d.hide && d.hide[y*d.W + x]) && d.tiles[y*d.W + x] > 0, cx = r.x + r.w/2, cy = r.y + r.h/2; let best = null, bs = 1e9;
     for (let y = Math.floor(cy) - 16; y < cy + 16; y++) for (let x = Math.floor(cx) - 18; x < cx + 16; x++){ let bad = 0, n = 0; for (let j = -3; j < 3 && !bad; j++) for (let i = -1; i < 5; i++) if (!ok(x + i, y + j)){ bad = 1; break; } if (bad) continue; for (let j = 3; j < 8; j++) for (let i = -1; i < 6; i++) if (!ok(x + i, y + j)) n++; if (n > 5) continue; const s = Math.hypot(x + 2 - cx, y + 2 - cy) + n*.9; if (s < bs){ bs = s; best = {x, y, wx: x, wy: y - 3}; } }
@@ -175,7 +177,7 @@ export class Troupe {
     if (this.miss === W.T.day) return;
     if (!this.k || this.T && this.T.day !== W.T.day){ this.clear(m); this.T = W.T; const tale = taleFor(g, W.T.seed, W.T.w), S = tale && this.find(m); if (!S){ this.miss = W.T.day; return; } this.site = S; this.P = new Play(S.x, S.y, W.T.liv, tale, this.env(m, g), [1.7, -2]); this.last = {k: tale.k, foe: tale.foe, who: tale.who, day: W.T.day, at: clock, seen: false};
       if (W.k === 'camp' && h < PLAYS.come + .5 && this.road(m)) this.k = 'road'; else this.settle(W.k !== 'camp' || h > PLAYS.come + 2.6); }
-    const P = this.P; if (this.k !== 'road') this.block(m);
+    const P = this.P; if (this.k !== 'road'){ this.block(m); this.shoo(m, dt); }
     if (this.k === 'road'){ this.drive(m, dt); return; }
     P.tick(dt); this.crew(m, g, dt, h, W.k);
     if (this.k === 'build') return this.build(m, dt);
