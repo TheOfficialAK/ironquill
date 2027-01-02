@@ -328,7 +328,23 @@ export const SIGHTS = [
     what: 'The oldest oak in the Deepweald, by the road to Woodwards\' Lodge: hollow, shingled like a roof where its bark has gone, held up on poles, with a stair up to a little room inside it and a shelf at its foot where the forest leaves its letters.',
     say: ['There is a letter for somebody in {dest} on the shelf in the Stair Oak, so the Company takes it on. {hero} does not read it, and says so several times.',
       'The Company goes up the stair of the Stair Oak and stands in the room inside it; {hero} can touch both walls, and does.',
-      'It rains on the road to {dest}, but not under the Stair Oak. {hero} walks all the way round it to find where the rain starts.']}
+      'It rains on the road to {dest}, but not under the Stair Oak. {hero} walks all the way round it to find where the rain starts.']},
+  {id: 'ringingbowl', name: 'The Ringing Bowl', kind: 'glassbowl', x: 2292, y: -256, region: 'shatter', road: ['r_notch2', 'c_starfall'], on: 'the Starfall Road', near: 'mattock', act: 'look', keep: 'sg_glasstear', scene: 'sight_ringingbowl',
+    asks: [
+      {k: 'tapping', by: ['Dunna Pell', 'glass-picker'], who: 'A glass-picker', short: 'something is tapping under the floor of the Ringing Bowl',
+        text: 'The glass-pickers of Mattock\'s Rest work the Ringing Bowl for drops of star-glass, and two of them have not come home from it. There is no sign of them. But if you lie down on the floor of the bowl and keep quiet, something underneath it is tapping.',
+        say: 'Nine taps, then it stops, then nine. My brother counts like that when he is frightened. He thinks nobody has noticed.',
+        went: 'The Company climbs down into the Ringing Bowl from both sides and everybody lies flat on the glass; {hero} is asked to take off anything that clinks.',
+        done: 'There was a hollow under the glass, and the pair of them had gone through the thin part and been sitting in it for two days. They are out. They were not alone down there, they say: the hollow goes on, and it comes out in the Claim Shafts.', gift: {way: 'claimshafts', name: 'The Hollow Under the Glass'}},
+      {k: 'heap', again: true, by: ['Jory Tamblyn', 'claim-keeper'], who: 'The keeper of the claims book', short: 'there is a heap in the Ringing Bowl that nobody put there',
+        text: 'Every heap of glass at the Ringing Bowl has somebody\'s name on it in the claims book. There is one more heap than there are names. Nobody has touched it, because whoever takes from another picker\'s heap does not work here again, and nobody will say it is theirs.',
+        say: 'I have asked everybody. I have asked them twice. It was against the far wall last week. Heaps do not do that.',
+        went: 'The Company walks down into the Ringing Bowl at dinner time and sits down to eat beside the heap, since there is nothing to see; {hero} leans on it.',
+        done: 'It was not a heap. It is now four heaps, with four names on them, and everybody is pleased. The claims book had a drawing of the shafts in the back of it, and the Company was let copy it.', gift: {boon: 'chart'}}],
+    what: 'A bowl of black glass beside the Starfall Road, as wide as a market square. Something fell here long ago, and the splash it made set hard before it could come down. Tap it anywhere and the whole of it rings.',
+    say: ['{hero} drops a spoon in the Ringing Bowl, and the Company hears about it all the way to {dest}.',
+      'The Company stops at the Ringing Bowl at sundown, when the light comes through the thin glass along the top. Nobody says much.',
+      'The Company eats its dinner in the Ringing Bowl, out of the wind. {hero} asks for the salt, and the bowl asks for it too.']}
 ];
 export const sightById = id => SIGHTS.find(s => s.id === id) || null;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

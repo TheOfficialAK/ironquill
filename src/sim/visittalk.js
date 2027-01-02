@@ -549,6 +549,52 @@ Wren: You can hear it drink. / a: You can't. / Wren: Put your ear there. / a: ..
 mage: These shingles are newer than I am. And those are older than the kingdom. / a: Which are yours? / mage: The ones that leak.
 c: You can see the smoke from here. That's the lodge. / a: And that? / c: That's only trees. It goes on being trees for a long way.
 hurt: I'll stop down here and mind the stair. / a: It's twelve steps. / hurt: I've counted them. I'll mind it.
+# ringingbowl.hush
+n: Boots off, if they've nails in. / a: Off? / n: It's ringing with you. I can't hear him for you.
+n: He's under here somewhere. Lie down. / a: On that? / n: I've been lying on it since yesterday.
+knight: I'll need a hand with the buckles. / a: How many buckles? / knight: You'll want to sit down.
+Brynja: I took off the axe. / a: And the other axe? / Brynja: ... / Brynja: I took off the other axe.
+rogue: Nothing on me makes a sound. / a: Never? / rogue: Listen. / a: I'm listening. / rogue: There you are.
+b: I need to sneeze. / a: No you don't. / b: I'm only telling you so you'll be ready.
+Odrin: Sound travels in glass at- / a: Shh. / Odrin: At a very great speed. / a: Then it's already told them. Shh.
+# ringingbowl.listen
+a: That's your stomach. / b: It is not. / a: It did it again. / b: All right, but it wasn't the first one.
+a: Seven. Eight. Nine. / b: And it stops. / n: That's him. That's him! He can't leave it at eight.
+n: There's two of them. Hear it? One's got no rhythm. / a: Who's that? / n: That's the lad.
+Wren: Here. It's louder here. / a: How can you tell? / Wren: I've got my teeth on it.
+cleric: Tap back. Let them know. / a: What do I say? / cleric: Anything. They only want to hear somebody.
+mage: It's thin there. Look, the light comes up through it. / a: How thin? / mage: Don't put your elbow on it.
+bard: It's very nearly a tune. / n: It's my brother, with a hammer. / bard: They often are.
+# ringingbowl.out
+n: Two days! Two days I've been lying on top of you! / a: They can't hear you. You're squashing them. / n: Good!
+b: What did they eat? / a: They had a candle. / b: They had light? / a: No. They had a candle.
+cleric: Slowly with the water. / n: Slowly, he says! Do as you're told! Slowly! / cleric: You too, maybe.
+a: They say it goes on. Under there. / b: Goes on where? / a: They walked till they heard picks, and then they got scared and came back.
+ranger: Draught coming up. / a: So there's another way in. / ranger: Or out. It smells of lamp oil.
+Brann: You did right to keep tapping. / n: He's crying, he can't answer you. / Brann: I know. I'll say it again later.
+home: Everybody here's been through that floor once. / a: Everybody? / home: You only do it once. You learn where the yellow is.
+# ringingbowl.dinner
+a: Pass the bread. / b: Shh, it says it back to you. / a: PASS THE BREAD. / b: Why would you do that?
+b: Is this heap anybody's? / a: That's what we're here about. / b: It's warm. / a: The sun's been on it.
+Brynja: This is a good rock. It has a place for the back. / a: I don't think it's a rock. / Brynja: It has a place for the back.
+rogue: I could take one. Just one, off the bottom. / a: Leave it. / rogue: It moved. / a: You moved it. / rogue: I haven't touched it yet.
+c: Did that heap have a front when we sat down? / a: What do you mean, a front? / c: Never mind. Eat up.
+home: Mam used to bring us here and make us say sorry to each other. / a: Did it work? / home: You had to hear it nine times.
+# ringingbowl.shards
+a: I was leaning on that. / b: You were asleep on that. / a: I was resting my eyes on that.
+b: It had my sandwich. / a: It doesn't eat. / b: It was holding it.
+mage: All these pieces, and not one of them touching. / a: What held it up? / mage: I think it was listening to us.
+ranger: It was up against that wall last week. / a: And before? / ranger: Look at the floor. It's been all round. It goes where people are.
+warlock: I don't think it meant any harm. / a: It threw Brynja. / warlock: Brynja hit it with a chair. / Brynja: It was a small chair.
+knight: Whose is it now? / a: Whoever's book it goes in. / knight: Then write it down before it gets up.
+# ringingbowl.note
+n: Go on, then. Everybody does. / a: With what? / n: Anything but a hammer. We've a rule about hammers.
+a: How long does it go on? / n: Nobody knows. You stop hearing it. That's not the same.
+b: It's in my feet. / a: It's in my teeth. / c: It's gone. / a: No, it hasn't.
+bard: That's the lowest note I've ever stood in. / a: Can you sing it? / bard: I could lie down in it.
+Odrin: Something the size of a cottage. / a: Fell? / Odrin: Fell. And this is the splash. / a: ... / a: When does the rest come down?
+Wren: There's a wren nesting in the rim. / a: You're making that up. / Wren: I'm not. She's very loud.
+hurt: I'll sit this one out. It gets in the stitches.
 `;
 /* {sight: {moment: [[[who, words]...]...]}} */
 export const VISIT_TALK = {}; { let L = null;

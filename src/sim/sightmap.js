@@ -5,6 +5,7 @@
    Laid out by u (down the screen, sixteen pixels a step) and v (across it, thirty-two), so a place is drawn to the phone's
    shape: at(u, v) is the cell. Placed through the World Builder's placer from the catalogue; seeded, the sim walks it, the
    view only draws it. d.sight is what the view plays there (view/sightview.js): never read by the sim. */
+import { BOWL, outAt } from './glassbowl.js';
 import { OAK } from './oakstair.js';
 import { T } from './dungeon.js';
 import { rng, hashSeed } from './rng.js';
@@ -327,7 +328,20 @@ function stairoak(seed){
   s.cover = [s.postW.slice(), s.postE.slice(), s.bench.slice(), s.butt.slice()];
   return G.done({spots: s, terrain: 'wood', region: 'deepweald', crossing: null, bg: null, sight: {k: 'stairoak', cam: uv(34.4, -.7)}}); }
 
-export const SIGHT_MAPS = {st_gullhole: gullhole, st_ninemaids: ninemaids, st_blacksands: blacksands, st_wykehall: wykehall, st_ashlow: ashlow, st_whitehorse: whitehorse, st_beaconhill: beaconhill, st_drownedtower: drownedtower, st_gulllighthouse: gulllighthouse, st_stbrede: stbrede, st_kellwood: kellwood, st_slaggiant: slaggiant, st_eyreforce: eyreforce, st_whitepools: whitepools, st_whalestrand: whalestrand, st_stairoak: stairoak};
+/* THE RINGING BOWL: a bowl of black glass as wide as the screen (glassbowl.js has its shape). You go down into it by the front, where the rim has fallen and sand has made a slope; over the sides at a pinch. */
+function ringingbowl(seed){
+  const G = open(seed, 'ringingbowl', SFK.grass), {r, fk, used, block, decals, set, PL, keepAt} = G, edge = wave(r, .7, 2, 5), s = {}, spot = (k, u, v, R) => { s[k] = uv(u, v); keepAt(s[k], R); }, line = (a, b) => { for (let t = 0; t <= 1; t += .03) keepAt([a[0] + (b[0] - a[0])*t, a[1] + (b[1] - a[1])*t], 0); };
+  each(G, (x, y, u, v, i) => { const q = outAt(u, v); if (q < 1.2) used[i] = 1; if (q < 1.08) fk[i] = SFK.stone; if (q > .97 && q < 1.16 && !(u > BOWL.u && Math.abs(v) < 1.3) && !(Math.abs(u - 36.2) < .9 && v < 0) && !(Math.abs(u - 34) < .9 && v > 0)) block[i] = 1; if (q >= 1 && u > BOWL.u && Math.abs(v - edge(u)*.4) < 1 + .3*edge(u*2)) fk[i] = SFK.sand; });
+  spot('start', 46.5, .2); spot('end', 46.5, .2); spot('west', 36.4, -6.6); spot('east', 34, 6.6); spot('north', 27, 1.5); spot('mid', 37.2, .2); spot('set', 34.6, -.4, 0);
+  spot('hole', 33.5, 0.9); spot('holeW', 33.7, -0.5); spot('holeE', 33.9, 2.2); spot('holeS', 34.9, 1); spot('holeN', 32.5, 0.5); spot('rope', 36.3, 0.4); spot('by', 36.9, 1.9); spot('by2', 35.6, 2.6); spot('by3', 35, -1);
+  spot('heap', 33.8, 1.3); spot('eatW', 34.6, -.6); spot('eatS', 35.9, .5); spot('eatE', 35.4, 2.2); spot('eatS2', 36.3, 1.9); spot('eatW2', 35.5, -1.6); spot('eatN', 33.2, -.4); spot('stone', 33.4, -.2);
+  s.south = s.mid.slice(); for (const k of ['west', 'east', 'start']) line(s[k], s.mid); G.keep.clear(); for (const k in s) keepAt(s[k], 1); for (const k of ['west', 'east', 'start']) line(s[k], s.mid);
+  for (const [t, u, v, f] of [['starshard', 42.6, -5.6, 0], ['starshard', 29, 7.4, 1], ['starshard', 26.2, -4.4, 2], ['fx_boulders', 43.8, 5.2, 0], ['fx_outcrop', 27.6, -8.6, 0], ['claimstake', 41.4, 2.6, 0], ['claimstake', 27.4, 2.8, 1], ['fx_boulders', 24.6, 5.2, 1]]) set(t, u, v, f, {}, 18);
+  each(G, (x, y, u, v, i) => { const q = outAt(u, v), t = r(); if (q > 1.2 && q < 3 && G.clear(i)){ if (t < .07) PL.put(r.pick(['f_rocks', 'f_rocks', 'f_rock_moss', 'f_tallgrass', 'f_deadtree']), x, y, 0); else if (t < .1 && q > 1.7) PL.put(r.pick(['starshard', 'f_deadtree', 'f_rocks']), x, y, 0); } });
+  s.cover = [s.heap.slice(), [s.heap[0] + .9, s.heap[1] + .2]];
+  return G.done({spots: s, terrain: 'ash', region: 'shatter', rock: 'ash', crossing: null, bg: null, sight: {k: 'ringingbowl', cam: uv(33.6, 0)}}); }
+
+export const SIGHT_MAPS = {st_gullhole: gullhole, st_ninemaids: ninemaids, st_blacksands: blacksands, st_wykehall: wykehall, st_ashlow: ashlow, st_whitehorse: whitehorse, st_beaconhill: beaconhill, st_drownedtower: drownedtower, st_gulllighthouse: gulllighthouse, st_stbrede: stbrede, st_kellwood: kellwood, st_slaggiant: slaggiant, st_eyreforce: eyreforce, st_whitepools: whitepools, st_whalestrand: whalestrand, st_stairoak: stairoak, st_ringingbowl: ringingbowl};
 /* what grows wild there is kept apart from the props: each is drawn on its own (view/wildplants.js), and nothing stands in anybody's way */
 const WILD_PROP = /^f_(tallgrass|weeds2?|fern|bracken|bush|reeds|flowers|rocks|rock_moss|rock_snow)$/;
 export const sightMap = (seed, map) => { const d = SIGHT_MAPS[map](seed); d.wild = d.props.filter(p => WILD_PROP.test(p.type)); d.props = d.props.filter(p => !WILD_PROP.test(p.type)); return d; };
