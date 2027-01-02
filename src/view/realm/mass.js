@@ -94,12 +94,14 @@ export function* massSteps(E){
   // ---- the mountains' height: ridges and peaks, foothills stepping down, passes opened, never in front of a place
   let Hm = null;
   if (anyP){ const iP = into(PEAK, 40), Pg = new Float32Array(N*N);
-    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++){ const ix = j*N + i; if (!iP[ix]) continue; const x = GX0 + i*G, y = GY0 + j*G; let f = sstep(2, 36, iP[ix])*sstep(4, 26, clr[ix])*sstep(2, 22, clrAt(x - 14, y - 14));      // (lower in front of a way, so a road behind a range still shows)
-      for (const z of E.front){ const fy = y - z.y, fx = Math.abs(x - z.x); if (fy > z.y0 && fy < z.y1 && fx < z.xr) f *= sstep(0, 1, Math.min(fy - z.y0, z.y1 - fy, z.xr - fx)/30); }
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++){ const ix = j*N + i; if (!iP[ix]) continue; const x = GX0 + i*G, y = GY0 + j*G; const wob = clr[ix] < 40 ? (E.n2(x/16 + 9, y/16 + 4, 2) - .2)*15 : 0;      /* (a foot that wanders, never a ruled line along a way) */
+      let f = sstep(2, 36, iP[ix])*sstep(4, 26, clr[ix] - wob)*sstep(2, 22, clrAt(x - 14, y - 14) - wob);      // (lower in front of a way, so a road behind a range still shows)
+      for (const z of E.front){ const wb = (E.n2(x/16 + 31, y/16 + 8, 2) - .5)*24, fy = y - z.y + wb, fx = Math.abs(x - z.x) + wb; if (fy > z.y0 && fy < z.y1 && fx < z.xr) f *= sstep(0, 1, Math.min(fy - z.y0, z.y1 - fy, z.xr - fx)/30); }
       Pg[ix] = f; }
     const foot = bil(Pg), n = E.n, n2 = E.n2;
-    Hm = (x, y) => { const f = foot(x, y); if (f <= .001) return 0; const r1 = 1 - Math.abs(2*n(x/62 + 30, y/62, 3) - 1), r2 = 1 - Math.abs(2*n2(x/27 + 7, y/27 + 3, 2) - 1), e = n(x/120, y/120, 3) + (1800 - y)/4000;
-      const ridge = r1*r1*.7 + r2*r2*.3, big = 44 + Math.max(0, Math.min(1.2, e))*40; return f*(big*Math.pow(ridge, 1.7) + 2 + 3*n2(x/9, y/9, 2)*f); }; }
+    Hm = (x, y) => { const f = foot(x, y); if (f <= .001) return 0; const r1 = 1 - Math.abs(2*n(x/96 + 30, y/96, 2) - 1), r2 = 1 - Math.abs(2*n2(x/36 + 7, y/36 + 3, 2) - 1), pk = n2(x/70 + 51, y/70 + 19, 2), e = n(x/120, y/120, 3) + (1800 - y)/4000;
+      const ridge = r1*r1*.74 + r2*r2*(.1 + .16*r1), big = 34 + Math.max(0, Math.min(1.2, e))*34 + sstep(.45, .75, pk)*44;      /* (a few great peaks along each crest and lower shoulders between, so the eye has somewhere to rest) */
+      return f*(big*Math.pow(ridge, 1.9) + 2 + 2.4*n2(x/9, y/9, 2)*f); }; }
   yield;
   // ---- the crowns, on a jittered grid (6 map px), each with its height, radius, shape and colours
   const CS = 6, cr = new Map();
@@ -109,17 +111,18 @@ export function* massSteps(E){
       const conifer = kd === 'pines' || reg === 'frostspine' || reg === 'rimefields' || reg === 'hoarfast' || (n2Stand(E, cx, cy) && h3 < .7);
       const snow = conifer ? E.snowy(reg, cy) : false, li = conifer ? -1 : E.leaf(cx, cy, h, reg);
       const P = conifer ? toned(PINE[h < .75 ? 0 : 1], E.tone(cx, cy), 'p' + (h < .4 ? 0 : 1)) : li < 0 ? TW : toned(LEAF[li], E.tone(cx, cy), 'l' + li);
-      const r = conifer ? 3 + h*1.4 : 3.7 + h*1.9, ht = (conifer ? 11 + h3*6 : 9.5 + h3*4.5) + deep*5.5 + (f - .5)*2;
-      c = {cx, cy, r, ht, conifer, P, snow, bare: li < 0, rim: 1 - Math.min(1, (f - .42)/.4), deep}; }
+      /* (a pine's own drawing is laid over this height below: here it is only the wood's dark floor of boughs) */
+      const r = conifer ? 5.4 + h*1.4 : 3.7 + h*1.9, ht = (conifer ? 5 + h3*3 : 9.5 + h3*4.5) + deep*5.5 + (f - .5)*2;
+      c = {cx, cy, r, ht, conifer, h, h3, lot: conifer && [[1, 0], [-1, 0], [0, 1]].some(q => hsh(ci + q[0], cj + q[1], 404) > h), P, snow, bare: !conifer && li < 0, rim: 1 - Math.min(1, (f - .42)/.4), deep}; }
     cr.set(key, c); return c; };
   // ---- the heightfield over the chunk and a margin upstream of the sun (for the shadows), with what made each point
-  const SM = 26, ZX0 = X0 - SM, ZY0 = Y0 - 4, ZW = CH + SM, ZH = CH + 8, Z = new Float32Array(ZW*ZH), WHO = new Int32Array(ZW*ZH).fill(-1), crowns = [];
+  const SM = 26, ZX0 = X0 - SM, ZY0 = Y0 - 4, ZW = CH + SM + 4, ZH = CH + 8, Z = new Float32Array(ZW*ZH), WHO = new Int32Array(ZW*ZH).fill(-1), crowns = [];
   const crownId = new Map(); let any = false;
   for (let y = ZY0; y < ZY0 + ZH; y++){ const cj0 = Math.floor(y/CS);
     for (let x = ZX0; x < ZX0 + ZW; x++){ const zi = (y - ZY0)*ZW + (x - ZX0); let best = 0, who = -1;
       if (F && F(x, y) > .2){ const ci0 = Math.floor(x/CS);
         for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++){ const c = crown(ci0 + a, cj0 + b); if (!c) continue; const dx = x + .5 - c.cx, dy = y + .5 - c.cy, q = Math.sqrt(dx*dx + dy*dy)/c.r; if (q >= 1) continue;
-          const z = c.conifer ? c.ht - q*7.5 : c.ht - q*q*4.8; if (z > best){ best = z; let id = crownId.get(c); if (id == null){ id = crowns.length; crowns.push(c); crownId.set(c, id); } who = id; } } }
+          const z = c.conifer ? c.ht - q*4 : c.ht - q*q*4.8; if (z > best){ best = z; let id = crownId.get(c); if (id == null){ id = crowns.length; crowns.push(c); crownId.set(c, id); } who = id; } } }
       if (Hm){ const m = Hm(x, y); if (m > best && m > .6){ best = m; who = -2; } }
       Z[zi] = best; WHO[zi] = who; if (best > 0) any = true; } }
   if (!any) return null;
@@ -144,22 +147,23 @@ export function* massSteps(E){
         let s = .56 + (LX*nx + LY*ny)*.6 + nz*LZ*.2 + c.rim*.1 - c.deep*.1;
         // the crevices between crowns (a neighbour nearly as high just past the edge) in shade
         if (q > .72){ const zo = Math.max(zAt(x + dx/q*.9, y + dy/q*.9), 0); if (zo > z - 1.2) s -= .28*(q - .72)/.28; }
-        const bay = BAYER[(sx & 3) + (((top) & 3) << 2)]*.3 + (hsh(x, y, 407) - .5)*.18;
+        const bay = (BAYER[(sx & 3) + (((top) & 3) << 2)]*.3 + (hsh(x, y, 407) - .5)*.18)*(c.conifer ? .3 : 1);      /* (a pine is a clean dark cone: the leaf's dither made a wood of them green static) */
         s += bay; tn = s > .8 ? 3 : s > .5 ? 2 : s > .24 ? 1 : 0;
         col = P[tn];
         if (c.bare && hsh(x, y, 408) < .22) col = P[Math.max(0, tn - 1)];
-        if (c.snow && tn >= 2 && hsh(x, y, 409) < .7) col = SW[tn === 3 ? 3 : 2];
+        if (c.conifer) col = P[tn > 1 ? 1 : 0];
         side = (hz, colH) => { const k = hz/Math.max(1, colH); if (k < .34){ const tr = ((sx + (c.cx | 0)) % 3 === 0) && hsh(sx, c.cy | 0, 411) < .6; return tr ? TRUNK[k > .2 ? 1 : 0] : k < .12 ? UNDER : [UNDER[0] + 10, UNDER[1] + 16, UNDER[2] + 8]; }
           return P[k < .6 ? 0 : 1]; }; }
-      else { const gx = (zAt(x + 1, y) - zAt(x - 1, y))*.5, gyy = (zAt(x, y + 1) - zAt(x, y - 1))*.5, nl = Math.hypot(gx, gyy, 1.6), nx = -gx/nl, ny = -gyy/nl, nz = 1.6/nl;
-        let s = .4 + (nx*MX + ny*MY)*1.25 + nz*.12 + (E.n(x/5 + 11, y/5, 2) - .5)*.22;      // (a crag's own roughness, a few map pixels across)
-        s += BAYER[(sx & 3) + ((top & 3) << 2)]*.2 + (hsh(x, y, 413) - .5)*.1;
-        tn = s > .95 ? 5 : s > .72 ? 4 : s > .5 ? 3 : s > .3 ? 2 : s > .12 ? 1 : 0;
-        col = RK[tn];
-        if (peakSnow(x, y, z)){ const steep = Math.hypot(gx, gyy); if (steep < 1.9 || (steep < 3.2 && hsh(x, y, 414) < .3)){ const st = s > .78 ? 4 : s > .52 ? 3 : s > .3 ? 2 : s > .1 ? 1 : 0; col = SW[st]; } }
-        else if (z < 9 && E.n2(x/7 + 2, y/7, 2) > .62) col = [col[0]*.82 + 12, col[1]*.9 + 18, col[2]*.78 + 6];      // the grass and heather up the lower slopes
-        const sc0 = col === RK[tn] ? RK[Math.max(0, tn - 1)] : SW[Math.max(0, Math.min(4, tn - 1))], sc1 = col === RK[tn] ? RK[Math.max(0, tn - 2)] : RK[Math.max(1, tn - 1)];
-        side = (hz, colH) => hz/Math.max(1, colH) < .25 || hsh(sx, hz, 415) < .3 ? sc1 : sc0; }      // (a face too steep to see as ground: a tone down, darker at its foot)
+      else { /* broad faces: the slope read a few map pixels across, so a flank is one plane in light or shade with gullies down it, never a row of steps (fresh eyes read the steps as knitting) */
+        const gx = (zAt(x + 3, y) - zAt(x - 3, y))/6, gyy = (zAt(x, y + 3) - zAt(x, y - 3))/6, nl = Math.hypot(gx, gyy, 1.1), nx = -gx/nl, ny = -gyy/nl, nz = 1.1/nl, steep = Math.hypot(gx, gyy);
+        const gl = Math.hypot(gx, gyy) || 1, along = (x*gyy - y*gx)/gl, gully = E.n2(along/4.5 + 3, z/26 + (x + y)/90, 2), rough = (E.n(x/5 + 11, y/5, 2) - .5)*.18;
+        let s = .47 + (nx*MX + ny*MY)*.62 + nz*.1 + (gully - .5)*.34*Math.min(1, steep) + rough; s = Math.max(.14, s) + BAYER[(sx & 3) + ((top & 3) << 2)]*.1;
+        const rk = q => RK[q > .92 ? 5 : q > .74 ? 4 : q > .54 ? 3 : q > .34 ? 2 : 1], sw = q => SW[q > .74 ? 4 : q > .56 ? 3 : q > .38 ? 2 : q > .2 ? 1 : 0];
+        const snow = peakSnow(x, y, z) && steep < 2.1 + (gully - .5)*3.4; tn = s > .54 ? 3 : 1;
+        col = snow ? sw(s + .08) : rk(s);
+        if (!snow && z < 9 && E.n2(x/7 + 2, y/7, 2) > .62) col = [col[0]*.82 + 12, col[1]*.9 + 18, col[2]*.78 + 6];      // the grass and heather up the lower slopes
+        const base = col, dk = snow ? sw(s - .1) : rk(s - .16);
+        side = (hz, colH) => colH > 5 && hz < colH*.3 ? dk : base; }      // (a true cliff darker at its foot; a slope's own steps keep its tone)
       for (let cx = sx; cx <= sx + 1; cx++){ if (cx < 0 || cx >= W) continue; const lim = Math.min(topB[cx] - 1, gy); if (top > lim) continue;
         const holes = who >= 0 && crowns[who].bare;      // (a bare wood's crowns are twigs: the floor shows through them here and there)
         for (let py = Math.max(0, top); py <= lim; py++){ const t = py - top, p = py*W + cx, o = p*4; let cc;
@@ -171,7 +175,19 @@ export function* massSteps(E){
         // chunks agree along their borders)
         if (top >= 1 && top - 1 < topB[cx]){ const zb = zAt(x - 1, y - 1), tb = Math.round(gyF - 1 - zb); if (tb > top + 1){ const p = (top - 1)*W + cx, o = p*4; px[o] = 24; px[o + 1] = 28; px[o + 2] = 22; px[o + 3] = 210; dep[p] = d; nt = top - 1; } }
         if (nt < topB[cx]) topB[cx] = Math.max(0, nt);
-        if (who >= 0 && tn === 3 && top >= 0 && top < H) sheen.push(cx, top); } } }
+        if (who >= 0 && tn === 3 && !crowns[who].conifer && top >= 0 && top < H) sheen.push(cx, top); } } }
+  yield;
+  /* the pines, each drawn as itself: tiers of boughs from a thin leader, lit from the left, dark under each tier, snow along
+     the boughs in the cold (fresh eyes read the old canopy of cones as green static). Against the depth already written, so
+     a ridge or a nearer pine stands in front of it; each belongs to the chunk its foot stands in */
+  for (const c of crowns){ if (!c.conifer || c.lot || c.cx < X0 || c.cy < Y0 || c.cx >= X0 + CH || c.cy >= Y0 + CH) continue;
+    const d = Math.floor(c.cx + c.cy), bx = Math.round(c.cx - c.cy - ox), by = Math.round((c.cx + c.cy)/2 - oy), Ht = Math.round(17 + c.h3*10 + c.deep*3), R = 4.6 + c.h*2, step = 5 + (c.h3*7 & 1), P = c.P;
+    for (let t = 0; t < Ht; t++){ const k = t/Ht, u = (t % step)/step, hw = Math.round(R*(k*.78 + u*.34)), y = by - Ht + t; if (y < 0 || y >= H) continue; const last = t % step === step - 1 || t === Ht - 1;
+      for (let i = -hw; i <= hw; i++){ const x = bx + i; if (x < 0 || x >= W) continue; const p = y*W + x; if (dep[p] > d) continue;
+        const e = hw ? i/hw : 0; let cc = last && e > -.5 ? P[0] : e < -.35 ? P[3] : e < .2 ? P[2] : e < .7 ? P[1] : P[0]; if (e === 1 && t > 2) cc = UNDER;
+        if (c.snow && !(last && e > -.6) && (t < 3 || u < .34 + (hsh(c.cx | 0, (t/step | 0)*31 + (i >> 1), 421) - .4)*.5) && e < .75) cc = SW[e < -.5 || t < 2 ? 3 : e < 0 ? 2 : e < .4 ? 1 : 0];
+        const o = p*4; px[o] = cc[0]; px[o + 1] = cc[1]; px[o + 2] = cc[2]; px[o + 3] = 255; dep[p] = d; } }
+    if (!c.snow && by - Ht >= 0 && bx >= 1 && bx < W) sheen.push(bx - 1, by - Ht + 4); }
   yield;
   // ---- the shadow on the ground, down and to the right (as shadowOf throws a sprite's): the ground at (x, y) is in the
   // shade of whatever stands up to 24 map pixels to its west higher than the sun's slope there
